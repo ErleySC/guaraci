@@ -5,7 +5,7 @@
   "memoria_gb": 15.6,
   "sistema": "Linux container (4 nucleos)"
  },
- "nota": "Medido em 2026-11-18 com scripts/medir_escala.py (N2, 300 pontos, dado sintetico). A rodada para 9.800 e mais espectros foi interrompida por reinicio da sessao e nao foi refeita; o que esta aqui e' o que foi medido.",
+ "nota": "Medido em 2026-11-18 (216 a 4.752 espectros) e 2026-11-29 (9.477 e 18.927 espectros; 1.917 espectros de 2.000 pontos) com scripts/medir_escala.py (N2, dado sintetico), mesma maquina de 4 nucleos, sem outra carga.",
  "pipeline": [
   {
    "espectros": 216,
@@ -27,6 +27,29 @@
    "pico_mb": 952.0,
    "por_classe": 350,
    "pontos": 300
+  },
+  {
+   "espectros": 9477,
+   "segundos": 280.8,
+   "pico_mb": 953.0,
+   "por_classe": 700,
+   "pontos": 300
+  },
+  {
+   "espectros": 18927,
+   "segundos": 865.7,
+   "pico_mb": 916.0,
+   "por_classe": 1400,
+   "pontos": 300
+  }
+ ],
+ "espectros_longos": [
+  {
+   "espectros": 1917,
+   "segundos": 697.3,
+   "pico_mb": 1029.0,
+   "por_classe": 140,
+   "pontos": 2000
   }
  ]
 }
