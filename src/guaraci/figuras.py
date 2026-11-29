@@ -607,7 +607,7 @@ def fig1_selecao_lvs(erros_rmsecv, metricas_por_lv, n_opt, cfg, pasta):
     ax = axes[0]
     ax.plot(lvs, erros_rmsecv, "o-", color=color(0), ms=5.5, lw=1.6)
     ax.axvline(n_opt, color=color(3), ls="--", lw=1.3,
-               label=f"Optimal: {n_opt} LVs")
+               label=f"Optimal: {n_opt} LV{'' if n_opt == 1 else 's'}")
     ax.set_xlabel("Number of latent variables")
     ax.set_ylabel("RMSECV")
     ax.set_title("(a) LV selection", loc="left")
@@ -1570,7 +1570,7 @@ def fig7_pls_regression(Yc, Yc_hat, Yv, Yv_hat, erros_reg, n_opt_reg,
     ax = axes[0]
     ax.plot(lvs, erros_reg, "o-", color=color(0), ms=5, lw=1.4)
     ax.axvline(n_opt_reg, color=color(1), ls="--", lw=1.2,
-               label=f"Optimal: {n_opt_reg} LVs")
+               label=f"Optimal: {n_opt_reg} LV{'' if n_opt_reg == 1 else 's'}")
     ax.set_xlabel("Number of latent variables")
     ax.set_ylabel("RMSECV")
     _ticks_x_inteiros(ax, lvs)
