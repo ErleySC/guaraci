@@ -318,6 +318,40 @@ _TABELA: List[Tuple[str, _Repl]] = [
     (r"\[numero publicavel; o RMSEP interno vem de split 70/30\]",
      "[publishable number; the internal RMSEP comes from a 70/30 split]"),
     (r"^(\s*)RMSEP \(HOLDOUT externo, ", r"\1RMSEP (external HOLDOUT, "),
+    (r"^(\s*)RPD \(HOLDOUT externo\): (\S+)  \|  RER: (\S+)  \[o RPD acima usa a validacao interna\]$",
+     r"\1RPD (external HOLDOUT): \2  |  RER: \3  [the RPD above uses the internal validation]"),
+    (r"^\[INFO\] Eixo em (\d+) trechos contiguos \((.*?) variaveis\): o Savitzky-Golay roda em cada trecho, sem "
+     r"atravessar as faixas removidas\.$",
+     r"[INFO] Axis in \1 contiguous segments (\2 variables): Savitzky-Golay runs on each segment, without crossing "
+     r"the removed ranges."),
+    (r"^\[AVISO\] (\d+) trecho\(s\) do eixo com menos variaveis que a janela do Savitzky-Golay \((\d+)\): (.*?)\. "
+     r"Neles a janela encolhe \(ou, com <= (\d+) pontos, a derivada sai zero\)\. Considere excluir esses pedacos "
+     r"isolados\.$",
+     r"[AVISO] \1 axis segment(s) shorter than the Savitzky-Golay window (\2): \3. There the window shrinks (or, with "
+     r"<= \4 points, the derivative is zero). Consider excluding these isolated pieces."),
+    (r"^\[Etapa4\] Selecao de variaveis da regressao \(Full x iPLS x VIP, CV aninhada na calibracao\)\.\.\.$",
+     "[Stage4] Variable selection for regression (Full x iPLS x VIP, nested CV on the calibration set)..."),
+    (r"^(\s*)(Full \(todas\)|iPLS|VIP>=1)(\s+)RMSECV aninhado (\S+)  R2cv (\S+)  vars ~(\S+)  VLs ~(\S+)",
+     lambda m: (f"{m.group(1)}{'Full (all)' if m.group(2).startswith('Full') else m.group(2)}{m.group(3)}"
+                f"nested RMSECV {m.group(4)}  R2cv {m.group(5)}  vars ~{m.group(6)}  LVs ~{m.group(7)}")),
+    (r"  faixa mais escolhida (\S+) \((\d+)/(\d+)\)$", r"  most chosen range \1 (\2/\3)"),
+    (r"^(\s*)Menor RMSECV aninhado: (.*?)\. Escolher o melhor metodo desta tabela usa a mesma validacao que o mede: "
+     r"o vencedor e' otimista\. Cite o RMSECV aninhado do Full como referencia e confirme o metodo escolhido numa "
+     r"validacao externa\.$",
+     lambda m: (f"{m.group(1)}Lowest nested RMSECV: "
+                f"{'Full (all)' if m.group(2).startswith('Full') else m.group(2)}. Picking the best method of this "
+                "table uses the same validation that measures it: the winner is optimistic. Cite the nested RMSECV of "
+                "Full as the reference and confirm the chosen method on an external validation.")),
+    (r"^(\s*)O modelo final usa todas as variaveis; para usar uma faixa, ponha-a em faixa_min_cm/faixa_max_cm ou "
+     r"faixas_excluir e rode de novo\.$",
+     r"\1The final model uses all variables; to use a range, put it in faixa_min_cm/faixa_max_cm or faixas_excluir "
+     r"and run again."),
+    (r"^(\s*)\[AVISO\] selecao_variaveis_etapa4 na regressao so' roda no modelo unico \(uma especie, ou guaraci "
+     r"pares\); com varias especies ela nao roda\. Para comparar faixas por especie, use guaraci pares\.$",
+     r"\1[AVISO] selecao_variaveis_etapa4 in regression only runs on the single model (one species, or guaraci "
+     r"pares); with several species it does not run. To compare ranges per species, use guaraci pares."),
+    (r"^(\s*)\[AVISO\] Selecao de variaveis da regressao falhou: ", r"\1[AVISO] Variable selection for regression failed: "),
+    (r"^(\s*)\[AVISO\] (Perm|Wold) \(processos paralelos, (\d+)x\): ", r"\1[AVISO] \2 (parallel processes, \3x): "),
     (r"^(\s*)Linearidade \(falta de ajuste\): ", r"\1Linearity (lack of fit): "),
     (r"^(\s*)\[RESSALVA\] rejeicao NAO conclusiva: erro puro estimado so' de replicas tecnicas do mesmo mae_id "
      r"\(subestima o erro de preparo\) e preparos independentes do mesmo teor contam como niveis distintos: o teste "

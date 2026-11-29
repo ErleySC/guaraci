@@ -2936,7 +2936,7 @@ def _print_submenu_compact(
 # de 2026-08-06 -- antes rodavam incondicionalmente e escreviam metrica de
 # CLASSIFICACAO sem sentido no resumo de um run de Quantificacao).
 _TOGGLES_SO_CLASSIFICACAO = (
-    "opls_da", "selecao_variaveis_etapa4", "comparar_pre_processamentos",
+    "opls_da", "comparar_pre_processamentos",
     "teste_wold", "teste_cv_anova", "teste_martens",
     "benchmark", "monte_carlo", "shap_benchmark",
 )

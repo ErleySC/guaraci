@@ -66,3 +66,25 @@ def test_cli_passa_a_escrever_linha_a_linha(monkeypatch):
     monkeypatch.setattr(sys, "stdout", saida)
     g.main(["ajuda", "dpi"])
     assert saida.line_buffering is True
+
+
+def test_classificacao_de_uma_classe_so_termina_incompleta(tmp_path, monkeypatch):
+    """limitacoes.md 6: a classificacao com uma classe so' terminava com codigo 0 (acuracia 1,0 por construcao).
+    Agora o achado critico vira falha de etapa, que o `guaraci run` transforma em codigo de saida 1."""
+    from guaraci import auditoria_delineamento as ad
+    real = ad.run_audit
+
+    def _uma_classe(X, wn, rotulos, cfg, *a, **k):
+        return [f for f in real(X, wn, rotulos, cfg, *a, **k) if f.nome != "classe_unica"] + [
+            ad.check_classe_unica(rotulos[:1], cfg)]
+    monkeypatch.setattr(ad, "run_audit", _uma_classe)
+    monkeypatch.setattr(pl, "should_generate", lambda cfg, nome: False)
+    pl.executar(_cfg(tmp_path))
+    assert any("uma unica classe" in f for f in pl.obter_falhas_etapa())
+    assert list((tmp_path / "saida").rglob(pl.NOME_MARCADOR_FALHA_ETAPA))
+
+
+def test_classificacao_com_varias_classes_nao_registra_falha(tmp_path, monkeypatch):
+    monkeypatch.setattr(pl, "should_generate", lambda cfg, nome: False)
+    pl.executar(_cfg(tmp_path))
+    assert not any("uma unica classe" in f for f in pl.obter_falhas_etapa())

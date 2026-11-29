@@ -661,10 +661,11 @@ def test_ajustar_toggles_ddsimca_desliga_em_n3(guaraci_mod):
 
 
 def test_ajustar_toggles_classificacao_only_desligam_fora_de_classificacao(guaraci_mod):
-    """opls_da, etapa4, comparar_pre_processamentos, teste_wold,
+    """opls_da, comparar_pre_processamentos, teste_wold,
     teste_cv_anova, teste_martens, benchmark, monte_carlo, shap_benchmark:
     todos pertencem exclusivamente a objective=Classificacao (ver
-    modos_analise._FIG_OBJETIVOS) -- inertes em N3."""
+    modos_analise._FIG_OBJETIVOS) -- inertes em N3. A selecao de variaveis
+    (etapa4) vale tambem na quantificacao desde 2026-11-29 e fica ligada."""
     cfg = guaraci_mod.Config(
         level="N3", run_opls=True, executar_etapa4=True,
         comparar_pipelines=True, run_wold=True, run_cv_anova=True,
@@ -673,7 +674,7 @@ def test_ajustar_toggles_classificacao_only_desligam_fora_de_classificacao(guara
     )
     mudou = guaraci_mod._ajustar_toggles_por_nivel(cfg)
     assert cfg.run_opls is False
-    assert cfg.executar_etapa4 is False
+    assert cfg.executar_etapa4 is True
     assert cfg.comparar_pipelines is False
     assert cfg.run_wold is False
     assert cfg.run_cv_anova is False
@@ -682,7 +683,7 @@ def test_ajustar_toggles_classificacao_only_desligam_fora_de_classificacao(guara
     assert cfg.run_monte_carlo is False
     assert cfg.run_shap is False
     assert set(mudou) >= {
-        "opls_da", "selecao_variaveis_etapa4", "comparar_pre_processamentos",
+        "opls_da", "comparar_pre_processamentos",
         "teste_wold", "teste_cv_anova", "teste_martens", "benchmark",
         "monte_carlo", "shap_benchmark",
     }

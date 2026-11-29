@@ -47,6 +47,8 @@ __all__ = [
     "preparar_eixo_espectral",
     "aplicar_no_eixo_do_modelo",
     "MODOS_SEM_EIXO_FISICO",
+    "segmentos_do_eixo",
+    "savgol_por_segmentos",
 ]
 
 
@@ -69,13 +71,76 @@ class SNV(BaseEstimator, TransformerMixin):
         return (X - mu) / sd
 
 
-class SavGol(BaseEstimator, TransformerMixin):
-    """Savitzky-Golay filter (smoothing or derivative)."""
+def segmentos_do_eixo(eixo, razao: float = 1.5) -> Optional[Tuple[int, ...]]:
+    """Comprimentos dos trechos CONTIGUOS do eixo (None = um trecho so').
 
-    def __init__(self, window_length: int = 25, polyorder: int = 2, deriv: int = 1):
+    Um buraco e' um passo maior que `razao` vezes o passo local tipico (mediana dos 4 passos
+    vizinhos, sem o proprio): e' o que sobra de `faixas_excluir`, da remocao de variaveis
+    saturadas ou de um eixo que ja' vem com lacuna. A comparacao e' LOCAL para que um eixo de
+    passo variavel (nm convertido em cm-1) nao vire uma fileira de buracos falsos."""
+    e = np.asarray(eixo, dtype=float).ravel()
+    if e.size < 3 or not np.all(np.isfinite(e)):
+        return None
+    d = np.abs(np.diff(e))
+    cortes = []
+    for i in range(d.size):
+        viz = np.concatenate([d[max(0, i - 2):i], d[i + 1:i + 3]])
+        viz = viz[viz > 0]
+        if viz.size and d[i] > razao * float(np.median(viz)):
+            cortes.append(i + 1)
+    if not cortes:
+        return None
+    bordas = [0] + cortes + [e.size]
+    return tuple(int(b - a) for a, b in zip(bordas[:-1], bordas[1:]))
+
+
+def savgol_por_segmentos(X, window_length: int, polyorder: int, deriv: int,
+                         segmentos=None) -> np.ndarray:
+    """Savitzky-Golay aplicado a cada trecho contiguo do eixo separadamente.
+
+    Sem `segmentos` e' o `savgol_filter` de sempre. Com eles, a janela nunca atravessa um buraco
+    do eixo (antes, a derivada ligava a ultima variavel antes da faixa excluida a' primeira depois
+    dela, como se fossem vizinhas, e criava um degrau artificial na juncao). Trecho mais curto que
+    a janela usa a maior janela impar que cabe nele; trecho que nao comporta um polinomio da ordem
+    pedida (<= polyorder pontos) sai zerado na derivada e intacto na suavizacao."""
+    X = np.asarray(X, dtype=float)
+    if not segmentos or len(segmentos) < 2:
+        return savgol_filter(X, window_length=window_length, polyorder=polyorder, deriv=deriv, axis=1)
+    if int(sum(segmentos)) != X.shape[1]:
+        raise ValueError(f"segmentos {tuple(segmentos)} somam {int(sum(segmentos))}, mas X tem "
+                         f"{X.shape[1]} variaveis")
+    saida = np.empty_like(X)
+    ini = 0
+    for n in segmentos:
+        n = int(n)
+        bloco = X[:, ini:ini + n]
+        wl = min(int(window_length), n if n % 2 else n - 1)
+        if wl > polyorder:
+            saida[:, ini:ini + n] = savgol_filter(bloco, window_length=wl, polyorder=polyorder,
+                                                  deriv=deriv, axis=1)
+        else:
+            saida[:, ini:ini + n] = 0.0 if deriv > 0 else bloco
+        ini += n
+    return saida
+
+
+def trechos_curtos(segmentos, window_length: int) -> List[int]:
+    """Comprimentos dos trechos menores que a janela do SG (para o aviso do pipeline)."""
+    return [int(n) for n in (segmentos or ()) if int(n) < int(window_length)]
+
+
+class SavGol(BaseEstimator, TransformerMixin):
+    """Savitzky-Golay filter (smoothing or derivative).
+
+    `segmentos` (opcional): comprimentos dos trechos contiguos do eixo (`segmentos_do_eixo`). Com
+    eles o filtro roda trecho a trecho e nao atravessa as faixas excluidas."""
+
+    def __init__(self, window_length: int = 25, polyorder: int = 2, deriv: int = 1,
+                 segmentos: Optional[Tuple[int, ...]] = None):
         self.window_length = window_length
         self.polyorder = polyorder
         self.deriv = deriv
+        self.segmentos = segmentos
 
     def fit(self, X, y=None):
         # sklearn >= 1.9: um Pipeline so' de etapas SEM estado precisa que a
@@ -86,10 +151,8 @@ class SavGol(BaseEstimator, TransformerMixin):
         return self
 
     def transform(self, X):
-        return savgol_filter(np.asarray(X, dtype=float),
-                             window_length=self.window_length,
-                             polyorder=self.polyorder,
-                             deriv=self.deriv, axis=1)
+        return savgol_por_segmentos(X, self.window_length, self.polyorder, self.deriv,
+                                    getattr(self, "segmentos", None))
 
 
 def _msc_aplicar(X, ref) -> np.ndarray:
@@ -797,6 +860,13 @@ def build_preprocessor(cfg: "Config") -> Pipeline:
     return pipe
 
 
+def _segmentos(cfg) -> Optional[Tuple[int, ...]]:
+    """Trechos contiguos do eixo da execucao (atributo de execucao `segmentos_eixo`, gravado pelo
+    pipeline depois das faixas excluidas e da saturacao); None fora de uma execucao."""
+    seg = getattr(cfg, "segmentos_eixo", None)
+    return tuple(int(n) for n in seg) if seg else None
+
+
 def _build_preprocessor_preset(cfg: "Config") -> Pipeline:
     """Builds preprocessor according to cfg.default_preprocessing.
 
@@ -837,13 +907,13 @@ def _build_preprocessor_preset(cfg: "Config") -> Pipeline:
     if preset == "snv_sg_mc":
         return Pipeline([
             ("snv", SNV()),
-            ("sg",  SavGol(cfg.sg_window, cfg.sg_polyorder, cfg.sg_deriv)),
+            ("sg",  SavGol(cfg.sg_window, cfg.sg_polyorder, cfg.sg_deriv, _segmentos(cfg))),
             ("mc",  StandardScaler(with_std=False)),
         ])
     if preset == "airpls_sg_mc":
         return Pipeline([
             ("airpls", AirPLS(lam=cfg.airpls_lam)),
-            ("sg",  SavGol(cfg.sg_window, cfg.sg_polyorder, cfg.sg_deriv)),
+            ("sg",  SavGol(cfg.sg_window, cfg.sg_polyorder, cfg.sg_deriv, _segmentos(cfg))),
             ("mc",  StandardScaler(with_std=False)),
         ])
     if preset == "airpls_snv_sg_mc":
@@ -853,7 +923,7 @@ def _build_preprocessor_preset(cfg: "Config") -> Pipeline:
         return Pipeline([
             ("airpls", AirPLS(lam=cfg.airpls_lam)),
             ("snv", SNV()),
-            ("sg",  SavGol(cfg.sg_window, cfg.sg_polyorder, cfg.sg_deriv)),
+            ("sg",  SavGol(cfg.sg_window, cfg.sg_polyorder, cfg.sg_deriv, _segmentos(cfg))),
             ("mc",  StandardScaler(with_std=False)),
         ])
     if preset == "msc_sg_mc":
@@ -862,7 +932,7 @@ def _build_preprocessor_preset(cfg: "Config") -> Pipeline:
         # Pipeline to avoid leakage between CV folds.
         return Pipeline([
             ("msc", MSC()),
-            ("sg",  SavGol(cfg.sg_window, cfg.sg_polyorder, cfg.sg_deriv)),
+            ("sg",  SavGol(cfg.sg_window, cfg.sg_polyorder, cfg.sg_deriv, _segmentos(cfg))),
             ("mc",  StandardScaler(with_std=False)),
         ])
     # custom — uses individual flags
@@ -876,7 +946,7 @@ def _build_preprocessor_preset(cfg: "Config") -> Pipeline:
     if cfg.apply_emsc:
         etapas.append(("emsc", EMSC(ordem_polinomial=cfg.emsc_ordem_polinomial)))
     if cfg.apply_sg:
-        etapas.append(("sg", SavGol(cfg.sg_window, cfg.sg_polyorder, cfg.sg_deriv)))
+        etapas.append(("sg", SavGol(cfg.sg_window, cfg.sg_polyorder, cfg.sg_deriv, _segmentos(cfg))))
     if cfg.apply_mc:
         etapas.append(("mc", StandardScaler(with_std=False)))
     if cfg.apply_osc:

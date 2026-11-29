@@ -418,6 +418,36 @@ def _iter_wold(pipeline_factory, X, Y_perm, y_perm_int, y_int, cv, groups):
         return ("fail", None, None, None)
 
 
+def _no_trabalhador(fn, *args):
+    """Roda `fn(*args)` num processo do loky SEM escrever no terminal.
+
+    Os processos do loky herdam o stdout/stderr do SISTEMA, nao o `redirect_stdout` do CLI: um aviso do
+    sklearn/numpy numa permutacao (ex.: "y residual is constant") ia direto para a tela, uma vez por
+    processo. No CLI isso rasgava o painel ao vivo do Rich, que se redesenhava abaixo da linha intrusa:
+    o usuario via o painel duplicado (ate' uma copia por nucleo). Aqui os avisos e o que for impresso
+    sao capturados e voltam junto do resultado, para o processo principal registrar no log."""
+    import contextlib
+    import io
+    import warnings
+    buf = io.StringIO()
+    with warnings.catch_warnings(record=True) as avisos, contextlib.redirect_stdout(buf), \
+            contextlib.redirect_stderr(buf):
+        warnings.simplefilter("always")
+        res = fn(*args)
+    msgs = [f"{type(a.message).__name__ if isinstance(a.message, Warning) else a.category.__name__}: "
+            f"{a.message}" for a in avisos]
+    texto = buf.getvalue().strip()
+    if texto:
+        msgs.append(texto)
+    return res, msgs
+
+
+def _registrar_avisos_trabalhadores(nome: str, contagem: Dict[str, int]) -> None:
+    """Uma linha por aviso distinto vindo dos processos paralelos, com quantas vezes apareceu."""
+    for msg, n in sorted(contagem.items(), key=lambda kv: -kv[1])[:10]:
+        log.info("    [AVISO] %s (processos paralelos, %dx): %s", nome, n, msg[:300])
+
+
 def _log_progresso_perm(nome: str, feitas: int, total: int, validas: int,
                         falhas: int, t0: float) -> None:
     import time as _time
@@ -514,11 +544,14 @@ def wold_test(pipeline_factory: Callable[[], Pipeline],
         with threadpoolctl.threadpool_limits(1):
             resultados = Parallel(n_jobs=n_jobs, backend="loky",
                                   return_as="generator")(
-                delayed(_iter_wold)(
-                    pipeline_factory, X, np.eye(K)[y_perm_int], y_perm_int,
+                delayed(_no_trabalhador)(
+                    _iter_wold, pipeline_factory, X, np.eye(K)[y_perm_int], y_perm_int,
                     y_int, cv, groups)
                 for y_perm_int in permutacoes)
-            for i, (status, sim, r2, q2) in enumerate(resultados):
+            _avisos_w: Dict[str, int] = {}
+            for i, ((status, sim, r2, q2), _msgs) in enumerate(resultados):
+                for _m in _msgs:
+                    _avisos_w[_m] = _avisos_w.get(_m, 0) + 1
                 if status == "ok":
                     sims.append(sim); r2s.append(r2); q2s.append(q2)
                     n_validos += 1
@@ -527,6 +560,7 @@ def wold_test(pipeline_factory: Callable[[], Pipeline],
                 if (i + 1) % progress_every == 0 or (i + 1) == n_perm:
                     _log_progresso_perm("Wold", i + 1, n_perm, n_validos,
                                         n_falhos, t0)
+            _registrar_avisos_trabalhadores("Wold", _avisos_w)
         log.info("    Wold: concluido em %.1fs  (valid=%d failed=%d)",
                  _time.time() - t0, n_validos, n_falhos)
 
@@ -646,11 +680,14 @@ def permutation_test(pipeline_factory: Callable[[], Pipeline],
         with threadpoolctl.threadpool_limits(1):
             resultados = Parallel(n_jobs=n_jobs, backend="loky",
                                   return_as="generator")(
-                delayed(_iter_permutacao)(
-                    pipeline_factory, X, np.eye(K)[y_perm_int], y_perm_int,
+                delayed(_no_trabalhador)(
+                    _iter_permutacao, pipeline_factory, X, np.eye(K)[y_perm_int], y_perm_int,
                     cv, groups)
                 for y_perm_int in permutacoes)
-            for i, (status, acc) in enumerate(resultados):
+            _avisos_p: Dict[str, int] = {}
+            for i, ((status, acc), _msgs) in enumerate(resultados):
+                for _m in _msgs:
+                    _avisos_p[_m] = _avisos_p.get(_m, 0) + 1
                 if status == "ok":
                     accs.append(acc)
                 else:
@@ -658,6 +695,7 @@ def permutation_test(pipeline_factory: Callable[[], Pipeline],
                 if (i + 1) % progress_every == 0 or (i + 1) == n_perm:
                     _log_progresso_perm("Perm", i + 1, n_perm, len(accs),
                                         n_falhos, t0)
+            _registrar_avisos_trabalhadores("Perm", _avisos_p)
         log.info("    Perm: concluido em %.1fs  (valid=%d failed=%d)",
                  _time.time() - t0, len(accs), n_falhos)
 

@@ -481,6 +481,9 @@ from guaraci.preprocessamento import (   # noqa: E402
     MSC,
     build_preprocessor,
     preparar_eixo_espectral,
+    segmentos_do_eixo,
+    trechos_curtos,
+    MODOS_SEM_EIXO_FISICO,
 )
 
 
@@ -764,7 +767,8 @@ def compare_pipelines(cfg: Config, X_raw: np.ndarray, Y_bin: np.ndarray,
     balanced accuracy and Q2."""
 
     def _etapas_sg():
-        return ("sg", SavGol(cfg.sg_window, cfg.sg_polyorder, cfg.sg_deriv))
+        return ("sg", SavGol(cfg.sg_window, cfg.sg_polyorder, cfg.sg_deriv,
+                             getattr(cfg, "segmentos_eixo", None)))
     def _mc():
         return ("mc", StandardScaler(with_std=False))
 
@@ -1746,16 +1750,23 @@ def pls_regressao_pooled(
             _ok = ~np.isnan(_ch)
             if int(_ok.sum()) >= 2:
                 _yh = np.asarray(pipe_final.predict(X_holdout[_ok])).ravel()
+                # RPD/RER tambem no holdout: o RPD de cima vem do split interno (mesmo
+                # conjunto que escolheu os VLs); o do holdout e' o que se pode citar.
+                _razoes_ho = rpd_rer(_ch[_ok], _yh)
                 _ho_pooled = {
                     "n": int(_ok.sum()), "n_sem_modelo": 0,
                     "rmsep": rmse_flat(_ch[_ok], _yh),
                     "r2": (float(r2_score(_ch[_ok], _yh))
                            if len(np.unique(_ch[_ok])) > 1 else float("nan")),
                     "bias": float(np.mean(_yh - _ch[_ok])),
+                    "sep": _razoes_ho["sep"], "rpd": _razoes_ho["rpd"], "rer": _razoes_ho["rer"],
                     "tabela_especie": []}
                 log.info(f"  RMSEP (HOLDOUT externo, n={_ho_pooled['n']}): "
                          f"{_ho_pooled['rmsep']:.3f}  [numero publicavel; o "
                          f"RMSEP interno vem de split 70/30]")
+                if np.isfinite(_razoes_ho["rpd"]):
+                    log.info(f"  RPD (HOLDOUT externo): {_razoes_ho['rpd']:.2f}  |  RER: "
+                             f"{_razoes_ho['rer']:.1f}  [o RPD acima usa a validacao interna]")
                 _alerta_ho = alerta_holdout_regressao(_ho_pooled, rmsecv)
                 if _alerta_ho:
                     log.warning(f"  [ALERTA] {_alerta_ho}")
@@ -1781,6 +1792,9 @@ def pls_regressao_pooled(
         "n_lv": int(n_opt_reg), "n_cal": int(len(ic)), "n_val": int(len(iv)),
         "n_total": int(len(conc)),
     }
+    if getattr(cfg, "executar_etapa4", False):
+        resultado_pooled["selecao"] = _selecao_variaveis_regressao(
+            cfg, pasta, Xc_raw, Yc, grupos_cv_reg, wavenumbers, lv_max, n_splits_reg)
     append_regression_summary(pasta_logs, pooled=resultado_pooled,
                             fom_pooled=_fom_reg, holdout=_ho_pooled)
     append_regression_model_card(pasta_logs, pooled=resultado_pooled,
@@ -1788,6 +1802,41 @@ def pls_regressao_pooled(
     resultado_pooled.update(_anexar_linearidade_robustez(
         pasta_logs, Yv, Yv_hat, mae_id[iv] if mae_id is not None else None, cfg, X_raw, conc, mae_id, n_opt_reg))
     return resultado_pooled
+
+
+def _selecao_variaveis_regressao(cfg: "Config", pasta: str, Xc_raw: np.ndarray, Yc: np.ndarray,
+                                 grupos: Optional[np.ndarray], wavenumbers: Optional[np.ndarray],
+                                 lv_max: int, n_splits_reg: int) -> Optional[Dict[str, Any]]:
+    """`selecao_variaveis_etapa4: true` numa quantificacao: Full x iPLS x VIP com CV aninhada so' na
+    calibracao (ver `selecao_variaveis_regressao`). Antes a chave era ignorada em silencio na regressao.
+    Nao muda o modelo final: o numero que sai e' a comparacao, para o usuario decidir e validar fora."""
+    from guaraci.selecao_variaveis_regressao import (gravar_tabela_selecao_regressao,
+                                                     selecao_regressao_aninhada)
+    log.info("\n[Etapa4] Selecao de variaveis da regressao (Full x iPLS x VIP, CV aninhada na calibracao)...")
+    try:
+        res = selecao_regressao_aninhada(
+            Xc_raw, np.asarray(Yc, float).ravel(), lambda: build_preprocessor(cfg), grupos=grupos,
+            eixo=wavenumbers, lv_max=lv_max, n_intervalos=int(getattr(cfg, "ipls_n_intervalos", 20)),
+            n_splits=n_splits_reg, seed=int(cfg.seed))
+    except Exception as _e_sel:  # noqa: BLE001 -- opcional: o modelo final ja' foi ajustado
+        log.warning(f"  [AVISO] Selecao de variaveis da regressao falhou: {_e_sel}")
+        return None
+    for r in res["tabela"]:
+        log.info(f"  {r['metodo']:<13} RMSECV aninhado {r['rmsecv_aninhado']:.3f}  R2cv {r['r2cv_aninhado']:.3f}"
+                 f"  vars ~{r['n_vars_medio']:.0f}  VLs ~{r['n_lv_medio']:.1f}"
+                 + (f"  faixa mais escolhida {r['faixa_mais_escolhida']} ({r['vezes_escolhida']}/{r['n_dobras']})"
+                    if r["faixa_mais_escolhida"] else ""))
+    log.info(f"  Menor RMSECV aninhado: {res['melhor']}. {res['aviso']}")
+    log.info("  O modelo final usa todas as variaveis; para usar uma faixa, ponha-a em faixa_min_cm/"
+             "faixa_max_cm ou faixas_excluir e rode de novo.")
+    try:
+        cam = gravar_tabela_selecao_regressao(res, pasta_execucao(pasta, NOME_TABELAS))
+        log.info(f"  -> {cam}")
+    except OSError as _e_csv:
+        log.warning(f"  [AVISO] selecao_variaveis_regressao.csv nao gravado: {_e_csv}")
+    melhor = min(res["tabela"], key=lambda r: r["rmsecv_aninhado"])
+    return {"melhor": res["melhor"], "rmsecv_melhor": melhor["rmsecv_aninhado"],
+            "rmsecv_full": res["rmsecv_full"], "faixa": melhor["faixa_mais_escolhida"]}
 
 
 def _predicoes_holdout_para_figura(
@@ -2621,6 +2670,10 @@ def _etapa_regressao_pls(*, X_holdout, X_raw, _G, _conc_holdout, cam_modelo, cfg
                     # corrida intacto.
                     log.info(f"  [AVISO] Heatmap especie x adulterante: {_e_hm}")
                 _pls_reg_ok = False   # per-species path handled the figure
+                if getattr(cfg, "executar_etapa4", False):
+                    log.warning("  [AVISO] selecao_variaveis_etapa4 na regressao so' roda no modelo unico "
+                                "(uma especie, ou guaraci pares); com varias especies ela nao roda. "
+                                "Para comparar faixas por especie, use guaraci pares.")
             else:
                 _pls_reg_ok = True
 
@@ -4486,6 +4539,23 @@ def _etapa_carregar_e_validar(*, cfg):
                     log.warning(f"[AVISO] Classe(s) sem nenhum espectro depois da saturacao: "
                                 f"{', '.join(_vazias_sat)}. O resultado NAO representa essa(s) classe(s).")
 
+    # --- 1a1c. Trechos contiguos do eixo para o Savitzky-Golay -------------------
+    # Faixas excluidas e variaveis saturadas deixam buracos no eixo. Sem isto a janela do SG
+    # atravessava o buraco e a derivada ligava variaveis que nao sao vizinhas (degrau artificial
+    # na juncao). O SavGol do pre-processamento (e o do modelo exportado) roda trecho a trecho.
+    cfg.segmentos_eixo = (None if cfg.mode in MODOS_SEM_EIXO_FISICO
+                          else segmentos_do_eixo(wavenumbers))
+    if cfg.segmentos_eixo:
+        _curtos = trechos_curtos(cfg.segmentos_eixo, cfg.sg_window)
+        log.info(f"[INFO] Eixo em {len(cfg.segmentos_eixo)} trechos contiguos "
+                 f"({', '.join(str(n) for n in cfg.segmentos_eixo)} variaveis): o Savitzky-Golay "
+                 f"roda em cada trecho, sem atravessar as faixas removidas.")
+        if _curtos:
+            log.warning(f"[AVISO] {len(_curtos)} trecho(s) do eixo com menos variaveis que a janela do "
+                        f"Savitzky-Golay ({cfg.sg_window}): {', '.join(str(n) for n in _curtos)}. Neles a "
+                        f"janela encolhe (ou, com <= {cfg.sg_polyorder} pontos, a derivada sai zero). "
+                        f"Considere excluir esses pedacos isolados.")
+
     # --- 1a2. Exclusao de classes (ex: uma classe com lote anomalo) ----------
     if cfg.exclude_classes:
         excl = set(str(c) for c in cfg.exclude_classes)
@@ -4593,6 +4663,11 @@ def _etapa_carregar_e_validar(*, cfg):
         for _a in _achados_auditoria:
             if _a.severidade == "critico":
                 log.warning(f"  [AUDITORIA][CRITICO] {_a.nome}: {_a.mensagem}")
+                if _a.nome == "classe_unica":
+                    # Classificacao de UMA classe: tudo roda, mas o resultado principal (acuracia) e'
+                    # degenerado; `guaraci run` nao pode terminar com codigo 0 como se tivesse dado certo.
+                    _registrar_falha_etapa("classificacao com uma unica classe: as metricas sao 1,0 "
+                                           "por construcao e nao medem desempenho")
             elif _a.severidade == "aviso":
                 log.info(f"  [AUDITORIA][AVISO] {_a.nome}: {_a.mensagem}")
     except Exception as _e_audit:  # noqa: BLE001 -- auditoria e' diagnostico

@@ -19,7 +19,63 @@ from typing import Any, Dict, List, Optional, Pattern, Tuple
 
 from guaraci.idioma_relatorio import idioma
 
-__all__ = ["traduzir_texto", "traduzir_figura", "textos_da_figura"]
+__all__ = ["traduzir_texto", "traduzir_figura", "textos_da_figura", "virgula_decimal"]
+
+#: numero com ponto decimal como palavra inteira (nao pega "T1.2", "v1.0.0", "1.5e-3" nem "0.5mm").
+_RE_DECIMAL = re.compile(r"(?<![\w.])(-?\d+)\.(\d+)(?![\w.])")
+
+
+def virgula_decimal(texto: str) -> str:
+    """Troca o ponto decimal por virgula (convencao brasileira/ABNT) nos numeros soltos do texto.
+
+    Dentro de mathtext (`$...$`) a virgula vai como `{,}`, que o matplotlib desenha sem o espaco
+    de pontuacao. Identificadores com ponto (amostra T1.2, versao 1.0.0) ficam como estao."""
+    if not texto or "." not in texto:
+        return texto
+    partes = texto.split("$")
+    for i, trecho in enumerate(partes):
+        partes[i] = _RE_DECIMAL.sub(r"\1{,}\2" if i % 2 else r"\1,\2", trecho)
+    return "$".join(partes)
+
+
+def _usar_virgula(lingua: str) -> bool:
+    """Virgula decimal nas figuras em portugues; GUARACI_DECIMAL=ponto mantem o ponto."""
+    import os
+    return lingua == "pt" and os.environ.get("GUARACI_DECIMAL", "").strip().lower() not in ("ponto", "point", ".")
+
+
+def _formatador_com_virgula(base: Any) -> Any:
+    """Envolve o formatter numerico do eixo: os mesmos rotulos, com virgula decimal."""
+    from matplotlib.ticker import Formatter
+
+    class _FormatadorVirgula(Formatter):
+        def __init__(self, original: Any) -> None:
+            self.original = original
+
+        def set_axis(self, axis: Any) -> None:
+            self.axis = axis
+            self.original.set_axis(axis)
+
+        def set_locs(self, locs: Any) -> None:
+            self.locs = locs
+            self.original.set_locs(locs)
+
+        def __call__(self, x: Any, pos: Any = None) -> str:
+            return virgula_decimal(self.original(x, pos))
+
+        def format_ticks(self, values: Any) -> List[str]:
+            return [virgula_decimal(v) for v in self.original.format_ticks(values)]
+
+        def get_offset(self) -> str:
+            return virgula_decimal(self.original.get_offset())
+
+        def format_data(self, value: Any) -> str:
+            return virgula_decimal(self.original.format_data(value))
+
+        def format_data_short(self, value: Any) -> str:
+            return virgula_decimal(self.original.format_data_short(value))
+
+    return _FormatadorVirgula(base)
 
 # ---------------------------------------------------------------------------
 #  Ingles -> portugues (o grosso das figuras nasce em ingles)
@@ -380,3 +436,16 @@ def traduzir_figura(fig: Any, lang: Optional[str] = None) -> None:
             if rot:
                 for k in list(rot):
                     rot[k] = traduzir_texto(str(rot[k]), lingua)
+    if _usar_virgula(lingua):
+        for t in _textos(fig):
+            s = t.get_text()
+            novo = virgula_decimal(s)
+            if novo != s:
+                t.set_text(novo)
+        for ax in fig.get_axes():
+            for eixo in (ax.xaxis, ax.yaxis):
+                fmt = eixo.get_major_formatter()
+                # rotulos fixos (classes, amostras) nao sao numeros: ficam como estao
+                if _rotulos_fixos(eixo) is not None or type(fmt).__name__ in ("NullFormatter", "_FormatadorVirgula"):
+                    continue
+                eixo.set_major_formatter(_formatador_com_virgula(fmt))
