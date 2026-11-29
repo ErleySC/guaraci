@@ -127,7 +127,7 @@ jobs:
   # voltar a sobrar, reverter é so' trocar `matrix.include` de volta pela
   # combinação de `os`+`python-version` (ver historico do arquivo).
   #
-  # Windows + Python 3.14 (2026-11-29): e' o ambiente do mantenedor e do TCC; entra nas duas matrizes. O
+  # Windows + Python 3.14 (2026-11-29): e' o ambiente do mantenedor; entra nas duas matrizes. O
   # leitor de pastas .D (rainbow-api) nao instala no 3.14 e seus testes pulam (marcador em requirements.txt).
   test:
     runs-on: ${{ matrix.os }}
