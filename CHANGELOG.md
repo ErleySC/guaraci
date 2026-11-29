@@ -9,6 +9,33 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 
 ## Não lançado
 
+Limitações abertas corrigidas (2026-11-29):
+
+- **Savitzky-Golay não atravessa mais as faixas removidas.** `faixas_excluir` e a remoção de variáveis saturadas
+  tiram colunas antes do pré-processamento; a janela do SG passava por cima do buraco e a derivada ligava variáveis que
+  não são vizinhas (degrau artificial na junção). Agora o eixo é dividido em trechos contíguos e o SG roda em cada um
+  (também no modelo exportado e no JSON portátil). Trecho menor que a janela usa a maior janela que cabe nele e gera
+  aviso. **Muda resultados** de execuções com `faixas_excluir` ou com saturação removida e pré-processamento com SG;
+  sem buraco no eixo, nada muda.
+- **Seleção de variáveis na quantificação.** `selecao_variaveis_etapa4: true` era ignorada em silêncio na regressão
+  (e portanto em cada par do `guaraci pares`). Agora a regressão de modelo único compara Full, iPLS e VIP ≥ 1 com CV
+  aninhada na calibração (pré-processamento e VLs reajustados dentro de cada dobra) e grava
+  `Tables/selecao_variaveis_regressao.csv`; a tabela de figuras de mérito e a `tabela_pares.csv` ganham
+  `selecao_melhor`, `rmsecv_selecao`, `rmsecv_full_aninhado` e `faixa_selecao`. O modelo final continua com todas as
+  variáveis.
+- **RPD do holdout externo.** A coluna `rpd` usa a validação interna (split 70/30 da calibração). Entram
+  `sep_holdout`, `rpd_holdout` e `rer_holdout`, calculados no holdout externo, e uma linha no log.
+- **Painel da execução sem cópias empilhadas.** Os processos das permutações em paralelo escreviam avisos do
+  scikit-learn/numpy direto no terminal (o redirecionamento do CLI não os alcança); cada linha intrusa fazia o painel
+  ao vivo ser redesenhado abaixo dela, e a pessoa via o painel repetido. Os avisos agora voltam ao processo principal
+  e vão para o log, uma linha por aviso distinto.
+- **Figuras em português com vírgula decimal** (eixos, títulos, legendas e tabelas). `GUARACI_DECIMAL=ponto` mantém
+  o ponto. Identificadores com ponto (amostra `T1.2`, versão `1.0.0`) não mudam.
+- **Classificação com uma classe só termina com erro.** O `guaraci run` sai com código 1 e a pasta recebe
+  `ETAPAS_COM_FALHA.txt`, porque as métricas são 1,0 por construção.
+- **Oráculos em R para PLS-DA e Savitzky-Golay** (`tests/test_oraculo_plsda_sg_r.py`): PLS2 do pacote `pls` sobre a
+  matriz indicadora e SG escrito do zero em R base, bordas incluídas.
+
 Rodada da CLI (2026-11-20):
 
 - **Instalação em passos curtos para Windows, macOS e Linux.** O README (PT e EN) e o guia `instalacao.md` trazem 3 a 5 passos por sistema, com `python -m guaraci` no lugar de `guaraci` (evita o bloqueio do `guaraci.exe` e problemas de PATH). O aviso do `pip install guaraci` (outro projeto no PyPI) e as versões do Python ficam em "Avisos". Novo: seção do macOS no guia, com o aviso de que o `.[all]` precisa de `brew install libomp` por causa do `xgboost`. O texto sobre o macOS diz "verificado só pelos testes automáticos".

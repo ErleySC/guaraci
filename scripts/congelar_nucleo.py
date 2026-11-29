@@ -27,7 +27,7 @@ PADROES = [
     "anova_grupos.py", "anova_cli.py", "vip_estabilidade.py", "vip_cli.py",
     "preprocessamento.py", "chemometric_stats.py", "classificadores.py", "dual_spls.py", "pipeline.py", "config.py", "config_io.py",
     "validacao_estatistica.py", "agrupamento_pastas.py", "dados_io.py", "csv_robusto.py",
-    "selecao_variaveis.py", "selecao_amostras.py",
+    "selecao_variaveis.py", "selecao_variaveis_regressao.py", "selecao_amostras.py",
     "importadores_proprietarios.py", "leitores_avancados.py", "eem_io.py", "gcms_io.py", "icp_multielementar.py", "io_registry.py",
     "hsi_*.py", "transferencia_calibracao.py", "transferir_cli.py", "sentinela_deriva.py", "monitorar_cli.py", "conformal.py",
     "identificacao.py", "predicao.py", "model_export.py", "mcr_als.py", "asca.py", "epo_glsw.py", "eem_multiway.py", "fusao_multibloco.py",

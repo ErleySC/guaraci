@@ -6759,6 +6759,10 @@
       "traduzir_texto": {
         "assinatura": "(texto: str, lang: Union[None, str] = None) -> str",
         "forma": "funcao"
+      },
+      "virgula_decimal": {
+        "assinatura": "(texto: str) -> str",
+        "forma": "funcao"
       }
     },
     "idioma_relatorio": {
@@ -8111,7 +8115,7 @@
           "TransformerMixin"
         ],
         "forma": "classe",
-        "init": "(self, window_length: int = 25, polyorder: int = 2, deriv: int = 1)",
+        "init": "(self, window_length: int = 25, polyorder: int = 2, deriv: int = 1, segmentos: Union[None, tuple[int, Ellipsis]] = None)",
         "metodos_publicos": [
           "fit",
           "transform"
@@ -8155,6 +8159,14 @@
       },
       "preparar_eixo_espectral": {
         "assinatura": "(cfg, X, eixo_dados, eixo)",
+        "forma": "funcao"
+      },
+      "savgol_por_segmentos": {
+        "assinatura": "(X, window_length: int, polyorder: int, deriv: int, segmentos = None) -> numpy.ndarray",
+        "forma": "funcao"
+      },
+      "segmentos_do_eixo": {
+        "assinatura": "(eixo, razao: float = 1.5) -> Union[None, tuple[int, Ellipsis]]",
         "forma": "funcao"
       }
     },
@@ -8632,6 +8644,24 @@
       },
       "uve_selecao": {
         "assinatura": "(X_proc: numpy.ndarray, Y_bin: numpy.ndarray, n_lv: int, n_repeticoes: int, frac_amostragem: float, seed: int) -> tuple[dict, numpy.ndarray]",
+        "forma": "funcao"
+      }
+    },
+    "selecao_variaveis_regressao": {
+      "AVISO_ESCOLHA_REGRESSAO": {
+        "forma": "constante",
+        "tipo": "str"
+      },
+      "COLUNAS_SELECAO_REGRESSAO": {
+        "forma": "constante",
+        "tipo": "tuple"
+      },
+      "gravar_tabela_selecao_regressao": {
+        "assinatura": "(res: dict[str, Any], pasta_tabelas: str) -> str",
+        "forma": "funcao"
+      },
+      "selecao_regressao_aninhada": {
+        "assinatura": "(X_raw: numpy.ndarray, y: numpy.ndarray, fabrica_preproc: Callable[[], Any], grupos: Union[None, numpy.ndarray] = None, eixo: Union[None, numpy.ndarray] = None, lv_max: int = 10, n_intervalos: int = 20, n_splits: int = 5, seed: int = 42, metodos: Sequence[str] = ('full', 'ipls', 'vip')) -> dict[str, Any]",
         "forma": "funcao"
       }
     },
