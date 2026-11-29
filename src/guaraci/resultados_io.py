@@ -664,7 +664,9 @@ def append_regression_summary(
 #: colunas de `Tables/regressao_figuras_de_merito.csv` (uma linha por modelo)
 COLUNAS_MERITO = ("modelo", "n_lv", "n_cal", "n_val", "rmsec", "rmsecv", "rmsep", "r2cal", "r2val", "r2cv", "bias",
                   "sep", "rpd", "rer", "lod", "loq", "sensibilidade", "sensibilidade_analitica",
-                  "seletividade_media", "delta_x_ruido", "rmsep_holdout", "r2_holdout", "n_holdout")
+                  "seletividade_media", "delta_x_ruido", "rmsep_holdout", "r2_holdout", "n_holdout",
+                  "sep_holdout", "rpd_holdout", "rer_holdout",
+                  "selecao_melhor", "rmsecv_selecao", "rmsecv_full_aninhado", "faixa_selecao")
 
 
 def _gravar_figuras_de_merito_csv(pasta_relatorios: str, pooled: Optional[Dict[str, object]],
@@ -687,6 +689,7 @@ def _gravar_figuras_de_merito_csv(pasta_relatorios: str, pooled: Optional[Dict[s
     linhas: List[Dict[str, Any]] = []
     if pooled is not None:
         ho: Any = pooled.get("holdout") or holdout or {}
+        sel: Any = pooled.get("selecao") or {}
         fom = fom_pooled or {}
         linhas.append({
             "modelo": "pooled", "n_lv": pooled.get("n_lv", ""), "n_cal": pooled.get("n_cal", ""),
@@ -697,7 +700,12 @@ def _gravar_figuras_de_merito_csv(pasta_relatorios: str, pooled: Optional[Dict[s
             "loq": _n(fom.get("loq")), "sensibilidade": _n(fom.get("sensibilidade")),
             "sensibilidade_analitica": _n(fom.get("sensibilidade_analitica")),
             "seletividade_media": _n(fom.get("seletividade_media")), "delta_x_ruido": _n(fom.get("delta_x_ruido")),
-            "rmsep_holdout": _n(ho.get("rmsep")), "r2_holdout": _n(ho.get("r2")), "n_holdout": ho.get("n", "")})
+            "rmsep_holdout": _n(ho.get("rmsep")), "r2_holdout": _n(ho.get("r2")), "n_holdout": ho.get("n", ""),
+            "sep_holdout": _n(ho.get("sep")), "rpd_holdout": _n(ho.get("rpd")), "rer_holdout": _n(ho.get("rer")),
+            "selecao_melhor": sel.get("melhor", ""),
+            "rmsecv_selecao": _n(sel.get("rmsecv_melhor")),
+            "rmsecv_full_aninhado": _n(sel.get("rmsecv_full")),
+            "faixa_selecao": sel.get("faixa", "")})
     for t in tabela_especie or []:
         linhas.append({
             "modelo": str(t.get("especie", "")), "n_lv": t.get("n_lv", ""), "n_cal": t.get("n_cal", ""),
@@ -708,7 +716,9 @@ def _gravar_figuras_de_merito_csv(pasta_relatorios: str, pooled: Optional[Dict[s
             "sensibilidade": _n(t.get("sensibilidade")),
             "sensibilidade_analitica": _n(t.get("sensibilidade_analitica")),
             "seletividade_media": _n(t.get("seletividade_media")), "delta_x_ruido": _n(t.get("delta_x_ruido")),
-            "rmsep_holdout": "", "r2_holdout": "", "n_holdout": ""})
+            "rmsep_holdout": "", "r2_holdout": "", "n_holdout": "", "sep_holdout": "", "rpd_holdout": "",
+            "rer_holdout": "", "selecao_melhor": "", "rmsecv_selecao": "", "rmsecv_full_aninhado": "",
+            "faixa_selecao": ""})
     if not linhas:
         return
     from guaraci.config import NOME_TABELAS, pasta_execucao

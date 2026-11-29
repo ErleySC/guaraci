@@ -17,7 +17,6 @@ import os
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple, cast
 
 import numpy as np
-from scipy.signal import savgol_filter
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 from matplotlib.patches import Ellipse
@@ -728,7 +727,9 @@ def fig_hca_comparacao_pipelines(X_raw, rotulos, mapa_cores, cfg, pasta,
         return out
 
     def _sg(X, d):
-        return savgol_filter(X, cfg.sg_window, cfg.sg_polyorder, deriv=d, axis=1)
+        from guaraci.preprocessamento import savgol_por_segmentos
+        return savgol_por_segmentos(X, cfg.sg_window, cfg.sg_polyorder, d,
+                                    getattr(cfg, "segmentos_eixo", None))
 
     presets = {
         "Raw":           lambda X: X,

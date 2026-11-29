@@ -56,7 +56,7 @@ APLICA_A: Dict[str, Tuple[str, ...]] = {
     "ims_rip_janela": ("dx", "csv", "opus", "spc", "sp", "rmn", "hplc", "gcms", "sintetico"),
 }
 
-_TOGGLES_SO_CLASSIFICACAO = ("opls_da", "selecao_variaveis_etapa4", "comparar_pre_processamentos",
+_TOGGLES_SO_CLASSIFICACAO = ("opls_da", "comparar_pre_processamentos",
                              "teste_wold", "teste_cv_anova", "teste_martens",
                              "benchmark", "monte_carlo", "shap_benchmark")
 _TOGGLES_SO_QUANTIFICACAO = ("benchmark_regressao",)

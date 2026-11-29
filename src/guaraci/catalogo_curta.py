@@ -73,7 +73,7 @@ CURTA: Dict[str, Tuple[str, str]] = {
     'ddsimca': ('Roda o DD-SIMCA', 'Runs DD-SIMCA'),
     'modo_ddsimca': ('Define o que o DD-SIMCA usa no treino', 'Sets what DD-SIMCA trains on'),
     'ddsimca_pcv': ('Acrescenta o diagnostico PCV ao DD-SIMCA', 'Adds the PCV diagnostic to DD-SIMCA'),
-    'selecao_variaveis_etapa4': ('Roda iPLS, VIP, SR e sPLS-DA', 'Runs iPLS, VIP, SR and sPLS-DA'),
+    'selecao_variaveis_etapa4': ('iPLS, VIP, SR, sPLS-DA (quant.: iPLS, VIP)', 'iPLS, VIP, SR, sPLS-DA (quant.: iPLS, VIP)'),
     'selecao_spa': ('Seleciona variaveis por SPA', 'Selects variables by SPA'),
     'selecao_ag': ('Seleciona variaveis por algoritmo genetico', 'Selects variables by genetic algorithm'),
     'selecao_cars': ('Seleciona variaveis por CARS', 'Selects variables by CARS'),

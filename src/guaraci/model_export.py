@@ -52,7 +52,6 @@ import json
 from typing import Any, Dict
 
 import numpy as np
-from scipy.signal import savgol_filter
 
 from guaraci.preprocessamento import _msc_aplicar, _pqn_aplicar, aplicar_no_eixo_do_modelo
 
@@ -103,7 +102,11 @@ def _serializar_passo(nome: str, step: Any) -> Dict[str, Any]:
         return {"tipo": "SavGol",
                 "window_length": int(step.window_length),
                 "polyorder": int(step.polyorder),
-                "deriv": int(step.deriv)}
+                "deriv": int(step.deriv),
+                # Trechos contiguos do eixo (faixas excluidas/saturacao): sem eles a predicao
+                # aplicaria o SG atravessando o buraco, diferente do treino.
+                **({"segmentos": [int(n) for n in step.segmentos]}
+                   if getattr(step, "segmentos", None) else {})}
     if tipo == "StandardScaler":
         return {
             "tipo": "StandardScaler",
@@ -141,9 +144,9 @@ def _aplicar_passo(passo: Dict[str, Any], X: np.ndarray) -> np.ndarray:
         return alinhar_com_referencia(np.asarray(passo["referencia"], dtype=float), X,
                                       int(passo["n_segmentos"]), int(passo["folga"]))
     if tipo == "SavGol":
-        return savgol_filter(X, window_length=passo["window_length"],
-                              polyorder=passo["polyorder"],
-                              deriv=passo["deriv"], axis=1)
+        from guaraci.preprocessamento import savgol_por_segmentos
+        return savgol_por_segmentos(X, passo["window_length"], passo["polyorder"], passo["deriv"],
+                                    passo.get("segmentos"))
     if tipo == "AirPLS":
         from guaraci.preprocessamento import AirPLS
         return AirPLS(lam=passo["lam"], porder=passo["porder"], itermax=passo["itermax"],
