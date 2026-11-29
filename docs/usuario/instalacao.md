@@ -2,7 +2,7 @@
 
 **Público:** quem usa ou testa o programa · **Estado:** manual · **Atualizado em:** ver `docs/qualidade/estado_do_projeto.md`
 
-Este guia cobre Windows, macOS, Linux e WSL. **A versão curta, de 5 passos por sistema, está na seção Instalação do [README](../../README.pt-BR.md)**; aqui ficam os detalhes e as mensagens de erro. **macOS: verificado só pelos testes automáticos**; ninguém usou o programa de verdade lá, então relate o que acontecer. O GUARACI precisa de **Python 3.11 ou mais novo**; recomendamos o **3.12**, e 3.11 a 3.13 são testados na CI. O **3.14** roda (suíte completa rodada à mão no Linux, fora da CI), mas lá não existe o leitor de pastas `.D` da Agilent/Waters (`rainbow-api`): exporte esses dados para CSV. Ainda não há pacote publicado no PyPI (o nome `guaraci` no PyPI pertence a outro projeto, sem relação com este: não o instale): a instalação parte da pasta do projeto (o `.zip` do GitHub ou um clone).
+Este guia cobre Windows, macOS, Linux e WSL. **A versão curta, de 5 passos por sistema, está na seção Instalação do [README](../../README.pt-BR.md)**; aqui ficam os detalhes e as mensagens de erro. **macOS: verificado só pelos testes automáticos**; ninguém usou o programa de verdade lá, então relate o que acontecer. O GUARACI precisa de **Python 3.11 ou mais novo**; recomendamos o **3.12**, e 3.11 a 3.13 são testados na CI. O **3.14** roda (na CI só no Windows), mas lá não existe o leitor de pastas `.D` da Agilent/Waters (`rainbow-api`): exporte esses dados para CSV. Ainda não há pacote publicado no PyPI (o nome `guaraci` no PyPI pertence a outro projeto, sem relação com este: não o instale): a instalação parte da pasta do projeto (o `.zip` do GitHub ou um clone).
 
 ## Requisitos mínimos
 
