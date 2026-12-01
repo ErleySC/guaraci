@@ -663,9 +663,10 @@ def append_regression_summary(
 
 #: colunas de `Tables/regressao_figuras_de_merito.csv` (uma linha por modelo)
 COLUNAS_MERITO = ("modelo", "n_lv", "n_cal", "n_val", "rmsec", "rmsecv", "rmsep", "r2cal", "r2val", "r2cv", "bias",
-                  "sep", "rpd", "rer", "lod", "loq", "sensibilidade", "sensibilidade_analitica",
+                  "sep", "rpd", "rpd_cv", "rer", "lod", "loq", "sensibilidade", "sensibilidade_analitica",
                   "seletividade_media", "delta_x_ruido", "rmsep_holdout", "r2_holdout", "n_holdout",
                   "sep_holdout", "rpd_holdout", "rer_holdout",
+                  "sinal_por_1pct", "ruido_replicas", "razao_sinal_ruido", "n_misturas_suspeitas",
                   "selecao_melhor", "rmsecv_selecao", "rmsecv_full_aninhado", "faixa_selecao")
 
 
@@ -696,7 +697,10 @@ def _gravar_figuras_de_merito_csv(pasta_relatorios: str, pooled: Optional[Dict[s
             "n_val": pooled.get("n_val", ""), "rmsec": _n(pooled.get("rmsec")), "rmsecv": _n(pooled.get("rmsecv")),
             "rmsep": _n(pooled.get("rmsep")), "r2cal": _n(pooled.get("r2c")), "r2val": _n(pooled.get("r2v")),
             "r2cv": _n(pooled.get("r2cv")), "bias": _n(pooled.get("bias")), "sep": _n(pooled.get("sep")),
-            "rpd": _n(pooled.get("rpd")), "rer": _n(pooled.get("rer")), "lod": _n(fom.get("lod")),
+            "rpd": _n(pooled.get("rpd")), "rpd_cv": _n(pooled.get("rpd_cv")), "rer": _n(pooled.get("rer")),
+            "sinal_por_1pct": _n(pooled.get("sinal_por_1pct")), "ruido_replicas": _n(pooled.get("ruido_replicas")),
+            "razao_sinal_ruido": _n(pooled.get("razao_sinal_ruido")),
+            "n_misturas_suspeitas": pooled.get("n_misturas_suspeitas", ""), "lod": _n(fom.get("lod")),
             "loq": _n(fom.get("loq")), "sensibilidade": _n(fom.get("sensibilidade")),
             "sensibilidade_analitica": _n(fom.get("sensibilidade_analitica")),
             "seletividade_media": _n(fom.get("seletividade_media")), "delta_x_ruido": _n(fom.get("delta_x_ruido")),
@@ -711,7 +715,10 @@ def _gravar_figuras_de_merito_csv(pasta_relatorios: str, pooled: Optional[Dict[s
             "modelo": str(t.get("especie", "")), "n_lv": t.get("n_lv", ""), "n_cal": t.get("n_cal", ""),
             "n_val": t.get("n_val", ""), "rmsec": _n(t.get("rmsec")), "rmsecv": _n(t.get("rmsecv")),
             "rmsep": _n(t.get("rmsep")), "r2cal": _n(t.get("r2c")), "r2val": _n(t.get("r2val")),
-            "r2cv": _n(t.get("r2cv")), "bias": _n(t.get("bias")), "sep": _n(t.get("sep")), "rpd": _n(t.get("rpd")),
+            "r2cv": _n(t.get("r2cv")), "bias": _n(t.get("bias")), "sep": _n(t.get("sep")), "rpd": _n(t.get("rpd")), "rpd_cv": _n(t.get("rpd_cv")),
+            "sinal_por_1pct": _n(t.get("sinal_por_1pct")), "ruido_replicas": _n(t.get("ruido_replicas")),
+            "razao_sinal_ruido": _n(t.get("razao_sinal_ruido")),
+            "n_misturas_suspeitas": t.get("n_misturas_suspeitas", ""),
             "rer": _n(t.get("rer")), "lod": _n(t.get("lod")), "loq": _n(t.get("loq")),
             "sensibilidade": _n(t.get("sensibilidade")),
             "sensibilidade_analitica": _n(t.get("sensibilidade_analitica")),
@@ -731,6 +738,34 @@ def _gravar_figuras_de_merito_csv(pasta_relatorios: str, pooled: Optional[Dict[s
             w.writerows(linhas)
     except OSError as e:
         print(f"  [AVISO] regressao_figuras_de_merito.csv nao gravado: {e}")
+    _gravar_misturas_suspeitas_csv(pasta_tab, pooled, tabela_especie)
+
+
+def _gravar_misturas_suspeitas_csv(pasta_tab: str, pooled: Optional[Dict[str, object]],
+                                   tabela_especie: Optional[List[Dict[str, object]]]) -> None:
+    """Grava `misturas_suspeitas.csv` (so' com `misturas_suspeitas: true`): uma linha por mistura, ordenada pelo
+    erro absoluto, com o limiar usado e a marca `suspeita`. E' alerta: nada e' excluido do modelo."""
+    import csv
+    import os
+
+    itens: List[Dict[str, Any]] = []
+    fontes: List[Any] = ([("pooled", pooled.get("suspeitas"))] if pooled is not None else [])
+    fontes += [(str(t.get("especie", "")), t.get("suspeitas")) for t in tabela_especie or []]
+    for modelo, s in fontes:
+        if not isinstance(s, dict):
+            continue
+        for m in s.get("misturas", []):
+            itens.append({"modelo": modelo, **m, "limiar": s.get("limiar", "")})
+    if not itens:
+        return
+    try:
+        with open(os.path.join(pasta_tab, "misturas_suspeitas.csv"), "w", encoding="utf-8", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=["modelo", "grupo", "teor", "n_espectros", "erro_medio", "limiar",
+                                               "suspeita"])
+            w.writeheader()
+            w.writerows(itens)
+    except OSError as e:
+        print(f"  [AVISO] misturas_suspeitas.csv nao gravado: {e}")
 
 
 def append_heatmap_summary(pasta: str, resultado: Dict[str, object]) -> None:

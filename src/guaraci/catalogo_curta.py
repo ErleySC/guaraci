@@ -81,6 +81,7 @@ CURTA: Dict[str, Tuple[str, str]] = {
     'holdout_fracao': ('Define a fracao reservada ao teste externo', 'Sets the fraction kept for external test'),
     'holdout_estratificado': ('Garante todas as classes no treino e holdout', 'Ensures all classes in train and holdout'),
     'validacao_group_aware': ('Mantem replicas do grupo juntas na divisao', 'Keeps group replicates together in splits'),
+    'misturas_suspeitas': ('Aponta misturas que o modelo preve mal', 'Flags mixtures the model predicts badly'),
     'selecao_lv_cv_aninhada': ('Escolhe as LVs dentro de cada dobra externa', 'Chooses LVs inside each outer fold'),
     'n_permutacoes': ('Define as permutacoes do teste de permutacao', 'Sets the shuffles of the permutation test'),
     'teste_wold': ('Roda o teste de permutacao de Wold', "Runs Wold's permutation test"),

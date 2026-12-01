@@ -33,7 +33,7 @@ PADROES = [
     "identificacao.py", "predicao.py", "model_export.py", "mcr_als.py", "asca.py", "epo_glsw.py", "eem_multiway.py", "fusao_multibloco.py",
     "alinhamento_retencao.py", "deriva_qc.py", "linearity.py", "robustness.py", "portao_correcao_sinal.py", "politica_pooled_local.py",
     "plano_amostral.py", "plano_coleta.py", "amostragem_ativa.py", "auditoria_delineamento.py", "avaliacao_modelos.py", "aumento_dados.py",
-    "dados_imagem.py", "eixo_espectral.py", "perfil_matriz.py",
+    "dados_imagem.py", "eixo_espectral.py", "perfil_matriz.py", "diagnostico_pares.py", "quantificacao_pares.py",
 ]
 
 

@@ -320,6 +320,8 @@ _TABELA: List[Tuple[str, _Repl]] = [
     (r"^(\s*)RMSEP \(HOLDOUT externo, ", r"\1RMSEP (external HOLDOUT, "),
     (r"^(\s*)RPD \(HOLDOUT externo\): (\S+)  \|  RER: (\S+)  \[o RPD acima usa a validacao interna\]$",
      r"\1RPD (external HOLDOUT): \2  |  RER: \3  [the RPD above uses the internal validation]"),
+    (r"^(\s*)RPD-CV : (\S+)  \(DP\(y calibracao\)/RMSECV; o RPD acima usa a validacao interna\)$",
+     r"\1RPD-CV : \2  (SD(y calibration)/RMSECV; the RPD above uses the internal validation)"),
     (r"^\[INFO\] Eixo em (\d+) trechos contiguos \((.*?) variaveis\): o Savitzky-Golay roda em cada trecho, sem "
      r"atravessar as faixas removidas\.$",
      r"[INFO] Axis in \1 contiguous segments (\2 variables): Savitzky-Golay runs on each segment, without crossing "

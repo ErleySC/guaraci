@@ -463,6 +463,9 @@ class Config:
     # pela CV externa sobre todo o dado -- CV aninhada e' avaliacao, nao
     # selecao de hiperparametro de um unico modelo).
     selecao_lv_cv_aninhada: bool = True
+    # Alerta (nunca exclui nada): validacao deixando uma mistura de fora aponta misturas cujo espectro nao
+    # corresponde ao teor do rotulo. Ver diagnostico_pares.py.
+    misturas_suspeitas: bool = False
 
     max_lvs: int = 40
     n_pcs_pca: int = 10
