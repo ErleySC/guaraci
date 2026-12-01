@@ -20,7 +20,7 @@
   "src/guaraci/dados_imagem.py": "53b4cc8d35cd08ef48990ec4154b2aab16db7e73ab70455fcd43896bc6c6bf58",
   "src/guaraci/dados_io.py": "657d5e10e9ee6c52736d728ad760a9a21146a3c4225445e79a27ac68c86f1760",
   "src/guaraci/deriva_qc.py": "18557c95c7776dd2399304ec0fcbfda6bcdbdee47c1003fd80a28d7353e44e9d",
-  "src/guaraci/diagnostico_pares.py": "2374b03f2cf237e1752478236b6c9a83ecc184e52370378b5917ac329aad288e",
+  "src/guaraci/diagnostico_pares.py": "c0a33b773e3eafef66d22a0212f240ad27f717b626404172bed98fa2b549e373",
   "src/guaraci/dual_spls.py": "c5573c1022c427369d98b8dd85adada738be1347ee04063a780e55fc3ba2abca",
   "src/guaraci/eem_io.py": "a3e7f3e735f329c19b6bc9566729f9e663168013e1e9da75dd4bb60cdab6f74b",
   "src/guaraci/eem_multiway.py": "49483fee3954f3875fd6317c8e8a4aa14cb0b7b4b333e5459eee33ec34a1e670",
