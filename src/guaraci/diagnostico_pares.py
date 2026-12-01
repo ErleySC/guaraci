@@ -24,9 +24,13 @@ from typing import Any, Callable, Dict, List
 import numpy as np
 
 #: Campos que o pipeline copia para a linha de figuras de merito (mesmos nomes das colunas do CSV).
-CAMPOS = ("rpd_cv", "sinal_por_1pct", "ruido_replicas", "razao_sinal_ruido", "n_misturas_suspeitas")
+CAMPOS = ("rpd_cv", "sinal_por_1pct", "ruido_replicas", "razao_sinal_ruido", "n_misturas_suspeitas",
+          "rmsecv_ic_baixo", "rmsecv_ic_alto", "rmsep_ic_baixo", "rmsep_ic_alto")
+#: Reamostragens do bootstrap por mistura e nivel de confianca dos intervalos de RMSECV e RMSEP.
+N_BOOTSTRAP_IC = 2000
+CONFIANCA_IC = 0.95
 
-__all__ = ["CAMPOS", "rpd_cv", "sinal_ruido", "misturas_suspeitas", "diagnosticos", "MAD_NORMAL", "PISO_SUSPEITA", "K_SUSPEITA"]
+__all__ = ["CAMPOS", "ic_rmse", "N_BOOTSTRAP_IC", "CONFIANCA_IC", "rpd_cv", "sinal_ruido", "misturas_suspeitas", "diagnosticos", "MAD_NORMAL", "PISO_SUSPEITA", "K_SUSPEITA"]
 
 #: Fator que torna a mediana dos desvios absolutos (MAD) comparavel a um desvio-padrao normal.
 MAD_NORMAL = 1.4826
@@ -50,6 +54,36 @@ def rpd_cv(y_cal: Any, rmsecv: float) -> float:
         return _NAN
     sd = float(np.std(y, ddof=1))
     return sd / e if sd > 0 else _NAN
+
+
+def ic_rmse(erros: Any, grupos: Any, seed: int = 0, n_boot: int = N_BOOTSTRAP_IC,
+            confianca: float = CONFIANCA_IC) -> Dict[str, float]:
+    """Intervalo percentil (bootstrap) do RMSE, reamostrando MISTURAS (grupos) e nao espectros.
+
+    As replicas de uma mistura erram juntas: reamostrar espectros trataria 3 leituras da mesma mistura como 3
+    amostras independentes e estreitaria o intervalo de forma enganosa. Com poucas misturas o intervalo e' largo e o
+    percentil e' aproximado; com menos de 4 misturas devolve NaN. Devolve `{"baixo", "alto", "n_grupos"}`."""
+    e = np.asarray(erros, dtype=float).ravel()
+    out = {"baixo": _NAN, "alto": _NAN, "n_grupos": 0}
+    if grupos is None:
+        return out
+    g = np.asarray(grupos)
+    if g.size != e.size:
+        return out
+    ok = np.isfinite(e)
+    e, g = e[ok], g[ok]
+    unicos, idx = np.unique(g, return_inverse=True)
+    out["n_grupos"] = int(unicos.size)
+    if unicos.size < 4:
+        return out
+    soma = np.bincount(idx, weights=e ** 2, minlength=unicos.size)
+    cont = np.bincount(idx, minlength=unicos.size).astype(float)
+    rng = np.random.default_rng(int(seed))
+    sorteio = rng.integers(0, unicos.size, size=(int(n_boot), unicos.size))
+    rmse = np.sqrt(soma[sorteio].sum(axis=1) / cont[sorteio].sum(axis=1))
+    a = (1.0 - float(confianca)) / 2.0
+    out["baixo"], out["alto"] = (float(v) for v in np.quantile(rmse, [a, 1.0 - a]))
+    return out
 
 
 def sinal_ruido(X_pre: np.ndarray, y: Any, grupos: Any) -> Dict[str, float]:
@@ -129,12 +163,20 @@ def misturas_suspeitas(X_raw: np.ndarray, y: Any, grupos: Any,
 
 
 def diagnosticos(X_raw: np.ndarray, y: Any, grupos: Any, cfg: Any,
-                 y_cal: Any, rmsecv: float, n_lv: int) -> Dict[str, Any]:
+                 y_cal: Any, rmsecv: float, n_lv: int, erro_cv: Any = None, grupos_cv: Any = None,
+                 erro_val: Any = None, grupos_val: Any = None) -> Dict[str, Any]:
     """Chamada unica do pipeline: RPD-CV, sinal/ruido e (se `cfg.misturas_suspeitas`) as misturas suspeitas.
 
     Nunca derruba a regressao: se algo falhar, os campos ficam NaN/vazios e o motivo vai em `aviso`."""
     out: Dict[str, Any] = {"rpd_cv": rpd_cv(y_cal, rmsecv), "sinal_por_1pct": _NAN, "ruido_replicas": _NAN,
-                           "razao_sinal_ruido": _NAN, "n_misturas_suspeitas": "", "suspeitas": None, "aviso": ""}
+                           "razao_sinal_ruido": _NAN, "n_misturas_suspeitas": "", "suspeitas": None, "aviso": "",
+                           "rmsecv_ic_baixo": _NAN, "rmsecv_ic_alto": _NAN, "rmsep_ic_baixo": _NAN,
+                           "rmsep_ic_alto": _NAN}
+    semente = int(getattr(cfg, "seed", 0) or 0)
+    for pref, er, gr in (("rmsecv", erro_cv, grupos_cv), ("rmsep", erro_val, grupos_val)):
+        if er is not None and gr is not None:
+            ic = ic_rmse(er, gr, semente)
+            out[f"{pref}_ic_baixo"], out[f"{pref}_ic_alto"] = ic["baixo"], ic["alto"]
     try:
         from guaraci.preprocessamento import build_preprocessor
         pre = build_preprocessor(cfg)

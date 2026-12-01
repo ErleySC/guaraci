@@ -21,7 +21,7 @@ import shutil
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 __all__ = ["achar_pares", "rodar_pares", "correlacao_lod_iodo", "correlacoes_iodo", "regressao_por_postos", "holm",
-           "COLUNAS_CORRELACAO", "executar", "USO"]
+           "COLUNAS_CORRELACAO", "comparar_rodadas", "COLUNAS_COMPARACAO", "executar", "USO"]
 
 _RE_AD = re.compile(r"AD[-_]([A-Za-z])[-_]")
 
@@ -245,6 +245,61 @@ def regressao_por_postos(linhas: Sequence[Dict[str, Any]], iodo_especie: Dict[st
     return out
 
 
+#: Colunas comparadas por `comparar_rodadas` (erro menor e' melhor em todas, menos `r2cv`).
+COLUNAS_COMPARACAO = ("rmsecv", "rmsep", "r2cv", "razao_sinal_ruido")
+
+
+def comparar_rodadas(linhas_a: Sequence[Dict[str, Any]], linhas_b: Sequence[Dict[str, Any]],
+                     colunas: Sequence[str] = COLUNAS_COMPARACAO) -> List[Dict[str, Any]]:
+    """Compara duas rodadas de `guaraci pares` (ex.: duas faixas espectrais) par a par: Wilcoxon de postos sinalizados
+    sobre a diferenca B - A de cada coluna, nos pares presentes e numericos nas duas, com o valor-p ajustado por Holm
+    sobre a familia de colunas.
+
+    Cada item: `coluna`, `n`, `mediana_a`, `mediana_b`, `mediana_dif`, `p`, `p_holm`, `aviso`. Com menos de 6 pares o
+    Wilcoxon nao tem poder para rejeitar nada: o item sai com `aviso` e sem p. Pares com diferenca zero em todos os
+    casos tambem ficam sem p."""
+    from scipy.stats import wilcoxon
+
+    def _tab(linhas: Sequence[Dict[str, Any]]) -> Dict[Tuple[str, str], Dict[str, Any]]:
+        return {(str(r.get("especie", "")), str(r.get("adulterante", ""))): r for r in linhas if not r.get("erro")}
+
+    ta, tb = _tab(linhas_a), _tab(linhas_b)
+    comuns = sorted(set(ta) & set(tb))
+    saida: List[Dict[str, Any]] = []
+    for col in colunas:
+        a: List[float] = []
+        b: List[float] = []
+        for k in comuns:
+            try:
+                va, vb = float(ta[k].get(col, "")), float(tb[k].get(col, ""))
+            except (TypeError, ValueError):
+                continue
+            if va == va and vb == vb:
+                a.append(va)
+                b.append(vb)
+        item: Dict[str, Any] = {"coluna": col, "n": len(a), "mediana_a": float("nan"), "mediana_b": float("nan"),
+                                "mediana_dif": float("nan"), "p": float("nan"), "p_holm": float("nan"), "aviso": ""}
+        if a:
+            import numpy as np
+            item["mediana_a"], item["mediana_b"] = float(np.median(a)), float(np.median(b))
+            item["mediana_dif"] = float(np.median(np.asarray(b) - np.asarray(a)))
+        if len(a) < 6:
+            item["aviso"] = f"menos de 6 pares com {col} nas duas rodadas: Wilcoxon nao calculado"
+        elif all(x == y for x, y in zip(a, b)):
+            item["aviso"] = f"as rodadas sao identicas em {col}"
+        else:
+            item["p"] = float(wilcoxon(a, b).pvalue)
+        saida.append(item)
+    for item, ph in zip(saida, holm([i["p"] for i in saida])):
+        item["p_holm"] = ph
+    return saida
+
+
+def _ler_tabela(caminho: str) -> List[Dict[str, Any]]:
+    with open(caminho, encoding="utf-8", newline="") as fh:
+        return list(csv.DictReader(fh))
+
+
 def _ler_mapa(caminho: str) -> Dict[str, float]:
     with open(caminho, encoding="utf-8", newline="") as fh:
         return {r[0].strip(): float(r[1].replace(",", ".")) for r in csv.reader(fh)
@@ -261,6 +316,8 @@ USO = (
     "  --iodo-especies     CSV especie,iodo: correlaciona (Spearman, com p ajustado por Holm) o LOD, RMSECV, RMSEP, sinal,\n"
     "                      ruido e sinal/ruido com o contraste de iodo, e faz a regressao por postos do RMSECV\n"
     "  --iodo-adulterantes CSV letra,iodo dos adulterantes (ex.: S,130)\n"
+    "  --comparar A B      compara duas tabela_pares.csv (ex.: duas faixas) par a par: Wilcoxon com p ajustado por Holm\n"
+    "                      sobre RMSECV, RMSEP, R2cv e sinal/ruido; nao roda modelo (PASTA_DADOS nao e' usada)\n"
     "  --idioma            pt ou en (padrao: o idioma do programa)\n")
 
 _USO_EN = (
@@ -273,6 +330,8 @@ _USO_EN = (
     "  --iodo-especies     CSV species,iodine: correlates (Spearman, Holm-adjusted p) LOD, RMSECV, RMSEP, signal, noise\n"
     "                      and signal-to-noise with the iodine contrast, and fits the rank regression of the RMSECV\n"
     "  --iodo-adulterantes CSV letter,iodine of the adulterants (e.g. S,130)\n"
+    "  --comparar A B      compares two tabela_pares.csv (e.g. two ranges) pair by pair: Wilcoxon with Holm-adjusted p\n"
+    "                      over RMSECV, RMSEP, R2cv and signal-to-noise; fits no model (DATA_FOLDER is not used)\n"
     "  --idioma            pt or en (default: the program language)\n")
 
 
@@ -292,6 +351,7 @@ def executar(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument("--iodo-especies", dest="iodo_especies")
     ap.add_argument("--iodo-adulterantes", dest="iodo_adulterantes")
     ap.add_argument("--idioma", default=None)
+    ap.add_argument("--comparar", nargs=2, metavar=("TABELA_A", "TABELA_B"))
     ap.add_argument("--ajuda", "--help", "-h", action="store_true", dest="ajuda")
     uso = _USO_EN if lang == "en" else USO
     erro = "Error" if lang == "en" else "Erro"
@@ -302,6 +362,16 @@ def executar(argv: Optional[Sequence[str]] = None) -> int:
         return 2
     if a.ajuda:
         print(uso)
+        return 0
+    if a.comparar:
+        try:
+            comp = comparar_rodadas(_ler_tabela(a.comparar[0]), _ler_tabela(a.comparar[1]))
+        except (OSError, csv.Error) as e:
+            print(f"{erro}: {e}", file=sys.stderr)
+            return 2
+        for c in comp:
+            print(f"[COMPARAR] {c['coluna']}: mediana A={c['mediana_a']:.4g} B={c['mediana_b']:.4g} "
+                  f"dif(B-A)={c['mediana_dif']:.4g} Wilcoxon p={c['p']:.4f} p(Holm)={c['p_holm']:.4f} n={c['n']} {c['aviso']}")
         return 0
     if not a.pasta_dados:
         print(f"{erro}: " + ("inform the data folder." if lang == "en" else "informe a pasta de dados.") + f"\n\n{uso}", file=sys.stderr)

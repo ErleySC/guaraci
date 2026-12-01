@@ -1789,6 +1789,11 @@ código de classe é o dominante da subpasta. `divisao_calibracao: spxy` partici
   **Ruído**: distância média de cada réplica à média da sua mistura (mesmo `mae_id`). **Razão**: sinal ÷ ruído. Sem
   réplicas por mistura, ruído e razão ficam vazios. A razão separa o quanto o erro vem da sensibilidade química
   (sinal) e o quanto vem da qualidade da medida (ruído).
+- `rmsecv_ic_baixo/alto` e `rmsep_ic_baixo/alto`: intervalo percentil de 95 % por bootstrap (2.000 reamostragens,
+  semente da configuração) que reamostra as **misturas**, não os espectros, porque as réplicas de uma mistura erram
+  juntas; reamostrar espectros daria um intervalo estreito demais. Com menos de 4 misturas o intervalo fica vazio.
+  Com poucas misturas ele é largo, e isso é informação, não defeito: não declare um modelo melhor que outro quando
+  os intervalos se sobrepõem.
 - **Misturas suspeitas** (`misturas_suspeitas: true`, tela [3.2] Validação; padrão desligado). Deixa uma mistura de
   fora por vez e marca as que o modelo prevê com erro médio acima de max(1,0; 3 × 1,4826 × mediana dos erros
   absolutos), na unidade do teor. Grava `Tables/misturas_suspeitas.csv` (todas as misturas, da pior para a melhor) e
@@ -1799,6 +1804,10 @@ código de classe é o dominante da subpasta. `divisao_calibracao: spxy` partici
   por Holm sobre a família de colunas) LOD, RMSECV, RMSEP, sinal, ruído e razão com a diferença de índice de iodo
   |II da espécie − II do adulterante|, e faz a regressão por postos do RMSECV sobre ΔII e ruído, com coeficientes
   padronizados. Com menos de 4 pares (6 na regressão), nada é calculado e o aviso diz isso.
+- `guaraci pares --comparar A.csv B.csv` compara duas tabelas de pares (por exemplo duas faixas espectrais), par a
+  par: Wilcoxon de postos sinalizados sobre RMSECV, RMSEP, R²cv e sinal/ruído, com o valor-p ajustado por Holm sobre
+  essas quatro colunas. Não roda modelo. Com menos de 6 pares comuns, não calcula. O p ajustado é o que se deve citar:
+  o p cru de uma comparação escolhida depois de olhar várias exagera.
 
 **Saturação do detector (`saturacao: auto | avisar | nenhuma`).** Nos modos `dx`, `opus`, `spc`,
 `sp` e `csv`, o programa procura absorbância travada num teto (um plato de valores idênticos,
