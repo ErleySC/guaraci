@@ -7884,7 +7884,13 @@ def _carregar_yaml(cfg: Config) -> None:
     titulo = "Perfis Salvos" if _lang()=="PT" else "Saved Profiles"
     console.print(Panel(t, title=f"[bold {PA}]{titulo}[/bold {PA}]",
                         border_style=PA, box=rbox.ROUNDED, padding=(0,1)))
+    is_pt = _lang() == "PT"
+    console.print(f"  [{PM}]{'N carrega; A N apaga (ex.: A2)' if is_pt else 'N loads; D N deletes (e.g. D2)'}[/{PM}]")
     raw = _input("  N: ").strip()
+    m_apagar = _re.fullmatch(r"[AaDd]\s*(\d+)", raw)
+    if m_apagar:
+        _apagar_perfil(arquivos, int(m_apagar.group(1)))
+        return
     if raw.isdigit() and 1 <= int(raw) <= len(arquivos):
         path = arquivos[int(raw) - 1]
         try:
@@ -7903,6 +7909,28 @@ def _carregar_yaml(cfg: Config) -> None:
             console.print(f"  [err]{escape(str(e))}[/err]")
     else:
         console.print(f"  [{PM}]{_t('cancelado')}[/{PM}]")
+    _pause()
+
+
+def _apagar_perfil(arquivos: List[Path], n: int) -> None:
+    """Apaga o perfil salvo de numero `n` (1-based) da lista, depois de confirmacao explicita (s/N).
+    So' arquivos de `_PERFIS_DIR` sao apagados; os perfis de tecnica que vem com o programa nao estao aqui."""
+    is_pt = _lang() == "PT"
+    if not 1 <= n <= len(arquivos):
+        console.print(f"  [{PM}]{_t('cancelado')}[/{PM}]"); _pause(); return
+    alvo = arquivos[n - 1]
+    pergunta = (f"Apagar o perfil '{alvo.stem}'? Nao da para desfazer. (s/N): " if is_pt else
+                f"Delete profile '{alvo.stem}'? This cannot be undone. (y/N): ")
+    resp = _input(f"  {pergunta}").strip().lower()
+    if resp not in ("s", "sim", "y", "yes"):
+        console.print(f"  [{PM}]{_t('cancelado')}[/{PM}]"); _pause(); return
+    try:
+        if alvo.resolve().parent != _PERFIS_DIR.resolve():
+            raise OSError(f"fora da pasta de perfis: {alvo}")
+        alvo.unlink()
+        console.print(f"  [g]✓ {'Apagado' if is_pt else 'Deleted'}: {escape(alvo.stem)}[/g]")
+    except OSError as e:
+        console.print(f"  [err]{escape(str(e))}[/err]")
     _pause()
 
 
