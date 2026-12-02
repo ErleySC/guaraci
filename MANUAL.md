@@ -784,6 +784,11 @@ outro perfil na sessão que gerou o `--perfil=` original (achado da
 auditoria de acessibilidade). Corrigido: o campo agora
 persiste em `config.yaml` como qualquer outro.
 
+**Apagar uma configuração salva.** Na tela [1.5] Carregar configuração, a lista numera as configurações salvas
+(não confundir com o *perfil de técnica* acima). Digite o número para carregar ou `A` seguido do número (por
+exemplo `A2`; em inglês, `D2`) para apagar. O programa pergunta `s/N` antes de apagar, só apaga arquivos da pasta
+de perfis do programa e não tem como desfazer: copie o arquivo antes se tiver dúvida. Número fora da lista cancela.
+
 **Achado relacionado.** Verificando a extensão do
 bug acima com um teste de propriedade (Hypothesis), apareceu uma segunda
 via de perda silenciosa de valor no ciclo salvar/carregar: um campo de

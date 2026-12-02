@@ -9,6 +9,26 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 
 ## Não lançado
 
+Diagnóstico da quantificação por par e menu (2026-12-01):
+
+- **Apagar configuração salva.** Em [1.5] Carregar configuração, `A N` (em inglês, `D N`) apaga a configuração N depois
+  de confirmação `s/N`; só atua na pasta de perfis do programa.
+- **`rpd_cv` na tabela de pares.** DP(teor da calibração)/RMSECV. A coluna `rpd` usa a validação interna, de poucas
+  misturas, e pode ser incoerente com o R²cv. O `rpd` continua como antes.
+- **Sinal, ruído e razão sinal/ruído por par** (`sinal_por_1pct`, `ruido_replicas`, `razao_sinal_ruido`), sobre o
+  espectro pré-processado das amostras do modelo (sem o holdout externo).
+- **Intervalo de 95 % de RMSECV e RMSEP** (`rmsecv_ic_*`, `rmsep_ic_*`) por bootstrap que reamostra misturas; vazio
+  com menos de 4 misturas.
+- **Opção `misturas_suspeitas`** (padrão `false`): validação deixando uma mistura de fora, grava
+  `Tables/misturas_suspeitas.csv` e `n_misturas_suspeitas`. Só alerta; nada é excluído.
+- **`guaraci pares --iodo-*`** correlaciona LOD, RMSECV, RMSEP, sinal, ruído e razão com o contraste de iodo
+  (Spearman com p ajustado por Holm) e faz a regressão por postos do RMSECV.
+- **`guaraci pares --comparar A.csv B.csv`**: Wilcoxon pareado com Holm entre duas tabelas de pares.
+- **Windows:** o `guaraci.exe` do `pip` é bloqueado por Controle de Aplicativo/Smart App Control; use
+  `python -m guaraci`. Documentação corrigida (repetir o comando não resolve).
+- **Documentação:** o código `DD-MM-AAAA` do nome do arquivo é "código de amostra", não data de coleta.
+- **Limites que continuam:** LOD sem termo de alavancagem (subestima); sem IC para o RMSEP com menos de 4 misturas.
+
 Limitações abertas corrigidas (2026-11-29):
 
 - **Savitzky-Golay não atravessa mais as faixas removidas.** `faixas_excluir` e a remoção de variáveis saturadas
