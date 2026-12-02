@@ -1793,6 +1793,16 @@ no pré-voo e em `guaraci checar` (aviso "Opções escolhidas que esta execuçã
 (assistente, opção 1) mostra tudo de uma vez: as etapas ligadas, os parâmetros mudados do padrão, o que será ligado
 ao rodar, o que ficou sem efeito e quantas opções não se aplicam ao modo e ao objetivo atuais.
 
+**Ajuda de cada item de menu.** Em qualquer tela, `?` seguido do número do item abre um painel que não repete a
+frase curta da linha: **Explica** (o que acontece de fato), **Use quando**, **Não use**, **Precisa de**,
+**Depois** (que tela abre ou o que é gravado), **Exemplo** e **Cuidado**, quando se aplicam. A linha **No seu caso**
+é montada com a configuração da sessão: na tela de perfis, por exemplo, diz o que muda se você escolher o item
+("muda Nível de análise N1 -> N3"), o objetivo que vai valer, o que fica sem efeito e o que ainda falta (em CSV,
+a coluna do teor para quantificar). Na ajuda de um campo, a mesma linha diz se ele está ligado, se você o mudou ou
+por que não terá efeito. Depois de aplicar um perfil ou mudar um campo, o assistente comenta a configuração como
+ficou ("Guaraci comenta: …"), com as mesmas regras do pré-voo; quando não há o que dizer, não aparece nada.
+O rigor **Máximo** liga o protocolo de robustez só na quantificação, onde ele roda.
+
 **Um modelo por par espécie × adulterante.** No menu, tela **[3.7] Quantificação por par** (modo Avançado: tecla `M`; o caminho direto `3.7` abre a tela nos dois modos), que usa a configuração atual; na linha de comando, `guaraci pares PASTA_DADOS [--saida PASTA]
 [--config config.yaml] [--iodo-especies especies.csv --iodo-adulterantes adulterantes.csv]` acha, em cada
 subpasta de espécie, as misturas de cada adulterante (código `-X-teor%` no nome) junto com os

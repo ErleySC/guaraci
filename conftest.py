@@ -174,6 +174,9 @@ def cli(monkeypatch, tmp_path):
             monkeypatch.setattr(g, nome, casa / rel if rel else casa)
     monkeypatch.setitem(g._STATE, "lang", "PT")
     monkeypatch.setitem(g._STATE, "modo_usuario", "iniciante")
+    monkeypatch.setattr(g, "_AJUDA_TELA", None)               # "?" de uma tela aberta noutro teste nao vaza
+    if hasattr(g, "_CFG_ATIVA"):
+        monkeypatch.setattr(g, "_CFG_ATIVA", [None])
     r_chamadas = []
     monkeypatch.setattr(os, "system", lambda comando: r_chamadas.append(comando) or 0)    # `_cls` nao limpa o terminal de quem testa
     r = _Roteiro(g, [])
