@@ -1824,6 +1824,11 @@ cobre menos de 95 % dela (por exemplo exportado só até 4000 cm⁻¹) é ignora
 código de classe é o dominante da subpasta. `divisao_calibracao: spxy` particiona por SPXY
 (Galvão et al. 2005).
 
+**Resolução das figuras nos pares.** Com menos de 6 GB de RAM livre o GUARACI grava as figuras em 300 dpi em vez
+dos 600 pedidos (o arquivo fica menor e o pico de memória cai à metade; nenhum número muda). Em `guaraci pares` essa
+decisão é tomada uma vez, na partida, e vale para todos os pares; o console avisa com a linha `[PAR] Figuras em
+300 dpi em todos os pares`. Para ter tudo em 600 dpi, feche programas e rode de novo.
+
 **Colunas de diagnóstico da tabela de pares** (`diagnostico_pares.py`; os termos têm explicação no glossário de ajuda do programa):
 
 - `rpd_cv` = DP(teor da calibração) / RMSECV. A coluna `rpd` usa a validação interna, que numa curva de poucas
