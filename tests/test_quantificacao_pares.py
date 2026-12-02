@@ -133,3 +133,4 @@ def test_modelo_unico_vai_para_o_pacote_e_quantifica_amostra_nova(tmp_path):
     assert set(reg) == {"CLA"} and reg["CLA"]["n_lv"] >= 1 and np.isfinite(reg["CLA"]["lod"])
     n_var = reg["CLA"]["pipeline"].named_steps["pls"].x_weights_.shape[0]
     assert np.isfinite(reg["CLA"]["pipeline"].predict(np.ones((1, n_var)) * 0.5)).all()
+

@@ -20,6 +20,10 @@ Ajuda e assistente (2026-12-02):
   o que fica sem efeito e o que falta. Depois de aplicar um perfil ou mudar um campo, "Guaraci comenta" mostra os
   avisos do assistente sobre a configuração resultante.
 - **Rigor Máximo** não liga mais o protocolo de robustez fora da quantificação (ficava ligado e sem efeito).
+- **Validação por grupo desligada** passa a ser comentada já na configuração (antes só no pré-voo, com os dados).
+- **`guaraci pares`: resolução das figuras decidida uma vez.** Com menos de 6 GB de RAM livre o Guaraci baixa as
+  figuras para 300 dpi; nos pares isso era decidido par a par, e numa rodada 131 de 210 pares saíram em 300 dpi e o
+  resto em 600. Agora a decisão vale para a rodada inteira e aparece no console. Nenhum número muda.
 
 Diagnóstico da quantificação por par e menu (2026-12-01):
 

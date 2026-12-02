@@ -77,6 +77,26 @@ def _registrar_e_limpar_entrada(entrada: str, arquivos: Sequence[str], pasta_run
     shutil.rmtree(entrada, ignore_errors=True)
 
 
+def _dpi_da_rodada(cfg_base: Optional[Any], campos: Dict[str, Any]) -> int:
+    """Resolucao das figuras decidida UMA vez para todos os pares: a pedida, ou 300 se a RAM livre na
+    partida ja' esta' abaixo de 6 GB (a mesma regra de hardware.py, que antes valia par a par)."""
+    from guaraci.config import Config
+    from guaraci.hardware import hardware_probe
+    dpi = int(campos.get("save_dpi") or getattr(cfg_base if cfg_base is not None else Config(), "save_dpi", 600) or 600)
+    try:
+        ram = hardware_probe().get("ram_livre_gb")
+    except Exception:  # noqa: BLE001 -- sem medida, fica o pedido
+        ram = None
+    if ram is not None and float(ram) < 6.0 and dpi > 300:
+        en = os.environ.get("GUARACI_IDIOMA", "").lower().startswith("en")
+        print(f"[PAR] Figures at 300 dpi in every pair (asked {dpi}): free RAM {float(ram):.1f} GB < 6 GB at start. "
+              f"Close programs and run again for {dpi} dpi." if en else
+              f"[PAR] Figuras em 300 dpi em todos os pares (pedido {dpi}): RAM livre {float(ram):.1f} GB < 6 GB "
+              f"na partida. Feche programas e rode de novo para {dpi} dpi.")
+        return 300
+    return dpi
+
+
 def rodar_pares(pasta_dados: str, saida: str, cfg_base: Optional[Any] = None, figuras: bool = True,
                 **campos: Any) -> List[Dict[str, Any]]:
     """Roda um N3 por par e grava `tabela_pares.csv`. `campos` sobrescrevem a Config (ex.: wn_min=4540.0).
@@ -98,6 +118,7 @@ def rodar_pares(pasta_dados: str, saida: str, cfg_base: Optional[Any] = None, fi
         raise ValueError(f"Nenhum par especie x adulterante em {pasta_dados}: espere subpastas por especie com "
                          f"arquivos .dx nomeados '..._AD-<letra>-<teor>%_T<n>.dx' e os puros sem o token AD.")
     linhas: List[Dict[str, Any]] = []
+    dpi_rodada = _dpi_da_rodada(cfg_base, campos)
     for (esp, ad), g in pares.items():
         nome = f"{esp}_{ad}".replace(" ", "_")
         entrada = os.path.join(saida, "_entradas", nome)
@@ -111,6 +132,8 @@ def rodar_pares(pasta_dados: str, saida: str, cfg_base: Optional[Any] = None, fi
             setattr(cfg, k, v)
         # <saida>/<par>/<execucao>: sem repetir o par nem o nivel "Quantificacao" (antes: <par>/<par>/Quantificacao/)
         setattr(cfg, "_pasta_pai_execucao", os.path.join(saida, nome))
+        cfg.save_dpi = dpi_rodada
+        setattr(cfg, "_dpi_fixado", True)      # todos os pares com a mesma resolucao de figura
         linha: Dict[str, Any] = {"especie": esp, "adulterante": ad, "n_misturas": len(g["misturas"]),
                                  "n_puros": len(g["puros"]), "pasta": "", "erro": ""}
         try:
