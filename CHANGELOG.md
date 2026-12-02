@@ -15,7 +15,8 @@ nova. Uma cópia da `v1.0.0` baixada antes de 2026-12-02 não tem estas mudança
 Diagnóstico da quantificação por par e menu (2026-12-01):
 
 - **Apagar configuração salva.** Em [1.5] Carregar configuração, `A N` (em inglês, `D N`) apaga a configuração N depois
-  de confirmação `s/N`; só atua na pasta de perfis do programa.
+  de confirmação `s/N`; só atua na pasta de perfis do programa. A tela de perfis ganhou o item visível "apagar
+  salva" (antes só o atalho `A N` dentro de "carregar salva" fazia isso, e ninguém o achava).
 - **`rpd_cv` na tabela de pares.** DP(teor da calibração)/RMSECV. A coluna `rpd` usa a validação interna, de poucas
   misturas, e pode ser incoerente com o R²cv. O `rpd` continua como antes.
 - **Sinal, ruído e razão sinal/ruído por par** (`sinal_por_1pct`, `ruido_replicas`, `razao_sinal_ruido`), sobre o

@@ -796,6 +796,8 @@ persiste em `config.yaml` como qualquer outro.
 (não confundir com o *perfil de técnica* acima). Digite o número para carregar ou `A` seguido do número (por
 exemplo `A2`; em inglês, `D2`) para apagar. O programa pergunta `s/N` antes de apagar, só apaga arquivos da pasta
 de perfis do programa e não tem como desfazer: copie o arquivo antes se tiver dúvida. Número fora da lista cancela.
+A tela de perfis também tem o item próprio **apagar salva**, ao lado de "gravar config atual" e "carregar salva":
+ele lista as configurações e apaga a do número digitado, com a mesma confirmação.
 
 **Achado relacionado.** Verificando a extensão do
 bug acima com um teste de propriedade (Hypothesis), apareceu uma segunda
