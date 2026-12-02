@@ -64,8 +64,25 @@ def _montar_entrada(destino: str, arquivos: Sequence[str]) -> None:
             shutil.copy2(a, alvo)
 
 
-def rodar_pares(pasta_dados: str, saida: str, cfg_base: Optional[Any] = None, **campos: Any) -> List[Dict[str, Any]]:
+def _registrar_e_limpar_entrada(entrada: str, arquivos: Sequence[str], pasta_run: str) -> None:
+    """Grava a lista dos arquivos usados no par (`arquivos_de_entrada.txt`, na pasta da execucao) e apaga a pasta de
+    entrada temporaria: no Windows ela e' uma COPIA de todos os espectros do par, e so' existia para o pipeline ler.
+    Os arquivos originais continuam onde estavam; a lista diz quais foram usados."""
+    if pasta_run and os.path.isdir(pasta_run):
+        try:
+            with open(os.path.join(pasta_run, "arquivos_de_entrada.txt"), "w", encoding="utf-8") as fh:
+                fh.write("\n".join(os.path.abspath(a) for a in arquivos) + "\n")
+        except OSError:
+            return                                       # sem a lista, a pasta de entrada fica como registro
+    shutil.rmtree(entrada, ignore_errors=True)
+
+
+def rodar_pares(pasta_dados: str, saida: str, cfg_base: Optional[Any] = None, figuras: bool = True,
+                **campos: Any) -> List[Dict[str, Any]]:
     """Roda um N3 por par e grava `tabela_pares.csv`. `campos` sobrescrevem a Config (ex.: wn_min=4540.0).
+
+    Com `figuras` (padrao), grava tambem as figuras de resumo de todos os pares (`figuras_pares.py`) em
+    `<saida>/Graficos/`.
 
     `cfg_base` (opcional) e' uma Config ja' pronta (ex.: `load_config`); cada par recebe uma copia dela com
     `input_folder`, `output_root_folder`, nivel N3 e objetivo quantificacao."""
@@ -86,9 +103,14 @@ def rodar_pares(pasta_dados: str, saida: str, cfg_base: Optional[Any] = None, **
         entrada = os.path.join(saida, "_entradas", nome)
         _montar_entrada(entrada, g["misturas"] + g["puros"])
         cfg = copy.deepcopy(cfg_base) if cfg_base is not None else Config()
+        # nos pares a coluna n_misturas_suspeitas existe para ser lida: o alerta liga sempre (so' avisa, nao exclui;
+        # desligue com misturas_suspeitas=False em `campos`). Fora dos pares o padrao continua desligado.
         for k, v in dict(mode="dx", level="N3", objective="quantificacao", extract_conc_from_filename=True,
-                         input_folder=entrada, output_root_folder=os.path.join(saida, nome), **campos).items():
+                         input_folder=entrada, output_root_folder=os.path.join(saida, nome),
+                         **{"misturas_suspeitas": True, **campos}).items():
             setattr(cfg, k, v)
+        # <saida>/<par>/<execucao>: sem repetir o par nem o nivel "Quantificacao" (antes: <par>/<par>/Quantificacao/)
+        setattr(cfg, "_pasta_pai_execucao", os.path.join(saida, nome))
         linha: Dict[str, Any] = {"especie": esp, "adulterante": ad, "n_misturas": len(g["misturas"]),
                                  "n_puros": len(g["puros"]), "pasta": "", "erro": ""}
         try:
@@ -105,15 +127,24 @@ def rodar_pares(pasta_dados: str, saida: str, cfg_base: Optional[Any] = None, **
                 linha.update({k: ref.get(k, "") for k in COLUNAS_MERITO if k != "modelo"})
         except Exception as e:  # noqa: BLE001 -- um par que falha nao derruba os outros; o erro vai na tabela
             linha["erro"] = f"{type(e).__name__}: {str(e)[:300]}"
+        _registrar_e_limpar_entrada(entrada, g["misturas"] + g["puros"],
+                                    str(getattr(cfg, "output_folder", "") or ""))
         linhas.append(linha)
         print(f"[PAR] {esp} x {ad}: " + (linha["erro"] or f"LV={linha.get('n_lv')} RMSECV={linha.get('rmsecv')} "
                                                         f"R2cv={linha.get('r2cv')} LOD={linha.get('lod')}"))
+    try:
+        os.rmdir(os.path.join(saida, "_entradas"))       # so' some se ficou vazia
+    except OSError:
+        pass
     colunas = ["especie", "adulterante", "n_misturas", "n_puros", *[c for c in COLUNAS_MERITO if c != "modelo"],
                "pasta", "erro"]
     with open(os.path.join(saida, "tabela_pares.csv"), "w", encoding="utf-8", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=colunas, extrasaction="ignore")
         w.writeheader()
         w.writerows(linhas)
+    if figuras:
+        from guaraci.figuras_pares import gerar_figuras_pares
+        gerar_figuras_pares(linhas, saida, cfg_base)
     return linhas
 
 
@@ -317,7 +348,10 @@ USO = (
     "                      ruido e sinal/ruido com o contraste de iodo, e faz a regressao por postos do RMSECV\n"
     "  --iodo-adulterantes CSV letra,iodo dos adulterantes (ex.: S,130)\n"
     "  --comparar A B      compara duas tabela_pares.csv (ex.: duas faixas) par a par: Wilcoxon com p ajustado por Holm\n"
-    "                      sobre RMSECV, RMSEP, R2cv e sinal/ruido; nao roda modelo (PASTA_DADOS nao e' usada)\n"
+    "                      sobre RMSECV, RMSEP, R2cv e sinal/ruido, e grava fig_comparar_rmsecv em Graficos/ (de --saida,\n"
+    "                      ou da pasta da tabela B); nao roda modelo (PASTA_DADOS nao e' usada)\n"
+    "  Figuras: cada rodada grava em <saida>/Graficos/ o resumo dos pares (R2cv x R2 do teste, erro por par com IC,\n"
+    "           erro x sinal/ruido, VIP medio; com --iodo-*, iodo x sinal e ruido). Formato e dpi: os do --config.\n"
     "  --idioma            pt ou en (padrao: o idioma do programa)\n")
 
 _USO_EN = (
@@ -331,7 +365,10 @@ _USO_EN = (
     "                      and signal-to-noise with the iodine contrast, and fits the rank regression of the RMSECV\n"
     "  --iodo-adulterantes CSV letter,iodine of the adulterants (e.g. S,130)\n"
     "  --comparar A B      compares two tabela_pares.csv (e.g. two ranges) pair by pair: Wilcoxon with Holm-adjusted p\n"
-    "                      over RMSECV, RMSEP, R2cv and signal-to-noise; fits no model (DATA_FOLDER is not used)\n"
+    "                      over RMSECV, RMSEP, R2cv and signal-to-noise, and writes fig_comparar_rmsecv in Figures/ (of\n"
+    "                      --saida, or of table B's folder); fits no model (DATA_FOLDER is not used)\n"
+    "  Figures: each run writes the pair summary in <saida>/Figures/ (R2cv x test R2, error per pair with CI,\n"
+    "           error x signal-to-noise, mean VIP; with --iodo-*, iodine x signal and noise). Format and dpi: --config.\n"
     "  --idioma            pt or en (default: the program language)\n")
 
 
@@ -363,12 +400,25 @@ def executar(argv: Optional[Sequence[str]] = None) -> int:
     if a.ajuda:
         print(uso)
         return 0
+    if a.idioma:
+        # o pipeline (pastas, figuras, relatorios) le o idioma do ambiente; --idioma vale para a rodada toda
+        os.environ["GUARACI_IDIOMA"] = "en" if lang == "en" else "pt"
     if a.comparar:
         try:
-            comp = comparar_rodadas(_ler_tabela(a.comparar[0]), _ler_tabela(a.comparar[1]))
+            tab_a, tab_b = _ler_tabela(a.comparar[0]), _ler_tabela(a.comparar[1])
+            comp = comparar_rodadas(tab_a, tab_b)
         except (OSError, csv.Error) as e:
             print(f"{erro}: {e}", file=sys.stderr)
             return 2
+        try:
+            from guaraci.figuras_pares import figura_comparar
+            rot = tuple(os.path.basename(os.path.dirname(os.path.abspath(c))) or c for c in a.comparar)
+            fig = figura_comparar(tab_a, tab_b, a.saida or os.path.dirname(os.path.abspath(a.comparar[1])),
+                                  (str(rot[0]), str(rot[1])))
+            if fig:
+                print(("Figure: " if lang == "en" else "Figura: ") + fig)
+        except Exception as e:  # noqa: BLE001 -- a figura nao derruba a comparacao
+            print(f"[AVISO] figura da comparacao nao gerada: {e}", file=sys.stderr)
         for c in comp:
             print(f"[COMPARAR] {c['coluna']}: mediana A={c['mediana_a']:.4g} B={c['mediana_b']:.4g} "
                   f"dif(B-A)={c['mediana_dif']:.4g} Wilcoxon p={c['p']:.4f} p(Holm)={c['p_holm']:.4f} n={c['n']} {c['aviso']}")
@@ -411,6 +461,8 @@ def executar(argv: Optional[Sequence[str]] = None) -> int:
             for c2 in correlacoes_iodo(linhas, mi, ma):
                 print(f"[IODO] Spearman {c2['coluna']} x |delta iodo|: rho={c2['rho']:.3f} p={c2['p']:.4f} "
                       f"p(Holm)={c2['p_holm']:.4f} n={c2['n']} {c2['aviso']}")
+            from guaraci.figuras_pares import fig_iodo
+            fig_iodo(linhas, mi, ma, saida, base)
             rp = regressao_por_postos(linhas, mi, ma)
             print(f"[IODO] Regressao por postos do RMSECV: coef(delta iodo)={rp['coef_delta_iodo']:.3f} "
                   f"coef(ruido)={rp['coef_ruido']:.3f} R2={rp['r2']:.3f} n={rp['n']} {rp['aviso']}")

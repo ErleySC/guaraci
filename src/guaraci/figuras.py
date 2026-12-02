@@ -233,9 +233,17 @@ def _nomes_de_variaveis_no_eixo(fig, cfg, maximo: int = 40) -> None:
             ax.set_xlabel("Variável" if ax.get_xlabel().startswith("Vari") else "Variable")
 
 
+#: Compressao do PNG (zlib 0-9). O padrao do Pillow (6) gastava ~40 % do tempo de uma execucao dos pares so'
+#: comprimindo imagens a 300 dpi; 3 grava ~1/3 mais rapido e o arquivo cresce ~20 %. A imagem e' a mesma (sem perda).
+PNG_COMPRESSAO = 3
+
+
 def _gravar_figura(fig, caminho: str) -> None:
     try:
-        fig.savefig(caminho)
+        if caminho.lower().endswith(".png"):
+            fig.savefig(caminho, pil_kwargs={"compress_level": PNG_COMPRESSAO})
+        else:
+            fig.savefig(caminho)
         print(f"  -> {caminho}")
     except OSError as e:   # disco cheio, permissao negada, path invalido
         # (inclui MAX_PATH do Windows -- caminho >260 chars sem prefixo

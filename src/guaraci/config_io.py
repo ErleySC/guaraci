@@ -236,6 +236,8 @@ _CONFIG_SPEC: List[Dict[str, Any]] = [
      "opcoes": None},
     {"key": "formato_figura", "attr": "output_format", "tipo": "choice",
      "opcoes": ["png", "pdf", "svg"]},
+    {"key": "graficos_compactos", "attr": "graficos_compactos", "tipo": "bool",
+     "opcoes": None},
     {"key": "dpi", "attr": "save_dpi", "tipo": "int",
      "opcoes": None, "min": 50, "max": 1200},
     {"key": "abrir_figuras_na_tela", "attr": "show_plots", "tipo": "bool",

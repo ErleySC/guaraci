@@ -667,7 +667,7 @@ COLUNAS_MERITO = ("modelo", "n_lv", "n_cal", "n_val", "rmsec", "rmsecv", "rmsep"
                   "seletividade_media", "delta_x_ruido", "rmsep_holdout", "r2_holdout", "n_holdout",
                   "sep_holdout", "rpd_holdout", "rer_holdout",
                   "sinal_por_1pct", "ruido_replicas", "razao_sinal_ruido", "n_misturas_suspeitas",
-                  "rmsecv_ic_baixo", "rmsecv_ic_alto", "rmsep_ic_baixo", "rmsep_ic_alto",
+                  "rmsecv_ic_baixo", "rmsecv_ic_alto", "rmsep_holdout_ic_baixo", "rmsep_holdout_ic_alto",
                   "selecao_melhor", "rmsecv_selecao", "rmsecv_full_aninhado", "faixa_selecao")
 
 
@@ -702,7 +702,7 @@ def _gravar_figuras_de_merito_csv(pasta_relatorios: str, pooled: Optional[Dict[s
             "sinal_por_1pct": _n(pooled.get("sinal_por_1pct")), "ruido_replicas": _n(pooled.get("ruido_replicas")),
             "razao_sinal_ruido": _n(pooled.get("razao_sinal_ruido")),
             "n_misturas_suspeitas": pooled.get("n_misturas_suspeitas", ""), "lod": _n(fom.get("lod")),
-            **{k: _n(pooled.get(k)) for k in ("rmsecv_ic_baixo", "rmsecv_ic_alto", "rmsep_ic_baixo", "rmsep_ic_alto")},
+            **{k: _n(pooled.get(k)) for k in ("rmsecv_ic_baixo", "rmsecv_ic_alto", "rmsep_holdout_ic_baixo", "rmsep_holdout_ic_alto")},
             "loq": _n(fom.get("loq")), "sensibilidade": _n(fom.get("sensibilidade")),
             "sensibilidade_analitica": _n(fom.get("sensibilidade_analitica")),
             "seletividade_media": _n(fom.get("seletividade_media")), "delta_x_ruido": _n(fom.get("delta_x_ruido")),
@@ -721,7 +721,7 @@ def _gravar_figuras_de_merito_csv(pasta_relatorios: str, pooled: Optional[Dict[s
             "sinal_por_1pct": _n(t.get("sinal_por_1pct")), "ruido_replicas": _n(t.get("ruido_replicas")),
             "razao_sinal_ruido": _n(t.get("razao_sinal_ruido")),
             "n_misturas_suspeitas": t.get("n_misturas_suspeitas", ""),
-            **{k: _n(t.get(k)) for k in ("rmsecv_ic_baixo", "rmsecv_ic_alto", "rmsep_ic_baixo", "rmsep_ic_alto")},
+            **{k: _n(t.get(k)) for k in ("rmsecv_ic_baixo", "rmsecv_ic_alto", "rmsep_holdout_ic_baixo", "rmsep_holdout_ic_alto")},
             "rer": _n(t.get("rer")), "lod": _n(t.get("lod")), "loq": _n(t.get("loq")),
             "sensibilidade": _n(t.get("sensibilidade")),
             "sensibilidade_analitica": _n(t.get("sensibilidade_analitica")),

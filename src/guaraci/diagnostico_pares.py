@@ -25,7 +25,7 @@ import numpy as np
 
 #: Campos que o pipeline copia para a linha de figuras de merito (mesmos nomes das colunas do CSV).
 CAMPOS = ("rpd_cv", "sinal_por_1pct", "ruido_replicas", "razao_sinal_ruido", "n_misturas_suspeitas",
-          "rmsecv_ic_baixo", "rmsecv_ic_alto", "rmsep_ic_baixo", "rmsep_ic_alto")
+          "rmsecv_ic_baixo", "rmsecv_ic_alto", "rmsep_holdout_ic_baixo", "rmsep_holdout_ic_alto")
 #: Reamostragens do bootstrap por mistura e nivel de confianca dos intervalos de RMSECV e RMSEP.
 N_BOOTSTRAP_IC = 2000
 CONFIANCA_IC = 0.95
@@ -164,16 +164,18 @@ def misturas_suspeitas(X_raw: np.ndarray, y: Any, grupos: Any,
 
 def diagnosticos(X_raw: np.ndarray, y: Any, grupos: Any, cfg: Any,
                  y_cal: Any, rmsecv: float, n_lv: int, erro_cv: Any = None, grupos_cv: Any = None,
-                 erro_val: Any = None, grupos_val: Any = None) -> Dict[str, Any]:
+                 erro_holdout: Any = None, grupos_holdout: Any = None) -> Dict[str, Any]:
     """Chamada unica do pipeline: RPD-CV, sinal/ruido e (se `cfg.misturas_suspeitas`) as misturas suspeitas.
+
+    O IC do RMSEP e' o do TESTE EXTERNO (holdout), o numero que se publica; a validacao interna 70/30 nao ganha IC.
 
     Nunca derruba a regressao: se algo falhar, os campos ficam NaN/vazios e o motivo vai em `aviso`."""
     out: Dict[str, Any] = {"rpd_cv": rpd_cv(y_cal, rmsecv), "sinal_por_1pct": _NAN, "ruido_replicas": _NAN,
                            "razao_sinal_ruido": _NAN, "n_misturas_suspeitas": "", "suspeitas": None, "aviso": "",
-                           "rmsecv_ic_baixo": _NAN, "rmsecv_ic_alto": _NAN, "rmsep_ic_baixo": _NAN,
-                           "rmsep_ic_alto": _NAN}
+                           "rmsecv_ic_baixo": _NAN, "rmsecv_ic_alto": _NAN, "rmsep_holdout_ic_baixo": _NAN,
+                           "rmsep_holdout_ic_alto": _NAN}
     semente = int(getattr(cfg, "seed", 0) or 0)
-    for pref, er, gr in (("rmsecv", erro_cv, grupos_cv), ("rmsep", erro_val, grupos_val)):
+    for pref, er, gr in (("rmsecv", erro_cv, grupos_cv), ("rmsep_holdout", erro_holdout, grupos_holdout)):
         if er is not None and gr is not None:
             ic = ic_rmse(er, gr, semente)
             out[f"{pref}_ic_baixo"], out[f"{pref}_ic_alto"] = ic["baixo"], ic["alto"]

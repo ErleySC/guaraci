@@ -426,6 +426,13 @@
       "opcoes": null,
       "tipo": "str"
     },
+    "graficos_compactos": {
+      "attr": "graficos_compactos",
+      "max": null,
+      "min": null,
+      "opcoes": null,
+      "tipo": "bool"
+    },
     "hca_componentes": {
       "attr": "hca_n_pcs",
       "max": 200,
@@ -2016,6 +2023,11 @@
             "nome": "resultado",
             "tem_default": true,
             "tipo": "Optional[Dict[str, Any]]"
+          },
+          {
+            "nome": "lang",
+            "tem_default": true,
+            "tipo": "str"
           }
         ],
         "forma": "dataclass"
@@ -3180,6 +3192,11 @@
             "tipo": "str"
           },
           {
+            "nome": "graficos_compactos",
+            "tem_default": true,
+            "tipo": "bool"
+          },
+          {
             "nome": "save_dpi",
             "tem_default": true,
             "tipo": "int"
@@ -3885,9 +3902,17 @@
         "forma": "constante",
         "tipo": "tuple"
       },
+      "LIGAR_MAE": {
+        "forma": "constante",
+        "tipo": "tuple"
+      },
       "MODOS_TABULARES": {
         "forma": "constante",
         "tipo": "tuple"
+      },
+      "PARAMETRO_DE": {
+        "forma": "constante",
+        "tipo": "dict"
       },
       "PREPROC_TABULAR": {
         "forma": "constante",
@@ -3917,9 +3942,17 @@
         ],
         "forma": "dataclass"
       },
+      "SO_OBJETIVO": {
+        "forma": "constante",
+        "tipo": "dict"
+      },
       "SUGESTOES": {
         "forma": "constante",
         "tipo": "tuple"
+      },
+      "a_ligar": {
+        "assinatura": "(cfg: Any, lang: str = 'PT') -> list[guaraci.Ajuste]",
+        "forma": "funcao"
       },
       "ajustar_tardio": {
         "assinatura": "(cfg: Any, regra: str, campo: str, novo: Any, motivo: tuple[str, str], lang: str = 'PT', desfazer: Any = '') -> Union[None, guaraci.Ajuste]",
@@ -3941,8 +3974,20 @@
         "assinatura": "(cfg: Any, kw:manter_registro: bool = False) -> int",
         "forma": "funcao"
       },
+      "estado_opcoes": {
+        "assinatura": "(cfg: Any, lang: str = 'PT') -> list[dict[str, Any]]",
+        "forma": "funcao"
+      },
       "gravar_efetiva": {
         "assinatura": "(cfg: Any, pasta: str, pasta_relatorios: str) -> None",
+        "forma": "funcao"
+      },
+      "requisitos": {
+        "assinatura": "(chave: str, lang: str = 'PT') -> str",
+        "forma": "funcao"
+      },
+      "sem_efeito": {
+        "assinatura": "(cfg: Any, lang: str = 'PT') -> list[dict[str, Any]]",
         "forma": "funcao"
       },
       "texto_efetiva": {
@@ -4166,7 +4211,7 @@
         "tipo": "float"
       },
       "diagnosticos": {
-        "assinatura": "(X_raw: numpy.ndarray, y: Any, grupos: Any, cfg: Any, y_cal: Any, rmsecv: float, n_lv: int, erro_cv: Any = None, grupos_cv: Any = None, erro_val: Any = None, grupos_val: Any = None) -> dict[str, Any]",
+        "assinatura": "(X_raw: numpy.ndarray, y: Any, grupos: Any, cfg: Any, y_cal: Any, rmsecv: float, n_lv: int, erro_cv: Any = None, grupos_cv: Any = None, erro_holdout: Any = None, grupos_holdout: Any = None) -> dict[str, Any]",
         "forma": "funcao"
       },
       "ic_rmse": {
@@ -4848,6 +4893,20 @@
         "forma": "funcao"
       }
     },
+    "figuras_pares": {
+      "figura_comparar": {
+        "assinatura": "(linhas_a: Sequence[dict[str, Any]], linhas_b: Sequence[dict[str, Any]], saida: str, rotulos: tuple[str, str] = ('A', 'B'), cfg: Any = None) -> Union[None, str]",
+        "forma": "funcao"
+      },
+      "gerar_figuras_pares": {
+        "assinatura": "(linhas: Sequence[dict[str, Any]], saida: str, cfg: Any = None, iodo_e: Union[None, dict[str, float]] = None, iodo_a: Union[None, dict[str, float]] = None) -> list[str]",
+        "forma": "funcao"
+      },
+      "vip_medio_pares": {
+        "assinatura": "(linhas: Sequence[dict[str, Any]], saida: str) -> Union[None, tuple[numpy.ndarray, numpy.ndarray, int]]",
+        "forma": "funcao"
+      }
+    },
     "formatos_sinteticos": {
       "escrever_andi_ms": {
         "assinatura": "(caminho: str, tempo_min: Union[Sequence[float], numpy.ndarray], intensidade: Union[Sequence[float], numpy.ndarray], kw:espectros: Union[None, Sequence[tuple[Sequence[float], Sequence[float]]]] = None) -> str",
@@ -4965,6 +5024,10 @@
         "forma": "constante",
         "tipo": "tuple"
       },
+      "MIN_ARQUIVOS_SERIE": {
+        "forma": "constante",
+        "tipo": "int"
+      },
       "SERIES_FIGURAS": {
         "forma": "constante",
         "tipo": "dict"
@@ -4979,6 +5042,10 @@
       },
       "chave_ordem_figura": {
         "assinatura": "(caminho: str) -> str",
+        "forma": "funcao"
+      },
+      "compactar_graficos": {
+        "assinatura": "(base: str) -> int",
         "forma": "funcao"
       },
       "gravar_leiame": {
@@ -5292,6 +5359,11 @@
             "nome": "output_format",
             "tem_default": true,
             "tipo": "str"
+          },
+          {
+            "nome": "graficos_compactos",
+            "tem_default": true,
+            "tipo": "bool"
           },
           {
             "nome": "save_dpi",
@@ -7572,7 +7644,7 @@
         "forma": "funcao"
       },
       "pls_regressao_pooled": {
-        "assinatura": "(X_raw: numpy.ndarray, conc: numpy.ndarray, rotulos: numpy.ndarray, mae_id: Union[None, numpy.ndarray], cfg: guaraci.Config, pasta: str, pasta_logs: str, n_splits: int, X_holdout: Union[None, numpy.ndarray] = None, conc_holdout: Union[None, numpy.ndarray] = None, wavenumbers: Union[None, numpy.ndarray] = None) -> dict[str, Any]",
+        "assinatura": "(X_raw: numpy.ndarray, conc: numpy.ndarray, rotulos: numpy.ndarray, mae_id: Union[None, numpy.ndarray], cfg: guaraci.Config, pasta: str, pasta_logs: str, n_splits: int, X_holdout: Union[None, numpy.ndarray] = None, conc_holdout: Union[None, numpy.ndarray] = None, wavenumbers: Union[None, numpy.ndarray] = None, mae_holdout: Union[None, numpy.ndarray] = None) -> dict[str, Any]",
         "forma": "funcao"
       },
       "pls_regression_by_species": {
@@ -8275,7 +8347,7 @@
         "forma": "funcao"
       },
       "rodar_pares": {
-        "assinatura": "(pasta_dados: str, saida: str, cfg_base: Union[Any, None] = None, **campos: Any) -> list[dict[str, Any]]",
+        "assinatura": "(pasta_dados: str, saida: str, cfg_base: Union[Any, None] = None, figuras: bool = True, **campos: Any) -> list[dict[str, Any]]",
         "forma": "funcao"
       }
     },

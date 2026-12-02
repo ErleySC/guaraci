@@ -76,10 +76,10 @@ def test_limpar_a_tela_no_windows_nao_abre_cmd(monkeypatch):
 @pytest.mark.parametrize("largura", [80, 100])
 def test_rotulo_transparencia_dos_pontos_fica_inteiro_numa_linha(largura):
     saida = _tela("visualizacao", "PT", largura)
-    linha = next(ln for ln in saida.splitlines() if "[11]" in ln)
+    linha = next(ln for ln in saida.splitlines() if "[12]" in ln)
     assert "Transparencia dos Pontos" in linha
     saida_en = _tela("visualizacao", "EN", largura)
-    assert any("Point Transparency" in ln and "[11]" in ln for ln in saida_en.splitlines())
+    assert any("Point Transparency" in ln and "[12]" in ln for ln in saida_en.splitlines())
 
 
 def test_todo_rotulo_de_acao_das_telas_fica_na_coluna_do_nome():
@@ -87,7 +87,7 @@ def test_todo_rotulo_de_acao_das_telas_fica_na_coluna_do_nome():
     for lang in ("PT", "EN"):
         saida = _tela("visualizacao", lang, 80)
         for ln in saida.splitlines():
-            if "[8]" in ln or "[9]" in ln or "[10]" in ln or "[11]" in ln:
+            if "[9]" in ln or "[10]" in ln or "[11]" in ln or "[12]" in ln:
                 assert "  Pontos" not in ln.replace("Transparencia dos Pontos", "")
 
 

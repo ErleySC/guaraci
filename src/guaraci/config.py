@@ -282,6 +282,8 @@ class Config:
     # contem parametro cientifico (n_splits_cv, permutacoes, repeticoes).
     ajustes_hardware: List[Dict[str, Any]] = field(default_factory=list)
     output_format: str = "png"                # png | pdf | svg
+    # Fim da execucao: pasta de grupo com 1 figura e serie com menos de 4 sobem um nivel (grupos_figuras.compactar_graficos).
+    graficos_compactos: bool = True
     save_dpi: int = 600
     show_plots: bool = False
 

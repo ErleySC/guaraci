@@ -116,15 +116,16 @@ def test_tabela_de_pares_traz_rpd_cv_e_sinal_ruido_e_a_opcao_grava_as_suspeitas(
     saida = str(tmp_path / "saida")
     linhas = qp.rodar_pares(raiz, saida, None, wn_min=4000.0, wn_max=10000.0, sg_window=11,
                             default_preprocessing="msc_sg_mc", n_permutations=3, n_permutations_wold=3,
-                            n_bootstrap_vip=3, n_bootstrap_bca=10, n_monte_carlo=2, max_lvs=6, misturas_suspeitas=True)
+                            n_bootstrap_vip=3, n_bootstrap_bca=10, n_monte_carlo=2, max_lvs=6)   # pares ligam as suspeitas sozinhos
     r = linhas[0]
     assert r["erro"] == "", r["erro"]
     assert float(r["rpd_cv"]) > 3                            # curva limpa: RPD-CV alto e coerente com o R2cv
     assert float(r["rpd_cv"]) == pytest.approx(1 / math.sqrt(1 - float(r["r2cv"])), rel=0.25)
     assert float(r["sinal_por_1pct"]) > 0 and float(r["ruido_replicas"]) > 0 and float(r["razao_sinal_ruido"]) > 1
     assert float(r["rmsecv_ic_baixo"]) <= float(r["rmsecv"]) <= float(r["rmsecv_ic_alto"]) or float(r["rmsecv_ic_alto"]) > 0
-    # a validacao interna tem so' ~3 misturas: abaixo de 4 o intervalo do RMSEP fica vazio, de proposito
-    assert r["rmsep_ic_baixo"] == "" or float(r["rmsep_ic_alto"]) >= float(r["rmsep_ic_baixo"]) >= 0
+    # o IC do RMSEP e' o do teste externo: tem de estar em volta do rmsep_holdout, nao do rmsep da validacao interna
+    if r["rmsep_holdout_ic_baixo"] != "":
+        assert float(r["rmsep_holdout_ic_baixo"]) * 0.8 <= float(r["rmsep_holdout"]) <= float(r["rmsep_holdout_ic_alto"]) * 1.2
     assert r["n_misturas_suspeitas"] == "0" or int(r["n_misturas_suspeitas"]) == 0
     arq = list(Path(saida, r["pasta"]).rglob("misturas_suspeitas.csv"))
     assert len(arq) == 1
@@ -137,11 +138,13 @@ def test_tabela_de_pares_traz_rpd_cv_e_sinal_ruido_e_a_opcao_grava_as_suspeitas(
 
 
 def test_sem_a_opcao_nao_ha_arquivo_nem_contagem(tmp_path):
+    """Nos pares a opcao liga sozinha; desligada explicitamente, nao ha' arquivo nem contagem."""
     raiz = _raiz(tmp_path, adulterantes=("S",))
     saida = str(tmp_path / "saida")
     linhas = qp.rodar_pares(raiz, saida, None, wn_min=4000.0, wn_max=10000.0, sg_window=11,
                             default_preprocessing="msc_sg_mc", n_permutations=3, n_permutations_wold=3,
-                            n_bootstrap_vip=3, n_bootstrap_bca=10, n_monte_carlo=2, max_lvs=6)
+                            n_bootstrap_vip=3, n_bootstrap_bca=10, n_monte_carlo=2, max_lvs=6,
+                            misturas_suspeitas=False)
     assert linhas[0]["n_misturas_suspeitas"] == ""
     assert not list(Path(saida).rglob("misturas_suspeitas.csv"))
 
@@ -186,3 +189,29 @@ def test_cli_comparar_le_duas_tabelas_e_nao_pede_pasta_de_dados(tmp_path, capsys
     assert qp.executar(["--comparar", str(tmp_path / "a.csv"), str(tmp_path / "b.csv"), "--idioma", "pt"]) == 0
     assert "[COMPARAR] rmsecv" in capsys.readouterr().out
     assert qp.executar(["--comparar", str(tmp_path / "x.csv"), str(tmp_path / "b.csv")]) == 2
+
+
+def test_ic_do_rmsep_e_do_teste_externo(tmp_path):
+    """Com holdout de 4+ misturas o intervalo existe e cerca o rmsep_holdout (nao o rmsep da validacao interna)."""
+    raiz = _raiz(tmp_path, adulterantes=("S",))
+    linhas = qp.rodar_pares(raiz, str(tmp_path / "saida"), None, wn_min=4000.0, wn_max=10000.0, sg_window=11,
+                            default_preprocessing="msc_sg_mc", n_permutations=3, n_permutations_wold=3,
+                            n_bootstrap_vip=3, n_bootstrap_bca=10, n_monte_carlo=2, max_lvs=6, frac_holdout=0.45)
+    r = linhas[0]
+    assert r["erro"] == "", r["erro"]
+    lo, hi, ho = float(r["rmsep_holdout_ic_baixo"]), float(r["rmsep_holdout_ic_alto"]), float(r["rmsep_holdout"])
+    assert 0 <= lo <= hi
+    assert lo * 0.8 <= ho <= hi * 1.2
+
+
+def test_diagnosticos_usa_o_erro_do_holdout_no_ic_do_rmsep():
+    rng = np.random.default_rng(1)
+    grupos = np.repeat(np.arange(6), 3)
+    erro = rng.normal(0, 2.0, grupos.size)
+    X = rng.normal(size=(grupos.size, 5))
+    from guaraci.config import Config
+    d = dp.diagnosticos(X, np.repeat(np.arange(6.0), 3), grupos, Config(), np.arange(6.0), 1.0, 1,
+                        erro_holdout=erro, grupos_holdout=grupos)
+    rmse = float(np.sqrt(np.mean(erro ** 2)))
+    assert d["rmsep_holdout_ic_baixo"] <= rmse <= d["rmsep_holdout_ic_alto"]
+    assert "rmsep_ic_baixo" not in d

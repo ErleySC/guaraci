@@ -137,10 +137,12 @@ def campos_avancados(tid: str, *, canal: str = "cli") -> frozenset:
 
 def ajuda_texto(oid: str, lang: str = "PT") -> str:
     """Texto de ajuda completo de uma opcao no gabarito (Faz / Use quando / Nao use quando)."""
+    from guaraci.contexto import requisitos
     o = OPCOES[oid]
+    req = requisitos(oid, lang)
     if _i(lang):
-        return f"{o['faz'][1]}  Use when {o['use'][1]}  Do not use when {o['nao_use'][1]}"
-    return f"{o['faz'][0]}  Use quando {o['use'][0]}  Nao use quando {o['nao_use'][0]}"
+        return f"{o['faz'][1]}  Use when {o['use'][1]}  Do not use when {o['nao_use'][1]}" + (f"  Needs: {req}." if req else "")
+    return f"{o['faz'][0]}  Use quando {o['use'][0]}  Nao use quando {o['nao_use'][0]}" + (f"  Precisa de: {req}." if req else "")
 
 
 def ajuda_telas() -> Dict[str, Dict[str, str]]:

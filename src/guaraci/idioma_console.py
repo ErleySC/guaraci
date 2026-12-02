@@ -465,6 +465,7 @@ FRASES_CONSOLE: List[Tuple[str, str]] = [
      r"(recorded in the model card; no scientific parameter is changed)"),
     (r"\[CONTEXTO\] Ajustado: (.*?)\. Motivo: (.*)\. Desfazer: (.*)\.",
      r"[CONTEXT] Adjusted: \1. Reason: \2. Undo: \3."),
+    (r"\[CONTEXTO\] Sem efeito nesta execucao: (.*)", r"[CONTEXT] No effect in this run: \1"),
     (r"\[MODO\] Figuras pertinentes a este objetivo \((\d+)\): (.*)",
      r"[MODE] Figures relevant to this objective (\1): \2"),
     (r"\[MODO\] Objetivo cientifico: (.*?)\s+\(nivel (.*?), objetivo configurado: (.*?)\)",
@@ -631,6 +632,14 @@ FRASES_CONSOLE: List[Tuple[str, str]] = [
 #: trechos que aparecem DENTRO de linhas ja' traduzidas (aplicados depois da tabela acima): os nomes das
 #: figuras do plano (`modos_analise._FIG_DESCRICAO`) e dos objetivos.
 _TRECHOS: List[Tuple[str, str]] = [
+    ("precisa de `", "needs `"), ("` so' roda com `", "` only runs with `"),
+    ("desligue `", "turn off `"), ("(ou rode com --sem-ajuste-automatico)", "(or run with --sem-ajuste-automatico)"),
+    ("so' vale na classificacao; o objetivo agora e' ", "only applies to classification; the goal now is "),
+    ("so' vale na quantificacao; o objetivo agora e' ", "only applies to quantification; the goal now is "),
+    ("nao se aplica ao modo de entrada", "does not apply to input mode"),
+    ("the goal now is quantificacao", "the goal now is quantification"),
+    ("the goal now is classificacao", "the goal now is classification"),
+    ("the goal now is exploratorio", "the goal now is exploratory"),
     (" puros preservados", " pure kept"),
     ("Espectros medios por classe", "Mean spectra by class"),
     ("T2 de Hotelling e Q por amostra", "Hotelling T2 and Q by sample"),
