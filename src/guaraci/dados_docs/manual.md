@@ -482,7 +482,11 @@ conteúdo por categoria:
 - **`Tabelas/`** — dados tabulares em CSV (identificadores de amostra,
   metadados, teste de Martens, comparação de *pipelines*, benchmarks).
 - **`Relatorios/`** — `resumo_modelo.txt` e `model_card.md`.
-- **`Modelos/`** — modelo final exportado (`modelo_plsda.joblib`).
+- **`Modelos/`** — modelo final exportado (`modelo_plsda.joblib`, mais `.portatil.json` e manifesto). O nome
+  vem do classificador PLS-DA, que está em todo pacote (na quantificação ele escolhe a espécie); na quantificação o
+  mesmo arquivo leva também a regressão PLS-R: por espécie, ou o modelo único quando há uma espécie só (caso de
+  `guaraci pares`). O nome não muda com o objetivo porque a predição, a interface web e os modelos já salvos o
+  usam.
 
 Exemplo real (execução de Classificação com `tag="lote_a"`):
 

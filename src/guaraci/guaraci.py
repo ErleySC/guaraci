@@ -7427,7 +7427,25 @@ def _print_resumo(cfg: Config) -> None:
     _norm = _cfgv(cfg, "normalizacao", "nenhuma")
     if _norm and _norm != "nenhuma":
         row("Normalizacao" if _lang() == "PT" else "Normalisation", str(_norm))
-    row(_t("res_modelo"),   "PLS-DA")
+    # O resumo mostra o que a execucao VAI usar: objetivo resolvido e etapas depois do ajuste automatico
+    # (copia; o cfg nao muda). Antes o modelo era sempre "PLS-DA" e OPLS-DA/DD-SIMCA apareciam ate' na quantificacao.
+    import copy as _copy
+    from guaraci import contexto as _cx
+    from guaraci.modos_analise import resolve_objective as _resolve_obj
+    _ef = _copy.deepcopy(cfg)
+    try:
+        _cx.aplicar(_ef, lang=lang)
+    except Exception:  # noqa: BLE001 -- resumo informativo; sem ajuste mostra o cfg como esta
+        _ef = cfg
+    _obj = _resolve_obj(_ef)
+    if _obj == "quantificacao":
+        _modelo = "PLS-R" + (" + PLS-DA (especie)" if lang == "PT" else " + PLS-DA (species)")
+    elif _obj == "exploratorio":
+        _modelo = "PCA / HCA"
+    else:
+        _clf = str(getattr(_ef, "classificador", "auto") or "auto")
+        _modelo = {"plslda": "PLS-LDA", "plsda": "PLS-DA"}.get(_clf, "PLS-DA / PLS-LDA (auto)")
+    row(_t("res_modelo"),   _modelo)
     row(_t("res_lvs"),      _cfgv(cfg, "max_lvs", "—"))
     from guaraci.dados_io import garantia_agrupamento_prevista as _gap
     _ng = _gap(cfg)
@@ -7436,12 +7454,18 @@ def _print_resumo(cfg: Config) -> None:
          "medium": "GroupKFold (grupo declarado)",
          "verificar": "GroupKFold (se houver estrutura de grupo)"}.get(
             _ng, "[err]StratifiedKFold — SEM agrupamento[/err]"))
-    row(_t("res_perm"),     _cfgv(cfg, "n_permutacoes", "—"))
-    row(_t("res_opls"),     _cfgv(cfg, "opls_da", True))
-    row(_t("res_dds"),      _cfgv(cfg, "ddsimca", True))
-    row(_t("res_bench"),    _cfgv(cfg, "benchmark", False))
-    row(_t("res_mc"),       _cfgv(cfg, "monte_carlo", False))
-    row(_t("res_shap"),     _cfgv(cfg, "shap_benchmark", False))
+    if _obj == "classificacao":
+        row(_t("res_perm"),     _cfgv(cfg, "n_permutacoes", "—"))
+        row(_t("res_opls"),     bool(getattr(_ef, "run_opls", False)))
+        row(_t("res_dds"),      bool(getattr(_ef, "run_ddsimca", False)))
+        row(_t("res_bench"),    bool(getattr(_ef, "run_benchmark", False)))
+        row(_t("res_mc"),       bool(getattr(_ef, "run_monte_carlo", False)))
+        row(_t("res_shap"),     bool(getattr(_ef, "run_shap", False)))
+    elif _obj == "quantificacao":
+        row("Benchmark de regressao" if lang == "PT" else "Regression benchmark",
+            bool(getattr(_ef, "run_benchmark_regression", False)))
+        row("Misturas suspeitas" if lang == "PT" else "Suspect mixtures", bool(getattr(_ef, "misturas_suspeitas", False)))
+    row("Selecao de variaveis" if lang == "PT" else "Variable selection", bool(getattr(_ef, "executar_etapa4", False)))
     row(_t("res_dpi"),      _cfgv(cfg, "dpi", 300))
     row(_t("res_fmt"),      _cfgv(cfg, "formato_figura", "png"))
     row(_t("res_nivel"),    _rotulo_opcao("nivel", _cfgv(cfg, "nivel", "N1")))

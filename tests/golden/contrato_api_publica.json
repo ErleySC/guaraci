@@ -7644,7 +7644,7 @@
         "forma": "funcao"
       },
       "pls_regressao_pooled": {
-        "assinatura": "(X_raw: numpy.ndarray, conc: numpy.ndarray, rotulos: numpy.ndarray, mae_id: Union[None, numpy.ndarray], cfg: guaraci.Config, pasta: str, pasta_logs: str, n_splits: int, X_holdout: Union[None, numpy.ndarray] = None, conc_holdout: Union[None, numpy.ndarray] = None, wavenumbers: Union[None, numpy.ndarray] = None, mae_holdout: Union[None, numpy.ndarray] = None) -> dict[str, Any]",
+        "assinatura": "(X_raw: numpy.ndarray, conc: numpy.ndarray, rotulos: numpy.ndarray, mae_id: Union[None, numpy.ndarray], cfg: guaraci.Config, pasta: str, pasta_logs: str, n_splits: int, X_holdout: Union[None, numpy.ndarray] = None, conc_holdout: Union[None, numpy.ndarray] = None, wavenumbers: Union[None, numpy.ndarray] = None, mae_holdout: Union[None, numpy.ndarray] = None, exportar: Union[None, dict[str, Any]] = None) -> dict[str, Any]",
         "forma": "funcao"
       },
       "pls_regression_by_species": {
