@@ -3914,6 +3914,10 @@
         "forma": "constante",
         "tipo": "dict"
       },
+      "PARAMETRO_SO_EM": {
+        "forma": "constante",
+        "tipo": "dict"
+      },
       "PREPROC_TABULAR": {
         "forma": "constante",
         "tipo": "tuple"

@@ -1777,7 +1777,7 @@ pré-processamento espectral em tabela de elementos ou em imagem vira autoescala
 gcms, hplc, eem e rmn com a faixa NIR padrão deixam de cortar o eixo (nos outros modos, a faixa padrão 4000–10000 só é trocada pelo eixo inteiro dos dados quando não cruza o eixo; faixa escrita por você nunca é mexida); o nível N1 desliga o DD-SIMCA
 e o N2 liga; o classificador `auto` vira PLS-LDA ou PLS-DA conforme o tamanho da amostra (abaixo); etapas de classificação ficam desligadas em objetivo que não é classificação. **Etapa-mãe
 de um método que você ligou:** ligar SPA, AG, CARS ou UVE liga `selecao_variaveis_etapa4`; ligar o SHAP liga o
-`benchmark`; ligar `monte_carlo_incluir_todos` liga o `monte_carlo` (só na classificação, que é onde esses métodos
+`benchmark`; ligar `monte_carlo_incluir_todos` liga o `monte_carlo`; ligar `comparar_hca` liga `figuras_detalhadas` (só na classificação, que é onde esses métodos
 rodam). Antes, o método ficava ligado e não rodava, sem aviso. **Nunca é automático:** alpha, validação, unidade de
 análise, política de censura, ligar a seleção de variáveis sem você ter ligado um método dela, método final (viram
 sugestão). Combinação sem remédio seguro é recusada (ex.: nível N3 no modo csv sem `coluna_concentracao`). O `cfg`

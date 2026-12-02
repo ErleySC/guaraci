@@ -31,12 +31,16 @@ Diagnóstico da quantificação por par e menu (2026-12-01):
   `python -m guaraci`. Documentação corrigida (repetir o comando não resolve).
 - **Documentação:** o código `DD-MM-AAAA` do nome do arquivo é "código de amostra", não data de coleta.
 - **Opções que dependem de outras.** Ligar SPA, AG, CARS ou UVE liga a seleção de variáveis; ligar o SHAP liga o
-  benchmark; ligar `monte_carlo_incluir_todos` liga o Monte Carlo (classificação). Antes o método ficava ligado e
+  benchmark; ligar `monte_carlo_incluir_todos` liga o Monte Carlo; `comparar_hca` liga `figuras_detalhadas` (classificação). Antes o método ficava ligado e
   não rodava, sem aviso. Cada ajuste aparece no log com a receita para desfazer.
 - **Opção sem efeito deixa de ser silenciosa:** etapa-mãe desligada, outro objetivo ou outro modo de entrada aparecem
   ao mudar o campo, na linha "Precisa de" da ajuda (terminal e web), no pré-voo/`guaraci checar`, no log da
   execução e em `ajustes_automaticos.json`. A revisão da configuração mostra o estado de todas as opções; as linhas
-  escritas à mão que ela tinha (e que diziam "DD-SIMCA desativado" até em quantificação) saíram.
+  escritas à mão que ela tinha (e que diziam "DD-SIMCA desativado" até em quantificação) saíram. Entram na varredura
+  as opções do leitor `.dx` com outra entrada, `protocolo_robustez` fora da quantificação, `figuras_detalhadas` fora
+  da classificação e a seleção de variáveis no exploratório.
+- **Figura R² CV × R² teste dos pares:** rótulos de pontos vizinhos não se sobrepõem mais (descem uma linha com fio
+  até o ponto); a legenda foi para o canto vazio.
 - **A ajuda mostrava padrões errados** em 9 opções: OPLS-DA, DD-SIMCA, seleção de variáveis e CV-ANOVA apareciam
   ligados, o nível como N2, o lambda do AirPLS como 1e5, a unidade de agrupamento como `mae_id`, as elipses ligadas
   e a pasta de saída como `resultados`. O programa sempre usou desligado, N1, 100, `auto`, desligadas e

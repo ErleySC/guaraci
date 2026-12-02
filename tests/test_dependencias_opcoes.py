@@ -142,3 +142,32 @@ def test_resumo_cientifico_mostra_o_modelo_do_objetivo(cli):
     assert "PLS-R" in q and "OPLS-DA" not in q and "DD-SIMCA" not in q
     g._print_resumo(Config(level="N1", classificador="plslda"))
     assert "PLS-LDA" in cli.saida()
+
+
+def test_opcao_do_leitor_dx_com_entrada_csv_e_apontada():
+    e = {x["chave"]: x for x in cx.sem_efeito(Config(mode="csv", class_part=2))}
+    assert e["dx_parte_classe"]["estado"] == "fora_do_modo"
+    assert {x["chave"]: x for x in cx.estado_opcoes(Config(mode="csv"))}["dx_ler_titulo"]["estado"] == "fora_do_modo"
+
+
+def test_comparar_hca_liga_figuras_detalhadas_na_classificacao():
+    c = Config(compare_hca_pipelines=True)
+    assert [a.campo for a in cx.a_ligar(c)] == ["figuras_detalhadas"]
+    cx.aplicar(c)
+    assert c.detailed_figures is True
+    assert "figuras_detalhadas" in cx.requisitos("comparar_hca")
+
+
+def test_comparar_hca_no_exploratorio_roda_sem_figuras_detalhadas():
+    c = Config(objective="exploratorio", compare_hca_pipelines=True)
+    assert cx.a_ligar(c) == [] and cx.sem_efeito(c) == []
+
+
+@pytest.mark.parametrize("kw,chave", [
+    (dict(level="N3", detailed_figures=True), "figuras_detalhadas"),
+    (dict(robustness_protocol=True), "protocolo_robustez"),
+    (dict(objective="exploratorio", executar_etapa4=True), "selecao_variaveis_etapa4"),
+])
+def test_opcao_fora_do_objetivo_e_apontada(kw, chave):
+    e = {x["chave"]: x for x in cx.sem_efeito(Config(**kw))}
+    assert e[chave]["estado"] == "fora_do_objetivo"
