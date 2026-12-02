@@ -101,8 +101,8 @@ _PERFIS: Dict[str, Item] = {
                     "(coluna_concentracao)."),
         "depois": ("escolha o rigor e rode. Para um modelo por par especie x adulterante, use `guaraci pares`.",
                    "pick the rigour and run. For one model per species x adulterant pair, use `guaraci pares`."),
-        "exemplo": ("misturas de oleo com 1 a 15 % de adulterante: o modelo so' vale dentro dessa faixa.",
-                    "oil blends with 1 to 15 % adulterant: the model is only valid inside that range."),
+        "exemplo": ("misturas com 1 a 15 % de adulterante: o modelo so' vale dentro dessa faixa.",
+                    "blends with 1 to 15 % adulterant: the model is only valid inside that range."),
         "cuidado": ("o modelo nao extrapola: teor fora da faixa da calibracao sai com erro grande e sem aviso "
                     "do PLS (o Guaraci avisa pela saturacao).",
                     "the model does not extrapolate: a content outside the calibration range comes out with a "
@@ -113,8 +113,8 @@ _PERFIS: Dict[str, Item] = {
                     "textura, e esse vetor e' classificado como um espectro.",
                     "Switches the input mode to image: each photo becomes a colour (RGB, HSV, Lab) and texture "
                     "vector, which is classified like a spectrum."),
-        "use": ("a diferenca entre as classes aparece na cor ou na textura (graos, folhas, pos).",
-                "the difference between classes shows in colour or texture (grains, leaves, powders)."),
+        "use": ("a diferenca entre as classes aparece na cor ou na textura.",
+                "the difference between classes shows in colour or texture."),
         "nao_use": ("tiver cubos hiperespectrais (ENVI): eles ficam na tela [3.6].",
                     "you have hyperspectral cubes (ENVI): they belong to screen [3.6]."),
         "precisa": ("uma pasta por classe com as fotos (JPG/PNG), de preferencia com a mesma luz e o mesmo fundo.",
@@ -171,7 +171,7 @@ _PERFIS: Dict[str, Item] = {
                     "variaveis e figuras em 600 dpi. Na quantificacao, o que e' so' de classificacao fica de fora.",
                     "Standard plus: comparison with other models (benchmark), SHAP, OPLS-DA, variable selection "
                     "and 600 dpi figures. In quantification, classification-only steps are left out."),
-        "use": ("o resultado vai para artigo, TCC ou relatorio formal.",
+        "use": ("o resultado vai para artigo, monografia ou relatorio formal.",
                 "the result goes into a paper, thesis or formal report."),
         "nao_use": ("ainda estiver ajustando dados ou pre-processamento: cada rodada demora bem mais.",
                     "you are still adjusting data or preprocessing: each run takes much longer."),
@@ -240,7 +240,7 @@ _EX_USE: Dict[str, T] = {
     "hsi": ("tiver cubos hiperespectrais e quiser ver o fluxo antes.", "you have hyperspectral cubes and want to see the flow first."),
     "transferir": ("for levar um modelo de um aparelho para outro.", "you will move a model from one instrument to another."),
     "monitorar": ("quiser acompanhar lotes de um processo ao longo do tempo.", "you want to follow process lots over time."),
-    "pares": ("quiser um modelo por par especie x adulterante, como no estudo de oleos.", "you want one model per species x adulterant pair, as in the oil study."),
+    "pares": ("quiser um modelo por par especie x adulterante, como no exemplo `pares`.", "you want one model per species x adulterant pair, as in the `pares` example."),
     "fluorescencia_eem": ("tiver matrizes de fluorescencia excitacao-emissao.", "you have excitation-emission fluorescence matrices."),
     "cromatograma_gcms": ("tiver cromatogramas de GC-MS.", "you have GC-MS chromatograms."),
     "vip": ("quiser saber quais variaveis importam de forma estavel.", "you want to know which variables matter stably."),
@@ -331,7 +331,7 @@ _SOBRE: Dict[str, Item] = {
           "depois": ("ao relatar erro, anexe o guaraci_doctor.txt da tela de hardware.", "when reporting a bug, attach guaraci_doctor.txt from the hardware screen.")},
     "3": {"explica": ("Mostra a citacao nos formatos APA, ABNT e BibTeX.",
                       "Shows the citation in APA, ABNT and BibTeX formats."),
-          "use": ("usar resultados do Guaraci em artigo, TCC ou relatorio.", "you use Guaraci results in a paper, thesis or report."),
+          "use": ("usar resultados do Guaraci em artigo, monografia ou relatorio.", "you use Guaraci results in a paper, thesis or report."),
           "depois": ("cite tambem os metodos usados, listados em [4].", "also cite the methods used, listed in [4].")},
     "4": {"explica": ("Artigos de origem das tecnicas implementadas, com DOI, para citar o metodo e nao so' o programa.",
                       "Source papers of the implemented techniques, with DOI, to cite the method and not only the program."),
