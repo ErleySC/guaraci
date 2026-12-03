@@ -1410,7 +1410,11 @@ def pls_regression_by_species(
         _Yv_flat = np.asarray(Yv).flatten()
         # RPD pela validacao cruzada, sinal/ruido e (opcional) misturas suspeitas: ver diagnostico_pares.py.
         _diag = diagnosticos_par(X_c, Y_c.ravel(), mae_c, cfg, np.asarray(Yc).ravel(),
-                                 float(erros_reg[n_opt_reg - 1]), n_opt_reg)
+                                 float(erros_reg[n_opt_reg - 1]), n_opt_reg,
+                                 erro_cv=preds_cv_reg[n_opt_reg - 1] - np.asarray(Yc).ravel(),
+                                 grupos_cv=mae_c[ic] if mae_c is not None else None,
+                                 erro_val=Yv_hat - np.asarray(Yv).ravel(),
+                                 grupos_val=mae_c[iv] if mae_c is not None else None)
         tabela_esp.append({
             **{k: _diag[k] for k in _CAMPOS_DIAGNOSTICO}, "suspeitas": _diag["suspeitas"],
             "especie": str(cls), "n_lv": n_opt_reg,
@@ -1785,7 +1789,10 @@ def pls_regressao_pooled(
         except Exception as _e_hp:  # noqa: BLE001 -- o resto da regressao segue
             log.warning(f"  [AVISO] RMSEP do holdout nao calculado: {_e_hp}")
             _registrar_falha_etapa(f"RMSEP do holdout externo (regressao): {_e_hp}")
-    _diag_pooled = diagnosticos_par(X_raw, Y_reg.ravel(), mae_id, cfg, np.asarray(Yc).ravel(), rmsecv, n_opt_reg)
+    _diag_pooled = diagnosticos_par(
+        X_raw, Y_reg.ravel(), mae_id, cfg, np.asarray(Yc).ravel(), rmsecv, n_opt_reg,
+        erro_cv=np.asarray(Yc_cv).ravel() - np.asarray(Yc).ravel(), grupos_cv=mae_id[ic] if mae_id is not None else None,
+        erro_val=np.asarray(Yv_hat).ravel() - np.asarray(Yv).ravel(), grupos_val=mae_id[iv] if mae_id is not None else None)
     if _diag_pooled["aviso"]:
         log.warning(f"  [AVISO] {_diag_pooled['aviso']}")
     log.info(f"  RPD-CV : {_diag_pooled['rpd_cv']:.2f}  (DP(y calibracao)/RMSECV; o RPD acima usa a validacao interna)")

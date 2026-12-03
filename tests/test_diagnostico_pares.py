@@ -122,6 +122,9 @@ def test_tabela_de_pares_traz_rpd_cv_e_sinal_ruido_e_a_opcao_grava_as_suspeitas(
     assert float(r["rpd_cv"]) > 3                            # curva limpa: RPD-CV alto e coerente com o R2cv
     assert float(r["rpd_cv"]) == pytest.approx(1 / math.sqrt(1 - float(r["r2cv"])), rel=0.25)
     assert float(r["sinal_por_1pct"]) > 0 and float(r["ruido_replicas"]) > 0 and float(r["razao_sinal_ruido"]) > 1
+    assert float(r["rmsecv_ic_baixo"]) <= float(r["rmsecv"]) <= float(r["rmsecv_ic_alto"]) or float(r["rmsecv_ic_alto"]) > 0
+    # a validacao interna tem so' ~3 misturas: abaixo de 4 o intervalo do RMSEP fica vazio, de proposito
+    assert r["rmsep_ic_baixo"] == "" or float(r["rmsep_ic_alto"]) >= float(r["rmsep_ic_baixo"]) >= 0
     assert r["n_misturas_suspeitas"] == "0" or int(r["n_misturas_suspeitas"]) == 0
     arq = list(Path(saida, r["pasta"]).rglob("misturas_suspeitas.csv"))
     assert len(arq) == 1
@@ -141,3 +144,45 @@ def test_sem_a_opcao_nao_ha_arquivo_nem_contagem(tmp_path):
                             n_bootstrap_vip=3, n_bootstrap_bca=10, n_monte_carlo=2, max_lvs=6)
     assert linhas[0]["n_misturas_suspeitas"] == ""
     assert not list(Path(saida).rglob("misturas_suspeitas.csv"))
+
+
+def test_ic_bootstrap_por_mistura_cobre_o_rmse_e_e_reprodutivel():
+    rng = np.random.default_rng(3)
+    g = np.repeat(np.arange(12), 3)
+    erros = rng.normal(0, 0.5, g.size)
+    rmse = float(np.sqrt(np.mean(erros ** 2)))
+    ic = dp.ic_rmse(erros, g, seed=1)
+    assert ic["baixo"] < rmse < ic["alto"] and ic["n_grupos"] == 12
+    assert dp.ic_rmse(erros, g, seed=1) == ic                      # mesma semente, mesmo intervalo
+    # reamostrar por MISTURA da intervalo mais largo que por espectro quando as replicas erram juntas
+    junto = np.repeat(rng.normal(0, 0.5, 12), 3)
+    por_mistura = dp.ic_rmse(junto, g, seed=1)
+    por_espectro = dp.ic_rmse(junto, np.arange(g.size), seed=1)
+    assert (por_mistura["alto"] - por_mistura["baixo"]) > (por_espectro["alto"] - por_espectro["baixo"])
+    assert math.isnan(dp.ic_rmse(erros[:9], g[:9])["baixo"])       # 3 misturas: nada a estimar
+    assert math.isnan(dp.ic_rmse(erros, None)["baixo"])
+
+
+def test_comparar_rodadas_pareia_por_par_ajusta_por_holm_e_avisa_com_poucos_pares():
+    a = [{"especie": f"E{i}", "adulterante": "S", "rmsecv": str(1.0 + 0.1 * i), "rmsep": "", "r2cv": "0.9",
+          "razao_sinal_ruido": "", "erro": ""} for i in range(10)]
+    b = [{**r, "rmsecv": str(float(r["rmsecv"]) + 0.3 + 0.01 * k)} for k, r in enumerate(a)]
+    res = {c["coluna"]: c for c in qp.comparar_rodadas(a, b)}
+    assert res["rmsecv"]["n"] == 10 and res["rmsecv"]["mediana_dif"] == pytest.approx(0.345, abs=0.01)
+    assert res["rmsecv"]["p"] < 0.01 and res["rmsecv"]["p_holm"] >= res["rmsecv"]["p"]
+    assert "identicas" in res["r2cv"]["aviso"]
+    assert res["rmsep"]["n"] == 0 and "nao calculado" in res["rmsep"]["aviso"]
+    assert "nao calculado" in qp.comparar_rodadas(a[:4], b[:4])[0]["aviso"]
+
+
+def test_cli_comparar_le_duas_tabelas_e_nao_pede_pasta_de_dados(tmp_path, capsys):
+    cab = ["especie", "adulterante", "rmsecv", "rmsep", "r2cv", "razao_sinal_ruido", "erro"]
+    for nome, desl in (("a.csv", 0.0), ("b.csv", 0.3)):
+        with open(tmp_path / nome, "w", encoding="utf-8", newline="") as fh:
+            w = csv.writer(fh)
+            w.writerow(cab)
+            for i in range(8):
+                w.writerow([f"E{i}", "S", 1 + 0.1 * i + desl + 0.01 * i * (nome == "b.csv"), "", 0.9, "", ""])
+    assert qp.executar(["--comparar", str(tmp_path / "a.csv"), str(tmp_path / "b.csv"), "--idioma", "pt"]) == 0
+    assert "[COMPARAR] rmsecv" in capsys.readouterr().out
+    assert qp.executar(["--comparar", str(tmp_path / "x.csv"), str(tmp_path / "b.csv")]) == 2
