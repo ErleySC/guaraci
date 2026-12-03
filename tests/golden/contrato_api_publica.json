@@ -4145,6 +4145,10 @@
         "forma": "constante",
         "tipo": "tuple"
       },
+      "CONFIANCA_IC": {
+        "forma": "constante",
+        "tipo": "float"
+      },
       "K_SUSPEITA": {
         "forma": "constante",
         "tipo": "float"
@@ -4153,24 +4157,32 @@
         "forma": "constante",
         "tipo": "float"
       },
+      "N_BOOTSTRAP_IC": {
+        "forma": "constante",
+        "tipo": "int"
+      },
       "PISO_SUSPEITA": {
         "forma": "constante",
         "tipo": "float"
       },
       "diagnosticos": {
-        "assinatura": "(X_raw: numpy.ndarray, y: Sequence[float], grupos: Union[None, Sequence[Any]], cfg: Any, y_cal: Sequence[float], rmsecv: float, n_lv: int) -> dict[str, Any]",
+        "assinatura": "(X_raw: numpy.ndarray, y: Any, grupos: Any, cfg: Any, y_cal: Any, rmsecv: float, n_lv: int, erro_cv: Any = None, grupos_cv: Any = None, erro_val: Any = None, grupos_val: Any = None) -> dict[str, Any]",
+        "forma": "funcao"
+      },
+      "ic_rmse": {
+        "assinatura": "(erros: Any, grupos: Any, seed: int = 0, n_boot: int = 2000, confianca: float = 0.95) -> dict[str, float]",
         "forma": "funcao"
       },
       "misturas_suspeitas": {
-        "assinatura": "(X_raw: numpy.ndarray, y: Sequence[float], grupos: Sequence[Any], fabrica: Callable[[<class 'int'>], Any], n_lv: int, piso: float = 1.0, k: float = 3.0) -> dict[str, Any]",
+        "assinatura": "(X_raw: numpy.ndarray, y: Any, grupos: Any, fabrica: Callable[[<class 'int'>], Any], n_lv: int, piso: float = 1.0, k: float = 3.0) -> dict[str, Any]",
         "forma": "funcao"
       },
       "rpd_cv": {
-        "assinatura": "(y_cal: Sequence[float], rmsecv: float) -> float",
+        "assinatura": "(y_cal: Any, rmsecv: float) -> float",
         "forma": "funcao"
       },
       "sinal_ruido": {
-        "assinatura": "(X_pre: numpy.ndarray, y: Sequence[float], grupos: Union[None, Sequence[Any]]) -> dict[str, float]",
+        "assinatura": "(X_pre: numpy.ndarray, y: Any, grupos: Any) -> dict[str, float]",
         "forma": "funcao"
       }
     },
@@ -8222,6 +8234,10 @@
       }
     },
     "quantificacao_pares": {
+      "COLUNAS_COMPARACAO": {
+        "forma": "constante",
+        "tipo": "tuple"
+      },
       "COLUNAS_CORRELACAO": {
         "forma": "constante",
         "tipo": "tuple"
@@ -8232,6 +8248,10 @@
       },
       "achar_pares": {
         "assinatura": "(pasta_dados: str) -> dict[tuple[str, str], dict[str, list[str]]]",
+        "forma": "funcao"
+      },
+      "comparar_rodadas": {
+        "assinatura": "(linhas_a: Sequence[dict[str, Any]], linhas_b: Sequence[dict[str, Any]], colunas: Sequence[str] = ('rmsecv', 'rmsep', 'r2cv', 'razao_sinal_ruido')) -> list[dict[str, Any]]",
         "forma": "funcao"
       },
       "correlacao_lod_iodo": {
