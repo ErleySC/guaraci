@@ -182,7 +182,7 @@ python -m guaraci        # menu no terminal
 ### Avisos
 
 - **Não rode `pip install guaraci`.** Esse nome no PyPI pertence a outro projeto, sem relação com este. Instale sempre de dentro da pasta baixada, como acima.
-- **Versão do Python:** use a 3.12. O GUARACI exige 3.11 ou mais nova; 3.11 a 3.13 são testados na CI. No 3.14 o programa roda, mas o leitor de pastas `.D` da Agilent/Waters não instala.
+- **Versão do Python:** use a 3.12. O GUARACI exige 3.11 ou mais nova; 3.11 a 3.13 são testados na CI, e o 3.14 no Windows. No 3.14 o programa roda, mas o leitor de pastas `.D` da Agilent/Waters não instala.
 - Deu erro ou travou? Veja o [guia completo de instalação](docs/usuario/instalacao.md) (requisitos, WSL, mensagens de erro comuns). Em terminal de fundo claro, defina `GUARACI_TERMINAL=claro`.
 
 ### Extras opcionais e desenvolvimento
