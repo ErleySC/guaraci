@@ -732,7 +732,9 @@ os números como exploratórios.
 | `imagem`, `hsi` | `pasta/Classe/Amostra/*.jpg` (ou cubos ENVI) | subpasta de classe | subpasta da amostra, detectada sozinha (garantia `high`); ou CSV de associação (`medium`) |
 
 **O `##TITLE=` do JCAMP-DX é opcional.** O GUARACI reconhece uma convenção de título (`COD-DD-MM-AAAA[_AD-x-N%]_Tn`, com `COD` de 2 a 4
-letras) que preenche espécie, teor e réplica (`mae_id`) sozinha. Se **nenhum** arquivo segue essa convenção, o que é o caso normal de
+letras) que preenche espécie, teor e réplica (`mae_id`) sozinha. O trecho `DD-MM-AAAA` é usado só como **código de amostra**: o
+GUARACI não o interpreta como data, e ele pode ser a data da coleta, o lote do fornecedor ou outra marca do laboratório. A
+auditoria chama de "sessão" o conjunto de arquivos com o mesmo código; confira no seu caderno o que o código significa. Se **nenhum** arquivo segue essa convenção, o que é o caso normal de
 quem tem os seus próprios dados, o log diz só isso (`[INFO]`) e a classe vem da subpasta ou do nome. Se **só alguns** seguem,
 os que não seguem viram grupos de 1 amostra (`orfao_<arquivo>`) e o log avisa quantos são. Dois cuidados com o nome do arquivo:
 um trecho `N,NN%` (por exemplo `trat_5%_01.dx`) é lido como teor (`dx_teor_no_nome`); desligue se `%` for outra coisa no seu nome.
@@ -1215,7 +1217,7 @@ espalhadas — antes espalhadas em várias partes do código:
 | Checagem | O que verifica |
 |---|---|
 | `agrupamento` | `cfg.grouping_guarantee` — se a validação tem proteção real contra vazamento de réplica. |
-| `confundimento_classe_sessao` | Se alguma classe está confinada a **1 única sessão de coleta** (`session_from_mae_id`) enquanto o dataset tem múltiplas sessões — deriva instrumental daquela sessão fica indistinguível de efeito de classe. |
+| `confundimento_classe_sessao` | Se alguma classe está confinada a **1 único código de amostra** ("sessão": data, lote ou outra marca; `session_from_mae_id`) enquanto o dataset tem múltiplas sessões — deriva instrumental daquela sessão fica indistinguível de efeito de classe. |
 | `duplicatas` | Reaproveita `pipeline.validate_input` — duplicatas exatas/aproximadas (risco de vazamento treino/teste). |
 | `n_insuficiente` | Quantas sessões independentes cada classe tem, frente ao mínimo do gate conformal (`conformal.n_minimum_for_alpha`). |
 | `faixa_validacao_uso` | Faixa de teor **observada** na calibração vs. faixa de trabalho **declarada** no perfil da matriz (`perfil_matriz.outside_working_range`) — extrapolação silenciosa. |
@@ -2387,8 +2389,8 @@ estava; anexe-o ao relato de erro (seção 13).
 
 **O PowerShell diz que a execução de scripts está desabilitada ao ativar o ambiente.**
 Libere só para aquela janela com `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` e repita
-`.venv\Scripts\Activate.ps1`. Outra saída é não ativar nada e chamar `.venv\Scripts\guaraci.exe`
-direto. O passo a passo completo está em `docs/usuario/instalacao.md` (só na cópia do repositório;
+`.venv\Scripts\Activate.ps1`. Outra saída é não ativar nada e chamar
+`.venv\Scripts\python.exe -m guaraci` direto. O passo a passo completo está em `docs/usuario/instalacao.md` (só na cópia do repositório;
 na página do projeto: <https://github.com/ErleySC/guaraci>).
 
 **No Linux, `python3 -m venv` falha com "ensurepip is not available".** No Debian e no Ubuntu o
@@ -2403,6 +2405,11 @@ Mantenha as aspas: no `zsh`, sem elas o shell interpreta os colchetes.
 **O terminal fica ilegível em fundo branco.** A paleta supõe fundo escuro. Defina
 `GUARACI_TERMINAL=claro` antes de rodar (PowerShell: `$env:GUARACI_TERMINAL = "claro"`;
 Linux: `export GUARACI_TERMINAL=claro`).
+
+**O Windows bloqueou o `guaraci.exe` (Controle de Aplicativo).** O `guaraci.exe` é o atalho que o
+`pip` cria a cada instalação, sem assinatura digital; repetir não resolve e o bloqueio volta a cada
+reinstalação. Use `python -m guaraci` (ou `py -m guaraci`), que roda pelo Python assinado. Um atalho
+na área de trabalho deve apontar para `python.exe -m guaraci`, nunca para `guaraci.exe`.
 
 **O Windows bloqueou um arquivo (Controle de Aplicativo).** Rode o mesmo comando de novo: o Windows
 costuma liberar a biblioteca depois da primeira checagem. Se persistir, o Python usado

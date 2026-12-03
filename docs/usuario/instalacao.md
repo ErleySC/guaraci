@@ -35,7 +35,9 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .venv\Scripts\Activate.ps1
 ```
 
-Isso vale apenas até fechar a janela. Outra saída é não ativar nada e chamar o programa direto: `.venv\Scripts\guaraci.exe doctor`. No Prompt de Comando (`cmd`), use `.venv\Scripts\activate.bat`.
+Isso vale apenas até fechar a janela. Outra saída é não ativar nada e chamar o Python do ambiente direto: `.venv\Scripts\python.exe -m guaraci doctor`. No Prompt de Comando (`cmd`), use `.venv\Scripts\activate.bat`.
+
+**Se o Windows disser que `guaraci.exe` foi bloqueado por política de Controle de Aplicativo**, o bloqueado é o atalho `guaraci.exe` que o `pip` cria a cada instalação, que não tem assinatura digital. Repetir o comando não resolve, e o bloqueio volta a cada reinstalação. Chame o programa pelo Python, que é assinado: `python -m guaraci` (ou `py -m guaraci` fora de um ambiente virtual). Um atalho na área de trabalho deve apontar para `python.exe` (ou `pythonw.exe`) com o argumento `-m guaraci`, nunca para `guaraci.exe`.
 
 **Se o `guaraci doctor` terminar dizendo que o Controle de Aplicativo bloqueou um arquivo**, rode o mesmo comando de novo: o Windows costuma liberar a biblioteca depois da primeira checagem. Se continuar bloqueando, o Python usado provavelmente não é o instalador oficial do python.org (por exemplo, um Python que vem embutido em outra ferramenta); recrie o ambiente com o oficial.
 

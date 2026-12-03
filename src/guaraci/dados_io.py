@@ -114,7 +114,7 @@ def session_from_mae_id(mae_id: Optional[str]) -> Optional[str]:
 
     ACHADO (Bloco 9b, medido contra o dataset real em 2026-08-25): o
     `mae_id` de uma amostra ADULTERADA e' UM POR NIVEL DE TEOR, nao um por
-    sessao de coleta -- ex., os 15 mae_id de 'classe A x adulterante A'
+    codigo de amostra (data, lote ou outra marca) -- ex., os 15 mae_id de 'classe A x adulterante A'
     ('ESA-04-01-2099-A1.05', 'ESA-04-01-2099-A2.11', ...) sao 15 DILUICOES
     de UMA UNICA sessao (mesma data '04-01-2099'), nao 15 preparos
     independentes. Contar `mae_id` bruto como "grupo" para calibracao
@@ -161,7 +161,7 @@ _RE_ADULT = re.compile(r"[-_]AD-([AMS])-(\d+(?:[.,]\d+)?)%%?")
 #
 #  POR QUE FORA DO REPOSITORIO (decisao de 2026-08-17): as tabelas abaixo
 #  sao METADADO DE AMOSTRA de um dataset de terceiro nao publicado --
-#  codigo de especie, data de coleta, adulterante e teor de amostras
+#  codigo de especie, codigo de amostra DD-MM-AAAA, adulterante e teor de amostras
 #  especificas. Este repositorio e' PUBLICO, e a titularidade/distribuicao
 #  desses dados e' assunto em aberto com a detentora do dataset. Publicar
 #  identificadores de amostra seria distribuir metadado do dataset pela
@@ -1542,7 +1542,7 @@ def _detectar_subpastas_classe(raiz: str) -> List[str]:
 
 #: Colunas de metadado que IDENTIFICAM a amostra de origem, e que nenhum
 #: artefato gravado em disco precisa. `title_original`/`arquivo` carregam o
-#: identificador inteiro (codigo de especie, data de coleta, adulterante e
+#: identificador inteiro (codigo de especie, codigo de amostra DD-MM-AAAA, adulterante e
 #: teor); `cod`/`data`/`mae_id` carregam as partes; `subpasta` carrega a
 #: organizacao das pastas de quem cedeu os dados.
 _COLUNAS_IDENTIFICADORAS = ("title_original", "arquivo", "cod", "data",
@@ -2188,7 +2188,7 @@ register_reader("imagem", _leitor_imagem)
 def chave_unidade_validacao(mae_id, unidade: str = "mae_id"):
     """Chave da UNIDADE INDEPENDENTE da validacao agrupada (B4c do parecer de
     2026-09-25). `unidade="mae_id"` (padrao): cada `mae_id` e' um grupo.
-    `unidade="sessao"`: grupo = sessao de coleta (`session_from_mae_id`, p.ex.
+    `unidade="sessao"`: grupo = codigo de amostra (`session_from_mae_id`, p.ex.
     as diluicoes da mesma amostra-base contam como UMA unidade) -- necessario
     quando o `mae_id` e' um nivel de teor dentro de uma amostra fisica: um
     teste nulo com rotulo sorteado por sessao deu bal.acc 0,90-0,98 (acaso =
