@@ -327,3 +327,20 @@ def test_carregar_perfil_apaga_com_confirmacao_e_recusa_sem_confirmar(cli):
     cli.dizer("A9", "")                           # numero fora da lista: cancela
     g._carregar_yaml(g.Config())
     assert nomes() == ["primeiro"]
+
+
+def test_tela_de_perfis_tem_item_visivel_para_apagar_salva(cli):
+    for nome in ("primeiro", "segundo"):
+        cli.dizer(nome, "")
+        g._salvar_yaml(g.Config())
+    cli.dizer("2", "n", "")                       # item proprio: N apaga direto, mas so' com confirmacao
+    g._carregar_yaml(g.Config(), apagar=True)
+    assert sorted(p.stem for p in g._PERFIS_DIR.glob("*.yaml")) == ["primeiro", "segundo"]
+    cli.dizer("1", "s", "")
+    g._carregar_yaml(g.Config(), apagar=True)
+    assert [p.stem for p in g._PERFIS_DIR.glob("*.yaml")] == ["segundo"]
+    assert "Apagar configuracao salva" in cli.saida()
+    n_apagar = len(g._cat.PERFIS_OBJETIVO) + 3
+    cli.dizer(str(n_apagar), "1", "s", "", "0")
+    g._menu_profiles(g.Config())
+    assert "apagar salva" in cli.saida() and not list(g._PERFIS_DIR.glob("*.yaml"))

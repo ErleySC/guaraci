@@ -6623,9 +6623,10 @@ def _menu_profiles(cfg: Config) -> None:
                 t.add_row(f"[{n}]", escape(nome), escape(_trunc(faz, 70)))
             console.print(Panel(t, title=f"[bold {PA}]{'Passo' if is_pt else 'Step'} {passo} {'de' if is_pt else 'of'} 2: "
                                          f"{escape(titulo)}[/bold {PA}]", border_style=PA, box=rbox.ROUNDED, padding=(0, 1)))
-            n_salvar, n_carregar = len(itens) + 1, len(itens) + 2     # acoes da tela: numeros, depois dos itens
+            n_salvar, n_carregar, n_apagar = len(itens) + 1, len(itens) + 2, len(itens) + 3  # acoes, depois dos itens
             console.print(Text.from_markup(f"  [{PA}][{n_salvar}][/{PA}] {'gravar config atual' if is_pt else 'save current config'}   "
-                                           f"[{PA}][{n_carregar}][/{PA}] {'carregar salva' if is_pt else 'load saved'}"))
+                                           f"[{PA}][{n_carregar}][/{PA}] {'carregar salva' if is_pt else 'load saved'}   "
+                                           f"[{PA}][{n_apagar}][/{PA}] {'apagar salva' if is_pt else 'delete saved'}"))
             _rodape_tela()
             _definir_ajuda("perfis", [(str(n), nome, faz) for n, (_k, nome, faz) in enumerate(itens, 1)] + [
                 (str(n_salvar), "Gravar config atual" if is_pt else "Save current config",
@@ -6633,12 +6634,19 @@ def _menu_profiles(cfg: Config) -> None:
                  else "Saves this session's configuration to a YAML file to reuse later."),
                 (str(n_carregar), "Carregar salva" if is_pt else "Load saved",
                  "Le uma configuracao gravada antes e aplica nesta sessao." if is_pt
-                 else "Reads a previously saved configuration and applies it to this session.")])
-            raw = _input(f"\n  [1-{n_carregar}]: ").strip()
+                 else "Reads a previously saved configuration and applies it to this session."),
+                (str(n_apagar), "Apagar salva" if is_pt else "Delete saved",
+                 "Lista as configuracoes gravadas e apaga a escolhida, depois de confirmar (s/N). Nao da para desfazer; "
+                 "os perfis de objetivo e rigor desta tela nao sao apagados." if is_pt
+                 else "Lists the saved configurations and deletes the chosen one after confirmation (y/N). It cannot be "
+                      "undone; the goal and rigour profiles on this screen are not deleted.")])
+            raw = _input(f"\n  [1-{n_apagar}]: ").strip()
             if raw == str(n_salvar):
                 _salvar_yaml(cfg); continue
             if raw == str(n_carregar):
                 _carregar_yaml(cfg); continue
+            if raw == str(n_apagar):
+                _carregar_yaml(cfg, apagar=True); continue
             r = _tecla_comum(raw, "perfis", cfg)
             if r == "voltar":
                 return None
@@ -7930,7 +7938,8 @@ def _salvar_yaml(cfg: Config) -> None:
     _pause()
 
 
-def _carregar_yaml(cfg: Config) -> None:
+def _carregar_yaml(cfg: Config, apagar: bool = False) -> None:
+    """Lista as configuracoes salvas: N carrega, A N apaga. Com `apagar`, N apaga direto (item proprio da tela)."""
     _PERFIS_DIR.mkdir(parents=True, exist_ok=True)
     arquivos = sorted(_PERFIS_DIR.glob("*.yaml"))
     if not arquivos:
@@ -7942,10 +7951,21 @@ def _carregar_yaml(cfg: Config) -> None:
     t.add_column("Nome", style=PW)
     for i, f in enumerate(arquivos, 1):
         t.add_row(str(i), escape(f.stem))
-    titulo = "Perfis Salvos" if _lang()=="PT" else "Saved Profiles"
+    is_pt = _lang() == "PT"
+    if apagar:
+        titulo = "Apagar configuracao salva" if is_pt else "Delete saved configuration"
+    else:
+        titulo = "Perfis Salvos" if is_pt else "Saved Profiles"
     console.print(Panel(t, title=f"[bold {PA}]{titulo}[/bold {PA}]",
                         border_style=PA, box=rbox.ROUNDED, padding=(0,1)))
-    is_pt = _lang() == "PT"
+    if apagar:
+        console.print(f"  [{PM}]{'N apaga (pede confirmacao); Enter cancela' if is_pt else 'N deletes (asks to confirm); Enter cancels'}[/{PM}]")
+        raw = _input("  N: ").strip()
+        if raw.isdigit():
+            _apagar_perfil(arquivos, int(raw))
+        else:
+            console.print(f"  [{PM}]{_t('cancelado')}[/{PM}]"); _pause()
+        return
     console.print(f"  [{PM}]{'N carrega; A N apaga (ex.: A2)' if is_pt else 'N loads; D N deletes (e.g. D2)'}[/{PM}]")
     raw = _input("  N: ").strip()
     m_apagar = _re.fullmatch(r"[AaDd]\s*(\d+)", raw)
