@@ -987,6 +987,7 @@ def _cls() -> None:
 # `_abrir_tela_uma_vez` restaura o valor anterior ao sair (antes ficava o da
 # ultima tela aberta e o "?" do menu de grupo mostrava a ajuda de outra tela).
 _AJUDA_TELA: Any = None
+_CFG_ATIVA: List[Any] = [None]     # configuracao da tela aberta: a ajuda diz "no seu caso" com ela
 _AJUDAS_TELAS: Dict[str, Any] = {
     _t_["tecla"].upper(): (lambda _tid=_tid_: console.print(_painel_tela(_tid)))
     for _tid_, _t_ in _cat.TELAS.items()}
@@ -1064,9 +1065,11 @@ def _mostrar_ajuda_tela(prompt: str = "") -> bool:
     return True
 
 
-def _definir_ajuda(tid: str, opcoes: Any = None) -> None:
+def _definir_ajuda(tid: str, opcoes: Any = None, caso: Any = None) -> None:
     """A tela `tid` passa a responder "?" com o painel dela; `opcoes` (lista de
-    (tecla, nome, faz) ou funcao que a devolve) sao as escolhas que ela mostra."""
+    (tecla, nome, faz[, item]) ou funcao que a devolve) sao as escolhas que ela mostra.
+    `item` = a ajuda do item (catalogo_ajuda_itens); sem ele, procura pela tecla na tela.
+    `caso(tecla)` -> frase "No seu caso" montada com a configuracao atual."""
     global _AJUDA_TELA
 
     def _mostrar() -> None:
@@ -1074,7 +1077,7 @@ def _definir_ajuda(tid: str, opcoes: Any = None) -> None:
         if not ops:              # tela sem lista (pergunta de valor): o painel da tela direto
             console.print(_painel_tela(tid, opcoes=[]))
             return
-        _ajuda_por_escolha(ops, lambda: console.print(_painel_tela(tid, ops)), pausar=False, tid=tid)
+        _ajuda_por_escolha(ops, lambda: console.print(_painel_tela(tid, ops)), pausar=False, tid=tid, caso=caso)
     _AJUDA_TELA = _mostrar
 
 
@@ -3185,7 +3188,8 @@ def _painel_ajuda(titulo: str, linhas: List[Tuple[str, Any, str]],
     if opcoes:
         info.add_row("", Text(""))
         info.add_row(_ROT_AJUDA["opcoes"][L], Text(""))
-        for tecla, nome, faz_ in opcoes:
+        for _op in opcoes:
+            tecla, nome, faz_ = _op[0], _op[1], _op[2]
             tx = Text(str(nome), style=f"bold {PW}")
             if faz_:
                 tx.append(f": {faz_}", style=PM)
@@ -3225,10 +3229,68 @@ def _mostrar_ajuda(key: str, itens: Optional[List[Tuple[str, str, str]]] = None,
     _req = _requisitos(key, lang)
     if _req:
         linhas.append((R["precisa"][L], _req, PA))
+    _agora = _estado_do_campo(_CFG_ATIVA[0], key, lang)
+    if _agora:
+        from guaraci.catalogo_ajuda_itens import ROTULOS as _ROT_ITEM
+        linhas.append((_ROT_ITEM["caso"][L], _agora, PA))
     console.print(_painel_ajuda(nome, linhas, exemplos=None if itens else (h_lang.get("exemplos") or None),
                                 opcoes=itens or None, cor=r_hex))
     if pausar:
         _pause()
+
+
+def _estado_do_campo(cfg: Any, key: str, lang: str) -> str:
+    """"No seu caso" de um campo: o estado dele na configuracao atual (ligado, sem efeito e por que)
+    e o que o assistente diz sobre ele. Vazio sem configuracao ou quando nao ha' o que dizer."""
+    if cfg is None:
+        return ""
+    en = lang == "EN"
+    partes: List[str] = []
+    try:
+        from guaraci import contexto as _cx
+        est = next((e for e in _cx.estado_opcoes(cfg, lang) if e["chave"] == key), None)
+        if est is not None:
+            frase = {"ligada": ("ligada nesta configuracao.", "on in this configuration."),
+                     "desligada": ("desligada nesta configuracao.", "off in this configuration."),
+                     "alterada": (f"voce mudou para {_fmt_yaml(est['valor'])}.", f"you changed it to {_fmt_yaml(est['valor'])}.")
+                     }.get(est["estado"])
+            if frase:
+                partes.append(frase[1 if en else 0])
+            elif est.get("motivo"):
+                partes.append(("sem efeito agora: " if not en else "no effect now: ") + est["motivo"] + ".")
+        partes += _comentarios_guaraci(cfg, lang, campo=key)
+    except Exception:  # noqa: BLE001 -- comentario de contexto nunca derruba a ajuda
+        return ""
+    return " ".join(partes)
+
+
+def _comentarios_guaraci(cfg: Any, lang: str, campo: Optional[str] = None, maximo: int = 3) -> List[str]:
+    """O que o assistente diz da configuracao atual (regras do momento `config`, as mesmas do pre-voo).
+    Com `campo`, so' o que fala daquele campo. Os avisos de dependencia ja' aparecem por outro caminho."""
+    from guaraci import assistente_regras as _ar
+    fora = {"opcoes_sem_efeito", "etapas_ligadas_por_dependencia"}
+    out: List[str] = []
+    for a in _ar.avaliar(cfg, lang=lang, momentos=["config"]):
+        if a.id in fora or a.severidade == "info":
+            continue
+        if campo is not None and a.campo != campo and f"`{campo}`" not in a.mensagem:
+            continue
+        out.append(f"{a.mensagem} {a.fazer}".strip())
+        if len(out) >= maximo:
+            break
+    return out
+
+
+def _mostrar_comentarios_guaraci(cfg: Any, campo: Optional[str] = None) -> None:
+    """Depois de uma escolha (perfil aplicado, campo mudado): "Guaraci comenta" com o que o
+    assistente acha da configuracao como ficou. Nada aparece quando nao ha' o que dizer."""
+    lang = _lang()
+    try:
+        ditos = _comentarios_guaraci(cfg, lang, campo=campo)
+    except Exception:  # noqa: BLE001 -- comentario nunca derruba a edicao
+        return
+    for d in ditos:
+        console.print(f"  [{PA}]{'Guaraci comments' if lang == 'EN' else 'Guaraci comenta'}:[/{PA}] [{PM}]{escape(d)}[/{PM}]")
 
 
 def _avisar_dependencias(cfg: Config, key: str) -> None:
@@ -3247,6 +3309,7 @@ def _avisar_dependencias(cfg: Config, key: str) -> None:
                               f"[{PM}]{escape(e['motivo'])}[/{PM}]")
     except Exception:  # noqa: BLE001 -- aviso informativo; a edicao do campo ja' deu certo
         pass
+    _mostrar_comentarios_guaraci(cfg, campo=key)
 
 
 def _itens_do_seletor(key: str, opcoes: Any, tipo: str) -> List[Tuple[str, str, str]]:
@@ -3375,8 +3438,29 @@ _TECLAS_AJUDA: Dict[str, Tuple[Tuple[str, str], Tuple[str, str]]] = {
 }
 
 
-def _ajuda_por_escolha(opcoes: List[Tuple[str, str, str]], geral: Any, detalhe: Any = None,
-                       pausar: bool = True, tid: Optional[str] = None) -> None:
+def _linhas_ajuda_item(tid: Optional[str], op: Tuple[Any, ...], caso: Any, L: int) -> List[Tuple[str, Any, str]]:
+    """Linhas do painel de UM item de menu: a explicacao e o resto que a frase curta da linha nao diz
+    (catalogo_ajuda_itens) e "No seu caso", com a configuracao atual. Sem entrada no catalogo, a frase da linha."""
+    from guaraci import catalogo_ajuda_itens as _ai
+    it = op[3] if len(op) > 3 and isinstance(op[3], dict) else _ai.item(tid or "", str(op[0]))
+    linhas: List[Tuple[str, Any, str]] = []
+    if not it.get("explica"):
+        linhas.append((_ROT_AJUDA["faz"][L], op[2], PW))
+    for campo in _ai.CAMPOS:
+        if it.get(campo):
+            linhas.append((_ai.ROTULOS[campo][L], it[campo][L], PM if campo in ("exemplo",) else PW))
+    if caso is not None:
+        try:
+            frase = caso(str(op[0]))
+        except Exception:  # noqa: BLE001 -- comentario de contexto nunca derruba a ajuda
+            frase = ""
+        if frase:
+            linhas.append((_ai.ROTULOS["caso"][L], frase, PA))
+    return linhas
+
+
+def _ajuda_por_escolha(opcoes: List[Tuple[Any, ...]], geral: Any, detalhe: Any = None,
+                       pausar: bool = True, tid: Optional[str] = None, caso: Any = None) -> None:
     """Tecla "?": PERGUNTA qual opcao (numero, letra ou parte do nome) e mostra so'
     ela; Enter mostra a tela inteira (`geral`). `detalhe(r)` -> True quando a tela
     tem uma ajuda propria para `r` (campo, tecnica...). Antes o painel inteiro vinha
@@ -3396,7 +3480,8 @@ def _ajuda_por_escolha(opcoes: List[Tuple[str, str, str]], geral: Any, detalhe: 
     if op is None and len(r) > 1:
         op = next((o for o in opcoes if r.lower() in o[1].lower()), None)
     if op is not None:
-        linhas = [(("Opcao:", "Option:")[L], f"[{op[0]}] {op[1]}" if op[0] else op[1], f"bold {PA}"), (R_["faz"][L], op[2], PW)]
+        linhas = [(("Opcao:", "Option:")[L], f"[{op[0]}] {op[1]}" if op[0] else op[1], f"bold {PA}")]
+        linhas += _linhas_ajuda_item(tid, op, caso, L)
         if tid in _cat.TELAS:
             linhas.append((R_["tela"][L], f"[{_cat.tela(tid)['tecla']}] {_cat.tela(tid)['nome'][L]}", PM))
         console.print(_painel_ajuda(op[1], linhas))
@@ -3544,6 +3629,8 @@ class _SairDoPrograma(Exception):
 
 def _cabecalho_tela(tid: str, cfg: Optional[Config] = None, *, limpar: bool = True) -> None:
     """Molde unico de tela: banner, trilha, o que a tela faz e o que ela precisa."""
+    if cfg is not None:
+        _CFG_ATIVA[0] = cfg
     if limpar:
         _cls()
         _print_header(cfg)
@@ -4461,7 +4548,9 @@ def _menu_encoding(cfg: Config) -> None:
             ("4", "Exportar para CSV" if pt_ else "Export to CSV", "Grava os codigos do usuario num CSV para reusar ou compartilhar." if pt_
              else "Writes the user codes to a CSV to reuse or share."),
             ("5", "Remover codigo" if pt_ else "Remove code", "Tira um codigo cadastrado por voce (ou todos), com confirmacao; os codigos do pipeline nao saem." if pt_
-             else "Drops a code you registered (or all of them), with confirmation; the pipeline codes stay.")])
+             else "Drops a code you registered (or all of them), with confirmation; the pipeline codes stay.")],
+            caso=lambda _t_: (f"voce tem {len(_cod_usr())} codigo(s) cadastrado(s) alem dos {len(CODIGOS_BASE)} do programa."
+                              if pt_ else f"you have {len(_cod_usr())} registered code(s) besides the program's {len(CODIGOS_BASE)}."))
         raw = _input(f"\n  {_t('opcao')}: ").upper()
         r = _tecla_comum(raw, "codificacao", cfg)
         if r == "voltar": break
@@ -6510,7 +6599,8 @@ def _menu_fluxo_planejamento(cfg: Optional[Config] = None) -> None:
         for j, (_t2, _f2, n2) in enumerate(passos, 1):
             marca = "->" if j == i else ("ok" if j < i else "  ")
             console.print(f"  [{PA if j == i else PM}]{marca} {j}. {escape(n2)} [{_cat.tela(_t2)['tecla']}][/{PA if j == i else PM}]")
-        _definir_ajuda("fluxo_planejamento", [(str(j), n2, _cat.tela(_t2)["faz"][0 if is_pt else 1]) for j, (_t2, _f2, n2) in enumerate(passos, 1)])
+        _definir_ajuda("fluxo_planejamento", [(str(j), n2, _cat.tela(_t2)["faz"][0 if is_pt else 1], _item_da_tela(_t2))
+                                              for j, (_t2, _f2, n2) in enumerate(passos, 1)])
         r = _ask(f"\n  [{PA}]{'[1] ou Enter fazer este passo  [2] pular  [V] voltar' if is_pt else '[1] or Enter do this step  [2] skip  [V] back'}:[/{PA}] ").strip().lower()
         if r == "2":
             continue
@@ -6540,7 +6630,13 @@ def _menu_exemplo(cfg: Config) -> None:
         console.print(Panel(t, title=f"[bold {PA}]{_cat.tela('exemplo')['nome'][L]}[/bold {PA}]",
                             border_style=PA, box=rbox.ROUNDED, padding=(0, 1)))
         _rodape_tela()
-        _definir_ajuda("exemplo", [(str(i), _ex.EXEMPLOS[k]["nome"][L], _ex.EXEMPLOS[k]["faz"][L]) for i, k in enumerate(ids, 1)])
+        from guaraci import catalogo_ajuda_itens as _ai
+        _definir_ajuda("exemplo", [(str(i), _ex.EXEMPLOS[k]["nome"][L], _ex.EXEMPLOS[k]["faz"][L], _ai.item("exemplo", k))
+                                   for i, k in enumerate(ids, 1)],
+                       caso=lambda _t_: (f"a sua configuracao atual (nivel {cfg.level}, pasta {cfg.input_folder or '-'}) so' muda se voce "
+                                         f"escolher carregar." if L == 0 else
+                                         f"your current configuration (level {cfg.level}, folder {cfg.input_folder or '-'}) only changes "
+                                         f"if you choose to load."))
         raw = _input(f"\n  [1-{len(ids)} {'ou o nome' if L == 0 else 'or the name'}]: ").strip()
         r = _tecla_comum(raw, "exemplo", cfg) if raw not in ids else None
         if r == "voltar":
@@ -6595,7 +6691,15 @@ def aplicar_perfil(cfg: Config, objetivo: str, rigor: str) -> List[Tuple[str, An
     [(chave, antes, depois)] do que mudou -- o mesmo resumo que a tela mostra."""
     mudancas: List[Tuple[str, Any, Any]] = []
     chaves = dict(_cat.PERFIS_OBJETIVO[objetivo]["cfg"])
-    chaves.update(_cat.PERFIS_RIGOR[rigor]["cfg"])
+    # o rigor so' liga o que vale no objetivo escolhido (ex.: o protocolo de robustez e' da
+    # quantificacao; no Maximo + Discriminar ele ficaria ligado e sem efeito)
+    from guaraci.contexto import SO_OBJETIVO as _so, contexto_de as _ctx_de
+    _prev = copy.deepcopy(cfg)
+    for k, v in chaves.items():
+        setattr(_prev, _SPEC_BY_KEY[k]["attr"], _coagir_valor(_SPEC_BY_KEY[k], v))
+    _obj = _ctx_de(_prev).objetivo
+    chaves.update({k: v for k, v in _cat.PERFIS_RIGOR[rigor]["cfg"].items()
+                   if not (k in _so and v is True and _obj not in _so[k])})
     for k, v in chaves.items():
         sp = _SPEC_BY_KEY[k]
         antes = getattr(cfg, sp["attr"])
@@ -6606,11 +6710,80 @@ def aplicar_perfil(cfg: Config, objetivo: str, rigor: str) -> List[Tuple[str, An
     return mudancas
 
 
+def _item_da_tela(tid: str) -> Dict[str, Tuple[str, str]]:
+    """Ajuda de um item que abre uma tela: o que a tela faz, quando usar, o que precisa e o que vem depois."""
+    t = _cat.tela(tid)
+    g = {k: t.get(k) for k in ("faz", "use", "proximo")}
+    out: Dict[str, Tuple[str, str]] = {}
+    if g["faz"]:
+        out["explica"] = (str(g["faz"][0]), str(g["faz"][1]))
+    if g["use"]:
+        out["use"] = (str(g["use"][0]), str(g["use"][1]))
+    if t.get("precisa"):
+        out["precisa"] = (", ".join(p[0] for p in t["precisa"]), ", ".join(p[1] for p in t["precisa"]))
+    if g["proximo"]:
+        out["depois"] = (str(g["proximo"][0]), str(g["proximo"][1]))
+    return out
+
+
+def _caso_perfil(cfg: Config, chave: str, objetivo: Optional[str] = None) -> str:
+    """"No seu caso" de um item da tela de perfis: o que muda na configuracao atual se voce escolher
+    o item, o que fica sem efeito e o que o assistente diz da configuracao resultante."""
+    from guaraci import contexto as _cx
+    en = _lang() == "EN"
+    lang = "EN" if en else "PT"
+    if chave in ("gravar", "carregar", "apagar"):
+        n = len(list(_PERFIS_DIR.glob("*.yaml"))) if _PERFIS_DIR.is_dir() else 0
+        if n == 0:
+            return ("nenhuma configuracao gravada ainda." if not en else "no saved configuration yet.") + (
+                "" if chave == "gravar" else (" Grave uma com o item ao lado." if not en else " Save one with the item next to it."))
+        return (f"{n} configuracao(oes) gravada(s)." if not en else f"{n} saved configuration(s).")
+    if chave not in _cat.PERFIS_OBJETIVO and chave not in _cat.PERFIS_RIGOR:
+        return ""
+    if _cat.PERFIS_OBJETIVO.get(chave, {}).get("comando"):
+        return "a sua configuracao nao muda." if not en else "your configuration does not change."
+    previa = copy.deepcopy(cfg)
+    if chave in _cat.PERFIS_RIGOR:
+        if not objetivo:
+            return ""
+        mud = [(k, a, d) for k, a, d in aplicar_perfil(previa, objetivo, chave) if k in _cat.PERFIS_RIGOR[chave]["cfg"]]
+    else:
+        mud = [(k, a, d) for k, a, d in aplicar_perfil(previa, chave, "padrao") if k in _cat.PERFIS_OBJETIVO[chave]["cfg"]]
+    partes: List[str] = []
+    if mud:
+        txt = ", ".join(f"{_nome_campo(k)} {_fmt_yaml(a)} -> {_fmt_yaml(d)}" for k, a, d in mud[:4])
+        mais = len(mud) - 4
+        partes.append(("muda " if not en else "changes ") + txt + (f" (+{mais})" if mais > 0 else "") + ".")
+    else:
+        partes.append("nada muda: ja' e' a configuracao atual." if not en else "nothing changes: it is already the current configuration.")
+    ctx = _cx.contexto_de(previa)
+    if chave in _cat.PERFIS_OBJETIVO:
+        nomes_obj = {"quantificacao": ("quantificacao", "quantification"), "classificacao": ("classificacao", "classification"),
+                     "exploratorio": ("exploratorio", "exploratory")}
+        o = nomes_obj.get(ctx.objetivo, (ctx.objetivo, ctx.objetivo))[1 if en else 0]
+        partes.append((f"Objetivo efetivo: {o}." if not en else f"Effective goal: {o}."))
+        if ctx.objetivo == "quantificacao":
+            if ctx.modo_entrada == "csv" and not ctx.tem_concentracao:
+                partes.append(("No modo CSV falta `coluna_concentracao` (a coluna do teor), em [2.3] Dados; sem ela a "
+                               "execucao e' recusada." if not en else "In CSV mode `coluna_concentracao` (the content "
+                               "column) is missing, in [2.3] Data; without it the run is refused."))
+            elif ctx.modo_entrada == "dx" and not getattr(previa, "extract_conc_from_filename", True):
+                partes.append(("`dx_teor_no_nome` esta' desligado: o teor nao sera' lido do nome dos arquivos .dx."
+                               if not en else "`dx_teor_no_nome` is off: the content will not be read from the .dx file names."))
+    antes = {e["chave"] for e in _cx.sem_efeito(cfg, lang)}
+    novos = [e for e in _cx.sem_efeito(previa, lang) if e["chave"] not in antes]
+    if novos:
+        partes.append(("ficam sem efeito: " if not en else "become ineffective: ") + ", ".join(e["nome"] for e in novos[:4]) + ".")
+    partes += _comentarios_guaraci(previa, lang, maximo=2)
+    return " ".join(partes)
+
+
 def _menu_profiles(cfg: Config) -> None:
     """[1.2] Perfis: Passo 1 objetivo, Passo 2 rigor, resumo, aplicar; rodar so' se pedir."""
     L = 1 if _lang() == "EN" else 0
     is_pt = L == 0
     obj_ids, rig_ids = list(_cat.PERFIS_OBJETIVO), list(_cat.PERFIS_RIGOR)
+    obj_escolhido: List[Optional[str]] = [None]      # o "No seu caso" do Passo 2 usa o objetivo do Passo 1
 
     def _escolher(passo: int, titulo: str, itens: List[Tuple[str, str, str]]) -> Optional[str]:
         while True:
@@ -6628,18 +6801,20 @@ def _menu_profiles(cfg: Config) -> None:
                                            f"[{PA}][{n_carregar}][/{PA}] {'carregar salva' if is_pt else 'load saved'}   "
                                            f"[{PA}][{n_apagar}][/{PA}] {'apagar salva' if is_pt else 'delete saved'}"))
             _rodape_tela()
-            _definir_ajuda("perfis", [(str(n), nome, faz) for n, (_k, nome, faz) in enumerate(itens, 1)] + [
+            from guaraci import catalogo_ajuda_itens as _ai
+            _chave_de = {str(n): k for n, (k, _nm, _fz) in enumerate(itens, 1)}
+            _chave_de.update({str(n_salvar): "gravar", str(n_carregar): "carregar", str(n_apagar): "apagar"})
+            _definir_ajuda("perfis", [(str(n), nome, faz, _ai.item("perfis", k)) for n, (k, nome, faz) in enumerate(itens, 1)] + [
                 (str(n_salvar), "Gravar config atual" if is_pt else "Save current config",
                  "Grava a configuracao desta sessao num YAML para reusar depois." if is_pt
-                 else "Saves this session's configuration to a YAML file to reuse later."),
+                 else "Saves this session's configuration to a YAML file to reuse later.", _ai.item("perfis", "gravar")),
                 (str(n_carregar), "Carregar salva" if is_pt else "Load saved",
                  "Le uma configuracao gravada antes e aplica nesta sessao." if is_pt
-                 else "Reads a previously saved configuration and applies it to this session."),
+                 else "Reads a previously saved configuration and applies it to this session.", _ai.item("perfis", "carregar")),
                 (str(n_apagar), "Apagar salva" if is_pt else "Delete saved",
-                 "Lista as configuracoes gravadas e apaga a escolhida, depois de confirmar (s/N). Nao da para desfazer; "
-                 "os perfis de objetivo e rigor desta tela nao sao apagados." if is_pt
-                 else "Lists the saved configurations and deletes the chosen one after confirmation (y/N). It cannot be "
-                      "undone; the goal and rigour profiles on this screen are not deleted.")])
+                 "Apaga uma configuracao gravada, depois de confirmar." if is_pt
+                 else "Deletes a saved configuration after confirmation.", _ai.item("perfis", "apagar"))],
+                caso=lambda tecla: _caso_perfil(cfg, _chave_de.get(tecla, ""), obj_escolhido[0]))
             raw = _input(f"\n  [1-{n_apagar}]: ").strip()
             if raw == str(n_salvar):
                 _salvar_yaml(cfg); continue
@@ -6662,6 +6837,7 @@ def _menu_profiles(cfg: Config) -> None:
                         [(k, _cat.PERFIS_OBJETIVO[k]["nome"][L], _cat.PERFIS_OBJETIVO[k]["faz"][L]) for k in obj_ids])
         if obj is None:
             return
+        obj_escolhido[0] = obj
         po = _cat.PERFIS_OBJETIVO[obj]
         if po.get("comando"):                      # transferir: e' um comando, nao uma configuracao
             console.print(Panel(f"{escape(po['faz'][L])}\n\n  {escape(po['comando'])}\n  "
@@ -6693,6 +6869,7 @@ def _menu_profiles(cfg: Config) -> None:
     console.print(f"  [g]✓ {'Perfil aplicado' if is_pt else 'Profile applied'} ({len(mud)} {'campos' if is_pt else 'fields'})[/g]")
     if ajustados:
         console.print(f"  [{PM}]{_t('ajuste_nivel', campos=', '.join(_nome_campo(k) for k in ajustados))}[/{PM}]")
+    _mostrar_comentarios_guaraci(cfg)
     # rodar so' com confirmacao explicita: um Enter distraido nao dispara uma execucao longa
     if _input("  Rodar agora com essa configuracao? [s/N]: " if is_pt else "  Run now with this configuration? [y/N]: "
               ).strip().lower() in ("s", "y", "sim", "yes"):

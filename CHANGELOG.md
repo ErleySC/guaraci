@@ -12,6 +12,15 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 Sem uso conhecido além do autor, a etiqueta `v1.0.0` foi movida para incluir tudo abaixo; não houve versão
 nova. Uma cópia da `v1.0.0` baixada antes de 2026-12-02 não tem estas mudanças.
 
+Ajuda e assistente (2026-12-02):
+- **Ajuda de item de menu deixou de repetir a linha.** `?` + número abre Explica, Use quando, Não use, Precisa de,
+  Depois, Exemplo e Cuidado em todas as telas com lista (perfis, exemplos, códigos, hardware, sobre, ajuda, técnicas
+  especiais, passos do planejamento). Um teste exige a entrada de todo item e que a explicação não repita a linha.
+- **"No seu caso".** A ajuda do item e a do campo dizem, com a configuração atual, o que muda, o objetivo que vale,
+  o que fica sem efeito e o que falta. Depois de aplicar um perfil ou mudar um campo, "Guaraci comenta" mostra os
+  avisos do assistente sobre a configuração resultante.
+- **Rigor Máximo** não liga mais o protocolo de robustez fora da quantificação (ficava ligado e sem efeito).
+
 Diagnóstico da quantificação por par e menu (2026-12-01):
 
 - **Apagar configuração salva.** Em [1.5] Carregar configuração, `A N` (em inglês, `D N`) apaga a configuração N depois
