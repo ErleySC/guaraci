@@ -43,6 +43,10 @@
         "bash utilizavel ausente (runner Windows do Actions sem a distro WSL)": {
           "padrao": "^bash utilizavel ausente:",
           "max": 8
+        },
+        "leitor .D sem rainbow-api no Python 3.14 (pacote sem versao para 3.14)": {
+          "padrao": "^could not import 'rainbow'",
+          "max": 6
         }
       }
     },
