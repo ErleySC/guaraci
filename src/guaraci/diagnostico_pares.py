@@ -19,7 +19,7 @@ As funcoes aceitam numpy puro e nao dependem do pipeline: o pipeline so' chama `
 """
 from __future__ import annotations
 
-from typing import Any, Callable, Dict, List, Optional, Sequence
+from typing import Any, Callable, Dict, List, Optional
 
 import numpy as np
 
@@ -38,7 +38,7 @@ K_SUSPEITA = 3.0
 _NAN = float("nan")
 
 
-def rpd_cv(y_cal: Sequence[float], rmsecv: float) -> float:
+def rpd_cv(y_cal: Any, rmsecv: float) -> float:
     """DP(y de calibracao) / RMSECV; NaN se faltar variacao, erro ou amostras (nunca infinito)."""
     y = np.asarray(y_cal, dtype=float).ravel()
     y = y[np.isfinite(y)]
@@ -52,7 +52,7 @@ def rpd_cv(y_cal: Sequence[float], rmsecv: float) -> float:
     return sd / e if sd > 0 else _NAN
 
 
-def sinal_ruido(X_pre: np.ndarray, y: Sequence[float], grupos: Optional[Sequence[Any]]) -> Dict[str, float]:
+def sinal_ruido(X_pre: np.ndarray, y: Any, grupos: Any) -> Dict[str, float]:
     """Sinal por 1 %, ruido entre replicas e razao sinal/ruido (ver o docstring do modulo).
 
     `X_pre` = espectros ja pre-processados (n x p); `y` = teor de cada espectro; `grupos` = mae_id (replicas da
@@ -86,7 +86,7 @@ def sinal_ruido(X_pre: np.ndarray, y: Sequence[float], grupos: Optional[Sequence
     return saida
 
 
-def misturas_suspeitas(X_raw: np.ndarray, y: Sequence[float], grupos: Sequence[Any],
+def misturas_suspeitas(X_raw: np.ndarray, y: Any, grupos: Any,
                        fabrica: Callable[[int], Any], n_lv: int,
                        piso: float = PISO_SUSPEITA, k: float = K_SUSPEITA) -> Dict[str, Any]:
     """Validacao deixando uma mistura de fora; devolve `{"limiar", "mad", "misturas": [...], "n_suspeitas"}`.
@@ -128,8 +128,8 @@ def misturas_suspeitas(X_raw: np.ndarray, y: Sequence[float], grupos: Sequence[A
             "n_suspeitas": int(sum(1 for d in itens if d["suspeita"]))}
 
 
-def diagnosticos(X_raw: np.ndarray, y: Sequence[float], grupos: Optional[Sequence[Any]], cfg: Any,
-                 y_cal: Sequence[float], rmsecv: float, n_lv: int) -> Dict[str, Any]:
+def diagnosticos(X_raw: np.ndarray, y: Any, grupos: Any, cfg: Any,
+                 y_cal: Any, rmsecv: float, n_lv: int) -> Dict[str, Any]:
     """Chamada unica do pipeline: RPD-CV, sinal/ruido e (se `cfg.misturas_suspeitas`) as misturas suspeitas.
 
     Nunca derruba a regressao: se algo falhar, os campos ficam NaN/vazios e o motivo vai em `aviso`."""
