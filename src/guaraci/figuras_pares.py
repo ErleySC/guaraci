@@ -76,21 +76,39 @@ def fig_r2cv_r2teste(linhas: Sequence[Dict[str, Any]], saida: str, cfg: Any = No
     if cortado.any():
         ax.scatter(x[cortado], np.full(cortado.sum(), piso), marker="v", s=46, color="#b23b3b", zorder=3,
                    label=t(f"R² teste abaixo de {piso:g} (no limite)", f"Test R² below {piso:g} (at the edge)"))
-    # pontos que caem no mesmo lugar recebem rotulos empilhados, sem sobrepor
-    vistos: Dict[Tuple[float, float], int] = {}
-    passo = (1.01 - lo) / 60.0
-    for (xi, yi, nome), c in zip(pts, cortado):
-        yy = piso if c else yi
-        chave = (round(xi / passo), round(yy / passo))
-        k = vistos.get(chave, 0)
-        vistos[chave] = k + 1
-        ax.annotate(nome, (xi, yy), fontsize=7, xytext=(4, 3 - 9 * k), textcoords="offset points")
+    # rotulos sem sobrepor: cada caixa (estimada em pontos tipograficos) desce
+    # uma linha ate nao cruzar nenhuma ja posta; pontos vizinhos (nao so iguais)
+    # ficam legiveis.
+    pos = ax.get_position()
+    larg_pt = pos.width * fig.get_figwidth() * 72.0
+    alt_pt = pos.height * fig.get_figheight() * 72.0
+    y_lo = lo - (0.05 if cortado.any() else 0.0)
+    postas: List[Tuple[float, float, float, float]] = []
+    ordem = sorted(range(len(pts)), key=lambda i: (-(piso if cortado[i] else pts[i][1]), pts[i][0]))
+    for i in ordem:
+        xi, yi, nome = pts[i]
+        yy = piso if cortado[i] else yi
+        px = (xi - lo) / (1.01 - lo) * larg_pt
+        py = (yy - y_lo) / (1.01 - y_lo) * alt_pt
+        w, h = 4.0 * len(str(nome)) + 2.0, 8.5
+        dx = 4.0 if px + 4.0 + w <= larg_pt else -4.0 - w
+        dy = 3.0
+        for _ in range(40):
+            caixa = (px + dx, py + dy, px + dx + w, py + dy + h)
+            if not any(caixa[0] < b[2] and b[0] < caixa[2] and caixa[1] < b[3] and b[1] < caixa[3] for b in postas):
+                break
+            dy -= h
+        postas.append(caixa)
+        seta = dict(arrowstyle="-", color="0.6", lw=0.5) if dy < -6.0 else None
+        ax.annotate(nome, (xi, yy), fontsize=7, xytext=(dx, dy), textcoords="offset points",
+                    ha="left", va="bottom", arrowprops=seta,
+                    bbox=dict(boxstyle="square,pad=0.1", fc="white", ec="none", alpha=0.75))
     ax.set_xlim(lo, 1.01)
     ax.set_ylim(lo - (0.05 if cortado.any() else 0.0), 1.01)
     ax.set_xlabel(t("R² da validação cruzada", "Cross-validation R²"))
     ax.set_ylabel(t("R² do teste externo", "External test R²"))
     ax.set_title(t("Validação cruzada contra teste, por par", "Cross-validation against test, per pair"))
-    ax.legend(fontsize=8, loc="lower right")
+    ax.legend(fontsize=8, loc="upper left")  # acima da diagonal (teste melhor que a CV) e' raro
     return _salvar(fig, "fig_pares_r2cv_r2teste", saida, cfg)
 
 

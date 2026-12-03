@@ -23,7 +23,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 __all__ = ["Contexto", "Ajuste", "Resultado", "AJUSTES", "SUGESTOES", "RECUSAS", "contexto_de", "LIGAR_MAE",
-           "PARAMETRO_DE", "SO_OBJETIVO", "estado_opcoes", "sem_efeito", "a_ligar", "requisitos",
+           "PARAMETRO_DE", "PARAMETRO_SO_EM", "SO_OBJETIVO", "estado_opcoes", "sem_efeito", "a_ligar", "requisitos",
            "aplicar", "ajustar_tardio", "FAIXA_NIR_PADRAO", "FAIXA_ABERTA", "campos_visiveis", "desfazer", "texto_efetiva", "gravar_efetiva", "MODOS_TABULARES", "PREPROC_TABULAR"]
 
 #: Modos de entrada que leem uma tabela de elementos (nao espectro).
@@ -55,6 +55,8 @@ APLICA_A: Dict[str, Tuple[str, ...]] = {
     "faixas_excluir": ("dx", "csv", "opus", "spc", "sp", "rmn", "hplc", "gcms", "sintetico"),
     "normalizacao": ("dx", "csv", "opus", "spc", "sp", "rmn", "hplc", "gcms", "sintetico"),
     "ims_rip_janela": ("dx", "csv", "opus", "spc", "sp", "rmn", "hplc", "gcms", "sintetico"),
+    # leitura do nome/titulo dos arquivos JCAMP-DX: so' o leitor .dx usa
+    "dx_ler_titulo": ("dx",), "dx_teor_no_nome": ("dx",), "dx_parte_classe": ("dx",),
 }
 
 _TOGGLES_SO_CLASSIFICACAO = ("opls_da", "comparar_pre_processamentos",
@@ -72,21 +74,29 @@ LIGAR_MAE: Tuple[Tuple[str, str, str], ...] = (
     ("selecao_uve", "selecao_variaveis_etapa4", "classificacao"),
     ("shap_benchmark", "benchmark", "classificacao"),
     ("monte_carlo_incluir_todos", "monte_carlo", "classificacao"),
+    ("comparar_hca", "figuras_detalhadas", "classificacao"),
 )
 
-#: Opcao que so' tem efeito num objetivo (alem das de `_TOGGLES_SO_*`, que o ajuste desliga fora dele).
-SO_OBJETIVO: Dict[str, str] = {
-    **{k: "classificacao" for k in _TOGGLES_SO_CLASSIFICACAO},
-    **{k: "quantificacao" for k in _TOGGLES_SO_QUANTIFICACAO},
+#: Opcao que so' tem efeito em certos objetivos (alem das de `_TOGGLES_SO_*`, que o ajuste desliga fora deles).
+SO_OBJETIVO: Dict[str, Tuple[str, ...]] = {
+    **{k: ("classificacao",) for k in _TOGGLES_SO_CLASSIFICACAO},
+    **{k: ("quantificacao",) for k in _TOGGLES_SO_QUANTIFICACAO},
     # na quantificacao a selecao compara Completo, iPLS e VIP; SPA/AG/CARS/UVE sao da classificacao
-    "selecao_spa": "classificacao", "selecao_ag": "classificacao", "selecao_cars": "classificacao",
-    "selecao_uve": "classificacao", "monte_carlo_incluir_todos": "classificacao",
-    "ddsimca": "classificacao", "ddsimca_pcv": "classificacao", "modo_ddsimca": "classificacao",
-    "misturas_suspeitas": "quantificacao",
+    "selecao_spa": ("classificacao",), "selecao_ag": ("classificacao",), "selecao_cars": ("classificacao",),
+    "selecao_uve": ("classificacao",), "monte_carlo_incluir_todos": ("classificacao",),
+    "ddsimca": ("classificacao",), "ddsimca_pcv": ("classificacao",), "modo_ddsimca": ("classificacao",),
+    "misturas_suspeitas": ("quantificacao",), "protocolo_robustez": ("quantificacao",),
+    # no exploratorio as figuras detalhadas ja' saem todas; na quantificacao sao filtradas
+    "figuras_detalhadas": ("classificacao",),
+    "comparar_hca": ("exploratorio", "classificacao"),
+    "selecao_variaveis_etapa4": ("classificacao", "quantificacao"),
 }
 
-#: Parametro -> opcao (liga/desliga) que precisa estar ligada para o parametro valer.
+#: Parametro -> opcao (liga/desliga) que precisa estar ligada para o parametro valer. Em `PARAMETRO_SO_EM`, a
+#: dependencia so' existe no objetivo dado (ex.: comparar_hca precisa de figuras_detalhadas so' na classificacao).
+PARAMETRO_SO_EM: Dict[str, str] = {"comparar_hca": "classificacao"}
 PARAMETRO_DE: Dict[str, str] = {
+    "comparar_hca": "figuras_detalhadas",
     "opls_ortogonais": "opls_da", "n_permutacoes_wold": "teste_wold",
     "ddsimca_componentes": "ddsimca", "ddsimca_limite": "ddsimca", "modo_ddsimca": "ddsimca", "ddsimca_pcv": "ddsimca",
     "ipls_intervalos": "selecao_variaveis_etapa4", "vip_limiar": "selecao_variaveis_etapa4",
@@ -419,12 +429,14 @@ def estado_opcoes(cfg: Any, lang: str = "PT") -> List[Dict[str, Any]]:
             estado = "fora_do_modo"
             motivo = (f"nao se aplica ao modo de entrada '{ctx.modo_entrada}'",
                       f"does not apply to input mode '{ctx.modo_entrada}'")[L]
-        elif chave in SO_OBJETIVO and ctx.objetivo != SO_OBJETIVO[chave]:
+        elif chave in SO_OBJETIVO and ctx.objetivo not in SO_OBJETIVO[chave]:
             estado = "fora_do_objetivo"
-            obj = _OBJ_ROTULO.get(SO_OBJETIVO[chave], (SO_OBJETIVO[chave],) * 2)[L]
+            obj = (" ou " if L == 0 else " or ").join(_OBJ_ROTULO.get(o, (o, o))[L] for o in SO_OBJETIVO[chave])
             atual = _OBJ_ROTULO.get(ctx.objetivo, (ctx.objetivo,) * 2)[L]
             motivo = (f"so' vale na {obj}; o objetivo agora e' {atual}", f"only applies to {obj}; the goal now is {atual}")[L]
-        elif (bool(valor) or not booleana) and chave in PARAMETRO_DE and not _ligada(PARAMETRO_DE[chave], efetiva):
+        elif (bool(valor) or not booleana) and chave in PARAMETRO_DE \
+                and PARAMETRO_SO_EM.get(chave, ctx.objetivo) == ctx.objetivo \
+                and not _ligada(PARAMETRO_DE[chave], efetiva):
             estado = "sem_efeito"
             motivo = (f"precisa de `{PARAMETRO_DE[chave]}: true`", f"needs `{PARAMETRO_DE[chave]}: true`")[L]
         out.append(dict(chave=chave, nome=nome, estado=estado, motivo=motivo, valor=valor, tela=o.get("tela", "")))
@@ -466,11 +478,14 @@ def requisitos(chave: str, lang: str = "PT") -> str:
     mae = PARAMETRO_DE.get(chave)
     if mae:
         auto = any(f == chave for f, _m, _o in LIGAR_MAE)
-        partes.append((f"`{mae}: true`" + (" (ligada sozinha ao rodar)" if auto else ""),
-                       f"`{mae}: true`" + (" (turned on by itself at run time)" if auto else ""))[L])
-    obj = SO_OBJETIVO.get(chave)
-    if obj:
-        partes.append((f"objetivo {_OBJ_ROTULO.get(obj, (obj, obj))[0]}", f"{_OBJ_ROTULO.get(obj, (obj, obj))[1]} goal")[L])
+        so_em = PARAMETRO_SO_EM.get(chave)
+        quando = ((f" na {_OBJ_ROTULO[so_em][0]}", f" in {_OBJ_ROTULO[so_em][1]}")[L]) if so_em else ""
+        partes.append((f"`{mae}: true`{quando}" + (" (ligada sozinha ao rodar)" if auto else ""),
+                       f"`{mae}: true`{quando}" + (" (turned on by itself at run time)" if auto else ""))[L])
+    objs = SO_OBJETIVO.get(chave)
+    if objs:
+        nomes = [_OBJ_ROTULO.get(o, (o, o))[L] for o in objs]
+        partes.append(("objetivo " + " ou ".join(nomes), " or ".join(nomes) + " goal")[L])
     if chave in APLICA_A:
         modos = ", ".join(_MODOS_NOME.get(m, m) for m in APLICA_A[chave])
         partes.append((f"modo de entrada {modos}", f"input mode {modos}")[L])
