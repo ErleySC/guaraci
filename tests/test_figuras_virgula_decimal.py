@@ -60,3 +60,9 @@ def test_em_ingles_ou_com_guaraci_decimal_ponto_fica_o_ponto(monkeypatch):
     traduzir_figura(fig, "pt")
     assert any("." in r for r in _rotulos(fig, ax)) and ax.get_title() == "R2 = 0.95"
     plt.close(fig)
+
+
+@pytest.mark.parametrize("n,esperado", [(1, "Ótimo: 1 VL"), (3, "Ótimo: 3 VLs")])
+def test_legenda_do_numero_otimo_de_vls_concorda_no_plural(n, esperado):
+    from guaraci.idioma_figuras import traduzir_texto
+    assert traduzir_texto(f"Optimal: {n} LV{'' if n == 1 else 's'}", "pt") == esperado
