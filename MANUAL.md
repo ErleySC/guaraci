@@ -1778,6 +1778,28 @@ cobre menos de 95 % dela (por exemplo exportado só até 4000 cm⁻¹) é ignora
 código de classe é o dominante da subpasta. `divisao_calibracao: spxy` particiona por SPXY
 (Galvão et al. 2005).
 
+**Colunas de diagnóstico da tabela de pares** (`diagnostico_pares.py`; os termos têm explicação no glossário de ajuda do programa):
+
+- `rpd_cv` = DP(teor da calibração) / RMSECV. A coluna `rpd` usa a validação interna, que numa curva de poucas
+  misturas tem 3 a 5 teores: o DP deles oscila e o `rpd` pode sair incoerente com o R²cv. O `rpd_cv` usa todos os
+  teores da calibração e acompanha o R²cv (RPD ≈ 1/√(1 − R²cv)). Prefira o `rpd_cv` para comparar pares.
+- `sinal_por_1pct`, `ruido_replicas` e `razao_sinal_ruido`, calculados sobre o espectro já pré-processado, com todas
+  as amostras do modelo (o pré-processador é ajustado sem usar o teor). **Sinal**: norma da inclinação da regressão
+  do espectro médio de cada nível de teor contra o teor, isto é, quanto o espectro muda a cada 1 % de adulterante.
+  **Ruído**: distância média de cada réplica à média da sua mistura (mesmo `mae_id`). **Razão**: sinal ÷ ruído. Sem
+  réplicas por mistura, ruído e razão ficam vazios. A razão separa o quanto o erro vem da sensibilidade química
+  (sinal) e o quanto vem da qualidade da medida (ruído).
+- **Misturas suspeitas** (`misturas_suspeitas: true`, tela [3.2] Validação; padrão desligado). Deixa uma mistura de
+  fora por vez e marca as que o modelo prevê com erro médio acima de max(1,0; 3 × 1,4826 × mediana dos erros
+  absolutos), na unidade do teor. Grava `Tables/misturas_suspeitas.csv` (todas as misturas, da pior para a melhor) e
+  `n_misturas_suspeitas` na tabela. **É só um alerta**: o programa nunca exclui a mistura. Confira o rótulo e o preparo
+  antes de excluir, e declare a exclusão: refazer o modelo sem a mistura escolhida olhando os próprios dados dá um
+  erro otimista por construção. Com menos de 4 misturas, nada é julgado.
+- Com `--iodo-especies` e `--iodo-adulterantes`, o comando também correlaciona (Spearman, com o valor-p ajustado
+  por Holm sobre a família de colunas) LOD, RMSECV, RMSEP, sinal, ruído e razão com a diferença de índice de iodo
+  |II da espécie − II do adulterante|, e faz a regressão por postos do RMSECV sobre ΔII e ruído, com coeficientes
+  padronizados. Com menos de 4 pares (6 na regressão), nada é calculado e o aviso diz isso.
+
 **Saturação do detector (`saturacao: auto | avisar | nenhuma`).** Nos modos `dx`, `opus`, `spc`,
 `sp` e `csv`, o programa procura absorbância travada num teto (um plato de valores idênticos,
 por exemplo A = 3,0 com cubeta de caminho óptico longo). Primeiro saem os espectros mortos

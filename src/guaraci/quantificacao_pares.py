@@ -20,7 +20,8 @@ import re
 import shutil
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-__all__ = ["achar_pares", "rodar_pares", "correlacao_lod_iodo", "executar", "USO"]
+__all__ = ["achar_pares", "rodar_pares", "correlacao_lod_iodo", "correlacoes_iodo", "regressao_por_postos", "holm",
+           "COLUNAS_CORRELACAO", "executar", "USO"]
 
 _RE_AD = re.compile(r"AD[-_]([A-Za-z])[-_]")
 
@@ -144,6 +145,106 @@ def correlacao_lod_iodo(linhas: Sequence[Dict[str, Any]], iodo_especie: Dict[str
     return {"n": len(xs), "fora": fora, "rho": float(rho), "p": float(p), "aviso": ""}
 
 
+#: Colunas da tabela de pares que `--iodo-*` correlaciona com o contraste de iodo (erros, LOD e a decomposicao sinal/ruido).
+COLUNAS_CORRELACAO = ("lod", "rmsecv", "rmsep", "sinal_por_1pct", "ruido_replicas", "razao_sinal_ruido")
+
+
+def holm(p: Sequence[float]) -> List[float]:
+    """Valores-p ajustados por Holm-Bonferroni (controla o erro de falsa descoberta na familia); NaN fica NaN."""
+    import numpy as np
+    p_arr = np.asarray(list(p), dtype=float)
+    ajust = np.full(p_arr.shape, np.nan)
+    ok = np.where(np.isfinite(p_arr))[0]
+    if ok.size == 0:
+        return ajust.tolist()
+    ordem = ok[np.argsort(p_arr[ok])]
+    m = ok.size
+    corrente = 0.0
+    for rank, i in enumerate(ordem):
+        corrente = max(corrente, (m - rank) * p_arr[i])
+        ajust[i] = min(1.0, corrente)
+    return ajust.tolist()
+
+
+def correlacoes_iodo(linhas: Sequence[Dict[str, Any]], iodo_especie: Dict[str, float],
+                     iodo_adulterante: Dict[str, float],
+                     colunas: Sequence[str] = COLUNAS_CORRELACAO) -> List[Dict[str, Any]]:
+    """Spearman de CADA coluna de `colunas` com |iodo da especie - iodo do adulterante|, com o valor-p ajustado por
+    Holm sobre a familia das colunas pedidas (varios testes sobre os mesmos pares: o p cru engana).
+
+    Cada item: `coluna`, `n`, `fora`, `rho`, `p`, `p_holm`, `aviso`. Pares sem a coluna numerica ou sem iodo ficam de
+    fora e sao contados (`fora`)."""
+    from scipy.stats import spearmanr
+    saida: List[Dict[str, Any]] = []
+    for col in colunas:
+        xs: List[float] = []
+        ys: List[float] = []
+        fora = 0
+        for r in linhas:
+            try:
+                y = float(r.get(col, ""))
+                d = abs(float(iodo_especie[str(r["especie"])]) - float(iodo_adulterante[str(r["adulterante"])]))
+            except (TypeError, ValueError, KeyError):
+                fora += 1
+                continue
+            if y == y:
+                xs.append(d)
+                ys.append(y)
+            else:
+                fora += 1
+        item: Dict[str, Any] = {"coluna": col, "n": len(xs), "fora": fora, "rho": float("nan"),
+                                "p": float("nan"), "p_holm": float("nan"), "aviso": ""}
+        if len(xs) < 4:
+            item["aviso"] = f"menos de 4 pares com {col} e iodo: correlacao nao calculada"
+        else:
+            rho, p = spearmanr(xs, ys)
+            item["rho"], item["p"] = float(rho), float(p)
+        saida.append(item)
+    for item, ph in zip(saida, holm([i["p"] for i in saida])):
+        item["p_holm"] = ph
+    return saida
+
+
+def regressao_por_postos(linhas: Sequence[Dict[str, Any]], iodo_especie: Dict[str, float],
+                         iodo_adulterante: Dict[str, float], resposta: str = "rmsecv",
+                         ruido: str = "ruido_replicas") -> Dict[str, Any]:
+    """Regressao linear dos POSTOS de `resposta` (ex.: RMSECV) sobre os postos de ΔII e do ruido entre replicas.
+
+    Mostra se o erro acompanha a diferenca de insaturacao (quimica) ou o ruido (qualidade da medida): os
+    coeficientes sao padronizados e comparaveis entre si. Com menos de 6 pares completos, nao calcula."""
+    import numpy as np
+    from scipy.stats import rankdata
+    d: List[float] = []
+    n_: List[float] = []
+    y: List[float] = []
+    for r in linhas:
+        try:
+            di = abs(float(iodo_especie[str(r["especie"])]) - float(iodo_adulterante[str(r["adulterante"])]))
+            ni, yi = float(r.get(ruido, "")), float(r.get(resposta, ""))
+        except (TypeError, ValueError, KeyError):
+            continue
+        if di == di and ni == ni and yi == yi:
+            d.append(di)
+            n_.append(ni)
+            y.append(yi)
+    out: Dict[str, Any] = {"n": len(y), "resposta": resposta, "coef_delta_iodo": float("nan"),
+                           "coef_ruido": float("nan"), "r2": float("nan"), "aviso": ""}
+    if len(y) < 6:
+        out["aviso"] = "menos de 6 pares completos: regressao por postos nao calculada"
+        return out
+    def z(v: Sequence[float]) -> Any:
+        rk = rankdata(v).astype(float)
+        sd = rk.std()
+        return (rk - rk.mean()) / sd if sd > 0 else rk * 0.0
+    A = np.column_stack([z(d), z(n_)])
+    yz = z(y)
+    coef, *_ = np.linalg.lstsq(A, yz, rcond=None)
+    resid = yz - A @ coef
+    out["coef_delta_iodo"], out["coef_ruido"] = float(coef[0]), float(coef[1])
+    out["r2"] = float(1.0 - float(resid @ resid) / float(yz @ yz)) if float(yz @ yz) > 0 else float("nan")
+    return out
+
+
 def _ler_mapa(caminho: str) -> Dict[str, float]:
     with open(caminho, encoding="utf-8", newline="") as fh:
         return {r[0].strip(): float(r[1].replace(",", ".")) for r in csv.reader(fh)
@@ -157,7 +258,8 @@ USO = (
     "                      e o espectro puro e' o arquivo sem `AD-`\n"
     "  --saida             pasta dos resultados (padrao: resultados_pares); grava tabela_pares.csv e uma pasta por par\n"
     "  --config            config.yaml base (faixa, pre-processamento, validacao...); sem ele, os padroes do programa\n"
-    "  --iodo-especies     CSV especie,iodo para a correlacao de Spearman do LOD com o contraste de iodo\n"
+    "  --iodo-especies     CSV especie,iodo: correlaciona (Spearman, com p ajustado por Holm) o LOD, RMSECV, RMSEP, sinal,\n"
+    "                      ruido e sinal/ruido com o contraste de iodo, e faz a regressao por postos do RMSECV\n"
     "  --iodo-adulterantes CSV letra,iodo dos adulterantes (ex.: S,130)\n"
     "  --idioma            pt ou en (padrao: o idioma do programa)\n")
 
@@ -168,7 +270,8 @@ _USO_EN = (
     "                      (`..._AD-<letter>-<content>%_T<n>.dx`) and the pure spectrum is the file without `AD-`\n"
     "  --saida             results folder (default: pair_results); writes tabela_pares.csv and one folder per pair\n"
     "  --config            base config.yaml (range, preprocessing, validation...); without it, the program defaults\n"
-    "  --iodo-especies     CSV species,iodine for the Spearman correlation of the LOD with the iodine contrast\n"
+    "  --iodo-especies     CSV species,iodine: correlates (Spearman, Holm-adjusted p) LOD, RMSECV, RMSEP, signal, noise\n"
+    "                      and signal-to-noise with the iodine contrast, and fits the rank regression of the RMSECV\n"
     "  --iodo-adulterantes CSV letter,iodine of the adulterants (e.g. S,130)\n"
     "  --idioma            pt or en (default: the program language)\n")
 
@@ -233,6 +336,17 @@ def executar(argv: Optional[Sequence[str]] = None) -> int:
             return 2
         print(f"[IODO] Spearman LOD x |delta iodo|: rho={c['rho']:.3f} p={c['p']:.4f} n={c['n']} "
               f"(fora: {c['fora']}) {c['aviso']}")
+        try:
+            mi, ma = _ler_mapa(a.iodo_especies), _ler_mapa(a.iodo_adulterantes)
+            for c2 in correlacoes_iodo(linhas, mi, ma):
+                print(f"[IODO] Spearman {c2['coluna']} x |delta iodo|: rho={c2['rho']:.3f} p={c2['p']:.4f} "
+                      f"p(Holm)={c2['p_holm']:.4f} n={c2['n']} {c2['aviso']}")
+            rp = regressao_por_postos(linhas, mi, ma)
+            print(f"[IODO] Regressao por postos do RMSECV: coef(delta iodo)={rp['coef_delta_iodo']:.3f} "
+                  f"coef(ruido)={rp['coef_ruido']:.3f} R2={rp['r2']:.3f} n={rp['n']} {rp['aviso']}")
+        except (ValueError, OSError, KeyError) as e:
+            print(f"{erro}: {e}", file=sys.stderr)
+            return 2
     return 1 if any(r["erro"] for r in linhas) else 0
 
 

@@ -564,6 +564,8 @@ from guaraci.identificacao import (   # noqa: E402
     combine_alpha_bonferroni,
     train_identification_ensemble,
 )
+from guaraci.diagnostico_pares import CAMPOS as _CAMPOS_DIAGNOSTICO  # noqa: E402
+from guaraci.diagnostico_pares import diagnosticos as diagnosticos_par  # noqa: E402
 from guaraci.conformal import (  # noqa: E402
     conformal_margin_classification,
     conformal_margin_regression,
@@ -1406,7 +1408,11 @@ def pls_regression_by_species(
         # amostra real varia -- um LOD de 0,5% nao diz nada sozinho se
         # o teor de validacao varia so' entre 0% e 1%.
         _Yv_flat = np.asarray(Yv).flatten()
+        # RPD pela validacao cruzada, sinal/ruido e (opcional) misturas suspeitas: ver diagnostico_pares.py.
+        _diag = diagnosticos_par(X_c, Y_c.ravel(), mae_c, cfg, np.asarray(Yc).ravel(),
+                                 float(erros_reg[n_opt_reg - 1]), n_opt_reg)
         tabela_esp.append({
+            **{k: _diag[k] for k in _CAMPOS_DIAGNOSTICO}, "suspeitas": _diag["suspeitas"],
             "especie": str(cls), "n_lv": n_opt_reg,
             "n_cal": int(len(ic)), "n_val": int(len(iv)),
             "rmsecv": float(erros_reg[n_opt_reg - 1]),
@@ -1779,7 +1785,13 @@ def pls_regressao_pooled(
         except Exception as _e_hp:  # noqa: BLE001 -- o resto da regressao segue
             log.warning(f"  [AVISO] RMSEP do holdout nao calculado: {_e_hp}")
             _registrar_falha_etapa(f"RMSEP do holdout externo (regressao): {_e_hp}")
+    _diag_pooled = diagnosticos_par(X_raw, Y_reg.ravel(), mae_id, cfg, np.asarray(Yc).ravel(), rmsecv, n_opt_reg)
+    if _diag_pooled["aviso"]:
+        log.warning(f"  [AVISO] {_diag_pooled['aviso']}")
+    log.info(f"  RPD-CV : {_diag_pooled['rpd_cv']:.2f}  (DP(y calibracao)/RMSECV; o RPD acima usa a validacao interna)")
     resultado_pooled = {
+        **{k: _diag_pooled[k] for k in _CAMPOS_DIAGNOSTICO},
+        "suspeitas": _diag_pooled["suspeitas"],
         "r2c": r2c, "r2v": r2v, "rmsec": rmsec, "r2cv": r2cv,
         "rmsecv": rmsecv, "rmsep": rmsep, "bias": bias_v,
         "sep": _razoes_pooled["sep"],

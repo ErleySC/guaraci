@@ -172,6 +172,8 @@ _CONFIG_SPEC: List[Dict[str, Any]] = [
      "min": 1, "max": 200},
     {"key": "selecao_lv_cv_aninhada", "attr": "selecao_lv_cv_aninhada", "tipo": "bool",
      "opcoes": None},
+    {"key": "misturas_suspeitas", "attr": "misturas_suspeitas", "tipo": "bool",
+     "opcoes": None},
     {"key": "holdout_fracao", "attr": "frac_holdout", "tipo": "float",
      "opcoes": None,
      "min": 0.0, "max": 0.5},

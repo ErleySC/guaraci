@@ -303,7 +303,8 @@ SECOES_TELA: Dict[str, Tuple[Tuple[str, str, str, Tuple[str, ...], str, str], ..
     'validacao': (
         ('divisao', 'Divisao e CV', 'Split and CV', ('holdout_estratificado', 'holdout_preservar_puras', 'semente_holdout',
                                                     'selecao_lv_cv_aninhada', 'cv_dobras', 'cv_repeticoes', 'semente',
-                                                    'fracao_calibracao', 'divisao_calibracao', 'quantificacao_rotulo_treino'),
+                                                    'fracao_calibracao', 'divisao_calibracao', 'quantificacao_rotulo_treino',
+                                                    'misturas_suspeitas'),
          'Holdout, validacao cruzada, sementes', 'Holdout, cross-validation, seeds'),
         ('testes', 'Testes estatisticos', 'Statistical tests', ('n_permutacoes', 'teste_wold', 'n_permutacoes_wold', 'teste_cv_anova',
                                                                     'teste_martens', 'n_bootstrap_vip', 'n_bootstrap_bca'),

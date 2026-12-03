@@ -646,6 +646,13 @@
       "opcoes": null,
       "tipo": "int"
     },
+    "misturas_suspeitas": {
+      "attr": "misturas_suspeitas",
+      "max": null,
+      "min": null,
+      "opcoes": null,
+      "tipo": "bool"
+    },
     "modo_ddsimca": {
       "attr": "ddsimca_train_on",
       "max": null,
@@ -3368,6 +3375,11 @@
             "tipo": "bool"
           },
           {
+            "nome": "misturas_suspeitas",
+            "tem_default": true,
+            "tipo": "bool"
+          },
+          {
             "nome": "max_lvs",
             "tem_default": true,
             "tipo": "int"
@@ -4125,6 +4137,40 @@
       },
       "tokens": {
         "assinatura": "(theme: str = 'light') -> dict[str, str]",
+        "forma": "funcao"
+      }
+    },
+    "diagnostico_pares": {
+      "CAMPOS": {
+        "forma": "constante",
+        "tipo": "tuple"
+      },
+      "K_SUSPEITA": {
+        "forma": "constante",
+        "tipo": "float"
+      },
+      "MAD_NORMAL": {
+        "forma": "constante",
+        "tipo": "float"
+      },
+      "PISO_SUSPEITA": {
+        "forma": "constante",
+        "tipo": "float"
+      },
+      "diagnosticos": {
+        "assinatura": "(X_raw: numpy.ndarray, y: Sequence[float], grupos: Union[None, Sequence[Any]], cfg: Any, y_cal: Sequence[float], rmsecv: float, n_lv: int) -> dict[str, Any]",
+        "forma": "funcao"
+      },
+      "misturas_suspeitas": {
+        "assinatura": "(X_raw: numpy.ndarray, y: Sequence[float], grupos: Sequence[Any], fabrica: Callable[[<class 'int'>], Any], n_lv: int, piso: float = 1.0, k: float = 3.0) -> dict[str, Any]",
+        "forma": "funcao"
+      },
+      "rpd_cv": {
+        "assinatura": "(y_cal: Sequence[float], rmsecv: float) -> float",
+        "forma": "funcao"
+      },
+      "sinal_ruido": {
+        "assinatura": "(X_pre: numpy.ndarray, y: Sequence[float], grupos: Union[None, Sequence[Any]]) -> dict[str, float]",
         "forma": "funcao"
       }
     },
@@ -5427,6 +5473,11 @@
           },
           {
             "nome": "selecao_lv_cv_aninhada",
+            "tem_default": true,
+            "tipo": "bool"
+          },
+          {
+            "nome": "misturas_suspeitas",
             "tem_default": true,
             "tipo": "bool"
           },
@@ -8171,6 +8222,10 @@
       }
     },
     "quantificacao_pares": {
+      "COLUNAS_CORRELACAO": {
+        "forma": "constante",
+        "tipo": "tuple"
+      },
       "USO": {
         "forma": "constante",
         "tipo": "str"
@@ -8183,8 +8238,20 @@
         "assinatura": "(linhas: Sequence[dict[str, Any]], iodo_especie: dict[str, float], iodo_adulterante: dict[str, float]) -> dict[str, Any]",
         "forma": "funcao"
       },
+      "correlacoes_iodo": {
+        "assinatura": "(linhas: Sequence[dict[str, Any]], iodo_especie: dict[str, float], iodo_adulterante: dict[str, float], colunas: Sequence[str] = ('lod', 'rmsecv', 'rmsep', 'sinal_por_1pct', 'ruido_replicas', 'razao_sinal_ruido')) -> list[dict[str, Any]]",
+        "forma": "funcao"
+      },
       "executar": {
         "assinatura": "(argv: Union[None, Sequence[str]] = None) -> int",
+        "forma": "funcao"
+      },
+      "holm": {
+        "assinatura": "(p: Sequence[float]) -> list[float]",
+        "forma": "funcao"
+      },
+      "regressao_por_postos": {
+        "assinatura": "(linhas: Sequence[dict[str, Any]], iodo_especie: dict[str, float], iodo_adulterante: dict[str, float], resposta: str = 'rmsecv', ruido: str = 'ruido_replicas') -> dict[str, Any]",
         "forma": "funcao"
       },
       "rodar_pares": {
