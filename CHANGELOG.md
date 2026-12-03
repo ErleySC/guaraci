@@ -43,6 +43,12 @@ Diagnóstico da quantificação por par e menu (2026-12-01):
   `resultados_guaraci`. A ajuda foi corrigida (nada muda no cálculo) e um teste passa a exigir que ela mostre o
   padrão real.
 - **Assistente:** nova dúvida "opção ligada que não rodou".
+- **Modelo único de quantificação passa a ir para o pacote exportado.** Com uma espécie só (caso de `guaraci pares`)
+  o `modelo_plsda.joblib` tinha só o classificador, e Quantificar em amostra nova respondia "sem modelo de regressão
+  para a espécie". Agora leva a regressão (com LOD/LOQ), como já acontecia no caminho por espécie.
+- **Resumo "Configuração Científica"** mostrava sempre "Modelo: PLS-DA" e as linhas de OPLS-DA, DD-SIMCA,
+  benchmark, Monte Carlo e SHAP até na quantificação. Agora mostra o modelo do objetivo (PLS-R, PCA/HCA, PLS-DA ou
+  PLS-LDA) e só as etapas que valem nele, já com o ajuste automático.
 - **Pastas de figuras sem sobra** (`graficos_compactos`, padrão `true`): série com menos de 4 figuras sobe para a
   pasta do grupo e grupo com uma figura só sobe para `Graficos/`. Nada é renomeado nem sobrescrito.
 - **Árvore dos pares enxuta:** `SAIDA/<par>/<execução>/` em vez de `<par>/<par>/Quantificacao/<execução>/`; a cópia

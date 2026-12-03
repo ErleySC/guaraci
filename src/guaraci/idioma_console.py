@@ -364,6 +364,8 @@ _TABELA: List[Tuple[str, _Repl]] = [
     (r"^(\s*)Especies modeladas: ", r"\1Species modelled: "),
     (r"^(\s*)\[Modelo\] Atualizado com regressao por especie \((\d+) especies\) -> ",
      r"\1[Model] Updated with per-species regression (\2 species) -> "),
+    (r"^(\s*)\[Modelo\] Atualizado com a regressao do modelo unico \((.*?)\) -> ",
+     r"\1[Model] Updated with the single-model regression (\2) -> "),
     (r"\[(\S+)-(\S+), 95% IC\]", r"[\1-\2, 95% CI]"),
     (r"^(\s*)Faixa de validacao: (.*)  DP=", r"\1Validation range: \2  SD="),
     (r"^(\s*)\[!\] LOD \((\S+)\) esta ABAIXO do RMSEP \((\S+)\): o LOD calculado so' com ruido de replica e' "

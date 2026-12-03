@@ -116,3 +116,20 @@ def test_cli_roda_e_grava_a_tabela(tmp_path, capsys):
     assert qp.executar([raiz, "--saida", str(saida), "--idioma", "pt"]) == 0
     assert (saida / "tabela_pares.csv").is_file()
     assert "CLA + S" in capsys.readouterr().out
+
+
+def test_modelo_unico_vai_para_o_pacote_e_quantifica_amostra_nova(tmp_path):
+    """Antes, o pacote de um par so' tinha o classificador: Quantificar em amostra nova nao achava regressao."""
+    import joblib
+    raiz = _raiz(tmp_path, adulterantes=("S",))
+    saida = str(tmp_path / "saida")
+    linhas = qp.rodar_pares(raiz, saida, None, wn_min=4000.0, wn_max=10000.0, sg_window=11,
+                            default_preprocessing="msc_sg_mc", n_permutations=3, n_permutations_wold=3,
+                            n_bootstrap_vip=3, n_bootstrap_bca=10, n_monte_carlo=2, max_lvs=6)
+    cam = list(Path(saida, linhas[0]["pasta"]).rglob("*.joblib"))
+    assert len(cam) == 1
+    pkg = joblib.load(cam[0])
+    reg = pkg["regressao_por_especie"]
+    assert set(reg) == {"CLA"} and reg["CLA"]["n_lv"] >= 1 and np.isfinite(reg["CLA"]["lod"])
+    n_var = reg["CLA"]["pipeline"].named_steps["pls"].x_weights_.shape[0]
+    assert np.isfinite(reg["CLA"]["pipeline"].predict(np.ones((1, n_var)) * 0.5)).all()

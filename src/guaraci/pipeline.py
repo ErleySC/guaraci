@@ -1585,7 +1585,8 @@ def pls_regressao_pooled(
         X_holdout: Optional[np.ndarray] = None,
         conc_holdout: Optional[np.ndarray] = None,
         wavenumbers: Optional[np.ndarray] = None,
-        mae_holdout: Optional[np.ndarray] = None) -> Dict[str, Any]:
+        mae_holdout: Optional[np.ndarray] = None,
+        exportar: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """Regressão PLS do teor de adulteração, UM UNICO MODELO sobre todas as
     amostras (sem separar por especie).
 
@@ -1831,6 +1832,11 @@ def pls_regressao_pooled(
                                 fom_pooled=_fom_reg, holdout=_ho_pooled)
     resultado_pooled.update(_anexar_linearidade_robustez(
         pasta_logs, Yv, Yv_hat, mae_id[iv] if mae_id is not None else None, cfg, X_raw, conc, mae_id, n_opt_reg))
+    if exportar is not None:
+        # `exportar` (dict do chamador) recebe o pipeline ajustado no formato de `regressao_por_especie`, para o
+        # pacote de modelo poder quantificar amostra nova (antes o modelo unico so' gerava metricas).
+        exportar.update({"pipeline": pipe_final, "n_lv": n_opt_reg, "rmsep": rmsep, "r2val": r2v,
+                         "lod": _fom_reg["lod"], "loq": _fom_reg["loq"]})
     return resultado_pooled
 
 
@@ -2708,12 +2714,27 @@ def _etapa_regressao_pls(*, X_holdout, X_raw, _G, _conc_holdout, cam_modelo, cfg
                 _pls_reg_ok = True
 
     if _pls_reg_ok and conc is not None:
+        _export_unico: Dict[str, Any] = {}
         pls_regressao_pooled(X_raw, conc, rotulos, _G(mae_id), cfg, pasta,
                              pasta_logs, n_splits,
                              X_holdout=X_holdout,
                              conc_holdout=_conc_holdout,
                              wavenumbers=wavenumbers,
-                             mae_holdout=mae_holdout)
+                             mae_holdout=mae_holdout,
+                             exportar=_export_unico)
+        # Uma especie so' (ex.: guaraci pares): o modelo unico E' o modelo da especie. Sem isto o pacote exportado
+        # so' tinha o classificador e Quantificar em amostra nova dizia "sem modelo de regressao para a especie".
+        _especies = sorted({str(r) for r in np.asarray(rotulos)})     # mesma chave do caminho por especie
+        if (_export_unico.get("pipeline") is not None and len(_especies) == 1 and pacote_modelo is not None
+                and cam_modelo and joblib is not None):
+            try:
+                pacote_modelo["regressao_por_especie"] = {_especies[0]: _export_unico}
+                joblib.dump(pacote_modelo, cam_modelo)
+                save_manifest(cam_modelo, pacote_modelo)
+                log.info(f"  [Modelo] Atualizado com a regressao do modelo unico ({_especies[0]}) -> {cam_modelo}")
+            except Exception as _e_upd1:  # noqa: BLE001 -- metricas ja' gravadas; so' a exportacao falhou
+                _registrar_falha_etapa(f"regressao do modelo unico fora do pacote exportado: {_e_upd1}")
+                log.warning(f"  [AVISO] Nao foi possivel anexar a regressao ao pacote de modelo: {_e_upd1}")
     elif conc is None:
         log.info("\n[7/7] PLS regressao — pulado (sem coluna de concentracao)")
 

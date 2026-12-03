@@ -131,3 +131,14 @@ def test_terminal_avisa_ao_mudar_o_campo_e_a_revisao_mostra_o_estado(cli):
     assert "Sera ligada ao rodar" in saida and "Sem efeito agora" in saida
     assert "Etapas e opcoes nesta execucao" in saida and "Sem efeito: opls_ortogonais" in saida
     assert "OPLS-DA desativado" not in saida         # a linha antiga, escrita a mao, nao existe mais
+
+
+def test_resumo_cientifico_mostra_o_modelo_do_objetivo(cli):
+    import re
+
+    import guaraci.guaraci as g
+    g._print_resumo(Config(level="N3"))
+    q = re.sub(r"\s+", " ", cli.saida())
+    assert "PLS-R" in q and "OPLS-DA" not in q and "DD-SIMCA" not in q
+    g._print_resumo(Config(level="N1", classificador="plslda"))
+    assert "PLS-LDA" in cli.saida()
