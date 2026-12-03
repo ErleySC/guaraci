@@ -1804,13 +1804,14 @@ def pls_regressao_pooled(
     _diag_pooled = diagnosticos_par(
         X_raw, Y_reg.ravel(), mae_id, cfg, np.asarray(Yc).ravel(), rmsecv, n_opt_reg,
         erro_cv=np.asarray(Yc_cv).ravel() - np.asarray(Yc).ravel(), grupos_cv=mae_id[ic] if mae_id is not None else None,
-        erro_holdout=_erro_ho, grupos_holdout=_grupos_ho)
+        erro_holdout=_erro_ho, grupos_holdout=_grupos_ho,
+        pca_extra=(X_holdout, conc_holdout, mae_holdout) if X_holdout is not None else None)
     if _diag_pooled["aviso"]:
         log.warning(f"  [AVISO] {_diag_pooled['aviso']}")
     log.info(f"  RPD-CV : {_diag_pooled['rpd_cv']:.2f}  (DP(y calibracao)/RMSECV; o RPD acima usa a validacao interna)")
     resultado_pooled = {
         **{k: _diag_pooled[k] for k in _CAMPOS_DIAGNOSTICO},
-        "suspeitas": _diag_pooled["suspeitas"],
+        "suspeitas": _diag_pooled["suspeitas"], "pca_serie": _diag_pooled.get("pca_serie"),
         "r2c": r2c, "r2v": r2v, "rmsec": rmsec, "r2cv": r2cv,
         "rmsecv": rmsecv, "rmsep": rmsep, "bias": bias_v,
         "sep": _razoes_pooled["sep"],

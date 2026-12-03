@@ -10,7 +10,11 @@ Tres calculos que antes se faziam fora do programa, a partir das tabelas gravada
      o teor, isto e, quanto o espectro muda para cada 1 % (na unidade do teor) de adulterante;
    - `ruido_replicas`: distancia euclidiana media de cada replica a media da sua propria mistura (mae_id);
    - `razao_sinal_ruido` = sinal / ruido. Separa a sensibilidade quimica (sinal) da qualidade da medida (ruido).
-3. Misturas SUSPEITAS: validacao deixando uma mistura (mae_id) de fora de cada vez; uma mistura e marcada quando o
+3. PCA DA SERIE (`pca_serie`): PCA so' com os espectros ja pre-processados desta serie (puros + misturas de um
+   adulterante), e a primeira componente (PC1) de cada espectro contra o teor rotulado. Numa serie bem preparada a
+   PC1 acompanha o teor em linha; mistura fora da linha (troca de rotulo, preparo errado) ou serie que dobra (efeito
+   nao linear, saturacao) aparece sem depender do modelo PLS. O sinal da PC1 e' orientado para crescer com o teor.
+4. Misturas SUSPEITAS: validacao deixando uma mistura (mae_id) de fora de cada vez; uma mistura e marcada quando o
    erro medio dela, em modulo, passa de max(piso, k x 1,4826 x mediana dos erros absolutos do modelo), com piso = 1,0
    (unidade do teor) e k = 3. E' so' um alerta: o programa NUNCA exclui a mistura sozinho (excluir olhando o
    resultado torna o erro otimista).
@@ -30,7 +34,7 @@ CAMPOS = ("rpd_cv", "sinal_por_1pct", "ruido_replicas", "razao_sinal_ruido", "n_
 N_BOOTSTRAP_IC = 2000
 CONFIANCA_IC = 0.95
 
-__all__ = ["CAMPOS", "ic_rmse", "N_BOOTSTRAP_IC", "CONFIANCA_IC", "rpd_cv", "sinal_ruido", "misturas_suspeitas", "diagnosticos", "MAD_NORMAL", "PISO_SUSPEITA", "K_SUSPEITA"]
+__all__ = ["CAMPOS", "ic_rmse", "N_BOOTSTRAP_IC", "CONFIANCA_IC", "rpd_cv", "sinal_ruido", "misturas_suspeitas", "diagnosticos", "pca_serie", "MAD_NORMAL", "PISO_SUSPEITA", "K_SUSPEITA"]
 
 #: Fator que torna a mediana dos desvios absolutos (MAD) comparavel a um desvio-padrao normal.
 MAD_NORMAL = 1.4826
@@ -120,6 +124,40 @@ def sinal_ruido(X_pre: np.ndarray, y: Any, grupos: Any) -> Dict[str, float]:
     return saida
 
 
+def pca_serie(X_pre: np.ndarray, y: Any, grupos: Any = None, conjunto: Any = None) -> Dict[str, Any]:
+    """PC1 de cada espectro numa PCA so' desta serie (ver o docstring do modulo, item 3).
+
+    `conjunto` (opcional, um rotulo por espectro, ex.: "modelo"/"teste") so' e' repassado, para a figura distinguir os
+    espectros do teste externo. Devolve `{"pc1": [...], "teor": [...], "grupo": [...], "conjunto": [...], "var_pc1":
+    fracao da variancia, "rho": Spearman PC1 x teor}`; listas vazias se faltar dado (menos de 3 espectros validos ou
+    variancia nula)."""
+    X = np.asarray(X_pre, dtype=float)
+    teor = np.asarray(y, dtype=float).ravel()
+    vazio: Dict[str, Any] = {"pc1": [], "teor": [], "grupo": [], "conjunto": [], "var_pc1": _NAN, "rho": _NAN}
+    if X.ndim != 2 or X.shape[0] != teor.size:
+        return vazio
+    g = np.asarray(grupos).astype(str) if grupos is not None else np.array([""] * teor.size)
+    cj = np.asarray(conjunto).astype(str) if conjunto is not None else np.array([""] * teor.size)
+    if g.size != teor.size or cj.size != teor.size:
+        return vazio
+    ok = np.isfinite(teor) & np.all(np.isfinite(X), axis=1)
+    if int(ok.sum()) < 3:
+        return vazio
+    Xc = X[ok] - X[ok].mean(axis=0)
+    total = float(np.sum(Xc * Xc))
+    if total <= 0:
+        return vazio
+    u, sv, _ = np.linalg.svd(Xc, full_matrices=False)
+    pc1 = u[:, 0] * sv[0]
+    t = teor[ok]
+    from scipy.stats import spearmanr
+    rho = float(spearmanr(pc1, t)[0]) if np.unique(t).size >= 2 else _NAN
+    if np.isfinite(rho) and rho < 0:                 # sinal da PCA e' arbitrario: PC1 cresce com o teor
+        pc1, rho = -pc1, -rho
+    return {"pc1": pc1.tolist(), "teor": t.tolist(), "grupo": g[ok].tolist(), "conjunto": cj[ok].tolist(),
+            "var_pc1": float(sv[0] ** 2 / total), "rho": rho}
+
+
 def misturas_suspeitas(X_raw: np.ndarray, y: Any, grupos: Any,
                        fabrica: Callable[[int], Any], n_lv: int,
                        piso: float = PISO_SUSPEITA, k: float = K_SUSPEITA) -> Dict[str, Any]:
@@ -164,8 +202,14 @@ def misturas_suspeitas(X_raw: np.ndarray, y: Any, grupos: Any,
 
 def diagnosticos(X_raw: np.ndarray, y: Any, grupos: Any, cfg: Any,
                  y_cal: Any, rmsecv: float, n_lv: int, erro_cv: Any = None, grupos_cv: Any = None,
-                 erro_holdout: Any = None, grupos_holdout: Any = None) -> Dict[str, Any]:
-    """Chamada unica do pipeline: RPD-CV, sinal/ruido e (se `cfg.misturas_suspeitas`) as misturas suspeitas.
+                 erro_holdout: Any = None, grupos_holdout: Any = None,
+                 pca_extra: Any = None) -> Dict[str, Any]:
+    """Chamada unica do pipeline: RPD-CV, sinal/ruido, PCA da serie e (se `cfg.misturas_suspeitas`) as misturas
+    suspeitas.
+
+    `pca_extra` = (X, teor, grupos) do teste externo: entra SO' na PCA da serie (diagnostico sem rotulo de modelo; uma
+    mistura mal rotulada que caiu no teste tambem precisa aparecer), transformado pelo pre-processador ajustado em
+    `X_raw`. Sinal/ruido e misturas suspeitas continuam so' com o conjunto do modelo.
 
     O IC do RMSEP e' o do TESTE EXTERNO (holdout), o numero que se publica; a validacao interna 70/30 nao ganha IC.
 
@@ -173,7 +217,7 @@ def diagnosticos(X_raw: np.ndarray, y: Any, grupos: Any, cfg: Any,
     out: Dict[str, Any] = {"rpd_cv": rpd_cv(y_cal, rmsecv), "sinal_por_1pct": _NAN, "ruido_replicas": _NAN,
                            "razao_sinal_ruido": _NAN, "n_misturas_suspeitas": "", "suspeitas": None, "aviso": "",
                            "rmsecv_ic_baixo": _NAN, "rmsecv_ic_alto": _NAN, "rmsep_holdout_ic_baixo": _NAN,
-                           "rmsep_holdout_ic_alto": _NAN}
+                           "rmsep_holdout_ic_alto": _NAN, "pca_serie": None}
     semente = int(getattr(cfg, "seed", 0) or 0)
     for pref, er, gr in (("rmsecv", erro_cv, grupos_cv), ("rmsep_holdout", erro_holdout, grupos_holdout)):
         if er is not None and gr is not None:
@@ -184,6 +228,18 @@ def diagnosticos(X_raw: np.ndarray, y: Any, grupos: Any, cfg: Any,
         pre = build_preprocessor(cfg)
         X_pre = np.asarray(pre.fit_transform(np.asarray(X_raw, dtype=float)))
         out.update(sinal_ruido(X_pre, y, grupos))
+        Xp, yp = X_pre, np.asarray(y, dtype=float).ravel()
+        gp = np.asarray(grupos).astype(str) if grupos is not None else np.array([""] * yp.size)
+        cj = np.array(["modelo"] * yp.size)
+        if pca_extra is not None and pca_extra[0] is not None and pca_extra[1] is not None:
+            Xe = np.asarray(pre.transform(np.asarray(pca_extra[0], dtype=float)))
+            ye = np.asarray(pca_extra[1], dtype=float).ravel()
+            ge = (np.asarray(pca_extra[2]).astype(str) if pca_extra[2] is not None and len(pca_extra[2]) == ye.size
+                  else np.array([""] * ye.size))
+            if Xe.ndim == 2 and Xe.shape[1] == Xp.shape[1] and Xe.shape[0] == ye.size:
+                Xp, yp = np.vstack([Xp, Xe]), np.concatenate([yp, ye])
+                gp, cj = np.concatenate([gp, ge]), np.concatenate([cj, ["teste"] * ye.size])
+        out["pca_serie"] = pca_serie(Xp, yp, gp, cj)
     except Exception as e:  # noqa: BLE001 -- diagnostico nao derruba a quantificacao
         out["aviso"] = f"sinal/ruido nao calculado: {type(e).__name__}: {e}"
     if bool(getattr(cfg, "misturas_suspeitas", False)) and grupos is not None:

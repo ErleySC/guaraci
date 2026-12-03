@@ -21,7 +21,8 @@ import shutil
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 __all__ = ["achar_pares", "rodar_pares", "correlacao_lod_iodo", "correlacoes_iodo", "regressao_por_postos", "holm",
-           "COLUNAS_CORRELACAO", "comparar_rodadas", "COLUNAS_COMPARACAO", "executar", "USO"]
+           "COLUNAS_CORRELACAO", "comparar_rodadas", "COLUNAS_COMPARACAO", "executar", "USO",
+           "sensibilidade_sem_suspeitas", "misturas_suspeitas_do_par", "COLUNAS_SENSIBILIDADE", "relatorio_iodo"]
 
 _RE_AD = re.compile(r"AD[-_]([A-Za-z])[-_]")
 
@@ -97,7 +98,57 @@ def _dpi_da_rodada(cfg_base: Optional[Any], campos: Dict[str, Any]) -> int:
     return dpi
 
 
+def _rodar_par(esp: str, ad: str, arquivos: Sequence[str], n_misturas: int, n_puros: int, saida: str,
+               cfg_base: Optional[Any], campos: Dict[str, Any], dpi_rodada: int) -> Dict[str, Any]:
+    """Roda o N3 de um par (arquivos ja' escolhidos) em `<saida>/<especie>_<adulterante>` e devolve a linha da tabela."""
+    import copy
+
+    from guaraci import pipeline as pl
+    from guaraci.config import NOME_TABELAS, Config, pasta_execucao
+    from guaraci.resultados_io import COLUNAS_MERITO
+
+    nome = f"{esp}_{ad}".replace(" ", "_")
+    entrada = os.path.join(saida, "_entradas", nome)
+    _montar_entrada(entrada, arquivos)
+    cfg = copy.deepcopy(cfg_base) if cfg_base is not None else Config()
+    # nos pares a coluna n_misturas_suspeitas existe para ser lida: o alerta liga sempre (so' avisa, nao exclui;
+    # desligue com misturas_suspeitas=False em `campos`). Fora dos pares o padrao continua desligado.
+    for k, v in dict(mode="dx", level="N3", objective="quantificacao", extract_conc_from_filename=True,
+                     input_folder=entrada, output_root_folder=os.path.join(saida, nome),
+                     **{"misturas_suspeitas": True, **campos}).items():
+        setattr(cfg, k, v)
+    # <saida>/<par>/<execucao>: sem repetir o par nem o nivel "Quantificacao" (antes: <par>/<par>/Quantificacao/)
+    setattr(cfg, "_pasta_pai_execucao", os.path.join(saida, nome))
+    cfg.save_dpi = dpi_rodada
+    setattr(cfg, "_dpi_fixado", True)      # todos os pares com a mesma resolucao de figura
+    linha: Dict[str, Any] = {"especie": esp, "adulterante": ad, "n_misturas": n_misturas,
+                             "n_puros": n_puros, "pasta": "", "erro": ""}
+    try:
+        pl.executar(cfg)
+        pasta_run = str(getattr(cfg, "output_folder", "") or "")
+        linha["pasta"] = os.path.relpath(pasta_run, saida) if pasta_run else ""
+        csv_m = os.path.join(pasta_execucao(pasta_run, NOME_TABELAS), "regressao_figuras_de_merito.csv")
+        if not os.path.isfile(csv_m):
+            linha["erro"] = "a corrida terminou sem regressao_figuras_de_merito.csv (regressao nao rodou)"
+        else:
+            with open(csv_m, encoding="utf-8", newline="") as fh:
+                linhas_m = list(csv.DictReader(fh))
+            ref = next((r for r in linhas_m if r["modelo"] == "pooled"), linhas_m[0])
+            linha.update({k: ref.get(k, "") for k in COLUNAS_MERITO if k != "modelo"})
+    except Exception as e:  # noqa: BLE001 -- um par que falha nao derruba os outros; o erro vai na tabela
+        linha["erro"] = f"{type(e).__name__}: {str(e)[:300]}"
+    _registrar_e_limpar_entrada(entrada, arquivos, str(getattr(cfg, "output_folder", "") or ""))
+    print(f"[PAR] {esp} x {ad}: " + (linha["erro"] or f"LV={linha.get('n_lv')} RMSECV={linha.get('rmsecv')} "
+                                                    f"R2cv={linha.get('r2cv')} LOD={linha.get('lod')}"))
+    try:
+        os.rmdir(os.path.join(saida, "_entradas"))       # so' some se ficou vazia
+    except OSError:
+        pass
+    return linha
+
+
 def rodar_pares(pasta_dados: str, saida: str, cfg_base: Optional[Any] = None, figuras: bool = True,
+                sem_suspeitas: bool = False, nomes_adulterantes: Optional[Dict[str, str]] = None,
                 **campos: Any) -> List[Dict[str, Any]]:
     """Roda um N3 por par e grava `tabela_pares.csv`. `campos` sobrescrevem a Config (ex.: wn_min=4540.0).
 
@@ -105,11 +156,11 @@ def rodar_pares(pasta_dados: str, saida: str, cfg_base: Optional[Any] = None, fi
     `<saida>/Graficos/`.
 
     `cfg_base` (opcional) e' uma Config ja' pronta (ex.: `load_config`); cada par recebe uma copia dela com
-    `input_folder`, `output_root_folder`, nivel N3 e objetivo quantificacao."""
-    import copy
+    `input_folder`, `output_root_folder`, nivel N3 e objetivo quantificacao.
 
-    from guaraci import pipeline as pl
-    from guaraci.config import NOME_TABELAS, Config, pasta_execucao
+    Com `sem_suspeitas`, cada par com mistura suspeita roda de novo SEM essas misturas (analise de sensibilidade,
+    `tabela_pares_sem_suspeitas.csv`; ver `sensibilidade_sem_suspeitas`). `nomes_adulterantes` ({letra: nome}) so'
+    muda os rotulos das figuras."""
     from guaraci.resultados_io import COLUNAS_MERITO
 
     os.makedirs(saida, exist_ok=True)
@@ -120,41 +171,8 @@ def rodar_pares(pasta_dados: str, saida: str, cfg_base: Optional[Any] = None, fi
     linhas: List[Dict[str, Any]] = []
     dpi_rodada = _dpi_da_rodada(cfg_base, campos)
     for (esp, ad), g in pares.items():
-        nome = f"{esp}_{ad}".replace(" ", "_")
-        entrada = os.path.join(saida, "_entradas", nome)
-        _montar_entrada(entrada, g["misturas"] + g["puros"])
-        cfg = copy.deepcopy(cfg_base) if cfg_base is not None else Config()
-        # nos pares a coluna n_misturas_suspeitas existe para ser lida: o alerta liga sempre (so' avisa, nao exclui;
-        # desligue com misturas_suspeitas=False em `campos`). Fora dos pares o padrao continua desligado.
-        for k, v in dict(mode="dx", level="N3", objective="quantificacao", extract_conc_from_filename=True,
-                         input_folder=entrada, output_root_folder=os.path.join(saida, nome),
-                         **{"misturas_suspeitas": True, **campos}).items():
-            setattr(cfg, k, v)
-        # <saida>/<par>/<execucao>: sem repetir o par nem o nivel "Quantificacao" (antes: <par>/<par>/Quantificacao/)
-        setattr(cfg, "_pasta_pai_execucao", os.path.join(saida, nome))
-        cfg.save_dpi = dpi_rodada
-        setattr(cfg, "_dpi_fixado", True)      # todos os pares com a mesma resolucao de figura
-        linha: Dict[str, Any] = {"especie": esp, "adulterante": ad, "n_misturas": len(g["misturas"]),
-                                 "n_puros": len(g["puros"]), "pasta": "", "erro": ""}
-        try:
-            pl.executar(cfg)
-            pasta_run = str(getattr(cfg, "output_folder", "") or "")
-            linha["pasta"] = os.path.relpath(pasta_run, saida) if pasta_run else ""
-            csv_m = os.path.join(pasta_execucao(pasta_run, NOME_TABELAS), "regressao_figuras_de_merito.csv")
-            if not os.path.isfile(csv_m):
-                linha["erro"] = "a corrida terminou sem regressao_figuras_de_merito.csv (regressao nao rodou)"
-            else:
-                with open(csv_m, encoding="utf-8", newline="") as fh:
-                    linhas_m = list(csv.DictReader(fh))
-                ref = next((r for r in linhas_m if r["modelo"] == "pooled"), linhas_m[0])
-                linha.update({k: ref.get(k, "") for k in COLUNAS_MERITO if k != "modelo"})
-        except Exception as e:  # noqa: BLE001 -- um par que falha nao derruba os outros; o erro vai na tabela
-            linha["erro"] = f"{type(e).__name__}: {str(e)[:300]}"
-        _registrar_e_limpar_entrada(entrada, g["misturas"] + g["puros"],
-                                    str(getattr(cfg, "output_folder", "") or ""))
-        linhas.append(linha)
-        print(f"[PAR] {esp} x {ad}: " + (linha["erro"] or f"LV={linha.get('n_lv')} RMSECV={linha.get('rmsecv')} "
-                                                        f"R2cv={linha.get('r2cv')} LOD={linha.get('lod')}"))
+        linhas.append(_rodar_par(esp, ad, g["misturas"] + g["puros"], len(g["misturas"]), len(g["puros"]), saida,
+                                 cfg_base, campos, dpi_rodada))
     try:
         os.rmdir(os.path.join(saida, "_entradas"))       # so' some se ficou vazia
     except OSError:
@@ -166,9 +184,93 @@ def rodar_pares(pasta_dados: str, saida: str, cfg_base: Optional[Any] = None, fi
         w.writeheader()
         w.writerows(linhas)
     if figuras:
-        from guaraci.figuras_pares import gerar_figuras_pares
-        gerar_figuras_pares(linhas, saida, cfg_base)
+        from guaraci.figuras_pares import fig_espectros_puros, gerar_figuras_pares
+        gerar_figuras_pares(linhas, saida, cfg_base, nomes_adulterantes=nomes_adulterantes)
+        try:
+            fig_espectros_puros(pares, linhas, saida, _cfg_da_rodada(cfg_base, campos))
+        except Exception as e:  # noqa: BLE001 -- figura de resumo nunca derruba a tabela
+            print(f"[AVISO] figura dos espectros dos puros nao gerada: {e}")
+    if sem_suspeitas:
+        sensibilidade_sem_suspeitas(linhas, pares, saida, cfg_base, dpi_rodada, **campos)
     return linhas
+
+
+def _cfg_da_rodada(cfg_base: Optional[Any], campos: Dict[str, Any]) -> Any:
+    """Config da rodada (base + `campos`), so' para ler faixa e exclusoes nas figuras."""
+    import copy
+
+    from guaraci.config import Config
+    cfg = copy.deepcopy(cfg_base) if cfg_base is not None else Config()
+    for k, v in campos.items():
+        setattr(cfg, k, v)
+    return cfg
+
+
+def _grupo_do_arquivo(caminho: str) -> Optional[str]:
+    """mae_id (mistura) do arquivo .dx, pelo mesmo leitor de TITLE do pipeline; None se o TITLE nao segue o padrao."""
+    from guaraci.dados_io import extract_dx_title, parse_title
+    t = extract_dx_title(caminho)
+    info = parse_title(t) if t else None
+    return str(info["mae_id"]) if info else None
+
+
+def misturas_suspeitas_do_par(saida: str, linha: Dict[str, Any]) -> List[str]:
+    """Misturas (mae_id) marcadas como suspeitas no modelo do par, lidas do `misturas_suspeitas.csv` gravado."""
+    from guaraci.config import NOME_TABELAS, pasta_execucao
+    if linha.get("erro") or not linha.get("pasta"):
+        return []
+    cam = os.path.join(pasta_execucao(os.path.join(saida, str(linha["pasta"])), NOME_TABELAS),
+                       "misturas_suspeitas.csv")
+    if not os.path.isfile(cam):
+        return []
+    with open(cam, encoding="utf-8", newline="") as fh:
+        return [r["grupo"] for r in csv.DictReader(fh)
+                if r.get("modelo") == "pooled" and str(r.get("suspeita", "")).strip().lower() == "true"]
+
+
+#: Colunas comparadas na analise de sensibilidade (serie completa contra serie sem as misturas suspeitas).
+COLUNAS_SENSIBILIDADE = ("n_lv", "rmsecv", "r2cv", "rmsep_holdout", "r2_holdout", "lod")
+
+
+def sensibilidade_sem_suspeitas(linhas: Sequence[Dict[str, Any]], pares: Dict[Tuple[str, str], Dict[str, List[str]]],
+                                saida: str, cfg_base: Optional[Any] = None, dpi_rodada: Optional[int] = None,
+                                **campos: Any) -> List[Dict[str, Any]]:
+    """Roda de novo, SEM as misturas suspeitas, cada par que teve alguma; grava `tabela_pares_sem_suspeitas.csv`.
+
+    E' analise de SENSIBILIDADE, nao modelo final: tirar misturas olhando o erro torna o resultado otimista. A tabela
+    mostra lado a lado a serie completa e a serie sem as suspeitas, para dizer quanto do erro vem delas. Os resultados
+    ficam em `<saida>/sem_suspeitas/`."""
+    destino = os.path.join(saida, "sem_suspeitas")
+    dpi = dpi_rodada if dpi_rodada is not None else _dpi_da_rodada(cfg_base, campos)
+    tabela: List[Dict[str, Any]] = []
+    for r in linhas:
+        susp = set(misturas_suspeitas_do_par(saida, r))
+        chave = (str(r.get("especie")), str(r.get("adulterante")))
+        if not susp or chave not in pares:
+            continue
+        g = pares[chave]
+        fora = [a for a in g["misturas"] if _grupo_do_arquivo(a) in susp]
+        manter = [a for a in g["misturas"] if a not in fora]
+        if not fora or not manter:
+            continue
+        nova = _rodar_par(chave[0], chave[1], manter + g["puros"], len(manter), len(g["puros"]), destino,
+                          cfg_base, campos, dpi)
+        item: Dict[str, Any] = {"especie": chave[0], "adulterante": chave[1],
+                                "misturas_retiradas": ";".join(sorted(susp)), "n_arquivos_retirados": len(fora)}
+        for c in COLUNAS_SENSIBILIDADE:
+            item[f"{c}_completa"] = r.get(c, "")
+            item[f"{c}_sem_suspeitas"] = nova.get(c, "")
+        item["pasta"] = os.path.join("sem_suspeitas", str(nova.get("pasta", ""))) if nova.get("pasta") else ""
+        item["erro"] = nova.get("erro", "")
+        tabela.append(item)
+    if tabela:
+        with open(os.path.join(saida, "tabela_pares_sem_suspeitas.csv"), "w", encoding="utf-8", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=list(tabela[0]))
+            w.writeheader()
+            w.writerows(tabela)
+        print(f"[SENSIBILIDADE] {len(tabela)} par(es) rodados de novo sem as misturas suspeitas: "
+              f"{os.path.join(saida, 'tabela_pares_sem_suspeitas.csv')} (otimista: nao e' o modelo final)")
+    return tabela
 
 
 def correlacao_lod_iodo(linhas: Sequence[Dict[str, Any]], iodo_especie: Dict[str, float],
@@ -265,7 +367,10 @@ def regressao_por_postos(linhas: Sequence[Dict[str, Any]], iodo_especie: Dict[st
     """Regressao linear dos POSTOS de `resposta` (ex.: RMSECV) sobre os postos de ΔII e do ruido entre replicas.
 
     Mostra se o erro acompanha a diferenca de insaturacao (quimica) ou o ruido (qualidade da medida): os
-    coeficientes sao padronizados e comparaveis entre si. Com menos de 6 pares completos, nao calcula."""
+    coeficientes sao padronizados e comparaveis entre si. Com menos de 6 pares completos, nao calcula.
+
+    `p_delta_iodo` e `p_ruido`: teste t de cada coeficiente (n - 3 graus de liberdade: dois coeficientes e a media,
+    ja' tirada ao padronizar os postos). Em postos o teste e' aproximado; com poucos pares, leia como indicio."""
     import numpy as np
     from scipy.stats import rankdata
     d: List[float] = []
@@ -282,7 +387,8 @@ def regressao_por_postos(linhas: Sequence[Dict[str, Any]], iodo_especie: Dict[st
             n_.append(ni)
             y.append(yi)
     out: Dict[str, Any] = {"n": len(y), "resposta": resposta, "coef_delta_iodo": float("nan"),
-                           "coef_ruido": float("nan"), "r2": float("nan"), "aviso": ""}
+                           "coef_ruido": float("nan"), "r2": float("nan"), "p_delta_iodo": float("nan"),
+                           "p_ruido": float("nan"), "aviso": ""}
     if len(y) < 6:
         out["aviso"] = "menos de 6 pares completos: regressao por postos nao calculada"
         return out
@@ -296,6 +402,17 @@ def regressao_por_postos(linhas: Sequence[Dict[str, Any]], iodo_especie: Dict[st
     resid = yz - A @ coef
     out["coef_delta_iodo"], out["coef_ruido"] = float(coef[0]), float(coef[1])
     out["r2"] = float(1.0 - float(resid @ resid) / float(yz @ yz)) if float(yz @ yz) > 0 else float("nan")
+    gl = len(y) - 3
+    try:
+        from scipy.stats import t as _t
+        s2 = float(resid @ resid) / gl
+        ep = np.sqrt(s2 * np.diag(np.linalg.inv(A.T @ A)))
+        with np.errstate(divide="ignore", invalid="ignore"):
+            tt = coef / ep
+        p = 2.0 * _t.sf(np.abs(tt), gl)
+        out["p_delta_iodo"], out["p_ruido"] = float(p[0]), float(p[1])
+    except (np.linalg.LinAlgError, ZeroDivisionError, FloatingPointError):
+        out["aviso"] = "valores-p da regressao por postos nao calculados (postos colineares)"
     return out
 
 
@@ -354,6 +471,41 @@ def _ler_tabela(caminho: str) -> List[Dict[str, Any]]:
         return list(csv.DictReader(fh))
 
 
+def relatorio_iodo(linhas: Sequence[Dict[str, Any]], csv_especies: str, csv_adulterantes: str, saida: str,
+                   cfg: Optional[Any] = None, nomes_adulterantes: Optional[Dict[str, str]] = None) -> List[str]:
+    """Tudo o que `--iodo-*` calcula (LOD x iodo, correlacoes com Holm, figura, regressao por postos com valor-p);
+    devolve as linhas de texto. Usado pela linha de comando e pela tela [3.7], para as duas darem o mesmo resultado."""
+    mi, ma = _ler_mapa(csv_especies), _ler_mapa(csv_adulterantes)
+    out: List[str] = []
+    c = correlacao_lod_iodo(linhas, mi, ma)
+    out.append(f"[IODO] Spearman LOD x |delta iodo|: rho={c['rho']:.3f} p={c['p']:.4f} n={c['n']} "
+               f"(fora: {c['fora']}) {c['aviso']}")
+    for c2 in correlacoes_iodo(linhas, mi, ma):
+        out.append(f"[IODO] Spearman {c2['coluna']} x |delta iodo|: rho={c2['rho']:.3f} p={c2['p']:.4f} "
+                   f"p(Holm)={c2['p_holm']:.4f} n={c2['n']} {c2['aviso']}")
+    try:
+        from guaraci.figuras_pares import fig_iodo
+        fig_iodo(linhas, mi, ma, saida, cfg, nomes_adulterantes=nomes_adulterantes)
+    except Exception as e:  # noqa: BLE001 -- a figura nao derruba os numeros
+        out.append(f"[AVISO] figura do iodo nao gerada: {e}")
+    rp = regressao_por_postos(linhas, mi, ma)
+    out.append(f"[IODO] Regressao por postos do RMSECV: coef(delta iodo)={rp['coef_delta_iodo']:.3f} "
+               f"(p={rp['p_delta_iodo']:.4f}) coef(ruido)={rp['coef_ruido']:.3f} (p={rp['p_ruido']:.4f}) "
+               f"R2={rp['r2']:.3f} n={rp['n']} {rp['aviso']}")
+    return out
+
+
+def _ler_nomes(caminho: str) -> Dict[str, str]:
+    """CSV `letra,nome` (cabecalho opcional) -> {letra: nome}, para os rotulos das figuras."""
+    out: Dict[str, str] = {}
+    with open(caminho, encoding="utf-8-sig", newline="") as fh:
+        for linha in csv.reader(fh):
+            if len(linha) >= 2 and linha[0].strip() and linha[1].strip():
+                out[linha[0].strip()] = linha[1].strip()
+    out.pop("letra", None)
+    return out
+
+
 def _ler_mapa(caminho: str) -> Dict[str, float]:
     with open(caminho, encoding="utf-8", newline="") as fh:
         return {r[0].strip(): float(r[1].replace(",", ".")) for r in csv.reader(fh)
@@ -362,7 +514,8 @@ def _ler_mapa(caminho: str) -> Dict[str, float]:
 
 USO = (
     "Uso: guaraci pares PASTA_DADOS [--saida PASTA] [--config CONFIG.yaml]\n"
-    "                   [--iodo-especies CSV --iodo-adulterantes CSV] [--idioma pt|en]\n"
+    "                   [--iodo-especies CSV --iodo-adulterantes CSV] [--sem-suspeitas]\n"
+    "                   [--nomes-adulterantes CSV] [--idioma pt|en]\n"
     "  PASTA_DADOS         pasta com uma subpasta por especie; nos .dx, o teor vem do nome (`..._AD-<letra>-<teor>%_T<n>.dx`)\n"
     "                      e o espectro puro e' o arquivo sem `AD-`\n"
     "  --saida             pasta dos resultados (padrao: resultados_pares); grava tabela_pares.csv e uma pasta por par\n"
@@ -375,11 +528,15 @@ USO = (
     "                      ou da pasta da tabela B); nao roda modelo (PASTA_DADOS nao e' usada)\n"
     "  Figuras: cada rodada grava em <saida>/Graficos/ o resumo dos pares (R2cv x R2 do teste, erro por par com IC,\n"
     "           erro x sinal/ruido, VIP medio; com --iodo-*, iodo x sinal e ruido). Formato e dpi: os do --config.\n"
+    "  --sem-suspeitas     roda de novo, sem as misturas suspeitas, cada par que teve alguma, e grava\n"
+    "                      tabela_pares_sem_suspeitas.csv (sensibilidade: otimista, nao e' o modelo final)\n"
+    "  --nomes-adulterantes CSV letra,nome: nomes dos adulterantes nas legendas das figuras (ex.: S,adulterante S)\n"
     "  --idioma            pt ou en (padrao: o idioma do programa)\n")
 
 _USO_EN = (
     "Usage: guaraci pares DATA_FOLDER [--saida FOLDER] [--config CONFIG.yaml]\n"
-    "                    [--iodo-especies CSV --iodo-adulterantes CSV] [--idioma pt|en]\n"
+    "                    [--iodo-especies CSV --iodo-adulterantes CSV] [--sem-suspeitas]\n"
+    "                    [--nomes-adulterantes CSV] [--idioma pt|en]\n"
     "  DATA_FOLDER         folder with one subfolder per species; in .dx files the content comes from the name\n"
     "                      (`..._AD-<letter>-<content>%_T<n>.dx`) and the pure spectrum is the file without `AD-`\n"
     "  --saida             results folder (default: pair_results); writes tabela_pares.csv and one folder per pair\n"
@@ -392,6 +549,9 @@ _USO_EN = (
     "                      --saida, or of table B's folder); fits no model (DATA_FOLDER is not used)\n"
     "  Figures: each run writes the pair summary in <saida>/Figures/ (R2cv x test R2, error per pair with CI,\n"
     "           error x signal-to-noise, mean VIP; with --iodo-*, iodine x signal and noise). Format and dpi: --config.\n"
+    "  --sem-suspeitas     reruns, without the suspect mixtures, each pair that had any, and writes\n"
+    "                      tabela_pares_sem_suspeitas.csv (sensitivity: optimistic, not the final model)\n"
+    "  --nomes-adulterantes CSV letter,name: adulterant names in the figure legends (e.g. S,adulterant S)\n"
     "  --idioma            pt or en (default: the program language)\n")
 
 
@@ -412,6 +572,8 @@ def executar(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument("--iodo-adulterantes", dest="iodo_adulterantes")
     ap.add_argument("--idioma", default=None)
     ap.add_argument("--comparar", nargs=2, metavar=("TABELA_A", "TABELA_B"))
+    ap.add_argument("--sem-suspeitas", dest="sem_suspeitas", action="store_true")
+    ap.add_argument("--nomes-adulterantes", dest="nomes_adulterantes")
     ap.add_argument("--ajuda", "--help", "-h", action="store_true", dest="ajuda")
     uso = _USO_EN if lang == "en" else USO
     erro = "Error" if lang == "en" else "Erro"
@@ -462,7 +624,9 @@ def executar(argv: Optional[Sequence[str]] = None) -> int:
             from guaraci.config_io import load_config
             base = load_config(a.config)
         saida = a.saida or nome_pasta("resultados_pares", lang)
-        linhas = rodar_pares(a.pasta_dados, saida, base)
+        nomes = _ler_nomes(a.nomes_adulterantes) if a.nomes_adulterantes else None
+        linhas = rodar_pares(a.pasta_dados, saida, base, sem_suspeitas=bool(a.sem_suspeitas),
+                             nomes_adulterantes=nomes)
     except (ValueError, OSError, RuntimeError) as e:
         print(f"{erro}: {e}", file=sys.stderr)
         return 2
@@ -473,22 +637,8 @@ def executar(argv: Optional[Sequence[str]] = None) -> int:
     print(("Table: " if lang == "en" else "Tabela: ") + os.path.join(saida, "tabela_pares.csv"))
     if a.iodo_especies and a.iodo_adulterantes:
         try:
-            c = correlacao_lod_iodo(linhas, _ler_mapa(a.iodo_especies), _ler_mapa(a.iodo_adulterantes))
-        except (ValueError, OSError, KeyError) as e:
-            print(f"{erro}: {e}", file=sys.stderr)
-            return 2
-        print(f"[IODO] Spearman LOD x |delta iodo|: rho={c['rho']:.3f} p={c['p']:.4f} n={c['n']} "
-              f"(fora: {c['fora']}) {c['aviso']}")
-        try:
-            mi, ma = _ler_mapa(a.iodo_especies), _ler_mapa(a.iodo_adulterantes)
-            for c2 in correlacoes_iodo(linhas, mi, ma):
-                print(f"[IODO] Spearman {c2['coluna']} x |delta iodo|: rho={c2['rho']:.3f} p={c2['p']:.4f} "
-                      f"p(Holm)={c2['p_holm']:.4f} n={c2['n']} {c2['aviso']}")
-            from guaraci.figuras_pares import fig_iodo
-            fig_iodo(linhas, mi, ma, saida, base)
-            rp = regressao_por_postos(linhas, mi, ma)
-            print(f"[IODO] Regressao por postos do RMSECV: coef(delta iodo)={rp['coef_delta_iodo']:.3f} "
-                  f"coef(ruido)={rp['coef_ruido']:.3f} R2={rp['r2']:.3f} n={rp['n']} {rp['aviso']}")
+            for txt in relatorio_iodo(linhas, a.iodo_especies, a.iodo_adulterantes, saida, base, nomes):
+                print(txt)
         except (ValueError, OSError, KeyError) as e:
             print(f"{erro}: {e}", file=sys.stderr)
             return 2
