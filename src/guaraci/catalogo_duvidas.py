@@ -422,4 +422,17 @@ DUVIDAS: Dict[str, Dict[str, Any]] = {
         fazer=("Ligue a selecao de variaveis do Guaraci, que roda dentro da validacao, compare com o modelo do espectro inteiro e fique com a selecao so' se o holdout melhorar.",
                "Turn on Guaraci's variable selection, which runs inside validation, compare with the full-spectrum model and keep the selection only if the holdout improves."),
         onde=(("tela", "modelo"), ("grafico", "etapa4"), ("grafico", "vip"))),
+    "opcao_sem_efeito": dict(
+        nome=("Opcao ligada que nao rodou", "Option turned on that did not run"),
+        gatilhos=("ligu|ativ|turn|enabl nao|not|didn|=no rodou|rodar|funcion|apareceu|efeito|ran|run|work|appear|effect",
+                  "sem efeito", "no effect", "opcao|option ignor"),
+        exemplos=(("Liguei o SPA e ele nao rodou", "Por que a opcao que eu ativei nao teve efeito?"),
+                  ("I turned SPA on but it did not run",)),
+        significa=("Algumas opcoes so' valem com outra etapa ligada, num objetivo ou num modo de entrada; fora disso a execucao segue sem elas.",
+                   "Some options only apply with another step on, in one goal or in one input mode; outside that the run goes on without them."),
+        por_que=("Exemplos: SPA, AG, CARS e UVE rodam dentro da selecao de variaveis e so' na classificacao; o numero de componentes ortogonais so' vale com o OPLS-DA ligado; misturas suspeitas so' na quantificacao.",
+                 "Examples: SPA, GA, CARS and UVE run inside variable selection and only in classification; the number of orthogonal components only applies with OPLS-DA on; suspect mixtures only in quantification."),
+        fazer=("Abra a revisao da configuracao (assistente, opcao 1): ela lista o que esta ligado, o que sera ligado ao rodar e o que ficou sem efeito, com o motivo. A ajuda ? de cada campo diz o que ele precisa.",
+               "Open the configuration review (assistant, option 1): it lists what is on, what will be turned on at run time and what has no effect, with the reason. The ? help of each field says what it needs."),
+        onde=(("tela", "modelo"), ("comando", "checar"), ("manual", "5.11"))),
 }

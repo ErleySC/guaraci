@@ -10,7 +10,7 @@ coisas, e SO' elas:
   recusar   combinacao sem remedio seguro: erro com causa e acao
 
 Nunca e' automatico: alpha, esquema de validacao, unidade de analise, politica de
-censura, selecao de variaveis, metodo final. Todo ajuste mostra `Ajustado: X ->
+censura, ligar a selecao de variaveis sem o usuario ter ligado um metodo dela (`LIGAR_MAE`), metodo final. Todo ajuste mostra `Ajustado: X ->
 Y. Motivo: Z. Desfazer: ...`, fica na lista `cfg.ajustes_automaticos` e vai para
 a configuracao efetiva gravada com os resultados. `ajuste_automatico: false`
 (ou `--sem-ajuste-automatico`) desliga os ajustes.
@@ -22,7 +22,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
-__all__ = ["Contexto", "Ajuste", "Resultado", "AJUSTES", "SUGESTOES", "RECUSAS", "contexto_de",
+__all__ = ["Contexto", "Ajuste", "Resultado", "AJUSTES", "SUGESTOES", "RECUSAS", "contexto_de", "LIGAR_MAE",
+           "PARAMETRO_DE", "SO_OBJETIVO", "estado_opcoes", "sem_efeito", "a_ligar", "requisitos",
            "aplicar", "ajustar_tardio", "FAIXA_NIR_PADRAO", "FAIXA_ABERTA", "campos_visiveis", "desfazer", "texto_efetiva", "gravar_efetiva", "MODOS_TABULARES", "PREPROC_TABULAR"]
 
 #: Modos de entrada que leem uma tabela de elementos (nao espectro).
@@ -60,6 +61,46 @@ _TOGGLES_SO_CLASSIFICACAO = ("opls_da", "comparar_pre_processamentos",
                              "teste_wold", "teste_cv_anova", "teste_martens",
                              "benchmark", "monte_carlo", "shap_benchmark")
 _TOGGLES_SO_QUANTIFICACAO = ("benchmark_regressao",)
+
+#: Metodo que voce liga -> etapa-mae sem a qual ele nao roda, e o objetivo em que a regra vale. Com ajuste
+#: automatico, a mae e' ligada junto (fica registrado em `ajustes_automaticos`, com a receita para desfazer);
+#: sem ajuste automatico, a revisao e o pre-voo avisam que o metodo ficaria sem efeito.
+LIGAR_MAE: Tuple[Tuple[str, str, str], ...] = (
+    ("selecao_spa", "selecao_variaveis_etapa4", "classificacao"),
+    ("selecao_ag", "selecao_variaveis_etapa4", "classificacao"),
+    ("selecao_cars", "selecao_variaveis_etapa4", "classificacao"),
+    ("selecao_uve", "selecao_variaveis_etapa4", "classificacao"),
+    ("shap_benchmark", "benchmark", "classificacao"),
+    ("monte_carlo_incluir_todos", "monte_carlo", "classificacao"),
+)
+
+#: Opcao que so' tem efeito num objetivo (alem das de `_TOGGLES_SO_*`, que o ajuste desliga fora dele).
+SO_OBJETIVO: Dict[str, str] = {
+    **{k: "classificacao" for k in _TOGGLES_SO_CLASSIFICACAO},
+    **{k: "quantificacao" for k in _TOGGLES_SO_QUANTIFICACAO},
+    # na quantificacao a selecao compara Completo, iPLS e VIP; SPA/AG/CARS/UVE sao da classificacao
+    "selecao_spa": "classificacao", "selecao_ag": "classificacao", "selecao_cars": "classificacao",
+    "selecao_uve": "classificacao", "monte_carlo_incluir_todos": "classificacao",
+    "ddsimca": "classificacao", "ddsimca_pcv": "classificacao", "modo_ddsimca": "classificacao",
+    "misturas_suspeitas": "quantificacao",
+}
+
+#: Parametro -> opcao (liga/desliga) que precisa estar ligada para o parametro valer.
+PARAMETRO_DE: Dict[str, str] = {
+    "opls_ortogonais": "opls_da", "n_permutacoes_wold": "teste_wold",
+    "ddsimca_componentes": "ddsimca", "ddsimca_limite": "ddsimca", "modo_ddsimca": "ddsimca", "ddsimca_pcv": "ddsimca",
+    "ipls_intervalos": "selecao_variaveis_etapa4", "vip_limiar": "selecao_variaveis_etapa4",
+    "sr_fracao": "selecao_variaveis_etapa4", "splsda_variaveis": "selecao_variaveis_etapa4",
+    "selecao_spa": "selecao_variaveis_etapa4", "selecao_ag": "selecao_variaveis_etapa4",
+    "selecao_cars": "selecao_variaveis_etapa4", "selecao_uve": "selecao_variaveis_etapa4",
+    "spa_max_variaveis": "selecao_spa", "spa_inicios": "selecao_spa",
+    "ag_populacao": "selecao_ag", "ag_geracoes": "selecao_ag", "ag_mutacao": "selecao_ag",
+    "ag_fracao_inicial": "selecao_ag", "cars_iteracoes": "selecao_cars", "cars_fracao": "selecao_cars",
+    "uve_repeticoes": "selecao_uve", "uve_fracao": "selecao_uve",
+    "raios_cosmicos_limiar": "remover_raios_cosmicos", "raios_cosmicos_janela": "remover_raios_cosmicos",
+    "shap_benchmark": "benchmark", "shap_max_amostras": "shap_benchmark",
+    "monte_carlo_incluir_todos": "monte_carlo", "monte_carlo_fracao_teste": "monte_carlo",
+}
 
 
 @dataclass
@@ -213,6 +254,19 @@ def aplicar(cfg: Any, *, auto: Optional[bool] = None, lang: str = "PT") -> Resul
             setattr(cfg, attr, alvo)
             r.ajustes.append(Ajuste(rid, campo, _legivel(atual), _legivel(alvo), motivo[L]))
             ctx = contexto_de(cfg)             # regras seguintes enxergam o ajuste ja feito
+        for filho, mae, objetivo in LIGAR_MAE:
+            if ctx.objetivo != objetivo or not bool(getattr(cfg, _attr(filho), False)):
+                continue
+            attr = _attr(mae)
+            atual = getattr(cfg, attr, None)
+            if bool(atual):
+                continue
+            setattr(cfg, attr, True)
+            r.ajustes.append(Ajuste(
+                f"ligar_{mae}", mae, _legivel(atual), True,
+                (f"`{filho}: true` so' roda com `{mae}: true`", f"`{filho}: true` only runs with `{mae}: true`")[L],
+                (f"desligue `{filho}` (ou rode com --sem-ajuste-automatico)",
+                 f"turn `{filho}` off (or run with --sem-ajuste-automatico)")[L]))
     for sid, quando, texto in SUGESTOES:
         if quando(ctx, cfg):
             r.sugestoes.append(texto[L])
@@ -304,3 +358,120 @@ def campos_visiveis(cfg: Any, campos: Sequence[str]) -> List[str]:
     """Remove as opcoes que nao se aplicam ao modo de entrada de `cfg`."""
     modo = str(getattr(cfg, "mode", "") or "")
     return [k for k in campos if k not in APLICA_A or modo in APLICA_A[k]]
+
+
+# --------------------------------------------------------------------------
+# Estado das opcoes: o que esta ligado, o que ficou sem efeito e o que nao se aplica
+# --------------------------------------------------------------------------
+_OBJ_ROTULO = {"classificacao": ("classificacao", "classification"), "quantificacao": ("quantificacao", "quantification"),
+               "exploratorio": ("exploratorio", "exploratory")}
+
+
+def _valor_e_padrao(chave: str, cfg: Any) -> Tuple[Any, Any]:
+    import dataclasses
+    from guaraci.config import Config
+    attr = _attr(chave)
+    padrao: Any = None
+    for f in dataclasses.fields(Config):
+        if f.name == attr:
+            padrao = f.default if f.default is not dataclasses.MISSING else f.default_factory()  # type: ignore[misc]
+            break
+    return getattr(cfg, attr, None), padrao
+
+
+def _ligada(chave: str, cfg: Any) -> bool:
+    try:
+        return bool(getattr(cfg, _attr(chave), False))
+    except KeyError:
+        return False
+
+
+def estado_opcoes(cfg: Any, lang: str = "PT") -> List[Dict[str, Any]]:
+    """Estado de cada opcao do catalogo NESTA configuracao, como a execucao vai ve-la (depois do ajuste
+    automatico, feito numa copia: `cfg` nao muda). `estado`: "ligada", "desligada", "alterada" (parametro fora do
+    padrao, em uso), "sem_efeito" (escolhida, mas
+    a etapa de que depende esta desligada), "fora_do_modo" ou "fora_do_objetivo"; `motivo` diz por que.
+    So' entram opcoes liga/desliga e parametros que voce mudou do padrao."""
+    import copy
+    from guaraci.catalogo_opcoes import OPCOES
+    from guaraci.config_io import _CONFIG_SPEC
+    L = 1 if str(lang).upper() == "EN" else 0
+    efetiva = copy.deepcopy(cfg)
+    try:
+        aplicar(efetiva, lang=lang)
+    except Exception:  # noqa: BLE001 -- o estado e' informativo; uma regra quebrada nao derruba a tela
+        efetiva = cfg
+    ctx = contexto_de(efetiva)
+    tipos = {s["key"]: s.get("tipo") for s in _CONFIG_SPEC}
+    out: List[Dict[str, Any]] = []
+    for chave, o in OPCOES.items():
+        if chave not in tipos:
+            continue
+        booleana = tipos[chave] == "bool"
+        valor, padrao = _valor_e_padrao(chave, efetiva)
+        mudou = not _igual(valor, padrao) if padrao is not None else False
+        if not booleana and not mudou:
+            continue
+        nome = o.get("nome", (chave, chave))[L]
+        estado = ("ligada" if bool(valor) else "desligada") if booleana else "alterada"
+        motivo = ""
+        if chave in APLICA_A and ctx.modo_entrada not in APLICA_A[chave]:
+            estado = "fora_do_modo"
+            motivo = (f"nao se aplica ao modo de entrada '{ctx.modo_entrada}'",
+                      f"does not apply to input mode '{ctx.modo_entrada}'")[L]
+        elif chave in SO_OBJETIVO and ctx.objetivo != SO_OBJETIVO[chave]:
+            estado = "fora_do_objetivo"
+            obj = _OBJ_ROTULO.get(SO_OBJETIVO[chave], (SO_OBJETIVO[chave],) * 2)[L]
+            atual = _OBJ_ROTULO.get(ctx.objetivo, (ctx.objetivo,) * 2)[L]
+            motivo = (f"so' vale na {obj}; o objetivo agora e' {atual}", f"only applies to {obj}; the goal now is {atual}")[L]
+        elif (bool(valor) or not booleana) and chave in PARAMETRO_DE and not _ligada(PARAMETRO_DE[chave], efetiva):
+            estado = "sem_efeito"
+            motivo = (f"precisa de `{PARAMETRO_DE[chave]}: true`", f"needs `{PARAMETRO_DE[chave]}: true`")[L]
+        out.append(dict(chave=chave, nome=nome, estado=estado, motivo=motivo, valor=valor, tela=o.get("tela", "")))
+    return out
+
+
+def sem_efeito(cfg: Any, lang: str = "PT") -> List[Dict[str, Any]]:
+    """Opcoes que VOCE escolheu (ligou, ou mudou do padrao) e que esta execucao nao vai usar, com o motivo."""
+    out = []
+    for e in estado_opcoes(cfg, lang):
+        if e["estado"] == "sem_efeito":
+            out.append(e)
+        elif e["estado"] in ("fora_do_modo", "fora_do_objetivo"):
+            valor, padrao = _valor_e_padrao(e["chave"], cfg)
+            if (isinstance(padrao, bool) and bool(valor) and not padrao) or \
+                    (not isinstance(padrao, bool) and padrao is not None and not _igual(valor, padrao)):
+                out.append(e)
+    return out
+
+
+def a_ligar(cfg: Any, lang: str = "PT") -> List[Ajuste]:
+    """Etapas-mae que o ajuste automatico vai ligar porque voce ligou um metodo que depende delas."""
+    import copy
+    copia = copy.deepcopy(cfg)
+    r = aplicar(copia, lang=lang)
+    return [a for a in r.ajustes if a.regra.startswith("ligar_")]
+
+
+_MODOS_NOME = {"dx": "dx", "csv": "csv", "opus": "opus", "spc": "spc", "sp": "sp", "rmn": "rmn", "hplc": "hplc",
+               "gcms": "gcms", "eem": "eem", "hsi": "hsi", "imagem": "imagem", "multielementar": "multielementar",
+               "sintetico": "sintetico"}
+
+
+def requisitos(chave: str, lang: str = "PT") -> str:
+    """O que a opcao precisa para ter efeito (etapa ligada, objetivo, modo de entrada), em uma linha; "" se nada.
+    E' a linha "Precisa de" da ajuda do campo (terminal e web), tirada das mesmas tabelas que o ajuste usa."""
+    L = 1 if str(lang).upper() == "EN" else 0
+    partes: List[str] = []
+    mae = PARAMETRO_DE.get(chave)
+    if mae:
+        auto = any(f == chave for f, _m, _o in LIGAR_MAE)
+        partes.append((f"`{mae}: true`" + (" (ligada sozinha ao rodar)" if auto else ""),
+                       f"`{mae}: true`" + (" (turned on by itself at run time)" if auto else ""))[L])
+    obj = SO_OBJETIVO.get(chave)
+    if obj:
+        partes.append((f"objetivo {_OBJ_ROTULO.get(obj, (obj, obj))[0]}", f"{_OBJ_ROTULO.get(obj, (obj, obj))[1]} goal")[L])
+    if chave in APLICA_A:
+        modos = ", ".join(_MODOS_NOME.get(m, m) for m in APLICA_A[chave])
+        partes.append((f"modo de entrada {modos}", f"input mode {modos}")[L])
+    return "; ".join(partes)

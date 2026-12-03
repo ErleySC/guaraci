@@ -68,6 +68,13 @@ def test_um_modelo_por_par_grava_tabela_e_csv_de_merito(tmp_path):
         assert max(float(x["VIP"]) for x in lin) > 1.0
     with open(os.path.join(saida, "tabela_pares.csv"), encoding="utf-8") as fh:
         assert len(list(csv.DictReader(fh))) == 2
+    # arvore enxuta: par/execucao (sem par/par/Modo), sem copia dos espectros, com a lista do que entrou
+    assert not os.path.exists(os.path.join(saida, "_entradas"))
+    for r in linhas:
+        assert len(Path(r["pasta"]).parts) == 2, r["pasta"]
+        lista = Path(saida, r["pasta"], "arquivos_de_entrada.txt")
+        assert lista.is_file() and ".dx" in lista.read_text(encoding="utf-8")
+    assert list(Path(saida).glob("*/fig_pares_rmsecv.png"))          # figura-resumo na raiz dos graficos
 
 
 def test_par_que_falha_vai_para_a_tabela_com_o_erro(tmp_path, monkeypatch):

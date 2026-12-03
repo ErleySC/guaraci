@@ -7,7 +7,10 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 `guaraci.__version__` (hoje `1.0.0`). A política de compatibilidade está em
 `docs/contribuir/compatibilidade_da_api.md`.
 
-## Não lançado
+## v1.0.0 — revisão de 2026-12-02 (mesma versão)
+
+Sem uso conhecido além do autor, a etiqueta `v1.0.0` foi movida para incluir tudo abaixo; não houve versão
+nova. Uma cópia da `v1.0.0` baixada antes de 2026-12-02 não tem estas mudanças.
 
 Diagnóstico da quantificação por par e menu (2026-12-01):
 
@@ -17,16 +20,36 @@ Diagnóstico da quantificação por par e menu (2026-12-01):
   misturas, e pode ser incoerente com o R²cv. O `rpd` continua como antes.
 - **Sinal, ruído e razão sinal/ruído por par** (`sinal_por_1pct`, `ruido_replicas`, `razao_sinal_ruido`), sobre o
   espectro pré-processado das amostras do modelo (sem o holdout externo).
-- **Intervalo de 95 % de RMSECV e RMSEP** (`rmsecv_ic_*`, `rmsep_ic_*`) por bootstrap que reamostra misturas; vazio
-  com menos de 4 misturas.
-- **Opção `misturas_suspeitas`** (padrão `false`): validação deixando uma mistura de fora, grava
-  `Tables/misturas_suspeitas.csv` e `n_misturas_suspeitas`. Só alerta; nada é excluído.
+- **Intervalo de 95 % do RMSECV e do RMSEP do teste externo** (`rmsecv_ic_*`, `rmsep_holdout_ic_*`; não do
+  `rmsep` da validação interna) por bootstrap que reamostra misturas; vazio com menos de 4 misturas.
+- **Opção `misturas_suspeitas`** (padrão `false`; `guaraci pares` liga sozinho): validação deixando uma mistura de
+  fora, grava `Tables/misturas_suspeitas.csv` e `n_misturas_suspeitas`. Só alerta; nada é excluído.
 - **`guaraci pares --iodo-*`** correlaciona LOD, RMSECV, RMSEP, sinal, ruído e razão com o contraste de iodo
   (Spearman com p ajustado por Holm) e faz a regressão por postos do RMSECV.
 - **`guaraci pares --comparar A.csv B.csv`**: Wilcoxon pareado com Holm entre duas tabelas de pares.
 - **Windows:** o `guaraci.exe` do `pip` é bloqueado por Controle de Aplicativo/Smart App Control; use
   `python -m guaraci`. Documentação corrigida (repetir o comando não resolve).
 - **Documentação:** o código `DD-MM-AAAA` do nome do arquivo é "código de amostra", não data de coleta.
+- **Opções que dependem de outras.** Ligar SPA, AG, CARS ou UVE liga a seleção de variáveis; ligar o SHAP liga o
+  benchmark; ligar `monte_carlo_incluir_todos` liga o Monte Carlo (classificação). Antes o método ficava ligado e
+  não rodava, sem aviso. Cada ajuste aparece no log com a receita para desfazer.
+- **Opção sem efeito deixa de ser silenciosa:** etapa-mãe desligada, outro objetivo ou outro modo de entrada aparecem
+  ao mudar o campo, na linha "Precisa de" da ajuda (terminal e web), no pré-voo/`guaraci checar`, no log da
+  execução e em `ajustes_automaticos.json`. A revisão da configuração mostra o estado de todas as opções; as linhas
+  escritas à mão que ela tinha (e que diziam "DD-SIMCA desativado" até em quantificação) saíram.
+- **A ajuda mostrava padrões errados** em 9 opções: OPLS-DA, DD-SIMCA, seleção de variáveis e CV-ANOVA apareciam
+  ligados, o nível como N2, o lambda do AirPLS como 1e5, a unidade de agrupamento como `mae_id`, as elipses ligadas
+  e a pasta de saída como `resultados`. O programa sempre usou desligado, N1, 100, `auto`, desligadas e
+  `resultados_guaraci`. A ajuda foi corrigida (nada muda no cálculo) e um teste passa a exigir que ela mostre o
+  padrão real.
+- **Assistente:** nova dúvida "opção ligada que não rodou".
+- **Pastas de figuras sem sobra** (`graficos_compactos`, padrão `true`): série com menos de 4 figuras sobe para a
+  pasta do grupo e grupo com uma figura só sobe para `Graficos/`. Nada é renomeado nem sobrescrito.
+- **Árvore dos pares enxuta:** `SAIDA/<par>/<execução>/` em vez de `<par>/<par>/Quantificacao/<execução>/`; a cópia
+  dos espectros em `_entradas/` é apagada e substituída por `arquivos_de_entrada.txt`. `--idioma` passa a valer para
+  pastas e figuras.
+- **Figuras-resumo dos pares** em `SAIDA/Graficos/`: R²cv × R² de teste, RMSECV com IC, RMSECV × sinal/ruído, VIP
+  médio, iodo (com `--iodo-*`) e comparação de rodadas (com `--comparar`).
 - **Limites que continuam:** LOD sem termo de alavancagem (subestima); sem IC para o RMSEP com menos de 4 misturas.
 
 Limitações abertas corrigidas (2026-11-29):

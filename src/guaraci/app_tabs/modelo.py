@@ -101,7 +101,7 @@ def render(pq, cfg_base, specs: Dict, valores: Dict, T: Callable[[str], str],
     _MODELO_KEYS_FIGURAS  = ["figuras_detalhadas",
                               "figuras_mostrar_marcadores",
                               "figuras_mostrar_elipses",
-                              "formato_figura", "dpi",
+                              "formato_figura", "dpi", "graficos_compactos",
                               "abrir_figuras_na_tela"]
 
     # ---- Key options at top (analysis mode + n_lvs shown inline) ----------

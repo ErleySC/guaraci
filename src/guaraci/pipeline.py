@@ -385,6 +385,11 @@ def generate_output_name(cfg: Config, n_classes: int, n_amostras: int) -> str:
     if idioma() == "en":
         modo_pasta = _MODO_PASTA_EN.get(modo_pasta, modo_pasta)
         partes[1] = _NIVEL_SLUG_PASTA_EN.get(partes[1], partes[1])
+    # Quem roda varias analises sob uma pasta propria (ex.: `guaraci pares`, uma pasta por par) fixa a pasta-mae
+    # e dispensa os niveis Amostra/Modo, que ali so' repetiriam o nome do par.
+    pai = str(getattr(cfg, "_pasta_pai_execucao", "") or "")
+    if pai:
+        return os.path.join(pai, "_".join(partes))
     return os.path.join(cfg.output_root_folder, dataset_id, modo_pasta,
                          "_".join(partes))
 
@@ -1412,9 +1417,7 @@ def pls_regression_by_species(
         _diag = diagnosticos_par(X_c, Y_c.ravel(), mae_c, cfg, np.asarray(Yc).ravel(),
                                  float(erros_reg[n_opt_reg - 1]), n_opt_reg,
                                  erro_cv=preds_cv_reg[n_opt_reg - 1] - np.asarray(Yc).ravel(),
-                                 grupos_cv=mae_c[ic] if mae_c is not None else None,
-                                 erro_val=Yv_hat - np.asarray(Yv).ravel(),
-                                 grupos_val=mae_c[iv] if mae_c is not None else None)
+                                 grupos_cv=mae_c[ic] if mae_c is not None else None)
         tabela_esp.append({
             **{k: _diag[k] for k in _CAMPOS_DIAGNOSTICO}, "suspeitas": _diag["suspeitas"],
             "especie": str(cls), "n_lv": n_opt_reg,
@@ -1581,7 +1584,8 @@ def pls_regressao_pooled(
         pasta_logs: str, n_splits: int,
         X_holdout: Optional[np.ndarray] = None,
         conc_holdout: Optional[np.ndarray] = None,
-        wavenumbers: Optional[np.ndarray] = None) -> Dict[str, Any]:
+        wavenumbers: Optional[np.ndarray] = None,
+        mae_holdout: Optional[np.ndarray] = None) -> Dict[str, Any]:
     """Regressão PLS do teor de adulteração, UM UNICO MODELO sobre todas as
     amostras (sem separar por especie).
 
@@ -1754,6 +1758,8 @@ def pls_regressao_pooled(
           f"  |  amostras fora: {_dmody_res_pooled['n_fora_do_modelo']}")
     # M-05b: RMSEP no HOLDOUT externo (o rmsep acima vem do split interno).
     _ho_pooled: Optional[Dict[str, Any]] = None
+    _erro_ho: Optional[np.ndarray] = None
+    _grupos_ho: Optional[np.ndarray] = None
     if X_holdout is not None and conc_holdout is not None:
         try:
             _ch = np.asarray(conc_holdout, dtype=float)
@@ -1763,6 +1769,11 @@ def pls_regressao_pooled(
                 # RPD/RER tambem no holdout: o RPD de cima vem do split interno (mesmo
                 # conjunto que escolheu os VLs); o do holdout e' o que se pode citar.
                 _razoes_ho = rpd_rer(_ch[_ok], _yh)
+                # IC do RMSEP do holdout: reamostra misturas do holdout (mae_id; sem ele, o teor identifica a
+                # mistura, como nos pares, em que cada teor e' uma mistura)
+                _erro_ho = _yh - _ch[_ok]
+                _grupos_ho = (np.asarray(mae_holdout)[_ok] if mae_holdout is not None
+                              and len(mae_holdout) == len(_ch) else _ch[_ok])
                 _ho_pooled = {
                     "n": int(_ok.sum()), "n_sem_modelo": 0,
                     "rmsep": rmse_flat(_ch[_ok], _yh),
@@ -1792,7 +1803,7 @@ def pls_regressao_pooled(
     _diag_pooled = diagnosticos_par(
         X_raw, Y_reg.ravel(), mae_id, cfg, np.asarray(Yc).ravel(), rmsecv, n_opt_reg,
         erro_cv=np.asarray(Yc_cv).ravel() - np.asarray(Yc).ravel(), grupos_cv=mae_id[ic] if mae_id is not None else None,
-        erro_val=np.asarray(Yv_hat).ravel() - np.asarray(Yv).ravel(), grupos_val=mae_id[iv] if mae_id is not None else None)
+        erro_holdout=_erro_ho, grupos_holdout=_grupos_ho)
     if _diag_pooled["aviso"]:
         log.warning(f"  [AVISO] {_diag_pooled['aviso']}")
     log.info(f"  RPD-CV : {_diag_pooled['rpd_cv']:.2f}  (DP(y calibracao)/RMSECV; o RPD acima usa a validacao interna)")
@@ -2441,7 +2452,7 @@ def _avisar_roteamento_da_quantificacao(*, pasta_logs: str, rotulos: np.ndarray,
         log.info(f"  [AVISO] Aviso de roteamento da quantificacao nao gerado: {_e_av}")
 
 
-def _etapa_regressao_pls(*, X_holdout, X_raw, _G, _conc_holdout, cam_modelo, cfg, classes_unicas, conc, joblib, lb, mae_id, n_splits, objetivo, pacote_modelo, pasta, pasta_logs, perfil, pls_final, pred_lab, preproc_full, rotulos, rotulos_holdout, wavenumbers=None):
+def _etapa_regressao_pls(*, X_holdout, X_raw, _G, _conc_holdout, cam_modelo, cfg, classes_unicas, conc, joblib, lb, mae_id, n_splits, objetivo, pacote_modelo, pasta, pasta_logs, perfil, pls_final, pred_lab, preproc_full, rotulos, rotulos_holdout, wavenumbers=None, mae_holdout=None):
     """Etapa [7/7]: regressao PLS (pooled e por especie), holdout de quantificacao, figuras de merito e addendum do model card.
 
     Extraido de `_executar_impl` (P6, 2026-09-26) sem mudanca de logica:
@@ -2701,7 +2712,8 @@ def _etapa_regressao_pls(*, X_holdout, X_raw, _G, _conc_holdout, cam_modelo, cfg
                              pasta_logs, n_splits,
                              X_holdout=X_holdout,
                              conc_holdout=_conc_holdout,
-                             wavenumbers=wavenumbers)
+                             wavenumbers=wavenumbers,
+                             mae_holdout=mae_holdout)
     elif conc is None:
         log.info("\n[7/7] PLS regressao — pulado (sem coluna de concentracao)")
 
@@ -4883,11 +4895,17 @@ def _executar_impl(cfg: Config):
     # (6) Single-species data (mae_id prefix check) — multi-species N2 is
     #     also confounded; the model sees species identity as a stronger
     #     signal than adulteration level.
-    _etapa_regressao_pls(X_holdout=X_holdout, X_raw=X_raw, _G=_G, _conc_holdout=_conc_holdout, cam_modelo=locals().get('cam_modelo'), cfg=cfg, classes_unicas=classes_unicas, conc=conc, joblib=locals().get('joblib'), lb=lb, mae_id=mae_id, n_splits=n_splits, objetivo=objetivo, pacote_modelo=locals().get('pacote_modelo'), pasta=pasta, pasta_logs=pasta_logs, perfil=perfil, pls_final=pls_final, pred_lab=pred_lab, preproc_full=preproc_full, rotulos=rotulos, rotulos_holdout=rotulos_holdout, wavenumbers=wavenumbers)
+    _etapa_regressao_pls(X_holdout=X_holdout, X_raw=X_raw, _G=_G, _conc_holdout=_conc_holdout, cam_modelo=locals().get('cam_modelo'), cfg=cfg, classes_unicas=classes_unicas, conc=conc, joblib=locals().get('joblib'), lb=lb, mae_id=mae_id, n_splits=n_splits, objetivo=objetivo, pacote_modelo=locals().get('pacote_modelo'), pasta=pasta, pasta_logs=pasta_logs, perfil=perfil, pls_final=pls_final, pred_lab=pred_lab, preproc_full=preproc_full, rotulos=rotulos, rotulos_holdout=rotulos_holdout, wavenumbers=wavenumbers, mae_holdout=_mae_id_holdout)
 
     _concluir_execucao(pasta)
     _gravar_falhas_etapa(pasta, pasta_logs)
     _n_ignorados = _gravar_arquivos_ignorados(pasta, pasta_logs)
+    if getattr(cfg, "graficos_compactos", True):
+        from guaraci.grupos_figuras import compactar_graficos
+        try:
+            compactar_graficos(pasta_execucao(pasta, NOME_GRAFICOS))
+        except OSError as _e_cg:   # arrumacao: nunca derruba a execucao
+            log.warning(f"  [AVISO] pastas de figuras nao compactadas: {_e_cg}")
     _falhas_salvamento = obter_falhas_salvamento()
     log.info(f"\n{'=' * 60}")
     if _n_ignorados:
@@ -4984,13 +5002,22 @@ def executar(cfg: Config) -> Any:
     """Executa o pipeline completo (ver `_executar_impl` para as etapas). O
     backend Agg e os filtros de warnings valem so' durante a chamada."""
     from guaraci import contexto as _contexto
+    try:   # antes do ajuste: o que o usuario escolheu e esta execucao nao vai usar (aviso, nunca erro)
+        _sem_efeito = [f"{e['chave']} ({e['motivo']})" for e in _contexto.sem_efeito(cfg)]
+    except Exception:  # noqa: BLE001 -- informativo; nao derruba a execucao
+        _sem_efeito = []
     res = _contexto.aplicar(cfg)
     if res.erros:
         raise ValueError("Configuracao recusada: " + " | ".join(res.erros))
+    if _sem_efeito:
+        setattr(cfg, "sugestoes_contexto", list(getattr(cfg, "sugestoes_contexto", []) or []) + [
+            "Sem efeito nesta execucao: " + "; ".join(_sem_efeito)])
     try:
         with _ambiente_da_execucao():
             for linha in res.linhas():
                 log.info(f"[CONTEXTO] {linha}")
+            if _sem_efeito:
+                log.warning(f"[CONTEXTO] Sem efeito nesta execucao: {'; '.join(_sem_efeito)}")
             if getattr(cfg, "mode", "") == "hsi":
                 # cubos ENVI: fluxo proprio (segmentacao, pixel -> objeto), o mesmo da tela [X]
                 from guaraci.hsi_pipeline import gravar_relatorio_hsi, run_hsi_pipeline

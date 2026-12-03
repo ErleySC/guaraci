@@ -119,6 +119,7 @@ class Caso:
     cfg: Any = None
     dados: Optional[ResumoDados] = None
     resultado: Optional[Dict[str, Any]] = None
+    lang: str = "PT"
 
     def c(self, attr: str, padrao: Any = None) -> Any:
         return getattr(self.cfg, attr, padrao) if self.cfg is not None else padrao
@@ -156,6 +157,34 @@ class Achado:
 
 
 # ------------------------------------------------------------------ auxiliares
+def _lang_caso(c: "Caso") -> str:
+    return str(getattr(c, "lang", "PT") or "PT")
+
+
+def _sem_efeito(c: "Caso") -> List[Dict[str, Any]]:
+    if c.cfg is None:
+        return []
+    from guaraci import contexto
+    try:
+        return contexto.sem_efeito(c.cfg, _lang_caso(c))
+    except (KeyError, AttributeError, TypeError, ValueError):
+        return []
+
+
+def _lista_sem_efeito(c: "Caso") -> str:
+    return "; ".join(f"{e['chave']} ({e['motivo']})" for e in _sem_efeito(c))
+
+
+def _a_ligar(c: "Caso") -> List[Any]:
+    if c.cfg is None or not bool(getattr(c.cfg, "auto_adjust", True)):
+        return []
+    from guaraci import contexto
+    try:
+        return contexto.a_ligar(c.cfg, _lang_caso(c))
+    except (KeyError, AttributeError, TypeError, ValueError):
+        return []
+
+
 def _num(v: Any) -> Optional[float]:
     try:
         f = float(v)
@@ -414,6 +443,26 @@ REGRAS: Tuple[Regra, ...] = (
            "Prefer a spectral pre-processing ending in centring (e.g. msc_sg_mc), or confirm the choice by "
            "comparing both with the same validation."),
           refs=("bro2003",)),
+    Regra("opcoes_sem_efeito", "config", "aviso",
+          lambda c: bool(_sem_efeito(c)),
+          ("Opcoes escolhidas que esta execucao nao vai usar: {lista}.",
+           "Options you chose that this run will not use: {lista}."),
+          ("Cada uma depende de uma etapa desligada, de outro objetivo ou de outro modo de entrada; o programa nao "
+           "falha, so' ignora, e o resultado sairia sem o que voce esperava.",
+           "Each one depends on a step that is off, on another goal or on another input mode; the program does not "
+           "fail, it just ignores it, and the result would lack what you expected."),
+          ("Ligue a etapa indicada, troque o objetivo ou o modo, ou volte a opcao ao padrao. A revisao da "
+           "configuracao (assistente, opcao 1) mostra o estado de todas.",
+           "Turn on the step shown, change the goal or the mode, or set the option back to its default. The "
+           "configuration review (assistant, option 1) shows the state of all of them."),
+          valores=lambda c: dict(lista=_lista_sem_efeito(c))),
+    Regra("etapas_ligadas_por_dependencia", "config", "info",
+          lambda c: bool(_a_ligar(c)),
+          ("Ao rodar, sera ligado: {lista}.", "When it runs, this will be turned on: {lista}."),
+          ("Voce ligou um metodo que so' roda dentro dessa etapa.", "You turned on a method that only runs inside that step."),
+          ("Nada, se era isso. Para nao ligar, desligue o metodo ou rode com --sem-ajuste-automatico.",
+           "Nothing, if that was the intent. To avoid it, turn the method off or run with --sem-ajuste-automatico."),
+          valores=lambda c: dict(lista="; ".join(f"{a.campo} ({a.motivo})" for a in _a_ligar(c)))),
     Regra("sem_holdout", "config", "aviso",
           lambda c: (_num(c.c("frac_holdout", 0.2)) or 0.0) <= 0.0,
           ("Sem holdout externo: o desempenho sai so' da validacao cruzada.",
@@ -654,7 +703,7 @@ def avaliar(cfg: Any = None, dados: Optional[ResumoDados] = None, resultado: Opt
         momentos = [m for m, ok in (("config", cfg is not None), ("dados", dados is not None),
                                     ("resultado", resultado is not None)) if ok]
     momentos = set(momentos)
-    caso = Caso(cfg, dados, resultado)
+    caso = Caso(cfg, dados, resultado, "EN" if L == 1 else "PT")
     out: List[Achado] = []
     for r in REGRAS:
         if r.momento not in momentos:

@@ -475,6 +475,10 @@ conteúdo por categoria:
   pasta se corroboram, e o `README.txt` da pasta diz o que cada grupo mostra.
   Pela API (`import guaraci`) a pasta continua plana, salvo
   `guaraci.figuras.ORGANIZAR_POR_GRUPO = True`.
+  Com `graficos_compactos: true` (padrão; tela de visualização), no fim da execução uma série com menos de 4
+  figuras sobe para a pasta do grupo, e um grupo que ficou com uma figura só sobe para `Graficos/`: não sobra
+  pasta para uma imagem. Nenhum arquivo é renomeado nem sobrescrito (se o nome já existe no destino, a figura fica
+  onde estava). `false` mantém a árvore completa, útil para comparar pastas de execuções diferentes.
 - **`Tabelas/`** — dados tabulares em CSV (identificadores de amostra,
   metadados, teste de Martens, comparação de *pipelines*, benchmarks).
 - **`Relatorios/`** — `resumo_modelo.txt` e `model_card.md`.
@@ -1767,17 +1771,38 @@ etapas que você liga (benchmark, OPLS-DA, SHAP, Monte Carlo...) saem em qualque
 Desfazer: ...` no log, em `config_efetiva.yaml` e em `Relatorios/ajustes_automaticos.json`. Hoje:
 pré-processamento espectral em tabela de elementos ou em imagem vira autoescala; modos imagem,
 gcms, hplc, eem e rmn com a faixa NIR padrão deixam de cortar o eixo (nos outros modos, a faixa padrão 4000–10000 só é trocada pelo eixo inteiro dos dados quando não cruza o eixo; faixa escrita por você nunca é mexida); o nível N1 desliga o DD-SIMCA
-e o N2 liga; o classificador `auto` vira PLS-LDA ou PLS-DA conforme o tamanho da amostra (abaixo); etapas de classificação ficam desligadas em objetivo que não é classificação. **Nunca
-é automático:** alpha, validação, unidade de análise, política de censura, seleção de variáveis,
-método final (viram sugestão). Combinação sem remédio seguro é recusada (ex.: nível N3 no modo csv
-sem `coluna_concentracao`). O `cfg` do usuário volta aos valores escolhidos depois da execução.
+e o N2 liga; o classificador `auto` vira PLS-LDA ou PLS-DA conforme o tamanho da amostra (abaixo); etapas de classificação ficam desligadas em objetivo que não é classificação. **Etapa-mãe
+de um método que você ligou:** ligar SPA, AG, CARS ou UVE liga `selecao_variaveis_etapa4`; ligar o SHAP liga o
+`benchmark`; ligar `monte_carlo_incluir_todos` liga o `monte_carlo` (só na classificação, que é onde esses métodos
+rodam). Antes, o método ficava ligado e não rodava, sem aviso. **Nunca é automático:** alpha, validação, unidade de
+análise, política de censura, ligar a seleção de variáveis sem você ter ligado um método dela, método final (viram
+sugestão). Combinação sem remédio seguro é recusada (ex.: nível N3 no modo csv sem `coluna_concentracao`). O `cfg`
+do usuário volta aos valores escolhidos depois da execução.
+
+**Opção sem efeito.** Uma opção que você escolheu e que a execução não vai usar (a etapa de que ela depende está
+desligada, ela só vale em outro objetivo ou em outro modo de entrada) não é mais ignorada em silêncio. Ela aparece:
+ao mudar o campo no terminal ("Sem efeito agora: …"); na linha **Precisa de** da ajuda `?` do campo (também na web);
+no pré-voo e em `guaraci checar` (aviso "Opções escolhidas que esta execução não vai usar"); no log da execução
+(`[CONTEXTO] Sem efeito nesta execução: …`) e em `Relatorios/ajustes_automaticos.json`. A revisão da configuração
+(assistente, opção 1) mostra tudo de uma vez: as etapas ligadas, os parâmetros mudados do padrão, o que será ligado
+ao rodar, o que ficou sem efeito e quantas opções não se aplicam ao modo e ao objetivo atuais.
 
 **Um modelo por par espécie × adulterante.** No menu, tela **[3.7] Quantificação por par** (modo Avançado: tecla `M`; o caminho direto `3.7` abre a tela nos dois modos), que usa a configuração atual; na linha de comando, `guaraci pares PASTA_DADOS [--saida PASTA]
 [--config config.yaml] [--iodo-especies especies.csv --iodo-adulterantes adulterantes.csv]` acha, em cada
 subpasta de espécie, as misturas de cada adulterante (código `-X-teor%` no nome) junto com os
 espectros puros, roda uma quantificação N3 por par e grava `tabela_pares.csv` (LOD, LOQ, SEN, R²CV,
 RMSECV, RMSEP, nº de VLs). Cada corrida guarda `Tables/regressao_figuras_de_merito.csv` e
-`Tables/regressao_vip_sr.csv` (VIP e razão de seletividade por número de onda). Par sem espectro puro
+`Tables/regressao_vip_sr.csv` (VIP e razão de seletividade por número de onda). Árvore da saída:
+`SAIDA/tabela_pares.csv`, `SAIDA/Graficos/` e `SAIDA/Tabelas/` com o resumo de todos os pares, e
+`SAIDA/<ESPECIE>_<ADULTERANTE>/<Execução>/` para cada par (sem a repetição `par/par/Quantificacao`). Os espectros
+não são mais copiados para `_entradas/`: a cópia temporária é apagada no fim do par e a lista dos arquivos usados
+fica em `arquivos_de_entrada.txt`, dentro da pasta da execução. Figuras-resumo (em `SAIDA/Graficos/`):
+`fig_pares_r2cv_r2teste` (R²cv contra R² do teste externo; R² de teste abaixo de −1 aparece como triângulo no
+limite), `fig_pares_rmsecv` (RMSECV por par com o intervalo de 95 % e o RMSEP do teste), `fig_pares_sinal_ruido`
+(RMSECV contra razão sinal/ruído, escala log, com o ρ de Spearman; só com 4 pares ou mais), `fig_pares_vip_medio`
+(VIP médio dos pares que têm o mesmo eixo espectral, com a tabela `Tabelas/vip_medio_pares.csv`) e, com as
+tabelas de iodo, `fig_pares_iodo`. `--comparar` grava `fig_pares_comparar` ao lado da tabela B (ou em `--saida`).
+`--idioma en` vale também para os nomes de pasta e as figuras. Par sem espectro puro
 não é tentado, porque falta o ponto zero. Leitor `.dx`: com faixa de trabalho definida, arquivo que
 cobre menos de 95 % dela (por exemplo exportado só até 4000 cm⁻¹) é ignorado e listado no aviso; o
 código de classe é o dominante da subpasta. `divisao_calibracao: spxy` particiona por SPXY
@@ -1794,12 +1819,14 @@ código de classe é o dominante da subpasta. `divisao_calibracao: spxy` partici
   **Ruído**: distância média de cada réplica à média da sua mistura (mesmo `mae_id`). **Razão**: sinal ÷ ruído. Sem
   réplicas por mistura, ruído e razão ficam vazios. A razão separa o quanto o erro vem da sensibilidade química
   (sinal) e o quanto vem da qualidade da medida (ruído).
-- `rmsecv_ic_baixo/alto` e `rmsep_ic_baixo/alto`: intervalo percentil de 95 % por bootstrap (2.000 reamostragens,
+- `rmsecv_ic_baixo/alto` e `rmsep_holdout_ic_baixo/alto`: intervalo percentil de 95 % do RMSECV e do RMSEP do
+  **teste externo** (`rmsep_holdout`, não o `rmsep` da validação interna) por bootstrap (2.000 reamostragens,
   semente da configuração) que reamostra as **misturas**, não os espectros, porque as réplicas de uma mistura erram
   juntas; reamostrar espectros daria um intervalo estreito demais. Com menos de 4 misturas o intervalo fica vazio.
   Com poucas misturas ele é largo, e isso é informação, não defeito: não declare um modelo melhor que outro quando
   os intervalos se sobrepõem.
-- **Misturas suspeitas** (`misturas_suspeitas: true`, tela [3.2] Validação; padrão desligado). Deixa uma mistura de
+- **Misturas suspeitas** (`misturas_suspeitas: true`, tela [3.2] Validação; padrão desligado, mas `guaraci pares`
+  liga sozinho). Deixa uma mistura de
   fora por vez e marca as que o modelo prevê com erro médio acima de max(1,0; 3 × 1,4826 × mediana dos erros
   absolutos), na unidade do teor. Grava `Tables/misturas_suspeitas.csv` (todas as misturas, da pior para a melhor) e
   `n_misturas_suspeitas` na tabela. **É só um alerta**: o programa nunca exclui a mistura. Confira o rótulo e o preparo

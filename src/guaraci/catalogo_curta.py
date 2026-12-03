@@ -98,6 +98,7 @@ CURTA: Dict[str, Tuple[str, str]] = {
     'figuras_detalhadas': ('Gera tambem as figuras exploratorias', 'Also generates the exploratory figures'),
     'figuras_mostrar_marcadores': ('Usa formas diferentes por classe', 'Uses different shapes per class'),
     'figuras_mostrar_elipses': ('Desenha elipses de confianca nos scores', 'Draws confidence ellipses on score plots'),
+    'graficos_compactos': ('Evita pasta com uma figura so', 'Avoids folders holding one figure'),
     'formato_figura': ('Escolhe o formato: png, pdf ou svg', 'Chooses the format: png, pdf or svg'),
     'dpi': ('Define a resolucao das figuras em DPI', 'Sets figure resolution in DPI'),
     'abrir_figuras_na_tela': ('Abre cada figura na tela ao gerar', 'Opens each figure on screen when made'),

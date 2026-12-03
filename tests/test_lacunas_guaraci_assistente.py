@@ -21,21 +21,22 @@ def _quebra(msg="falhou", exc=ValueError):
 
 @pytest.mark.parametrize("lang", ["PT", "EN"])
 def test_revisao_da_configuracao_marca_o_que_foge_do_recomendado(cli, monkeypatch, lang):
-    # Os valores exibidos vem de _cfgv; os ALERTAS vem do registro do assistente (assistente_regras),
-    # que le o proprio Config: faixa invertida, permutacoes sem resolucao e sem holdout.
+    # Os ALERTAS vem do registro do assistente (assistente_regras), que le o proprio Config: faixa invertida,
+    # permutacoes sem resolucao e sem holdout. As etapas ligadas vem de contexto.estado_opcoes (nao ha' mais linhas
+    # escritas a mao, como "DD-SIMCA desativado", que apareciam ate' em quantificacao).
     monkeypatch.setitem(g._STATE, "lang", lang)
-    valores = {"pre_processamento": "raw", "max_lvs": 60, "monte_carlo": True, "shap_benchmark": True, "n_permutacoes": 10,
-               "opls_da": False, "ddsimca": False, "holdout_fracao": 0.0, "benchmark": True}
-    monkeypatch.setattr(g, "_cfgv", lambda cfg, chave, padrao: valores.get(chave, padrao))
-    g._guaraci_revisar_config(g.Config(wn_min=5000.0, wn_max=4000.0, n_permutations=10, frac_holdout=0.0))
-    saida = cli.saida()
+    g._guaraci_revisar_config(g.Config(wn_min=5000.0, wn_max=4000.0, n_permutations=10, frac_holdout=0.0,
+                                       run_monte_carlo=True, run_shap=True, run_benchmark=True))
+    import re
+    saida = re.sub(r"[│\s]+", " ", cli.saida())          # o painel quebra linhas no meio dos nomes
     en = lang == "EN"
-    trechos = (("Monte Carlo", "SHAP", "Benchmark", "OPLS-DA off", "DD-SIMCA off", "range is inverted", "1/11", "No external holdout")
+    trechos = (("Monte Carlo", "SHAP", "benchmark", "range is inverted", "1/11", "No external holdout", "On:")
                if en else
-               ("Monte Carlo", "SHAP", "Benchmark", "OPLS-DA desativado", "DD-SIMCA desativado", "faixa espectral esta invertida",
-                "1/11", "Sem holdout externo"))
+               ("Monte Carlo", "SHAP", "Benchmark", "faixa espectral esta invertida", "1/11", "Sem holdout externo",
+                "Ligadas:"))
     for trecho in trechos:
         assert trecho in saida, trecho
+    assert "desativado" not in saida and " off." not in saida
 
 
 def test_revisao_da_configuracao_padrao_nao_levanta_alertas(cli):

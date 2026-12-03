@@ -21,7 +21,7 @@ ORGANIZAR = False
 __all__ = ["GRUPOS_FIGURAS", "DESCRICAO_GRUPOS", "SUBPASTAS_REMAPEADAS", "SERIES_FIGURAS",
            "subpasta_do_grupo", "base_da_serie", "subpasta_da_serie", "nomes_da_serie",
            "nomes_do_grupo", "pasta_local", "GRUPOS_EN", "DESCRICAO_GRUPOS_EN", "chave_ordem_figura", "texto_leiame",
-           "gravar_leiame"]
+           "gravar_leiame", "compactar_graficos", "MIN_ARQUIVOS_SERIE"]
 
 #: (prefixo do nome, subpasta). Primeiro prefixo que casa vence.
 GRUPOS_FIGURAS: Tuple[Tuple[str, str], ...] = (
@@ -264,3 +264,51 @@ def gravar_leiame(base: str) -> None:
             fh.write(texto_leiame())
     except OSError:
         pass   # README e' so' ajuda; nao derruba o salvamento da figura
+
+
+#: Uma serie (nome_01, nome_02...) so' fica em subpasta propria a partir deste numero de arquivos.
+MIN_ARQUIVOS_SERIE = 4
+_EXT_FIGURA = (".png", ".pdf", ".svg", ".jpg", ".jpeg")
+
+
+def _figuras_em(pasta: str) -> list:
+    return sorted(f for f in os.listdir(pasta)
+                  if os.path.isfile(os.path.join(pasta, f)) and f.lower().endswith(_EXT_FIGURA))
+
+
+def _subir(pasta: str, destino: str) -> int:
+    """Move as figuras de `pasta` para `destino` (nunca sobrescreve) e apaga `pasta` se ficou vazia."""
+    movidas = 0
+    for f in _figuras_em(pasta):
+        alvo = os.path.join(destino, f)
+        if os.path.exists(alvo):
+            continue
+        os.replace(os.path.join(pasta, f), alvo)
+        movidas += 1
+    try:
+        os.rmdir(pasta)
+    except OSError:
+        pass
+    return movidas
+
+
+def compactar_graficos(base: str) -> int:
+    """Tira pastas de figuras que so' atrapalham: serie com menos de `MIN_ARQUIVOS_SERIE` arquivos sobe para a pasta do
+    grupo, e pasta de grupo que ficou com UMA figura (e nenhuma subpasta) sobe para `base` (Graficos/). Devolve quantas
+    figuras mudaram de lugar. Nenhum arquivo e' renomeado nem sobrescrito; os leitores (relatorios, app) percorrem
+    todas as subpastas, entao continuam achando tudo."""
+    if not os.path.isdir(base):
+        return 0
+    movidas = 0
+    grupos = [d for d in sorted(os.listdir(base)) if os.path.isdir(os.path.join(base, d))]
+    for g in grupos:
+        pg = os.path.join(base, g)
+        for s in sorted(os.listdir(pg)):
+            ps = os.path.join(pg, s)
+            if os.path.isdir(ps) and not any(os.path.isdir(os.path.join(ps, x)) for x in os.listdir(ps)) \
+                    and len(_figuras_em(ps)) < MIN_ARQUIVOS_SERIE:
+                movidas += _subir(ps, pg)
+        if not any(os.path.isdir(os.path.join(pg, x)) for x in os.listdir(pg)) and len(_figuras_em(pg)) == 1 \
+                and len(os.listdir(pg)) == 1:
+            movidas += _subir(pg, base)
+    return movidas

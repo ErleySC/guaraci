@@ -13,9 +13,9 @@ def _visual():
 
 
 def test_paleta_fonte_e_transparencia_gravam_a_escolha_e_ignoram_o_resto(cli):
-    cli.dizer("8", "2", "", "8", "99", "", "8", "", "",
-              "9", "4", "", "9", "9", "",
-              "11", "1", "", "11", "x", "", "0")
+    cli.dizer("9", "2", "", "9", "99", "", "9", "", "",
+              "10", "4", "", "10", "9", "",
+              "12", "1", "", "12", "x", "", "0")
     g._menu_visualization(g.Config())
     v = _visual()
     assert v["paleta"] == list(g._PALETAS_COR)[1] and v["tamanho_fonte"] == "l" and v["alpha_pontos"] == "baixo"
@@ -24,8 +24,8 @@ def test_paleta_fonte_e_transparencia_gravam_a_escolha_e_ignoram_o_resto(cli):
 @pytest.mark.parametrize("lang", ["PT", "EN"])
 def test_grade_alterna_estilo_e_confere_a_transparencia_antes_de_gravar(cli, monkeypatch, lang):
     monkeypatch.setitem(g._STATE, "lang", lang)
-    cli.dizer("10", "1", "", "10", "2", "", "10", "3", "", "10", "3", "",
-              "10", "4", "0,6", "", "10", "4", "9", "", "10", "4", "abc", "", "10", "4", "", "", "10", "x", "", "0")
+    cli.dizer("11", "1", "", "11", "2", "", "11", "3", "", "11", "3", "",
+              "11", "4", "0,6", "", "11", "4", "9", "", "11", "4", "abc", "", "11", "4", "", "", "11", "x", "", "0")
     g._menu_visualization(g.Config())
     v = _visual()
     assert v["grid_major"] is False and v["grid_minor"] is True and v["grid_alpha"] == 0.6
@@ -34,7 +34,7 @@ def test_grade_alterna_estilo_e_confere_a_transparencia_antes_de_gravar(cli, mon
 
 def test_grade_com_estilo_desconhecido_volta_ao_pontilhado(cli):
     g._salvar_visual_cfg({"grid_style": "estranho"})
-    cli.dizer("10", "3", "", "0")
+    cli.dizer("11", "3", "", "0")
     g._menu_visualization(g.Config())
     assert _visual()["grid_style"] == "dotted"
 

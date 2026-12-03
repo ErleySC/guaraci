@@ -1518,6 +1518,36 @@ def _sincronizar_dpi(cfg: Config) -> None:
 # ---------------------------------------------------------------------------
 # ASSISTENTE GUARACI — tecla G em qualquer tela
 # ---------------------------------------------------------------------------
+def _linhas_estado_opcoes(cfg: Config, lang: str) -> List[str]:
+    """Estado das opcoes como a execucao vai ve-las (contexto.estado_opcoes, depois do ajuste automatico):
+    o que esta ligado, o que sera ligado por dependencia, o que voce escolheu e ficaria sem efeito, e quantas
+    nao se aplicam ao modo/objetivo atual. Fonte unica: a mesma do pre-voo e de `guaraci checar`."""
+    from guaraci import contexto as _cx
+    en = lang == "EN"
+    try:
+        estado = _cx.estado_opcoes(cfg, lang)
+        sem = _cx.sem_efeito(cfg, lang)
+        ligar = _cx.a_ligar(cfg, lang) if bool(getattr(cfg, "auto_adjust", True)) else []
+    except Exception as exc:  # noqa: BLE001 -- a tela de revisao nao cai por falha no estado
+        return [f"  [{PR}]{escape(str(exc))}[/{PR}]"]
+    out = [f"[{PA}]{'Steps and options in this run:' if en else 'Etapas e opcoes nesta execucao:'}[/{PA}]"]
+    ligadas = [e["nome"] for e in estado if e["estado"] == "ligada" and isinstance(e["valor"], bool)]
+    alteradas = [f"{e['chave']} = {e['valor']}" for e in estado if e["estado"] == "alterada"]
+    out.append(f"  [{PG}]●[/{PG}] {'On' if en else 'Ligadas'}: " + (escape(", ".join(ligadas)) if ligadas else "-"))
+    if alteradas:
+        out.append(f"  [{PS}]ℹ[/{PS}] {'Changed from default' if en else 'Mudadas do padrao'}: " + escape(", ".join(alteradas)))
+    for a in ligar:
+        out.append(f"  [{PA}]＋[/{PA}] {'Will be turned on' if en else 'Sera ligada'}: {escape(a.campo)} "
+                   f"[{PM}]({escape(a.motivo)})[/{PM}]")
+    for e in sem:
+        out.append(f"  [{PA}]⚑[/{PA}] {'No effect' if en else 'Sem efeito'}: {escape(e['chave'])} [{PM}]({escape(e['motivo'])})[/{PM}]")
+    n_fora = sum(1 for e in estado if e["estado"] in ("fora_do_modo", "fora_do_objetivo"))
+    if n_fora:
+        out.append(f"  [{PM}]ℹ {n_fora} " + ("options do not apply to this mode/goal and are ignored." if en
+                                             else "opcoes nao se aplicam a este modo/objetivo e sao ignoradas.") + f"[/{PM}]")
+    return out
+
+
 def _guaraci_revisar_config(cfg: Config) -> None:
     """Revisao da configuracao atual: os valores principais e os achados das
     regras de configuracao do registro unico do assistente (assistente_regras),
@@ -1527,15 +1557,8 @@ def _guaraci_revisar_config(cfg: Config) -> None:
 
     preproc  = _cfgv(cfg, "pre_processamento",     "msc_sg_mc")
     max_lvs  = _cfgv(cfg, "max_lvs",               40)
-    mc       = _cfgv(cfg, "monte_carlo",           False)
-    shap     = _cfgv(cfg, "shap_benchmark",        False)
     n_perm   = _cfgv(cfg, "n_permutacoes",         200)
-    opls     = _cfgv(cfg, "opls_da",               True)
-    dds      = _cfgv(cfg, "ddsimca",               True)
     holdout  = _cfgv(cfg, "holdout_fracao",        0.20)
-    bench    = _cfgv(cfg, "benchmark",             False)
-
-    inf = f"[{PS}]ℹ[/{PS}]"
     try:
         holdout_pct = f"{int(round(float(holdout) * 100))}%"
     except (TypeError, ValueError):
@@ -1544,24 +1567,15 @@ def _guaraci_revisar_config(cfg: Config) -> None:
     linhas.append(f"  · max_lvs = {escape(str(max_lvs))}")
     linhas.append(f"  · n_permutacoes = {escape(str(n_perm))}")
     linhas.append(f"  · holdout = {holdout_pct}")
-    if mc:
-        linhas.append(f"  {inf} " + ("Monte Carlo on: more robust analysis, longer run." if en
-                                     else "Monte Carlo ativo: analise mais robusta, tempo maior."))
-    if shap:
-        linhas.append(f"  {inf} " + ("SHAP on: more interpretability, longer run." if en
-                                     else "SHAP ativo: interpretabilidade aumentada, tempo maior."))
-    if bench:
-        linhas.append(f"  {inf} " + ("Benchmark SVM/RF/XGB on." if en else "Benchmark SVM/RF/XGB ativo."))
-    if not opls:
-        linhas.append(f"  [{PM}]ℹ {'OPLS-DA off.' if en else 'OPLS-DA desativado.'}[/{PM}]")
-    if not dds:
-        linhas.append(f"  [{PM}]ℹ {'DD-SIMCA off.' if en else 'DD-SIMCA desativado.'}[/{PM}]")
+    linhas += [""] + _linhas_estado_opcoes(cfg, lang)
 
     # Regras de configuracao do registro (sem carregar dados).
     linhas += ["", f"[{PA}]{'Assistant rules (configuration):' if en else 'Regras do assistente (configuracao):'}[/{PA}]"]
     try:
         from guaraci import assistente_regras as _ar
-        achados = _ar.avaliar(cfg, None, None, lang, momentos=["config"])
+        # as duas regras de estado ja' aparecem no bloco "Etapas e opcoes" acima
+        achados = [a for a in _ar.avaliar(cfg, None, None, lang, momentos=["config"])
+                   if a.id not in ("opcoes_sem_efeito", "etapas_ligadas_por_dependencia")]
     except Exception as e:  # noqa: BLE001 -- a tela de revisao nao pode cair por falha do assistente
         achados = []
         linhas.append(f"  [{PR}]{escape(str(e))}[/{PR}]")
@@ -3124,6 +3138,7 @@ def _editar_campo(cfg: Config, key: str) -> bool:
                     if eh_bool else raw
         msg = _t("atualizado", campo=nome, valor=valor_msg)
         console.print(f"  [g]✓ {escape(msg)}[/g]")
+        _avisar_dependencias(cfg, key)
         if nivel_mudou:
             ajustados = _ajustar_toggles_por_nivel(cfg)
             if ajustados:
@@ -3206,10 +3221,32 @@ def _mostrar_ajuda(key: str, itens: Optional[List[Tuple[str, str, str]]] = None,
               (R["use"][L], h_lang.get("use", ""), PW), (R["nao_use"][L], h_lang.get("nao_use", ""), PW),
               (R["impacto"][L], h_lang.get("impacto", "—"), r_hex),
               (R["padrao"][L], _texto_para_exibir(default) if str(default).strip() else ("(vazio)", "(empty)")[L], PS), (R["faixa"][L], _texto_para_exibir(faixa), PM)]
+    from guaraci.contexto import requisitos as _requisitos
+    _req = _requisitos(key, lang)
+    if _req:
+        linhas.append((R["precisa"][L], _req, PA))
     console.print(_painel_ajuda(nome, linhas, exemplos=None if itens else (h_lang.get("exemplos") or None),
                                 opcoes=itens or None, cor=r_hex))
     if pausar:
         _pause()
+
+
+def _avisar_dependencias(cfg: Config, key: str) -> None:
+    """Logo depois de mudar um campo: se ele so' vale com outra etapa ligada, diz se ela sera ligada ao rodar ou
+    se o campo ficou sem efeito (e por que). Fonte: contexto (as mesmas tabelas do pre-voo e do ajuste)."""
+    from guaraci import contexto as _cx
+    lang = _lang()
+    try:
+        for a in (_cx.a_ligar(cfg, lang) if bool(getattr(cfg, "auto_adjust", True)) else []):
+            if key in a.motivo:
+                console.print(f"  [{PA}]＋ {'Will be turned on at run time' if lang == 'EN' else 'Sera ligada ao rodar'}: "
+                              f"{escape(a.campo)}[/{PA}] [{PM}]({escape(a.motivo)})[/{PM}]")
+        for e in _cx.sem_efeito(cfg, lang):
+            if e["chave"] == key:
+                console.print(f"  [{PA}]⚑ {'No effect now' if lang == 'EN' else 'Sem efeito agora'}:[/{PA}] "
+                              f"[{PM}]{escape(e['motivo'])}[/{PM}]")
+    except Exception:  # noqa: BLE001 -- aviso informativo; a edicao do campo ja' deu certo
+        pass
 
 
 def _itens_do_seletor(key: str, opcoes: Any, tipo: str) -> List[Tuple[str, str, str]]:
