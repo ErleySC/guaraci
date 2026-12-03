@@ -47,7 +47,7 @@ TELAS: Dict[str, Dict[str, Any]] = {
         faz=('Grava a configuracao atual num arquivo YAML para repetir a analise depois.', 'Writes the current configuration to a YAML file to repeat the analysis later.'),
         precisa=()),
     'carregar_config': dict(tecla='1.5', grupo='comecar', tipo='acao', nome=('Carregar configuracao', 'Load configuration'), nivel='basico', handler='_carregar_yaml',
-        faz=('Le uma configuracao YAML gravada antes e a torna a atual.', 'Reads a previously saved YAML configuration and makes it current.'),
+        faz=('Le uma configuracao YAML gravada antes e a torna a atual; na mesma tela, A N apaga o perfil N.', 'Reads a previously saved YAML configuration and makes it current; on the same screen, D N deletes profile N.'),
         precisa=(('um arquivo YAML salvo', 'a saved YAML file'),)),
     'fluxo_planejamento': dict(tecla='2.1', grupo='dados', tipo='assistente', nome=('Planejar, selecionar e auditar', 'Plan, select and audit'), nivel='basico', handler='_menu_fluxo_planejamento',
         faz=('Leva, em sequencia, do planejamento da coleta a escolha das amostras de calibracao e a auditoria do delineamento.', 'Takes you, in sequence, from planning the collection to choosing the calibration samples and auditing the design.'),

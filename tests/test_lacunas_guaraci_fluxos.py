@@ -309,3 +309,21 @@ def test_perfil_yaml_cancelado_sem_nome_e_carregar_sem_perfis_ou_com_numero_ruim
     cli.dizer("outro", "")
     g._salvar_yaml(g.Config())
     assert "perfil antigo" in cli.saida() and "sem espaco" in cli.saida()
+
+
+def test_carregar_perfil_apaga_com_confirmacao_e_recusa_sem_confirmar(cli):
+    for nome in ("primeiro", "segundo"):
+        cli.dizer(nome, "")
+        g._salvar_yaml(g.Config())
+    def nomes():
+        return sorted(p.stem for p in g._PERFIS_DIR.glob("*.yaml"))
+    assert nomes() == ["primeiro", "segundo"]
+    cli.dizer("A2", "n", "")                      # sem confirmar: nada some
+    g._carregar_yaml(g.Config())
+    assert nomes() == ["primeiro", "segundo"]
+    cli.dizer("a 2", "s", "")
+    g._carregar_yaml(g.Config())
+    assert nomes() == ["primeiro"] and "Apagado: segundo" in cli.saida()
+    cli.dizer("A9", "")                           # numero fora da lista: cancela
+    g._carregar_yaml(g.Config())
+    assert nomes() == ["primeiro"]
