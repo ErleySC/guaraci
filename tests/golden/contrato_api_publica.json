@@ -4215,7 +4215,7 @@
         "tipo": "float"
       },
       "diagnosticos": {
-        "assinatura": "(X_raw: numpy.ndarray, y: Any, grupos: Any, cfg: Any, y_cal: Any, rmsecv: float, n_lv: int, erro_cv: Any = None, grupos_cv: Any = None, erro_holdout: Any = None, grupos_holdout: Any = None) -> dict[str, Any]",
+        "assinatura": "(X_raw: numpy.ndarray, y: Any, grupos: Any, cfg: Any, y_cal: Any, rmsecv: float, n_lv: int, erro_cv: Any = None, grupos_cv: Any = None, erro_holdout: Any = None, grupos_holdout: Any = None, pca_extra: Any = None) -> dict[str, Any]",
         "forma": "funcao"
       },
       "ic_rmse": {
@@ -4224,6 +4224,10 @@
       },
       "misturas_suspeitas": {
         "assinatura": "(X_raw: numpy.ndarray, y: Any, grupos: Any, fabrica: Callable[[<class 'int'>], Any], n_lv: int, piso: float = 1.0, k: float = 3.0) -> dict[str, Any]",
+        "forma": "funcao"
+      },
+      "pca_serie": {
+        "assinatura": "(X_pre: numpy.ndarray, y: Any, grupos: Any = None, conjunto: Any = None) -> dict[str, Any]",
         "forma": "funcao"
       },
       "rpd_cv": {
@@ -4898,12 +4902,36 @@
       }
     },
     "figuras_pares": {
+      "LIMITE_DIVERGENCIA": {
+        "forma": "constante",
+        "tipo": "float"
+      },
+      "LIMITE_R2CV_FRACO": {
+        "forma": "constante",
+        "tipo": "float"
+      },
+      "MAX_ROTULOS": {
+        "forma": "constante",
+        "tipo": "int"
+      },
+      "fig_espectros_puros": {
+        "assinatura": "(pares: dict[tuple[str, str], dict[str, list[str]]], linhas: Sequence[dict[str, Any]], saida: str, cfg: Any = None) -> Union[None, str]",
+        "forma": "funcao"
+      },
+      "fig_pca_serie": {
+        "assinatura": "(linha: dict[str, Any], saida: str, cfg: Any = None, nomes_adulterantes: Union[None, dict[str, str]] = None) -> Union[None, str]",
+        "forma": "funcao"
+      },
       "figura_comparar": {
         "assinatura": "(linhas_a: Sequence[dict[str, Any]], linhas_b: Sequence[dict[str, Any]], saida: str, rotulos: tuple[str, str] = ('A', 'B'), cfg: Any = None) -> Union[None, str]",
         "forma": "funcao"
       },
       "gerar_figuras_pares": {
-        "assinatura": "(linhas: Sequence[dict[str, Any]], saida: str, cfg: Any = None, iodo_e: Union[None, dict[str, float]] = None, iodo_a: Union[None, dict[str, float]] = None) -> list[str]",
+        "assinatura": "(linhas: Sequence[dict[str, Any]], saida: str, cfg: Any = None, iodo_e: Union[None, dict[str, float]] = None, iodo_a: Union[None, dict[str, float]] = None, nomes_adulterantes: Union[None, dict[str, str]] = None) -> list[str]",
+        "forma": "funcao"
+      },
+      "pares_divergentes": {
+        "assinatura": "(linhas: Sequence[dict[str, Any]]) -> list[dict[str, Any]]",
         "forma": "funcao"
       },
       "vip_medio_pares": {
@@ -8318,6 +8346,10 @@
         "forma": "constante",
         "tipo": "tuple"
       },
+      "COLUNAS_SENSIBILIDADE": {
+        "forma": "constante",
+        "tipo": "tuple"
+      },
       "USO": {
         "forma": "constante",
         "tipo": "str"
@@ -8346,12 +8378,24 @@
         "assinatura": "(p: Sequence[float]) -> list[float]",
         "forma": "funcao"
       },
+      "misturas_suspeitas_do_par": {
+        "assinatura": "(saida: str, linha: dict[str, Any]) -> list[str]",
+        "forma": "funcao"
+      },
       "regressao_por_postos": {
         "assinatura": "(linhas: Sequence[dict[str, Any]], iodo_especie: dict[str, float], iodo_adulterante: dict[str, float], resposta: str = 'rmsecv', ruido: str = 'ruido_replicas') -> dict[str, Any]",
         "forma": "funcao"
       },
+      "relatorio_iodo": {
+        "assinatura": "(linhas: Sequence[dict[str, Any]], csv_especies: str, csv_adulterantes: str, saida: str, cfg: Union[Any, None] = None, nomes_adulterantes: Union[None, dict[str, str]] = None) -> list[str]",
+        "forma": "funcao"
+      },
       "rodar_pares": {
-        "assinatura": "(pasta_dados: str, saida: str, cfg_base: Union[Any, None] = None, figuras: bool = True, **campos: Any) -> list[dict[str, Any]]",
+        "assinatura": "(pasta_dados: str, saida: str, cfg_base: Union[Any, None] = None, figuras: bool = True, sem_suspeitas: bool = False, nomes_adulterantes: Union[None, dict[str, str]] = None, **campos: Any) -> list[dict[str, Any]]",
+        "forma": "funcao"
+      },
+      "sensibilidade_sem_suspeitas": {
+        "assinatura": "(linhas: Sequence[dict[str, Any]], pares: dict[tuple[str, str], dict[str, list[str]]], saida: str, cfg_base: Union[Any, None] = None, dpi_rodada: Union[None, int] = None, **campos: Any) -> list[dict[str, Any]]",
         "forma": "funcao"
       }
     },

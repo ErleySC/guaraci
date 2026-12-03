@@ -7,6 +7,27 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 `guaraci.__version__` (hoje `1.0.0`). A política de compatibilidade está em
 `docs/contribuir/compatibilidade_da_api.md`.
 
+## v1.0.0 — revisão de 2026-12-03 (mesma versão)
+
+A etiqueta `v1.0.0` foi movida de novo (terceira vez) para incluir o que segue. Uma cópia da `v1.0.0` baixada antes
+de 2026-12-03 não tem estas mudanças. Nenhum número das tabelas existentes muda: só há colunas, tabelas e figuras novas.
+
+`guaraci pares` (2026-12-03):
+- **PCA da série.** Cada par grava `pca_serie.csv` e `fig_pca_serie`: a PC1 de uma PCA só com os espectros
+  pré-processados daquela série contra o teor rotulado, com as misturas suspeitas destacadas. Mostra mistura fora da
+  linha e série que dobra sem depender do modelo PLS. O sinal da PC1 é orientado para crescer com o teor.
+- **Espectros dos puros.** `fig_pares_espectros_puros` e `Tabelas/espectros_medios_puros.csv`: espectro médio bruto
+  dos puros de cada espécie no eixo inteiro, com a parte fora da análise (faixa e `faixas_excluir`) e as regiões
+  saturadas sombreadas, e o VIP médio dos pares embaixo.
+- **`--sem-suspeitas`.** Roda de novo, sem as misturas suspeitas, cada par que teve alguma, e grava
+  `tabela_pares_sem_suspeitas.csv` com a série completa e a reduzida lado a lado. É análise de sensibilidade
+  (otimista), não modelo final.
+- **Valor-p na regressão por postos** (`--iodo-*`): teste t de cada coeficiente, com n − 3 graus de liberdade.
+- **Figuras de resumo no padrão do programa.** Cor e marcador por adulterante (paleta do programa), sem bordas de
+  cima e da direita. Com mais de 12 pares, R² da validação cruzada contra R² do teste numera só os pares que
+  divergem (|R²cv − R²teste| > 0,3 ou R²cv < 0,5), com a lista num quadro, e mostra o R² do teste real até −3 (antes
+  cortava em −1). `--nomes-adulterantes CSV` (`letra,nome`) troca a letra pelo nome nas legendas.
+
 ## v1.0.0 — revisão de 2026-12-02 (mesma versão)
 
 Sem uso conhecido além do autor, a etiqueta `v1.0.0` foi movida para incluir tudo abaixo; não houve versão

@@ -1804,7 +1804,8 @@ ficou ("Guaraci comenta: …"), com as mesmas regras do pré-voo; quando não h�
 O rigor **Máximo** liga o protocolo de robustez só na quantificação, onde ele roda.
 
 **Um modelo por par espécie × adulterante.** No menu, tela **[3.7] Quantificação por par** (modo Avançado: tecla `M`; o caminho direto `3.7` abre a tela nos dois modos), que usa a configuração atual; na linha de comando, `guaraci pares PASTA_DADOS [--saida PASTA]
-[--config config.yaml] [--iodo-especies especies.csv --iodo-adulterantes adulterantes.csv]` acha, em cada
+[--config config.yaml] [--iodo-especies especies.csv --iodo-adulterantes adulterantes.csv] [--sem-suspeitas]
+[--nomes-adulterantes nomes.csv]` acha, em cada
 subpasta de espécie, as misturas de cada adulterante (código `-X-teor%` no nome) junto com os
 espectros puros, roda uma quantificação N3 por par e grava `tabela_pares.csv` (LOD, LOQ, SEN, R²CV,
 RMSECV, RMSEP, nº de VLs). Cada corrida guarda `Tables/regressao_figuras_de_merito.csv` e
@@ -1813,11 +1814,20 @@ RMSECV, RMSEP, nº de VLs). Cada corrida guarda `Tables/regressao_figuras_de_mer
 `SAIDA/<ESPECIE>_<ADULTERANTE>/<Execução>/` para cada par (sem a repetição `par/par/Quantificacao`). Os espectros
 não são mais copiados para `_entradas/`: a cópia temporária é apagada no fim do par e a lista dos arquivos usados
 fica em `arquivos_de_entrada.txt`, dentro da pasta da execução. Figuras-resumo (em `SAIDA/Graficos/`):
-`fig_pares_r2cv_r2teste` (R²cv contra R² do teste externo; R² de teste abaixo de −1 aparece como triângulo no
-limite), `fig_pares_rmsecv` (RMSECV por par com o intervalo de 95 % e o RMSEP do teste), `fig_pares_sinal_ruido`
+`fig_pares_r2cv_r2teste` (R²cv contra R² do teste externo, cor e marcador por adulterante; o R² do teste aparece com
+o valor real até −3 e, abaixo disso, como triângulo no limite; com mais de 12 pares, só os pares que divergem,
+|R²cv − R²teste| > 0,3 ou R²cv < 0,5, levam número, com a lista num quadro), `fig_pares_rmsecv` (RMSECV por par com o intervalo de 95 % e o RMSEP do teste), `fig_pares_sinal_ruido`
 (RMSECV contra razão sinal/ruído, escala log, com o ρ de Spearman; só com 4 pares ou mais), `fig_pares_vip_medio`
 (VIP médio dos pares que têm o mesmo eixo espectral, com a tabela `Tabelas/vip_medio_pares.csv`) e, com as
-tabelas de iodo, `fig_pares_iodo`. `--comparar` grava `fig_pares_comparar` ao lado da tabela B (ou em `--saida`).
+tabelas de iodo, `fig_pares_iodo`. `fig_pares_espectros_puros` mostra o espectro médio **bruto** dos puros de cada
+espécie no eixo inteiro do arquivo, com a parte fora da análise (fora de `faixa_min_cm`..`faixa_max_cm` e as
+`faixas_excluir`) em cinza, as regiões saturadas hachuradas e o VIP médio embaixo; os valores ficam em
+`Tabelas/espectros_medios_puros.csv`. Na pasta de cada par, `fig_pca_serie` (com `Tables/pca_serie.csv`) mostra a
+PC1 de uma PCA feita **só com aquela série** (puros + misturas de um adulterante, espectros já pré-processados)
+contra o teor rotulado, com as misturas suspeitas destacadas: numa série bem preparada os pontos seguem uma linha;
+mistura fora dela aponta troca de rótulo ou preparo errado, e série que dobra aponta efeito não linear. O sinal da
+PC1 é orientado para crescer com o teor. `--nomes-adulterantes` (CSV `letra,nome`) troca a letra do adulterante
+pelo nome nas legendas; nenhum número muda. `--comparar` grava `fig_pares_comparar` ao lado da tabela B (ou em `--saida`).
 `--idioma en` vale também para os nomes de pasta e as figuras. Par sem espectro puro
 não é tentado, porque falta o ponto zero. Leitor `.dx`: com faixa de trabalho definida, arquivo que
 cobre menos de 95 % dela (por exemplo exportado só até 4000 cm⁻¹) é ignorado e listado no aviso; o
@@ -1856,7 +1866,14 @@ decisão é tomada uma vez, na partida, e vale para todos os pares; o console av
 - Com `--iodo-especies` e `--iodo-adulterantes`, o comando também correlaciona (Spearman, com o valor-p ajustado
   por Holm sobre a família de colunas) LOD, RMSECV, RMSEP, sinal, ruído e razão com a diferença de índice de iodo
   |II da espécie − II do adulterante|, e faz a regressão por postos do RMSECV sobre ΔII e ruído, com coeficientes
-  padronizados. Com menos de 4 pares (6 na regressão), nada é calculado e o aviso diz isso.
+  padronizados e o valor-p de cada um (teste t com n − 3 graus de liberdade; em postos, aproximado). Com menos de 4
+  pares (6 na regressão), nada é calculado e o aviso diz isso.
+- `--sem-suspeitas` roda de novo, **sem as misturas suspeitas**, cada par que teve alguma (o par sai em
+  `SAIDA/sem_suspeitas/`) e grava `tabela_pares_sem_suspeitas.csv` com a série completa e a reduzida lado a lado
+  (VLs, RMSECV, R²cv, RMSEP e R² do teste, LOD) e as misturas retiradas. Serve para dizer quanto do erro vem dessas
+  misturas. **É análise de sensibilidade, não modelo final**: tirar misturas olhando o erro deixa o resultado
+  otimista; o modelo que se relata continua sendo o da série completa, a menos que o rótulo ou o preparo da mistura
+  seja comprovadamente errado.
 - `guaraci pares --comparar A.csv B.csv` compara duas tabelas de pares (por exemplo duas faixas espectrais), par a
   par: Wilcoxon de postos sinalizados sobre RMSECV, RMSEP, R²cv e sinal/ruído, com o valor-p ajustado por Holm sobre
   essas quatro colunas. Não roda modelo. Com menos de 6 pares comuns, não calcula. O p ajustado é o que se deve citar:

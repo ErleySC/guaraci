@@ -6528,10 +6528,14 @@ def _menu_pares(cfg: Optional[Config] = None) -> None:
         return
     extras = _opcoes_extras("pares", cfg, [
         ("--iodo-especies=", "CSV especie,iodo para a correlacao do LOD com o iodo", "CSV species,iodine for the LOD x iodine correlation"),
-        ("--iodo-adulterantes=", "CSV letra,iodo dos adulterantes", "CSV letter,iodine of the adulterants")])
+        ("--iodo-adulterantes=", "CSV letra,iodo dos adulterantes", "CSV letter,iodine of the adulterants"),
+        ("--sem-suspeitas", "roda de novo cada par sem as misturas suspeitas (sensibilidade, otimista)",
+         "reruns each pair without the suspect mixtures (sensitivity, optimistic)"),
+        ("--nomes-adulterantes=", "CSV letra,nome dos adulterantes para as legendas das figuras",
+         "CSV letter,name of the adulterants for the figure legends")])
     if extras is None:
         return
-    iodo_e = iodo_a = None
+    iodo_e = iodo_a = nomes_csv = None
     for i, t in enumerate(extras):
         if t.startswith("--iodo-especies="):
             iodo_e = t.split("=", 1)[1]
@@ -6541,8 +6545,14 @@ def _menu_pares(cfg: Optional[Config] = None) -> None:
             iodo_e = extras[i + 1]
         elif t == "--iodo-adulterantes" and i + 1 < len(extras):
             iodo_a = extras[i + 1]
+        elif t.startswith("--nomes-adulterantes="):
+            nomes_csv = t.split("=", 1)[1]
+        elif t == "--nomes-adulterantes" and i + 1 < len(extras):
+            nomes_csv = extras[i + 1]
     try:
-        linhas = qp.rodar_pares(pasta, saida, cfg)
+        nomes = qp._ler_nomes(nomes_csv) if nomes_csv else None
+        linhas = qp.rodar_pares(pasta, saida, cfg, sem_suspeitas="--sem-suspeitas" in extras,
+                                nomes_adulterantes=nomes)
     except (ValueError, OSError) as e:
         console.print(f"  [{PR}]{escape(str(e))}[/{PR}]")
         _pause(); return
@@ -6552,8 +6562,8 @@ def _menu_pares(cfg: Optional[Config] = None) -> None:
     console.print(f"\n  [{PG}]{'Tabela' if is_pt else 'Table'}: {escape(os.path.join(saida, 'tabela_pares.csv'))}[/{PG}]")
     if iodo_e and iodo_a:
         try:
-            c = qp.correlacao_lod_iodo(linhas, qp._ler_mapa(iodo_e), qp._ler_mapa(iodo_a))
-            console.print(f"  Spearman LOD x |delta iodo|: rho={c['rho']:.3f} p={c['p']:.4f} n={c['n']} {escape(str(c['aviso']))}")
+            for txt in qp.relatorio_iodo(linhas, iodo_e, iodo_a, saida, cfg, nomes):
+                console.print(f"  {escape(txt)}")
         except (ValueError, OSError, KeyError) as e:
             console.print(f"  [{PR}]{escape(str(e))}[/{PR}]")
     _pause()

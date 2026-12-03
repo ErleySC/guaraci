@@ -742,6 +742,28 @@ def _gravar_figuras_de_merito_csv(pasta_relatorios: str, pooled: Optional[Dict[s
     except OSError as e:
         print(f"  [AVISO] regressao_figuras_de_merito.csv nao gravado: {e}")
     _gravar_misturas_suspeitas_csv(pasta_tab, pooled, tabela_especie)
+    _gravar_pca_serie_csv(pasta_tab, pooled)
+
+
+def _gravar_pca_serie_csv(pasta_tab: str, pooled: Optional[Dict[str, object]]) -> None:
+    """Grava `pca_serie.csv`: PC1 de cada espectro numa PCA so' desta serie, com o teor, a mistura (grupo) e o conjunto
+    (`modelo` ou `teste` externo). A figura `fig_pca_serie` dos pares le este arquivo."""
+    import csv
+    import os
+
+    r = pooled.get("pca_serie") if pooled is not None else None
+    if not isinstance(r, dict) or not r.get("pc1"):
+        return
+    try:
+        with open(os.path.join(pasta_tab, "pca_serie.csv"), "w", encoding="utf-8", newline="") as fh:
+            w = csv.writer(fh)
+            w.writerow(["grupo", "conjunto", "teor", "pc1", "var_pc1", "spearman_pc1_teor"])
+            cj = r.get("conjunto") or [""] * len(r["pc1"])
+            for g, c, t, p in zip(r["grupo"], cj, r["teor"], r["pc1"]):
+                w.writerow([g, c, f"{float(t):.6g}", f"{float(p):.6g}", f"{float(r['var_pc1']):.4f}",
+                            f"{float(r['rho']):.4f}"])
+    except OSError as e:
+        print(f"  [AVISO] pca_serie.csv nao gravado: {e}")
 
 
 def _gravar_misturas_suspeitas_csv(pasta_tab: str, pooled: Optional[Dict[str, object]],
