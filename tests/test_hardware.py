@@ -387,3 +387,17 @@ def test_dpi_decidido_uma_vez_para_todos_os_pares(monkeypatch, capsys):
     setattr(c, "_dpi_fixado", True)
     hw.auto_adjust_hardware_config(c, {"ram_livre_gb": 3.0})
     assert c.save_dpi == 600                      # dpi fixado na partida nao muda par a par
+
+
+def test_aviso_de_dpi_dos_pares_segue_o_idioma_da_sessao(monkeypatch, capsys):
+    """No macOS do CI (3 GB livres) o aviso saia em portugues numa rodada em ingles."""
+    import guaraci.hardware as hw
+    import guaraci.idioma_relatorio as ir
+    from guaraci import quantificacao_pares as qp
+    from guaraci.config import Config
+    monkeypatch.setattr(hw, "hardware_probe", lambda: {"ram_livre_gb": 3.0})
+    monkeypatch.delenv("GUARACI_IDIOMA", raising=False)
+    monkeypatch.setattr(ir, "idioma", lambda lang=None: "en")
+    qp._dpi_da_rodada(Config(), {})
+    out = capsys.readouterr().out
+    assert "Figures at 300 dpi" in out and "Figuras" not in out

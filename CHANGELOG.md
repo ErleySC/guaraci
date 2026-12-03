@@ -24,6 +24,7 @@ Ajuda e assistente (2026-12-02):
 - **`guaraci pares`: resolução das figuras decidida uma vez.** Com menos de 6 GB de RAM livre o Guaraci baixa as
   figuras para 300 dpi; nos pares isso era decidido par a par, e numa rodada 131 de 210 pares saíram em 300 dpi e o
   resto em 600. Agora a decisão vale para a rodada inteira e aparece no console. Nenhum número muda.
+  O aviso segue o idioma da sessão (no macOS do CI, com 3 GB livres, ele saía em português numa rodada em inglês).
 
 Diagnóstico da quantificação por par e menu (2026-12-01):
 
