@@ -283,7 +283,9 @@ def auto_adjust_hardware_config(cfg: "Config",
     # (2026-10-15, 243 x 1500): pico de memoria de 958 MB a 600 dpi contra
     # 434 MB a 300 dpi -- o maior risco de travar uma maquina de 4 GB.
     dpi = int(getattr(cfg, "save_dpi", 0) or 0)
-    if ram < 6.0 and dpi > 300:
+    # `_dpi_fixado`: quem roda varias execucoes seguidas (guaraci pares) decide o dpi UMA vez na partida;
+    # senao cada par saia com a resolucao da RAM livre naquele instante (131 de 210 pares numa rodada).
+    if ram < 6.0 and dpi > 300 and not getattr(cfg, "_dpi_fixado", False):
         cfg.save_dpi = 300
         _ajustar("save_dpi", dpi, 300, f"RAM livre {ram:.1f} GB < 6 GB")
 

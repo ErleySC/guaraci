@@ -463,6 +463,17 @@ REGRAS: Tuple[Regra, ...] = (
           ("Nada, se era isso. Para nao ligar, desligue o metodo ou rode com --sem-ajuste-automatico.",
            "Nothing, if that was the intent. To avoid it, turn the method off or run with --sem-ajuste-automatico."),
           valores=lambda c: dict(lista="; ".join(f"{a.campo} ({a.motivo})" for a in _a_ligar(c)))),
+    Regra("validacao_agrupada_desligada", "config", "aviso",
+          lambda c: not bool(c.c("group_by_mae_id", True)),
+          ("A validacao por grupo esta desligada (`validacao_group_aware: false`).",
+           "Group validation is off (`validacao_group_aware: false`)."),
+          ("Se houver mais de uma leitura por amostra fisica, replicas da mesma amostra caem em treino e teste e a "
+           "metrica sai otimista; com os dados lidos o pre-voo confere e, havendo replicas, trata como erro.",
+           "If there is more than one reading per physical sample, replicates fall in both training and test and the "
+           "metric comes out optimistic; once the data are read the pre-flight checks and, with replicates, treats it as an error."),
+          ("Deixe ligada, a menos que cada arquivo seja uma amostra fisica diferente.",
+           "Keep it on unless every file is a different physical sample."),
+          campo="validacao_group_aware", valor=lambda c: True, refs=("guo2017", "kapoor2023")),
     Regra("sem_holdout", "config", "aviso",
           lambda c: (_num(c.c("frac_holdout", 0.2)) or 0.0) <= 0.0,
           ("Sem holdout externo: o desempenho sai so' da validacao cruzada.",

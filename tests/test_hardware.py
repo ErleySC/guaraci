@@ -373,3 +373,17 @@ def test_ajustes_de_hardware_vao_para_o_mesmo_json_dos_ajustes_automaticos(tmp_p
     dados = json.loads((tmp_path / "ajustes_automaticos.json").read_text(encoding="utf-8"))
     nomes = {a["parametro"] for a in dados["ajustes_hardware"]}
     assert {"run_shap", "run_benchmark", "run_monte_carlo"} <= nomes
+
+
+def test_dpi_decidido_uma_vez_para_todos_os_pares(monkeypatch, capsys):
+    import guaraci.hardware as hw
+    from guaraci import quantificacao_pares as qp
+    from guaraci.config import Config
+    monkeypatch.setattr(hw, "hardware_probe", lambda: {"ram_livre_gb": 3.0})
+    assert qp._dpi_da_rodada(Config(), {}) == 300 and "300 dpi" in capsys.readouterr().out
+    monkeypatch.setattr(hw, "hardware_probe", lambda: {"ram_livre_gb": 12.0})
+    assert qp._dpi_da_rodada(Config(), {}) == 600
+    c = Config()
+    setattr(c, "_dpi_fixado", True)
+    hw.auto_adjust_hardware_config(c, {"ram_livre_gb": 3.0})
+    assert c.save_dpi == 600                      # dpi fixado na partida nao muda par a par
