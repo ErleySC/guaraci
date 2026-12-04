@@ -3,7 +3,7 @@
 
 Sem a secao (ou com ela vazia) NADA muda: `aplicar()` volta na primeira linha e as figuras saem byte a byte
 iguais as de antes (tests/test_estilo_figuras.py confere). Isso e' requisito: figuras ja' usadas em texto
-(TCC, artigo) tem de ser reprodutiveis sem refazer a corrida.
+(tese, artigo) tem de ser reprodutiveis sem refazer a corrida.
 
 Onde o estilo entra (dois pontos, para valer em TODA figura sem mexer em cada funcao de figura):
 
