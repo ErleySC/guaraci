@@ -508,7 +508,7 @@ def fig_espectros_puros(pares: Dict[Tuple[str, str], Dict[str, List[str]]], linh
     fora += [(max(a, wmin), min(b, wmax)) for a, b in excl if b > wmin and a < wmax]
     vip = vip_medio_pares(linhas, saida) if linhas else None
     n_ax = 2 if vip is not None and vip[2] >= 2 else 1
-    fig, axs = plt.subplots(n_ax, 1, figsize=(8.6, 3.9 * n_ax + 0.4), squeeze=False)
+    fig, axs = plt.subplots(n_ax, 1, figsize=(8.6, 3.9 * n_ax + 1.2), squeeze=False)
     ax = axs[0][0]
     cores = map_class_colors(list(medias))
     for i, esp in enumerate(sorted(medias)):
@@ -526,7 +526,9 @@ def fig_espectros_puros(pares: Dict[Tuple[str, str], Dict[str, List[str]]], linh
     ax.set_title(t(f"Espectros médios dos puros ({len(medias)} espécies); usado: {wmin:g}–{wmax:g} cm⁻¹",
                    f"Mean spectra of the pure samples ({len(medias)} species); used: {wmin:g}–{wmax:g} cm⁻¹"),
                  fontsize=10, loc="left")
-    ax.legend(fontsize=7, ncol=2, frameon=False, loc="best")
+    # legenda FORA do grafico, abaixo do eixo x: dentro, ela caia sobre as faixas sombreadas e ficava ilegivel
+    ax.legend(fontsize=7.5, ncol=min(6, len(medias) + 2), frameon=False, loc="upper center",
+              bbox_to_anchor=(0.5, -0.17), columnspacing=1.2, handlelength=2.2)
     _limpar(ax)
     if n_ax == 2 and vip is not None:
         ex, media, n = vip
@@ -537,7 +539,7 @@ def fig_espectros_puros(pares: Dict[Tuple[str, str], Dict[str, List[str]]], linh
         a2.set_xlabel(t("Número de onda (cm⁻¹)", "Wavenumber (cm⁻¹)"))
         a2.set_ylabel(t(f"VIP médio ({n} pares)", f"Mean VIP ({n} pairs)"))
         _limpar(a2)
-    fig.tight_layout()
+    fig.tight_layout(h_pad=2.5)
     try:
         pasta_tab = pasta_execucao(saida, NOME_TABELAS)
         os.makedirs(pasta_tab, exist_ok=True)
