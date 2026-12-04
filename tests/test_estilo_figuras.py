@@ -2,7 +2,7 @@
 """Secao `estilo:` do config.yaml (estilo_figuras).
 
 O teste que importa mais e' o primeiro grupo: SEM a secao, as figuras do programa saem byte a byte iguais as
-geradas com o estilo desligado por completo (o codigo de antes). Figuras ja' usadas em texto (TCC) dependem disso.
+geradas com o estilo desligado por completo (o codigo de antes). Figuras ja' usadas em texto publicado dependem disso.
 """
 from __future__ import annotations
 
