@@ -19,7 +19,8 @@ erro por par, sinal/ruido, VIP medio) eram feitas fora do programa. Aqui elas sa
   suspeitas destacadas (le `pca_serie.csv` e `misturas_suspeitas.csv` do par).
 
 Cor e marcador por adulterante (paleta do programa); `nomes_adulterantes` ({letra: nome}) troca a letra pelo nome nas
-legendas. Com muitos pares, a figura R2cv x R2 do teste numera so' os pares que divergem, com a lista num quadro.
+legendas, que ficam FORA da area dos dados. Com muitos pares, a figura R2cv x R2 do teste numera so' os pares que
+divergem, com a lista (nome, cor e marcador de cada um) ao lado do grafico.
 
 Nenhuma figura recalcula modelo: todas leem a tabela de pares (e as tabelas gravadas por par). A excecao e' a dos
 espectros dos puros, que le os arquivos brutos (so' para desenhar; nada entra em modelo).
@@ -65,9 +66,13 @@ def _estilo_ad(linhas: Sequence[Dict[str, Any]]) -> Tuple[Dict[str, str], Dict[s
     return map_class_colors(ads), map_class_markers(ads)
 
 
-def _legenda_ad(ax: Any, nomes: Optional[Dict[str, str]], **kw: Any) -> None:
+def _legenda_ad(ax: Any, nomes: Optional[Dict[str, str]], **kw: Any) -> Any:
+    """Legenda por adulterante FORA da area dos dados (a direita do grafico): dentro, ela cobria pontos."""
     from guaraci.idioma_relatorio import t
-    ax.legend(title=t("adulterante", "adulterant"), fontsize=8, title_fontsize=8, frameon=False, **kw)
+    opcoes = dict(loc="upper left", bbox_to_anchor=(1.02, 1.0), borderaxespad=0.0)
+    opcoes.update(kw)
+    return ax.legend(title=t("adulterante", "adulterant"), fontsize=8, title_fontsize=8, frameon=False,
+                     alignment="left", **opcoes)
 
 
 def _limpar(ax: Any) -> None:
@@ -92,22 +97,6 @@ def _texto_p(p: float) -> str:
     return "p < 0.001" if p < 0.001 else f"p = {p:.3f}"
 
 
-def _posicionar_quadro(fig: Any, ax: Any, caixa: Any, x: np.ndarray, y: np.ndarray) -> None:
-    """Poe o quadro de texto num canto do grafico sem ponto embaixo (tenta 6 posicoes; fica na ultima se todas
-    cobrem algum ponto)."""
-    rend = fig.canvas.get_renderer()
-    pts = ax.transData.transform(np.column_stack([x, y]))
-    for (px, py, ha, va) in ((0.03, 0.03, "left", "bottom"), (0.97, 0.03, "right", "bottom"),
-                             (0.03, 0.30, "left", "bottom"), (0.30, 0.03, "left", "bottom"),
-                             (0.97, 0.30, "right", "bottom"), (0.03, 0.55, "left", "bottom")):
-        caixa.set_position((px, py))
-        caixa.set_ha(ha)
-        caixa.set_va(va)
-        bb = caixa.get_window_extent(renderer=rend).expanded(1.05, 1.1)
-        if not any(bb.contains(float(a), float(b)) for a, b in pts):
-            return
-
-
 def pares_divergentes(linhas: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """Pares que passam na validacao cruzada e falham no teste (|R2cv - R2 teste| > `LIMITE_DIVERGENCIA`) ou que ja'
     falham na validacao cruzada (R2cv < `LIMITE_R2CV_FRACO`), do maior para o menor R2 do teste."""
@@ -127,8 +116,13 @@ def _cfg(cfg: Any) -> Any:
 
 
 def _salvar(fig: Any, nome: str, saida: str, cfg: Any) -> str:
+    """Grava com corte justo (`bbox="tight"`): as legendas ficam FORA dos eixos e, sem o corte justo, saiam cortadas
+    quando o estilo do pipeline nao estava ativo (ex.: `--comparar` ou figura refeita a partir das tabelas)."""
+    import matplotlib
+
     from guaraci.figuras import save
-    return save(fig, nome, saida, _cfg(cfg))
+    with matplotlib.rc_context({"savefig.bbox": "tight", "savefig.pad_inches": 0.1}):
+        return save(fig, nome, saida, _cfg(cfg))
 
 
 def _validos(linhas: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -168,7 +162,7 @@ def fig_r2cv_r2teste(linhas: Sequence[Dict[str, Any]], saida: str, cfg: Any = No
     if cortado.any():
         ax.scatter([], [], marker="v", color="0.5", edgecolor="black",
                    label=t(f"R² teste abaixo de {piso:g} (na borda)", f"Test R² below {piso:g} (at the edge)"))
-    lista: List[str] = []
+    lista: List[Tuple[int, Dict[str, Any]]] = []
     if len(rs) <= MAX_ROTULOS:
         for xi, yi, r in zip(x, yv, rs):
             ax.annotate(_rotulo(r, nomes_adulterantes), (xi, yi), fontsize=7, xytext=(5, 3),
@@ -186,16 +180,23 @@ def fig_r2cv_r2teste(linhas: Sequence[Dict[str, Any]], saida: str, cfg: Any = No
             postos.append((xi, yi, dx))
             ax.annotate(str(n), (xi, yi), xytext=(dx, 0), textcoords="offset points", fontsize=8.5,
                         weight="bold", va="center", ha="left" if dx > 0 else "right")
-            lista.append(f"{n}  {_rotulo(r, nomes_adulterantes)}")
+            lista.append((n, r))
     ax.set_xlim(lo_x, 1.05)
     ax.set_ylim(lo_y - (0.08 if cortado.any() else 0.0), 1.05)
-    if len(rs) > MAX_ROTULOS and lista:
-        caixa = ax.text(0.03, 0.03, "\n".join(lista), transform=ax.transAxes, fontsize=8, va="bottom", ha="left",
-                        linespacing=1.4, bbox=dict(boxstyle="round,pad=0.5", fc="white", ec="0.8"))
-        _posicionar_quadro(fig, ax, caixa, x, yv)
     ax.set_xlabel(t("R² da validação cruzada (agrupada por mistura)", "Cross-validation R² (grouped by mixture)"))
     ax.set_ylabel(t("R² do teste (misturas fora da calibração)", "Test R² (mixtures left out of calibration)"))
-    _legenda_ad(ax, nomes_adulterantes, loc="upper left")
+    leg = _legenda_ad(ax, nomes_adulterantes)
+    if lista:
+        # a lista dos pares numerados vai FORA do grafico, abaixo da legenda, cada nome com a cor e o marcador do
+        # seu adulterante (o numero sozinho nao dizia de que serie era o ponto)
+        from matplotlib.lines import Line2D
+        ax.add_artist(leg)
+        alcas = [Line2D([], [], ls="", marker=marc[str(r.get("adulterante", ""))], markersize=6.5,
+                        color=cores[str(r.get("adulterante", ""))], markeredgecolor="white")
+                 for _n, r in lista]
+        ax.legend(alcas, [f"{n}  {_rotulo(r, nomes_adulterantes)}" for n, r in lista],
+                  title=t("pares numerados", "numbered pairs"), fontsize=8, title_fontsize=8, frameon=False,
+                  alignment="left", loc="upper left", bbox_to_anchor=(1.02, 0.62), borderaxespad=0.0)
     _limpar(ax)
     return _salvar(fig, "fig_pares_r2cv_r2teste", saida, cfg)
 
@@ -238,7 +239,8 @@ def fig_rmsecv(linhas: Sequence[Dict[str, Any]], saida: str, cfg: Any = None,
     _eixo_log(ax, "x")
     ax.set_xlabel(t("Erro (unidade do teor, escala log)", "Error (content unit, log scale)"))
     ax.set_title(t("Erro por par", "Error per pair"))
-    ax.legend(fontsize=7, loc="lower right", frameon=False)
+    ax.legend(fontsize=7, loc="upper center", bbox_to_anchor=(0.5, -0.11 * 6.0 / fig.get_figheight()),
+              ncol=2, frameon=False)
     _limpar(ax)
     return _salvar(fig, "fig_pares_rmsecv", saida, cfg)
 
@@ -281,7 +283,7 @@ def fig_sinal_ruido(linhas: Sequence[Dict[str, Any]], saida: str, cfg: Any = Non
     ax.set_title(t(f"Erro contra sinal/ruído (Spearman ρ = {rho:.2f}, {_texto_p(p)}, n = {n})",
                    f"Error against signal-to-noise (Spearman ρ = {rho:.2f}, {_texto_p(p)}, n = {n})"),
                  fontsize=10, loc="left")
-    _legenda_ad(ax, nomes_adulterantes, loc="upper right")
+    _legenda_ad(ax, nomes_adulterantes)
     _limpar(ax)
     return _salvar(fig, "fig_pares_sinal_ruido", saida, cfg)
 
@@ -316,7 +318,7 @@ def fig_iodo(linhas: Sequence[Dict[str, Any]], iodo_e: Dict[str, float], iodo_a:
         ax.set_xlabel(t("|ΔII| (g I₂/100 g)", "|ΔIV| (g I₂/100 g)"))
         ax.set_ylabel(t(nome_pt, nome_en))
         ax.set_title(f"ρ = {rho:.2f}, {_texto_p(p)}, n = {n}", fontsize=9, loc="left")
-    _legenda_ad(axs[1], nomes_adulterantes, loc="best")
+    _legenda_ad(axs[1], nomes_adulterantes)
     fig.suptitle(t("Contraste de iodo contra sinal e ruído", "Iodine contrast against signal and noise"))
     return _salvar(fig, "fig_pares_iodo", saida, cfg)
 
@@ -429,7 +431,7 @@ def fig_pca_serie(linha: Dict[str, Any], saida: str, cfg: Any = None,
             sel = g == gr
             ax.annotate(f"{float(teor[sel].mean()):.3g}", (float(teor[sel].mean()), float(pc1[sel].max())),
                         xytext=(4, 4), textcoords="offset points", fontsize=8)
-    ax.legend(fontsize=8, frameon=False, loc="upper left")
+    ax.legend(fontsize=8, frameon=False, loc="upper left", bbox_to_anchor=(1.02, 1.0), borderaxespad=0.0)
     ax.set_xlabel(t("Teor rotulado", "Labelled content"))
     ax.set_ylabel(t(f"PC1 da série ({100 * var:.0f} % da variância)", f"Series PC1 ({100 * var:.0f} % of variance)"))
     ax.set_title(f"{_rotulo(linha, nomes_adulterantes)} (Spearman ρ = {rho:.2f})", fontsize=10, loc="left")
