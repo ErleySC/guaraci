@@ -286,6 +286,9 @@ class Config:
     graficos_compactos: bool = True
     save_dpi: int = 600
     show_plots: bool = False
+    # Secao opcional `estilo:` do config.yaml (cores, simbolos, fonte, linhas, grade das figuras), ja' validada por
+    # estilo_figuras.validar_estilo. None = estilo padrao do programa, figuras iguais as de antes.
+    estilo: Optional[Dict[str, Any]] = None
 
     # ---- Score plot style (PCA / PLS-DA / OPLS) ----
     # Disable for "clean" scatter (color by class only, no shapes/contours).

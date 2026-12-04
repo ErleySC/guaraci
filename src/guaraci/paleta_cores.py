@@ -98,6 +98,17 @@ def get_active_palette() -> Optional[List[str]]:
     return list(_ATIVA) if _ATIVA else None
 
 
+def _do_estilo(chave: str) -> Optional[List[str]]:
+    """`paleta`/`marcadores` da secao `estilo:` do config.yaml (estilo_figuras), que vence a escolha da CLI."""
+    from guaraci.estilo_figuras import estilo_ativo
+    est = estilo_ativo()
+    return list(est[chave]) if est and est.get(chave) else None
+
+
+def _paleta_efetiva() -> Optional[List[str]]:
+    return _do_estilo("paleta") or _ATIVA
+
+
 # Opacidade fixa dos pontos por classe (preferencia [7] > [A] da CLI).
 # `None` (padrao) = alfa automatico pela densidade de pontos
 # (`figuras.adaptive_scatter_parameters`), comportamento historico intacto.
@@ -116,6 +127,10 @@ def set_point_alpha(valor: Optional[float]) -> None:
 
 
 def get_point_alpha() -> Optional[float]:
+    from guaraci.estilo_figuras import estilo_ativo
+    est = estilo_ativo()
+    if est and est.get("opacidade_pontos") is not None:
+        return float(est["opacidade_pontos"])
     return _ALPHA_PONTOS
 
 
@@ -159,8 +174,9 @@ def color(i: int) -> str:
     indices que ela cobre vem dela; alem do tamanho dela, cai no caminho
     padrao abaixo em vez de repetir cor (duas series com a MESMA cor num
     grafico cientifico e' pior que fugir da paleta escolhida)."""
-    if _ATIVA is not None and i < len(_ATIVA):
-        return _ATIVA[i]
+    ativa = _paleta_efetiva()
+    if ativa is not None and i < len(ativa):
+        return ativa[i]
     if i < len(PALETA):
         return PALETA[i]
     ext = _paleta_externa(i + 1)
@@ -183,7 +199,7 @@ def map_class_colors(classes) -> Dict[str, str]:
     """
     classes_sorted = sorted({str(c) for c in classes})
     n = len(classes_sorted)
-    ativa = _ATIVA
+    ativa = _paleta_efetiva()
     if ativa is not None and n > len(ativa):
         logging.getLogger(__name__).warning(
             "paleta escolhida tem %d cores para %d classes -- usando a paleta "
@@ -206,5 +222,6 @@ def map_class_markers(classes) -> Dict[str, str]:
     """Assigns marker shape per class (secondary channel). Combined
     with color, ensures distinctiveness even in B&W/colorblindness and high density."""
     classes_sorted = sorted({str(c) for c in classes})
-    return {cls: MARCADORES[i % len(MARCADORES)]
+    marcadores = _do_estilo("marcadores") or MARCADORES
+    return {cls: marcadores[i % len(marcadores)]
             for i, cls in enumerate(classes_sorted)}

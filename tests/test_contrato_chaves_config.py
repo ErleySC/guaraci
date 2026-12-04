@@ -20,6 +20,8 @@ SRC = Path(__file__).resolve().parents[1] / "src" / "guaraci"
 #: chave -> campos reais por tras de uma propriedade
 VIA_PROPRIEDADE = {"etapas_pre_processamento": [a for _, a in ETAPAS_PRE_PROCESSAMENTO], "imagem_recorte": ["image_crop"],
                   "imagem_referencia": ["image_reference"]}
+#: secoes aninhadas do config.yaml (campo -> quem le e grava); ida e volta em tests/test_estilo_figuras.py
+SECOES_ANINHADAS = {"estilo": "estilo_figuras.validar_estilo / texto_yaml"}
 #: arquivos de interface/definicao: uso ali nao conta como uso pelo motor
 _INTERFACE = {"config.py", "config_io.py", "cli_assistente.py", "guaraci.py", "app_logic.py", "cli_logic.py"}
 #: chaves cujo efeito e' so' na interface, com motivo
@@ -33,7 +35,7 @@ def _campos_com_rota():
     out = set()
     for s in _CONFIG_SPEC:
         out.update(VIA_PROPRIEDADE.get(s["attr"], [s["attr"]]))
-    return out
+    return out | set(SECOES_ANINHADAS)
 
 
 def test_todo_campo_da_config_tem_chave_ou_motivo_declarado():

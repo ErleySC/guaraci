@@ -3207,6 +3207,11 @@
             "tipo": "bool"
           },
           {
+            "nome": "estilo",
+            "tem_default": true,
+            "tipo": "Optional[Dict[str, Any]]"
+          },
+          {
             "nome": "show_class_markers",
             "tem_default": true,
             "tipo": "bool"
@@ -4528,6 +4533,32 @@
         "forma": "funcao"
       }
     },
+    "estilo_figuras": {
+      "CHAVES_ESTILO": {
+        "forma": "constante",
+        "tipo": "dict"
+      },
+      "aplicar": {
+        "assinatura": "(fig: Any, estilo: Union[None, dict[str, Any]] = None) -> None",
+        "forma": "funcao"
+      },
+      "ativar": {
+        "assinatura": "(estilo: Union[None, dict[str, Any]]) -> None",
+        "forma": "funcao"
+      },
+      "estilo_ativo": {
+        "assinatura": "() -> Union[None, dict[str, Any]]",
+        "forma": "funcao"
+      },
+      "texto_yaml": {
+        "assinatura": "(estilo: Union[None, dict[str, Any]]) -> str",
+        "forma": "funcao"
+      },
+      "validar_estilo": {
+        "assinatura": "(valor: Any) -> Union[None, dict[str, Any]]",
+        "forma": "funcao"
+      }
+    },
     "exemplos": {
       "EXEMPLOS": {
         "forma": "constante",
@@ -5406,6 +5437,11 @@
             "nome": "show_plots",
             "tem_default": true,
             "tipo": "bool"
+          },
+          {
+            "nome": "estilo",
+            "tem_default": true,
+            "tipo": "Optional[Dict[str, Any]]"
           },
           {
             "nome": "show_class_markers",
