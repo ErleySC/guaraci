@@ -23,7 +23,7 @@ de 2026-12-03 não tem estas mudanças. Nenhum número das tabelas existentes mu
   `tabela_pares_sem_suspeitas.csv` com a série completa e a reduzida lado a lado. É análise de sensibilidade
   (otimista), não modelo final.
 - **Valor-p na regressão por postos** (`--iodo-*`): teste t de cada coeficiente, com n − 3 graus de liberdade.
-- **Figuras de resumo no padrão do programa.** Cor e marcador por adulterante (paleta do programa), sem bordas de
+- **Figuras de resumo no padrão do programa.** Cor e marcador por adulterante (paleta do programa), legendas fora da área dos dados, sem bordas de
   cima e da direita. Com mais de 12 pares, R² da validação cruzada contra R² do teste numera só os pares que
   divergem (|R²cv − R²teste| > 0,3 ou R²cv < 0,5), com a lista num quadro, e mostra o R² do teste real até −3 (antes
   cortava em −1). `--nomes-adulterantes CSV` (`letra,nome`) troca a letra pelo nome nas legendas.
