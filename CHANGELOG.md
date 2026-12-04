@@ -12,6 +12,12 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 A etiqueta `v1.0.0` foi movida de novo (terceira vez) para incluir o que segue. Uma cópia da `v1.0.0` baixada antes
 de 2026-12-03 não tem estas mudanças. Nenhum número das tabelas existentes muda: só há colunas, tabelas e figuras novas.
 
+Estilo das figuras (2026-12-04):
+- **Seção opcional `estilo:` no `config.yaml`**: paleta e símbolos das classes, troca de cores fixas, fonte, escala do
+  texto, espessura de linhas e símbolos, opacidade dos pontos e grade, para todas as figuras (MANUAL §6.3). Sem a
+  seção, as figuras saem byte a byte iguais (teste `tests/test_estilo_figuras.py`). Chave ou valor inválido é erro ao
+  ler o config.
+
 `guaraci pares` (2026-12-03):
 - **PCA da série.** Cada par grava `pca_serie.csv` e `fig_pca_serie`: a PC1 de uma PCA só com os espectros
   pré-processados daquela série contra o teor rotulado, com as misturas suspeitas destacadas. Mostra mistura fora da

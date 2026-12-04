@@ -585,8 +585,10 @@ def save_config(cfg: Config, caminho: str) -> None:
             linhas.append(f"#   opcoes: {' | '.join(map(str, s['opcoes']))}")
         linhas.append(f"{s['key']}: {_fmt_yaml(_attr_para_yaml(s, cfg))}")
         linhas.append("")
+    from guaraci.estilo_figuras import texto_yaml
+    bloco_estilo = texto_yaml(getattr(cfg, "estilo", None))   # "" sem estilo: arquivo igual ao de antes
     with open(caminho, "w", encoding="utf-8") as f:
-        f.write("\n".join(linhas))
+        f.write("\n".join(linhas) + bloco_estilo)
 
 
 def load_config(caminho: str, base: Optional[Config] = None) -> Config:
@@ -624,6 +626,14 @@ def load_config(caminho: str, base: Optional[Config] = None) -> Config:
     chaves_conhecidas = sorted(spec_por_key)
     erros: List[str] = []
     for key, val in dados.items():
+        if key == "estilo":
+            # secao aninhada (estilo_figuras): validada inteira, erro entra no mesmo relatorio
+            from guaraci.estilo_figuras import validar_estilo
+            try:
+                cfg.estilo = validar_estilo(val)
+            except ValueError as e:
+                erros.append(f"  - {e}")
+            continue
         s = spec_por_key.get(key)
         if s is None:
             sugestao = get_close_matches(key, chaves_conhecidas, n=1)

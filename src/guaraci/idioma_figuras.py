@@ -419,7 +419,12 @@ def textos_da_figura(fig: Any) -> List[str]:
 
 
 def traduzir_figura(fig: Any, lang: Optional[str] = None) -> None:
-    """Troca, no lugar, cada texto da figura pelo do idioma (padrao: o da sessao)."""
+    """Troca, no lugar, cada texto da figura pelo do idioma (padrao: o da sessao).
+
+    Tambem aplica o estilo ativo do config.yaml (estilo_figuras): os `savefig` diretos fora de `figuras.save`
+    passam todos por aqui. Sem estilo ativo nao faz nada; figura ja' estilizada nao e' estilizada de novo."""
+    from guaraci.estilo_figuras import aplicar as _aplicar_estilo
+    _aplicar_estilo(fig)
     lingua = idioma(lang)
     for t in _textos(fig):
         s = t.get_text()

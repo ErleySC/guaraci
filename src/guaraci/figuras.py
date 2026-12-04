@@ -126,6 +126,9 @@ def setup_matplotlib(cfg: Config) -> None:
         "lines.markersize": 4.5,
         "mathtext.default": "regular",
     })
+    # secao `estilo:` do config.yaml: vale para as figuras desta corrida; sem ela, nenhum estilo (as de sempre)
+    from guaraci.estilo_figuras import ativar
+    ativar(getattr(cfg, "estilo", None))
 
 
 _AVISO_MOSTRAR_GRAFICOS_EMITIDO = False
@@ -355,6 +358,9 @@ def save(fig, nome: str, pasta: str, cfg: Config,
                  zorder=1000, transform=fig.transFigure)
     # Texto DENTRO da figura no idioma da sessao (titulos, eixos, legendas): as funcoes de figura
     # escrevem num idioma fixo; o glossario de idioma_figuras troca tudo aqui, no ponto unico.
+    # estilo do config.yaml (cores fixas, fonte, linhas, grade); sem `estilo:` nao toca na figura
+    from guaraci.estilo_figuras import aplicar as _aplicar_estilo
+    _aplicar_estilo(fig, getattr(cfg, "estilo", None))
     from guaraci.idioma_figuras import traduzir_figura
     traduzir_figura(fig)
     _nomes_de_variaveis_no_eixo(fig, cfg)

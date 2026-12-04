@@ -176,3 +176,18 @@ dpi: 600
 
 # Abrir cada figura na tela ao gerar (alem de salvar)
 abrir_figuras_na_tela: false
+
+# Estilo das figuras (opcional). Sem esta secao, as figuras saem no padrao do programa,
+# identicas as de antes. Tire o '#' so' das linhas que quiser mudar. Detalhes: MANUAL, secao 6.3.
+# estilo:
+#   paleta: ["#000000", "#E69F00", "#56B4E9", "#009E73"]
+#   marcadores: [o, s, ^, D]
+#   trocar_cores: {"#2c6e9b": "#000000"}
+#   fonte: DejaVu Serif
+#   escala_fonte: 1.2
+#   escala_linhas: 1.5
+#   escala_marcadores: 1.3
+#   opacidade_pontos: 0.8
+#   grade: true
+#   grade_estilo: ":"
+#   grade_opacidade: 0.4

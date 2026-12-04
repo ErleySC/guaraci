@@ -115,6 +115,13 @@ def _cfg(cfg: Any) -> Any:
     return Config()
 
 
+def _ativar_estilo(cfg: Any) -> None:
+    """Secao `estilo:` do config (cores e simbolos por adulterante vem da paleta na criacao do grafico)."""
+    if cfg is not None:
+        from guaraci.estilo_figuras import ativar
+        ativar(getattr(cfg, "estilo", None))
+
+
 def _salvar(fig: Any, nome: str, saida: str, cfg: Any) -> str:
     """Grava com corte justo (`bbox="tight"`): as legendas ficam FORA dos eixos e, sem o corte justo, saiam cortadas
     quando o estilo do pipeline nao estava ativo (ex.: `--comparar` ou figura refeita a partir das tabelas)."""
@@ -395,6 +402,7 @@ def _ler_csv(cam: str) -> List[Dict[str, str]]:
 def fig_pca_serie(linha: Dict[str, Any], saida: str, cfg: Any = None,
                   nomes_adulterantes: Optional[Dict[str, str]] = None) -> Optional[str]:
     """PC1 da PCA so' desta serie contra o teor rotulado, na pasta do par; misturas suspeitas em destaque."""
+    _ativar_estilo(cfg)
     import matplotlib.pyplot as plt
 
     from guaraci.config import NOME_TABELAS, pasta_execucao
@@ -458,6 +466,7 @@ def fig_espectros_puros(pares: Dict[Tuple[str, str], Dict[str, List[str]]], linh
     (fora de wn_min..wn_max e as faixas excluidas) e as regioes saturadas sombreadas; embaixo, o VIP medio dos pares.
 
     Grava `Tabelas/espectros_medios_puros.csv` (numero de onda x especie)."""
+    _ativar_estilo(cfg)
     import matplotlib.pyplot as plt
 
     from guaraci.config import NOME_TABELAS, pasta_execucao
@@ -562,6 +571,7 @@ def gerar_figuras_pares(linhas: Sequence[Dict[str, Any]], saida: str, cfg: Any =
                         nomes_adulterantes: Optional[Dict[str, str]] = None) -> List[str]:
     """Gera as figuras de resumo que os dados permitem; devolve os caminhos gravados. Falha numa figura nao derruba
     as outras nem a tabela (o motivo vai para o log)."""
+    _ativar_estilo(cfg)
     import logging
     feitas: List[str] = []
     tarefas: List[Tuple[str, Any]] = [
@@ -588,6 +598,7 @@ def gerar_figuras_pares(linhas: Sequence[Dict[str, Any]], saida: str, cfg: Any =
 def figura_comparar(linhas_a: Sequence[Dict[str, Any]], linhas_b: Sequence[Dict[str, Any]], saida: str,
                     rotulos: Tuple[str, str] = ("A", "B"), cfg: Any = None) -> Optional[str]:
     """RMSECV de cada par nas rodadas A e B, ligado por uma linha (o Wilcoxon de `comparar_rodadas` compara isto)."""
+    _ativar_estilo(cfg)
     import matplotlib.pyplot as plt
 
     from guaraci.idioma_relatorio import t

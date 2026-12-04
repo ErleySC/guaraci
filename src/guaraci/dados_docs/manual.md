@@ -2092,6 +2092,48 @@ deploy público em `guaraci.streamlit.app`, que não tem acesso aos dados
 reais de pesquisa), aparece um aviso de **modo demonstração** explicando
 que os espectros são sintéticos.
 
+### 6.3 Estilo das figuras no `config.yaml` (cores, símbolos, fonte, linhas, grade)
+
+Para mudar o visual de **todas** as figuras de uma vez, acrescente a seção opcional `estilo:` ao `config.yaml`.
+**Sem a seção, nada muda:** as figuras saem byte a byte iguais às do programa sem estilo
+(`tests/test_estilo_figuras.py` confere). Figuras já usadas num texto continuam reprodutíveis.
+
+```yaml
+estilo:
+  paleta: ["#000000", "#E69F00", "#56B4E9", "#009E73", "#D55E00", "#CC79A7"]  # cor das classes, na ordem
+  marcadores: [o, s, ^, D, v, P]           # símbolo das classes, na ordem
+  trocar_cores: {"#2c6e9b": "#000000"}     # troca uma cor fixa do programa por outra
+  fonte: DejaVu Serif                      # precisa estar instalada
+  escala_fonte: 1.2                        # 1 = tamanho atual (0,5 a 3)
+  escala_linhas: 1.5                       # espessura das linhas de dados (0,2 a 5)
+  escala_marcadores: 1.3                   # tamanho dos símbolos (0,2 a 5)
+  opacidade_pontos: 0.8                    # 1 = opaco (0,05 a 1)
+  grade: true                              # liga ou desliga a grade
+  grade_estilo: ":"                        # - -- : -.
+  grade_opacidade: 0.4                     # 0,05 a 1
+```
+
+Todas as chaves são opcionais; use só as que quiser mudar. Chave desconhecida ou valor fora da faixa é **erro** ao
+ler o config, com a chave sugerida (mesma regra do resto do arquivo): estilo errado em silêncio daria uma figura
+diferente da pedida.
+
+Como vale para todas as figuras:
+
+- `paleta` e `marcadores` entram onde o programa escolhe a cor e o símbolo de cada classe, espécie ou adulterante
+  (`paleta_cores`), e vencem a paleta escolhida na tela Visualização. Paleta com menos cores que classes é recusada
+  na hora de desenhar, como na seção 6.2.
+- O resto é aplicado na gravação de cada figura (`figuras.save` e os poucos `savefig` diretos de VIP com
+  estabilidade, ANOVA e ICP).
+
+Cores fixas do programa que `trocar_cores` aceita (além das cinzas, como `"0.5"`): `#2c6e9b` (azul das figuras de
+uma série só dos pares), `#c0392b` (vermelho do teste externo nos pares), `#4C72B0`, `#DD8452`, `#BBBBBB`,
+`#333333` e `#C44E52` (VIP com estabilidade), `#4C72B0` e `#999999` (ANOVA). As cores da paleta padrão estão em
+`paleta_cores.PALETA`.
+
+O que o estilo **não** muda: os mapas de cor contínuos (mapas de calor, imagens, barras de cor), o tracejado das
+linhas e as figuras gravadas antes; é preciso rodar de novo para a figura mudar. Os comandos `guaraci vip` e
+`guaraci anova` sem `--config` não leem estilo.
+
 ---
 
 ## 7 Mapa dos módulos (para desenvolvedores)
