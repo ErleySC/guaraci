@@ -76,7 +76,7 @@ nmrglue>=0.11,<1.0
 # parse_cromatograma_hplc). Ha diretorio real em tests/fixtures/hplc_agilent/
 # -- mesmo motivo de sempre. Sem versao para Python >= 3.14 (o mesmo marcador do pyproject):
 # la' os testes do leitor .D pulam, como no `.[all]` do usuario.
-rainbow-api>=1.5,<2.0; python_version < "3.14"
+rainbow-api>=1.7.0,<2.0; python_version < "3.14"
 
 # ── PARAFAC / decomposicao tensorial (extra [multiway]) ──────────────────────
 # hsi_multiway.py. Mesmo motivo do brukeropus acima.
