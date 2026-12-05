@@ -2006,8 +2006,9 @@ Ordem de trabalho:
 5. **Validação / Predição / Relatórios** — inspecione as métricas por
    classe e as figuras geradas, e baixe os relatórios e o ZIP de
    resultados.
-6. **Sobre** — identidade do projeto, comparativo com softwares
-   comerciais, licença (GPL-3.0-or-later) e como citar (APA/ABNT/BibTeX).
+6. **Sobre** — identidade do projeto, versão com o commit que está rodando,
+   comparativo com softwares comerciais, licença (GPL-3.0-or-later) e como
+   citar (APA/ABNT/BibTeX).
 
 ### 6.1 Tela Início — painel de status
 
@@ -2655,7 +2656,25 @@ garantia de prazo nem de solução. O texto completo está em `guaraci manual su
 | Sugestão | GitHub Issues, com o formulário de sugestão |
 | Vulnerabilidade de segurança | **Nunca em issue pública**: siga `guaraci manual seguranca` |
 
-Ao relatar um erro, inclua: a versão (`guaraci --version`), o sistema operacional, o comando ou a tela
+### Qual versão está rodando nesta máquina
+
+A versão (`1.0.0`) sozinha não diz qual código está instalado: a etiqueta `v1.0.0` já foi movida e vários commits
+têm esse número. Por isso a tela **Sobre** (`[6.3]`, a aba Sobre da interface web) e `guaraci --version` mostram o
+commit ao lado da versão, por exemplo `1.0.0 · commit 0d3ac33 (2026-11-21)`. Compare os sete caracteres com o
+commit mais recente na página do repositório: se forem diferentes, sua cópia é outra (mais antiga ou mais nova).
+
+De onde o programa tira o commit, conforme o jeito de instalar:
+
+| Instalação | De onde vem o commit |
+|---|---|
+| Rodando de um clone (`py -m guaraci` na pasta, ou `pip install -e .`) | do git, na hora; se houver arquivo alterado e não commitado, aparece `+ alteracoes locais nao commitadas` |
+| `pip install .` a partir de um clone | gravado na instalação (`guaraci/_commit_build.txt`); é preciso ter o git instalado |
+| ZIP do GitHub (Code > Download ZIP), instalado com `pip install .` | o próprio ZIP traz o commit (o GitHub o escreve em `_commit_arquivo.txt`) |
+
+Se nenhum desses responde (cópia feita à mão, git ausente na hora da instalação), a tela diz `commit desconhecido`:
+o programa não inventa um hash. Ao atualizar, reinstale: o commit gravado é o da última instalação.
+
+Ao relatar um erro, inclua: a versão e o commit (`guaraci --version`), o sistema operacional, o comando ou a tela
 usada e a **mensagem completa**, copiada como apareceu. Se a análise rodou, anexe só o que puder ser
 público: **não anexe dado que você não pode tornar público**, nem amostras de terceiros.
 
