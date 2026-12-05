@@ -88,11 +88,11 @@ def _dpi_da_rodada(cfg_base: Optional[Any], campos: Dict[str, Any]) -> int:
     except Exception:  # noqa: BLE001 -- sem medida, fica o pedido
         ram = None
     if ram is not None and float(ram) < 6.0 and dpi > 300:
-        en = os.environ.get("GUARACI_IDIOMA", "").lower().startswith("en")
-        print(f"[PAR] Figures at 300 dpi in every pair (asked {dpi}): free RAM {float(ram):.1f} GB < 6 GB at start. "
-              f"Close programs and run again for {dpi} dpi." if en else
-              f"[PAR] Figuras em 300 dpi em todos os pares (pedido {dpi}): RAM livre {float(ram):.1f} GB < 6 GB "
-              f"na partida. Feche programas e rode de novo para {dpi} dpi.")
+        from guaraci.idioma_relatorio import t     # o idioma da sessao (--idioma, ambiente ou o do programa)
+        print(t(f"[PAR] Figuras em 300 dpi em todos os pares (pedido {dpi}): RAM livre {float(ram):.1f} GB < 6 GB "
+                f"na partida. Feche programas e rode de novo para {dpi} dpi.",
+                f"[PAR] Figures at 300 dpi in every pair (asked {dpi}): free RAM {float(ram):.1f} GB < 6 GB at start. "
+                f"Close programs and run again for {dpi} dpi."))
         return 300
     return dpi
 
