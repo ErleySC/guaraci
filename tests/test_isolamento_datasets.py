@@ -140,7 +140,7 @@ def test_nenhum_script_de_download_nem_validacao_de_terceiros_versionada():
 #: Extensoes que um arquivo versionado pode ter. Qualquer outra (.spc, .sp, .dat, .ch, .cdf, .jdx, .mat, sem extensao como `fid`/`acqus`)
 #: e' dado ou arquivo de instrumento e so' entra se estiver na lista de excecoes abaixo.
 _EXTENSOES_PERMITIDAS = {"py", "md", "json", "yaml", "yml", "txt", "toml", "sh", "png", "ico", "ipynb", "cff", "bib", "bat", "R",
-                         "gitignore", "dockerignore", "mailmap", "spls", "csv", "cfg", "ini", "in"}
+                         "gitignore", "gitattributes", "dockerignore", "mailmap", "spls", "csv", "cfg", "ini", "in"}
 #: Sem extensao, versionados de proposito (nao sao dado).
 _SEM_EXTENSAO_PERMITIDOS = {"Dockerfile", "LICENSE"}
 #: .csv so' nestas pastas: saidas de um pacote de terceiros (licenca no proprio diretorio) calculadas sobre uma matriz X SINTETICA
