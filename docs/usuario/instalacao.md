@@ -105,7 +105,7 @@ Para trabalhar no código do projeto (e não só usá-lo), veja [`CONTRIBUTING.m
 ## Conferir que deu certo
 
 ```bash
-guaraci --version      # mostra a versão instalada
+guaraci --version      # mostra a versão instalada e o commit de onde ela veio
 guaraci doctor         # confere Python, memória, processador e bibliotecas
 guaraci demo           # roda a análise completa em dados sintéticos
 ```

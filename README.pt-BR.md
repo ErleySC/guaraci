@@ -202,7 +202,7 @@ guaraci exemplo   # lista os cenários sintéticos guiados; `guaraci exemplo <ce
 guaraci run       # roda o pipeline uma vez a partir de ./config.yaml e sai (automação e CI)
 guaraci ajuda     # explica qualquer opção, técnica, gráfico ou tela (`guaraci buscar TERMO` busca em tudo)
 guaraci assistente "sua pergunta"   # resposta offline a partir do catálogo; `guaraci confianca <método>` mostra selo e evidência
-guaraci --version
+guaraci --version # versão e o commit de onde ela veio
 ```
 
 Também: `anova`, `vip`, `monitorar`, `pares`, `transferir`, `relatorio` — cada um é descrito por `guaraci --help`.

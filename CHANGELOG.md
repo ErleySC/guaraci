@@ -12,6 +12,12 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 A etiqueta `v1.0.0` foi movida de novo (terceira vez) para incluir o que segue. Uma cópia da `v1.0.0` baixada antes
 de 2026-12-03 não tem estas mudanças. Nenhum número das tabelas existentes muda: só há colunas, tabelas e figuras novas.
 
+Versão com commit (2026-12-05):
+- **Commit ao lado da versão** na tela Sobre (CLI e web) e em `guaraci --version`, para saber qual código está
+  rodando (MANUAL, "Qual versão está rodando nesta máquina"). Vem do git do clone, de `_commit_build.txt` gravado
+  pelo `setup.py` na instalação por pip, ou do ZIP do GitHub (`export-subst`); sem nenhum deles, `commit
+  desconhecido`. Não entra em nenhum cálculo.
+
 Estilo das figuras (2026-12-04):
 - **Seção opcional `estilo:` no `config.yaml`**: paleta e símbolos das classes, troca de cores fixas, fonte, escala do
   texto, espessura de linhas e símbolos, opacidade dos pontos e grade, para todas as figuras (MANUAL §6.3). Sem a

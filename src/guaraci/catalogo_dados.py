@@ -116,7 +116,7 @@ TELAS: Dict[str, Dict[str, Any]] = {
         faz=('Explica cada opcao do programa e abre o manual (0).', 'Explains each program option and opens the manual (0).'),
         precisa=()),
     'sobre': dict(tecla='6.3', grupo='ajuda', tipo='info', nome=('Sobre', 'About'), nivel='basico', handler='_menu_about',
-        faz=('Mostra versao, licenca e creditos.', 'Shows version, licence and credits.'),
+        faz=('Mostra versao (com o commit que esta rodando), licenca e creditos.', 'Shows version (with the running commit), licence and credits.'),
         precisa=()),
     'hardware': dict(tecla='6.4', grupo='ajuda', tipo='info', nome=('Hardware', 'Hardware'), nivel='avancado', handler='_menu_hardware',
         faz=('Mostra RAM e CPU, estima o tempo e checa as dependencias (1).', 'Shows RAM and CPU, estimates run time and checks dependencies (1).'),
