@@ -148,7 +148,7 @@ packages = ["guaraci", "guaraci.app_tabs"]
 # instalado por pip -- exatamente o cenario de quem nunca viu o projeto.
 # Achado testando instalacao limpa em 2026-08-18.
 [tool.setuptools.package-data]
-guaraci = ["perfis_matriz/*.yaml", "dados_docs/*.md", "assets/*.png"]
+guaraci = ["perfis_matriz/*.yaml", "dados_docs/*.md", "assets/*.png", "_commit_arquivo.txt"]
 
 # Type-checking APENAS nos módulos de cálculo puro (item de
 # qualidade de codigo). Escopo deliberadamente estreito: são os módulos sem I/O, sem UI e
