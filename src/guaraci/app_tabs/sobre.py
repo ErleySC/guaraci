@@ -47,6 +47,9 @@ def render(pq, T: Callable[[str], str]) -> None:
     c_b1, c_b2 = st.columns(2)
     c_b1.metric("Versão" if pt else "Version", versao)
     c_b2.metric("Licença" if pt else "License", _LICENCA)
+    # Commit exato que esta rodando (a versao sozinha nao distingue builds): guaraci/versao_build.py
+    from guaraci.versao_build import texto_commit
+    st.caption(texto_commit("PT" if pt else "EN"))
 
     st.divider()
 

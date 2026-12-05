@@ -1,0 +1,3 @@
+# O ZIP do GitHub (Code > Download ZIP) e' feito por `git archive`, que troca o marcador deste arquivo pelo
+# commit real: e' assim que uma instalacao sem pasta .git ainda sabe de qual commit veio (guaraci/versao_build.py).
+src/guaraci/_commit_arquivo.txt export-subst

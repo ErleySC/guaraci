@@ -7017,7 +7017,8 @@ def _menu_about(cfg: Optional[Config] = None) -> None:
         # Metadados
         ver_lbl = "Versao" if lang == "PT" else "Version"
         lic_lbl = "Licenca" if lang == "PT" else "License"
-        t.add_row(f"{ver_lbl}:", Text(f"{_VERSAO}  ({_ANO})", style=PS))
+        from guaraci.versao_build import texto_commit as _texto_commit
+        t.add_row(f"{ver_lbl}:", Text(f"{_VERSAO}  ·  {_texto_commit(lang)}  ({_ANO})", style=PS))
         t.add_row(f"{lic_lbl}:", Text(_LIC, style=PS))
         t.add_row("Repo:", Text(_REPO, style=PS))
 
@@ -8212,7 +8213,7 @@ def _texto_versao() -> str:
     en = idioma() == "en"
     pasta = Path(__file__).resolve().parent
     linhas = [
-        f"GUARACI v{pq.__version__}",
+        f"GUARACI v{pq.__version__} ({_texto_commit_versao('EN' if en else 'PT')})",
         f"{'Author' if en else 'Autor'}: {AUTOR_NOME} (ORCID {AUTOR_ORCID})",
         COPYRIGHT_LINHA,
         f"{'Repository' if en else 'Repositorio'}: {REPO_URL}",
@@ -8230,6 +8231,11 @@ def _texto_versao() -> str:
             linhas.append(f"{'Not available on this Python' if en else 'Indisponivel neste Python'}: "
                           f"{e.afeta[1] if en else e.afeta[0]} ({_ext.texto_instalar(e, 'EN' if en else 'PT')})")
     return chr(10).join(linhas)
+
+
+def _texto_commit_versao(lang: str) -> str:
+    from guaraci.versao_build import texto_commit
+    return texto_commit(lang)
 
 
 def _comando_versao() -> None:
