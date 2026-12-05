@@ -19,7 +19,7 @@ import os
 import subprocess
 import sys
 from pathlib import Path
-from typing import NamedTuple, Optional
+from typing import Any, Dict, NamedTuple, Optional
 
 PACOTE = Path(__file__).resolve().parent
 ARQ_BUILD = "_commit_build.txt"
@@ -44,7 +44,7 @@ def _eh_hash(s: str) -> bool:
 
 def _git(args, cwd: Path) -> Optional[str]:
     """Roda git sem abrir janela (Windows) e sem travar; None em qualquer falha."""
-    kw = {}
+    kw: Dict[str, Any] = {}
     if sys.platform == "win32":
         kw["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     try:
