@@ -4,7 +4,6 @@ Toda a configuracao do pacote esta' em pyproject.toml; este arquivo so' acrescen
 instalada por `pip install .` nao leva o `.git`, entao o commit precisa ser anotado agora (veja
 src/guaraci/versao_build.py). Sem git e sem ZIP do GitHub, nada e' gravado e a tela Sobre diz "desconhecido".
 """
-import subprocess
 import sys
 from pathlib import Path
 
