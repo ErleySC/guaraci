@@ -14,6 +14,7 @@ util para testar o gate (D4/D7-b), nao um bug deste teste.
 """
 from __future__ import annotations
 
+from conftest import form_seq
 import json
 import os
 
@@ -453,7 +454,7 @@ def test_menu_predicao_cli_inclui_colunas_do_fluxo_cego(
     cam_csv = tmp_path / "novos.csv"
     df_in.to_csv(cam_csv, index=False, sep=";")
 
-    respostas = iter([str(cam_modelo), "s", str(cam_csv), "", ""])
+    respostas = iter(form_seq(str(cam_modelo), str(cam_csv)) + ["", "s", ""])
     monkeypatch.setattr("builtins.input", lambda *a, **k: next(respostas))
     guaraci_mod._menu_prediction(guaraci_mod.Config())
 

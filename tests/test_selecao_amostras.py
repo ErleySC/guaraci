@@ -186,21 +186,15 @@ def _csv_espectros_sinteticos(caminho, n=20, p=6, seed=0, com_alvo=True):
 
 def test_menu_selecao_amostras_cli_kennard_stone(monkeypatch, tmp_path):
     import guaraci.guaraci as guaraci_mod
+    from conftest import entradas, form_seq
 
     caminho_csv = str(tmp_path / "espectros.csv")
     _csv_espectros_sinteticos(caminho_csv, com_alvo=False)
     caminho_saida = str(tmp_path / "saida_ks.csv")
 
-    respostas = iter([
-        caminho_csv,   # CSV
-        "",            # coluna de referencia: nenhuma
-        "",            # coluna de grupo: nenhuma
-        "1",           # metodo: Kennard-Stone
-        "0.6",         # fracao de calibracao
-        caminho_saida, # arquivo de saida
-        "",            # Enter no _pause() final
-    ])
-    monkeypatch.setattr("builtins.input", lambda *a, **k: next(respostas))
+    respostas = form_seq(caminho_csv, "", "", "1", "0.6", caminho_saida) + ["", ""]   # campos; Enter roda; Enter no _pause()
+    monkeypatch.setattr("builtins.input", entradas(*respostas))
+    monkeypatch.setitem(guaraci_mod._STATE, "lang", "PT")     # o nome da coluna do conjunto segue o idioma da tela
 
     guaraci_mod._menu_selecao_amostras(guaraci_mod.Config())
 
@@ -212,21 +206,14 @@ def test_menu_selecao_amostras_cli_kennard_stone(monkeypatch, tmp_path):
 
 def test_menu_selecao_amostras_cli_spxy_com_coluna_alvo(monkeypatch, tmp_path):
     import guaraci.guaraci as guaraci_mod
+    from conftest import entradas, form_seq
 
     caminho_csv = str(tmp_path / "espectros_teor.csv")
     _csv_espectros_sinteticos(caminho_csv, com_alvo=True)
     caminho_saida = str(tmp_path / "saida_spxy.csv")
 
-    respostas = iter([
-        caminho_csv,
-        "teor",   # coluna de referencia -- habilita SPXY como opcao (3)
-        "",       # coluna de grupo: nenhuma
-        "3",      # metodo: SPXY
-        "0.7",
-        caminho_saida,
-        "",
-    ])
-    monkeypatch.setattr("builtins.input", lambda *a, **k: next(respostas))
+    respostas = form_seq(caminho_csv, "teor", "", "3", "0.7", caminho_saida) + ["", ""]
+    monkeypatch.setattr("builtins.input", entradas(*respostas))
 
     guaraci_mod._menu_selecao_amostras(guaraci_mod.Config())
 
@@ -240,12 +227,10 @@ def test_menu_selecao_amostras_cli_arquivo_ausente_nao_gera_saida(monkeypatch, t
     """Contra-prova: caminho de CSV inexistente tem que falhar cedo, sem
     gerar arquivo nenhum -- mesmo padrao dos outros menus do Bloco 10."""
     import guaraci.guaraci as guaraci_mod
+    from conftest import entradas, form_seq
 
-    respostas = iter([
-        str(tmp_path / "isto_nao_existe.csv"),
-        "",   # Enter no _pause() apos o erro
-    ])
-    monkeypatch.setattr("builtins.input", lambda *a, **k: next(respostas))
+    respostas = form_seq(str(tmp_path / "isto_nao_existe.csv"))
+    monkeypatch.setattr("builtins.input", entradas(*respostas))
 
     guaraci_mod._menu_selecao_amostras(guaraci_mod.Config())
 
@@ -274,12 +259,13 @@ def test_menu_selecao_amostras_nunca_separa_replicas(monkeypatch, tmp_path, meto
     """B3: com a coluna mae_id (detectada automaticamente com Enter), as 3
     replicas de cada amostra caem SEMPRE no mesmo conjunto."""
     import guaraci.guaraci as guaraci_mod
+    from conftest import entradas, form_seq
 
     caminho_csv = str(tmp_path / "replicas.csv")
     _csv_com_replicas(caminho_csv)
     caminho_saida = str(tmp_path / "saida.csv")
-    respostas = iter([caminho_csv, alvo, "", metodo, "0.5", caminho_saida, ""])
-    monkeypatch.setattr("builtins.input", lambda *a, **k: next(respostas))
+    respostas = form_seq(caminho_csv, alvo, "", metodo, "0.5", caminho_saida) + ["", ""]
+    monkeypatch.setattr("builtins.input", entradas(*respostas))
 
     guaraci_mod._menu_selecao_amostras(guaraci_mod.Config())
 
@@ -293,12 +279,13 @@ def test_menu_selecao_amostras_le_csv_com_ponto_e_virgula(monkeypatch, tmp_path)
     """B11: CSV do Excel PT-BR (`;` + virgula decimal) antes virava 1
     coluna de texto e a tela dizia 'sem colunas numericas'."""
     import guaraci.guaraci as guaraci_mod
+    from conftest import entradas, form_seq
 
     caminho_csv = str(tmp_path / "ptbr.csv")
     _csv_com_replicas(caminho_csv, sep=";", decimal=",")
     caminho_saida = str(tmp_path / "saida.csv")
-    respostas = iter([caminho_csv, "", "", "1", "0.5", caminho_saida, ""])
-    monkeypatch.setattr("builtins.input", lambda *a, **k: next(respostas))
+    respostas = form_seq(caminho_csv, "", "", "1", "0.5", caminho_saida) + ["", ""]
+    monkeypatch.setattr("builtins.input", entradas(*respostas))
 
     guaraci_mod._menu_selecao_amostras(guaraci_mod.Config())
 

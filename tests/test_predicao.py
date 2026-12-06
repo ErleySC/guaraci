@@ -4,6 +4,7 @@ pelo CLI (guaraci.py, menu_prediction). Roda executar() sintetico UMA vez
 estrutura que o pipeline grava em producao), depois exercita a predicao
 sobre espectros novos sem mock nenhum do lado cientifico.
 """
+from conftest import form_seq
 import json
 import os
 from pathlib import Path
@@ -255,7 +256,7 @@ def test_menu_predicao_cli_end_to_end(monkeypatch, tmp_path, modelo_e_dados):
 
     # 2a resposta "s" = confirma o aviso de seguranca do .joblib (P5);
     # 4a resposta "" = aceita a saida padrao; 5a "" = Enter no _pause() final
-    respostas = iter([str(cam_modelo), "s", str(cam_csv), "", ""])
+    respostas = iter(form_seq(str(cam_modelo), str(cam_csv)) + ["", "s", ""])
     monkeypatch.setattr("builtins.input", lambda *a, **k: next(respostas))
 
     guaraci_mod._menu_prediction(guaraci_mod.Config())
@@ -288,7 +289,7 @@ def test_menu_predicao_alimenta_a_sentinela_de_deriva_entre_chamadas(
 
     assert not os.path.isfile(cam_sentinela)
 
-    respostas1 = iter([str(cam_modelo), "s", str(cam_csv), "", ""])
+    respostas1 = iter(form_seq(str(cam_modelo), str(cam_csv)) + ["", "s", ""])
     monkeypatch.setattr("builtins.input", lambda *a, **k: next(respostas1))
     guaraci_mod._menu_prediction(guaraci_mod.Config())
 
@@ -299,7 +300,7 @@ def test_menu_predicao_alimenta_a_sentinela_de_deriva_entre_chamadas(
     # 4a resposta "" reaceita a mesma saida padrao de antes -- dessa vez ela
     # ja existe (gravada na 1a chamada), entao a confirmacao de sobrescrita
     # (adicionada nesta auditoria) entra no meio: "s" confirma.
-    respostas2 = iter([str(cam_modelo), "s", str(cam_csv), "", "s", ""])
+    respostas2 = iter(form_seq(str(cam_modelo), str(cam_csv)) + ["", "s", "s", ""])
     monkeypatch.setattr("builtins.input", lambda *a, **k: next(respostas2))
     guaraci_mod._menu_prediction(guaraci_mod.Config())
 
@@ -774,7 +775,7 @@ def test_menu_predicao_cli_oferece_assinar_modelo_de_origem_externa(
     pd.DataFrame(X_novos, columns=[f"{w:.1f}" for w in wn]).to_csv(
         cam_csv, index=False, sep=";")
     # modelo, confia=s, csv, saida padrao, assinar=s, pause final
-    respostas = iter([str(cam_modelo), "s", str(cam_csv), "", "s", ""])
+    respostas = iter(form_seq(str(cam_modelo), str(cam_csv)) + ["", "s", "s", ""])
     monkeypatch.setattr("builtins.input", lambda *a, **k: next(respostas))
     guaraci_mod._menu_prediction(guaraci_mod.Config())
     assert cam_csv.with_name(cam_csv.stem + "_predicao.csv").is_file()

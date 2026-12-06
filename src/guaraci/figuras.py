@@ -129,6 +129,9 @@ def setup_matplotlib(cfg: Config) -> None:
     # secao `estilo:` do config.yaml: vale para as figuras desta corrida; sem ela, nenhum estilo (as de sempre)
     from guaraci.estilo_figuras import ativar
     ativar(getattr(cfg, "estilo", None))
+    # preferencias da tela Visualizacao (so' as gravadas; so' pela CLI): sem isto a fonte escolhida era desfeita aqui
+    from guaraci.preferencias_visuais import aplicar_explicitas
+    aplicar_explicitas()
 
 
 _AVISO_MOSTRAR_GRAFICOS_EMITIDO = False

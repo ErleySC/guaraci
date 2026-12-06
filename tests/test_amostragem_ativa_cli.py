@@ -50,8 +50,8 @@ def test_tarefa_amostragem_ativa_pela_tela_j_com_mae_id_no_formato_dx(tmp_path):
                        encoding="utf-8", errors="replace", env=env, cwd=str(tmp_path), timeout=600)
     assert r.returncode == 0, r.stdout[-800:]
     modelo = next((tmp_path / "q").rglob("*.joblib"))
-    roteiro = ["2.7", "A,B", "3", "C", "0.10", str(tmp_path / "plano"), "n", "s", str(modelo), "s", "", "q", "S"]
-    assert len(roteiro) <= 13
+    roteiro = ["2.7", "1", "A,B", "4", "0.10", "5", str(tmp_path / "plano"), "", "s", str(modelo), "s", "", "q", "S"]
+    assert len(roteiro) <= 14
     saida, _, rc = _roda(roteiro, tmp_path, timeout=300)
     assert rc == 0, saida[-800:]
     assert "Faltam" in saida and "nada a priorizar" not in saida

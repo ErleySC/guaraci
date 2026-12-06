@@ -24,9 +24,9 @@ def test_hsi_pasta_invalida_e_voltar(cli, tmp_path, monkeypatch, lang):
     monkeypatch.setitem(g._STATE, "lang", lang)
     cli.dizer("0")
     g._menu_hsi(g.Config())
-    cli.dizer(str(tmp_path / "nao_existe"), "")
+    cli.form(str(tmp_path / "nao_existe"))
     g._menu_hsi(g.Config())
-    assert "Pasta invalida" in cli.saida() or "Invalid folder" in cli.saida()
+    assert "Pasta nao encontrada" in cli.saida() or "Folder not found" in cli.saida()
     cli.dizer("", "")
     g._menu_hsi(g.Config())
 
@@ -36,7 +36,7 @@ def test_hsi_resume_a_validacao_interna_ou_externa_e_a_confianca_por_objeto(cli,
     monkeypatch.setattr(hp, "run_hsi_pipeline", lambda cfg: _resumo(externa, baixa, vazia))
     cfg = g.Config()
     cfg.hsi_dataset_folder = ""
-    cli.dizer(str(tmp_path), "")
+    cli.form(str(tmp_path)).dizer("")
     g._menu_hsi(cfg)
     saida = cli.saida()
     assert ("Validacao externa" in saida) is externa and cfg.mode != "hsi"
@@ -60,7 +60,7 @@ def test_hsi_caminho_e_erro_com_colchetes_nao_viram_etiqueta_do_rich(cli, tmp_pa
     g._menu_hsi(cfg)
     assert "/nao/existe/x" in cli.saida()
     monkeypatch.setattr(hp, "run_hsi_pipeline", lambda cfg: (_ for _ in ()).throw(RuntimeError("cubo em [/tmp/x] ilegivel")))
-    cli.dizer(str(tmp_path), "")
+    cli.form(str(tmp_path)).dizer("")
     g._menu_hsi(g.Config())
     assert "[/tmp/x]" in cli.saida()
 
@@ -100,25 +100,27 @@ def test_hsi_extras_com_falha_mostra_a_mensagem_e_continua_perguntando(cli, tmp_
 # ---- planejamento de coleta ---------------------------------------------------------------------------------------------------------------
 
 
-def test_plano_voltar_e_entradas_recusadas(cli):
+def test_plano_voltar_e_entradas_recusadas(cli, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
     cli.dizer("0")
     g._menu_plan(g.Config())
     cli.dizer("i", "")
     g._menu_plan(g.Config())
     g._STATE["lang"] = "PT"
-    cli.dizer(" , ")
+    cli.form(" , ")                                                   # lista vazia: o campo continua faltando
     g._menu_plan(g.Config())
-    for respostas in (("a,b", "x", ""), ("a,b", "0", ""), ("a,b", "2", "z", ""), ("a,b", "2", "c", "abc", "")):
+    # cada resposta recusada na tela-formulario: 1 classes, 2 sessoes, 3 alvo, 4 alpha (sem rodar o plano)
+    for respostas in (("1", "a,b", "2", "x"), ("1", "a,b", "2", "0"), ("1", "a,b", "3", "z"), ("1", "a,b", "4", "abc")):
         cli.dizer(*respostas)
         g._menu_plan(g.Config())
     saida = cli.saida()
-    for trecho in ("Numero invalido", "pelo menos 1 sessao", "Opcao invalida"):
+    for trecho in ("Numero invalido", "pelo menos 1", "Escolha uma das opcoes"):
         assert trecho in saida, trecho
 
 
 def test_plano_com_alvo_que_o_motor_recusa_mostra_o_erro(cli, monkeypatch):
     monkeypatch.setattr(pc, "plan_from_statistical_target", lambda *a, **k: (_ for _ in ()).throw(ValueError("alpha impossivel")))
-    cli.dizer("a,b", "2", "c", "0.001", "")
+    cli.form("a,b", "2", "c", "0.001")
     g._menu_plan(g.Config())
     assert "alpha impossivel" in cli.saida()
 
@@ -127,14 +129,15 @@ def test_plano_com_alvo_que_o_motor_recusa_mostra_o_erro(cli, monkeypatch):
 def test_plano_grava_markdown_e_planilha_e_so_sobrescreve_se_confirmado(cli, tmp_path, monkeypatch, alvo, valor):
     monkeypatch.setattr(pc, "export_pdf", lambda plano, cam: open(cam, "w", encoding="utf-8").write("pdf"))
     prefixo = str(tmp_path / "meu_plano")
-    cli.dizer("a,b", "2", alvo, valor, prefixo, "s", "n", "")
+    digitar = ["1", "a,b", "3", alvo, "4", valor, "5", prefixo, "6", ""]    # campos; "6" liga o PDF; Enter roda
+    cli.dizer(*digitar, "n", "")                                      # refinar com amostragem ativa? nao
     g._menu_plan(g.Config())
     assert (tmp_path / "meu_plano.md").exists() and (tmp_path / "meu_plano.xlsx").exists() and (tmp_path / "meu_plano.pdf").exists()
     (tmp_path / "meu_plano.md").write_text("antigo", encoding="utf-8")
-    cli.dizer("a,b", "2", alvo, valor, prefixo, "s", "n", "")
+    cli.dizer(*digitar, "n")                                          # sobrescrever? nao
     g._menu_plan(g.Config())
     assert (tmp_path / "meu_plano.md").read_text(encoding="utf-8") == "antigo"
-    cli.dizer("a,b", "2", alvo, valor, prefixo, "", "s", "n", "")
+    cli.dizer(*digitar, "s", "n", "")                                 # sobrescrever? sim; refinar? nao
     g._menu_plan(g.Config())
     assert (tmp_path / "meu_plano.md").read_text(encoding="utf-8") != "antigo"
 
@@ -142,7 +145,7 @@ def test_plano_grava_markdown_e_planilha_e_so_sobrescreve_se_confirmado(cli, tmp
 def test_plano_usa_a_pasta_atual_por_padrao_e_avisa_erro_de_gravacao(cli, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(pc, "export_excel", lambda plano, cam: (_ for _ in ()).throw(OSError("planilha aberta")))
-    cli.dizer("a,b", "2", "c", "0.05", "", "n", "")
+    cli.form("a,b").dizer("n", "")
     g._menu_plan(g.Config())
     assert "planilha aberta" in cli.saida()
 

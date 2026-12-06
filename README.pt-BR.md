@@ -36,7 +36,7 @@ fluxo guiado livre, sob a GPLv3.
 - **Números honestos.** Intervalo de confiança nas métricas principais, predição conformal que se
   recusa a responder quando os dados não sustentam, e um holdout relatado mesmo quando é menos
   lisonjeiro que uma partição ingênua.
-- **Prático de verdade.** Um menu que explica cada opção (o que faz, quando usar, quando não usar),
+- **Prático de verdade.** Um menu que explica cada opção (o que faz, quando usar, quando não usar) e mostra cada tela como campos numerados, com o valor atual e um exemplo,
   um assistente offline, cenários sintéticos para aprender e relatórios em PDF, Word, Excel,
   PowerPoint e LaTeX.
 - **Seus dados continuam seus.** Tudo roda na sua máquina; identificadores de amostra e a

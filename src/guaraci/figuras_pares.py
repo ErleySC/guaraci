@@ -120,6 +120,8 @@ def _ativar_estilo(cfg: Any) -> None:
     if cfg is not None:
         from guaraci.estilo_figuras import ativar
         ativar(getattr(cfg, "estilo", None))
+    from guaraci.preferencias_visuais import aplicar_explicitas
+    aplicar_explicitas()      # `--comparar` e `--iodo-sobre` nao passam pelo pipeline: as preferencias entram aqui
 
 
 def _salvar(fig: Any, nome: str, saida: str, cfg: Any) -> str:
@@ -596,7 +598,8 @@ def gerar_figuras_pares(linhas: Sequence[Dict[str, Any]], saida: str, cfg: Any =
 
 
 def figura_comparar(linhas_a: Sequence[Dict[str, Any]], linhas_b: Sequence[Dict[str, Any]], saida: str,
-                    rotulos: Tuple[str, str] = ("A", "B"), cfg: Any = None) -> Optional[str]:
+                    rotulos: Tuple[str, str] = ("A", "B"), cfg: Any = None,
+                    nome: str = "fig_pares_comparar") -> Optional[str]:
     """RMSECV de cada par nas rodadas A e B, ligado por uma linha (o Wilcoxon de `comparar_rodadas` compara isto)."""
     _ativar_estilo(cfg)
     import matplotlib.pyplot as plt
@@ -623,4 +626,4 @@ def figura_comparar(linhas_a: Sequence[Dict[str, Any]], linhas_b: Sequence[Dict[
     ax.set_ylabel(t("RMSECV (unidade do teor, escala log)", "RMSECV (content unit, log scale)"))
     ax.set_title(t(f"RMSECV por par nas duas rodadas (n = {len(comuns)}; vermelho: B pior)",
                    f"RMSECV per pair in both runs (n = {len(comuns)}; red: B worse)"), fontsize=10)
-    return _salvar(fig, "fig_pares_comparar", saida, cfg)
+    return _salvar(fig, nome, saida, cfg)

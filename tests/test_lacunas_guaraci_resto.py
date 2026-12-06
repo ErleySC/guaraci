@@ -106,7 +106,7 @@ def test_predicao_sem_coluna_de_classe_nao_monta_a_tabela_por_classe(cli, tmp_pa
     monkeypatch.setattr(pred, "validate_model_package", lambda p: None)
     monkeypatch.setattr(pred, "load_prediction_csv", lambda c: (None, None, pd.DataFrame()))
     monkeypatch.setattr(pred, "predict_samples", lambda p, X, wn: pd.DataFrame({"valor": [1.0, 2.0]}))
-    cli.dizer(str(modelo), "s", str(csv), "", "")
+    cli.form(str(modelo), str(csv), "").dizer("s", "")
     g._menu_prediction(g.Config())
     assert "amostras processadas" in cli.saida()
 
@@ -123,7 +123,7 @@ def test_selecao_de_amostras_sobrescreve_quando_confirmado(cli, tmp_path):
     pd.DataFrame({"v0": rng.normal(size=12), "v1": rng.normal(size=12), "mae_id": [f"A{i // 3}" for i in range(12)]}).to_csv(csv, index=False)
     saida = tmp_path / "sel.csv"
     saida.write_text("antigo", encoding="utf-8")
-    cli.dizer(str(csv), "", "", "1", "", str(saida), "s", "")
+    cli.form(str(csv), "", "", "1", "", str(saida)).dizer("s", "")
     g._menu_selecao_amostras(g.Config())
     assert saida.read_text(encoding="utf-8") != "antigo"
 

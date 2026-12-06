@@ -4954,7 +4954,7 @@
         "forma": "funcao"
       },
       "figura_comparar": {
-        "assinatura": "(linhas_a: Sequence[dict[str, Any]], linhas_b: Sequence[dict[str, Any]], saida: str, rotulos: tuple[str, str] = ('A', 'B'), cfg: Any = None) -> Union[None, str]",
+        "assinatura": "(linhas_a: Sequence[dict[str, Any]], linhas_b: Sequence[dict[str, Any]], saida: str, rotulos: tuple[str, str] = ('A', 'B'), cfg: Any = None, nome: str = 'fig_pares_comparar') -> Union[None, str]",
         "forma": "funcao"
       },
       "gerar_figuras_pares": {
@@ -8201,6 +8201,10 @@
       }
     },
     "preferencias_visuais": {
+      "ATIVAS": {
+        "forma": "constante",
+        "tipo": "bool"
+      },
       "USER_DIR": {
         "forma": "constante",
         "tipo": "Path"
@@ -8208,6 +8212,10 @@
       "VISUAL_PATH": {
         "forma": "constante",
         "tipo": "Path"
+      },
+      "aplicar_explicitas": {
+        "assinatura": "(vcfg: Union[None, dict[str, Any]] = None) -> None",
+        "forma": "funcao"
       },
       "load_visual_config": {
         "assinatura": "(caminho: Union[None, pathlib.Path] = None) -> dict[str, Any]",
@@ -8396,6 +8404,10 @@
       },
       "comparar_rodadas": {
         "assinatura": "(linhas_a: Sequence[dict[str, Any]], linhas_b: Sequence[dict[str, Any]], colunas: Sequence[str] = ('rmsecv', 'rmsep', 'r2cv', 'razao_sinal_ruido')) -> list[dict[str, Any]]",
+        "forma": "funcao"
+      },
+      "comparar_varias_rodadas": {
+        "assinatura": "(tabelas: Sequence[Sequence[dict[str, Any]]], rotulos: Sequence[str], colunas: Sequence[str] = ('rmsecv', 'rmsep', 'r2cv', 'razao_sinal_ruido')) -> list[dict[str, Any]]",
         "forma": "funcao"
       },
       "correlacao_lod_iodo": {
@@ -9345,6 +9357,97 @@
       },
       "rodar_portao_correcao": {
         "assinatura": "(X: numpy.ndarray, y: numpy.ndarray, grupos: Union[None, numpy.ndarray], metodo: str, kw:classificacao: bool, kw:n_componentes: int = 5, kw:n_seeds: int = 10)",
+        "forma": "funcao"
+      }
+    },
+    "tela_formulario": {
+      "Campo": {
+        "campos": [
+          {
+            "nome": "chave",
+            "tem_default": false,
+            "tipo": "str"
+          },
+          {
+            "nome": "rotulo",
+            "tem_default": false,
+            "tipo": "Tuple[str, str]"
+          },
+          {
+            "nome": "tipo",
+            "tem_default": true,
+            "tipo": "str"
+          },
+          {
+            "nome": "padrao",
+            "tem_default": true,
+            "tipo": "Any"
+          },
+          {
+            "nome": "exemplo",
+            "tem_default": true,
+            "tipo": "str"
+          },
+          {
+            "nome": "escolhas",
+            "tem_default": true,
+            "tipo": "Tuple[Escolha, ...]"
+          },
+          {
+            "nome": "obrigatorio",
+            "tem_default": true,
+            "tipo": "bool"
+          },
+          {
+            "nome": "ajuda",
+            "tem_default": true,
+            "tipo": "Tuple[str, str]"
+          },
+          {
+            "nome": "existe",
+            "tem_default": true,
+            "tipo": "bool"
+          },
+          {
+            "nome": "minimo",
+            "tem_default": true,
+            "tipo": "Optional[float]"
+          },
+          {
+            "nome": "maximo",
+            "tem_default": true,
+            "tipo": "Optional[float]"
+          },
+          {
+            "nome": "visivel",
+            "tem_default": true,
+            "tipo": "Optional[Callable[[Mapping[str, Any]], bool]]"
+          }
+        ],
+        "forma": "dataclass"
+      },
+      "Escolha": {
+        "forma": "constante",
+        "tipo": "_GenericAlias"
+      },
+      "converter": {
+        "assinatura": "(campo: guaraci.Campo, bruto: str, en: bool = False) -> tuple[bool, Any, str]",
+        "forma": "funcao"
+      },
+      "faltando": {
+        "assinatura": "(campos: Sequence[guaraci.Campo], valores: Mapping[str, Any]) -> list[guaraci.Campo]",
+        "forma": "funcao"
+      },
+      "texto_valor": {
+        "assinatura": "(campo: guaraci.Campo, valor: Any, en: bool = False) -> str",
+        "forma": "funcao"
+      },
+      "valores_iniciais": {
+        "assinatura": "(campos: Sequence[guaraci.Campo], anteriores: Union[Mapping[str, Any], None] = None) -> dict[str, Any]",
+        "forma": "funcao"
+      },
+      "visiveis": {
+        "assinatura": "(campos: Sequence[guaraci.Campo], valores: Mapping[str, Any]) -> list[guaraci.Campo]",
         "forma": "funcao"
       }
     },

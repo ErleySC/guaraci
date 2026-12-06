@@ -60,7 +60,7 @@
   "src/guaraci/portao_correcao_sinal.py": "1c012026229adb83e8d356e685e1ae8e7f660d2324d47d42fa9fb8b8a1156b8e",
   "src/guaraci/predicao.py": "372b8d90cf75b62f5afca94536ad30f177bb2fd8ffdccbf22198ed751073fe9f",
   "src/guaraci/preprocessamento.py": "02f018614ba798130c21c0f800328cf8bf0a70e8172e9a1aca71f67a1fa10a0e",
-  "src/guaraci/quantificacao_pares.py": "ead22bbe363572a69a4d68f05ffcecb75a6f31ae316eb0a52c44e16aeacc9dff",
+  "src/guaraci/quantificacao_pares.py": "e4a6d3b15d622e5f114813f3c4f21e040129a793313b84684766615c4737a0f7",
   "src/guaraci/robustness.py": "d883f33f09285bfcce7a6976592556f3e23a9858750a1a1d8eab4cb1f727361f",
   "src/guaraci/selecao_variaveis.py": "2e9b416d787e092e488b26c6448da968479560024dc14b25689226f855e6a95a",
   "src/guaraci/selecao_variaveis_regressao.py": "1a4a330f54c5ead19a75cfc6e8858f46d30daadf3219354a518dfe6c9e0695dd",

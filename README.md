@@ -35,7 +35,7 @@ the guided workflow free, under the GPLv3.
   to answer when the data cannot support it, and a holdout that is reported even when it is less
   flattering than a naive split.
 - **Practical by design.** A menu that explains every option (what it does, when to use it, when
-  not to), an offline assistant, synthetic scenarios to learn with, and reports in PDF, Word,
+  not to) and shows each screen as numbered fields with the current value and an example, an offline assistant, synthetic scenarios to learn with, and reports in PDF, Word,
   Excel, PowerPoint and LaTeX.
 - **Your data stays yours.** Everything runs on your machine; sample identifiers and instrument
   provenance are stripped before anything is written.

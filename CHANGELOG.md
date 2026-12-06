@@ -7,6 +7,19 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 `guaraci.__version__` (hoje `1.0.0`). A política de compatibilidade está em
 `docs/contribuir/compatibilidade_da_api.md`.
 
+## Não publicado (depois da v1.0.0 de 2026-12-05)
+
+Acesso pelo terminal (2026-12-05/06). Nenhum número muda; mudam as telas e há opções novas na linha de comando:
+- **Telas de formulário** (MANUAL §6.1b) no lugar das perguntas soltas: 2.6, 2.7, 2.8, 3.3, 3.6, 4.1, 4.2, 5.2, 6.5 e 3.7.
+  Campos numerados com valor atual e exemplo, ações numeradas, `?` por campo, voltar a um campo já respondido.
+- **3.7 em três itens**: rodar os pares; iodo sobre uma rodada pronta (`guaraci pares --iodo-sobre`); comparar rodadas.
+- **`guaraci pares --comparar A B C ...`**: mais de duas rodadas contra uma referência, com o Holm refeito sobre todas as
+  comparações; uma figura por comparação. Antes só aceitava duas tabelas.
+- **Estilo das figuras no menu** (5.1, tecla `E`): os 11 ajustes de `estilo:` como formulário, com figura de teste.
+- **Preferências da tela Visualização em toda rota de figura** (pares, comparar, iodo, monitorar, ANOVA...). Antes só a
+  rodada principal as lia, e a fonte escolhida era desfeita ao desenhar. Só valem as gravadas; a API não lê nada.
+- CSV de iodo com cabeçalho `letra,iodo` deixa de dar erro (primeira linha não numérica é ignorada).
+
 ## v1.0.0 — revisão de 2026-12-03 (mesma versão)
 
 A etiqueta `v1.0.0` foi movida de novo (terceira vez) para incluir o que segue. Uma cópia da `v1.0.0` baixada antes

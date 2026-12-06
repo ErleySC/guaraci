@@ -23,7 +23,7 @@ import sys
 import threading
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple, cast
+from typing import Any, Dict, List, Optional, Sequence, Tuple, cast
 
 # ---------------------------------------------------------------------------
 # UTF-8 no Windows antes de qualquer import rich
@@ -792,6 +792,7 @@ _I18N: Dict[str, Dict[str, str]] = {
         "viz_fonte":    "Tamanho de Fonte",
         "viz_grid":     "Grade",
         "viz_alpha":    "Transparencia dos Pontos",
+        "viz_estilo":   "Estilo das figuras",
         # Pipeline info
         "pip_sem_dados": "Corrija a pasta de dados antes de rodar.",
         # Guaraci fala
@@ -913,6 +914,7 @@ _I18N: Dict[str, Dict[str, str]] = {
         "viz_fonte":    "Font Size",
         "viz_grid":     "Grid",
         "viz_alpha":    "Point Transparency",
+        "viz_estilo":   "Figure style",
         "pip_sem_dados": "Fix data folder before running.",
         "g_prefixo":    "Guaraci:",
     },
@@ -1612,17 +1614,16 @@ def _menu_checar(cfg: Config) -> None:
     houver uma execucao, a leitura do resultado e a ficha anti-vazamento
     gravada em <execucao>/Relatorios/ficha_vazamento.md."""
     lang = _lang(); en = lang == "EN"
-    gate_lbl = "[Enter] Check now" if en else "[Enter] Checar agora"
-    while True:
-        _cabecalho_tela("checar", cfg)
-        _rodape_tela()
-        console.print()
-        raw_gate = _ask(f"  [{PM}]{gate_lbl}[/{PM}]: ").strip()
-        if raw_gate:
-            if _tecla_comum(raw_gate, "checar", cfg) == "voltar":
-                return
-            continue
-        break
+    acoes = [("Checar agora", "Check now", "Confere a configuracao e os dados antes de rodar, e le o resultado de uma execucao.",
+              "Checks the configuration and data before a run, and reads the result of a run.")]
+
+    def _contexto() -> List[str]:
+        return [f"[{PM}]{'Configuration' if en else 'Configuracao'}:[/{PM}] [{PW}]{escape(str(getattr(cfg, 'mode', '')))}, "
+                f"{escape(str(getattr(cfg, 'default_preprocessing', '')))}[/{PW}]",
+                f"[{PM}]{'Data load can take a while on big datasets.' if en else 'Carregar os dados pode demorar em conjuntos grandes.'}[/{PM}]"]
+
+    if _formulario("checar", cfg, [], acoes, resumo=_contexto, chave="checar") is None:
+        return
     console.print()
     with console.status(f"[{PA}]{'Loading data for the pre-flight...' if en else 'Carregando os dados para o pre-voo...'}[/{PA}]"):
         achados, dados = _preflight(cfg, lang, forcar_dados=True)
@@ -2589,7 +2590,7 @@ _YAML_TOCADO = [False]   # 1.4/1.5 gravaram ou leram o YAML: o menu refaz a foto
 
 #: Telas de passos (pedem caminho, rodam e mostram o resultado). Antes, depois de rodar ou de um erro
 #: (arquivo nao encontrado), voltavam sozinhas para o grupo; agora a tela reabre e so' o voltar sai dela.
-_TELAS_DE_PASSOS = {"selecao_amostras", "pares", "predicao", "comparar", "monitorar", "hsi", "relatorios", "hardware"}
+_TELAS_DE_PASSOS = {"planejamento", "selecao_amostras", "pares", "predicao", "comparar", "monitorar", "hsi", "relatorios", "hardware"}
 _VOLTOU = [False]     # o ultimo prompt de tela recebeu a tecla de voltar
 
 
@@ -3972,7 +3973,169 @@ _FAZ_VISUAL: Dict[str, Tuple[str, str]] = {
           "Turns the major and minor grid on or off, and sets its line style and transparency."),
     "T": ("Ajusta a transparencia dos pontos nos graficos de dispersao (opaco, automatico ou translucido).",
           "Sets the point transparency in scatter plots (opaque, automatic or translucent)."),
+    "E": ("Abre o estilo completo das figuras: cores e simbolos de cada classe, fonte, espessura das linhas, tamanho dos "
+          "simbolos, transparencia e grade. Vale para toda figura de toda tela e fica no config.yaml.",
+          "Opens the full figure style: colours and symbols of each class, font, line width, symbol size, transparency "
+          "and grid. It applies to every figure of every screen and is kept in config.yaml."),
 }
+
+
+def _campos_estilo() -> List[Any]:
+    """Os 11 ajustes da secao `estilo:` do config.yaml como campos de formulario (a validacao final e' de
+    `estilo_figuras.validar_estilo`; os de numero ja' checam a faixa na digitacao)."""
+    from guaraci import tela_formulario as tf
+    from guaraci.estilo_figuras import _FAIXAS
+    padrao_grafico = ("", "Padrao de cada grafico", "Each chart's default")
+    return [
+        tf.Campo("paleta", ("Cores das classes", "Class colours"), "texto", exemplo="#000000, #E69F00, #56B4E9, #009E73",
+                 ajuda=("Cores das classes/especies, na ordem, separadas por virgula (nome como black ou #RRGGBB). "
+                        "Tem de haver pelo menos tantas cores quantas classes.",
+                        "Colours of the classes/species, in order, comma-separated (a name like black or #RRGGBB). "
+                        "There must be at least as many colours as classes.")),
+        tf.Campo("marcadores", ("Simbolos das classes", "Class symbols"), "texto", exemplo="o, s, ^, D",
+                 ajuda=("Simbolos das classes, na ordem: o s ^ v D P X * < > h p 8 d.",
+                        "Symbols of the classes, in order: o s ^ v D P X * < > h p 8 d.")),
+        tf.Campo("trocar_cores", ("Trocar cores fixas", "Swap fixed colours"), "texto", exemplo="#2c6e9b=black, #c0392b=#D55E00",
+                 ajuda=("Troca uma cor fixa do programa por outra, no formato antiga=nova, separados por virgula.",
+                        "Swaps a fixed colour of the program for another, as old=new, comma-separated.")),
+        tf.Campo("fonte", ("Fonte do texto", "Text font"), "texto", exemplo="DejaVu Serif",
+                 ajuda=("Familia da fonte de todo texto das figuras; precisa estar instalada neste computador.",
+                        "Font family of all figure text; it must be installed on this computer.")),
+        tf.Campo("escala_fonte", ("Tamanho do texto (x)", "Text size (x)"), "numero", exemplo="1.2",
+                 minimo=_FAIXAS["escala_fonte"][0], maximo=_FAIXAS["escala_fonte"][1],
+                 ajuda=("Multiplica o tamanho de todo texto: 1 mantem, 1.2 aumenta 20 %.",
+                        "Multiplies the size of all text: 1 keeps it, 1.2 makes it 20 % larger.")),
+        tf.Campo("escala_linhas", ("Espessura das linhas (x)", "Line width (x)"), "numero", exemplo="1.5",
+                 minimo=_FAIXAS["escala_linhas"][0], maximo=_FAIXAS["escala_linhas"][1],
+                 ajuda=("Multiplica a espessura das linhas de dados.", "Multiplies the width of the data lines.")),
+        tf.Campo("escala_marcadores", ("Tamanho dos simbolos (x)", "Symbol size (x)"), "numero", exemplo="1.3",
+                 minimo=_FAIXAS["escala_marcadores"][0], maximo=_FAIXAS["escala_marcadores"][1],
+                 ajuda=("Multiplica o tamanho dos simbolos dos pontos.", "Multiplies the size of the point symbols.")),
+        tf.Campo("opacidade_pontos", ("Opacidade dos pontos", "Point opacity"), "numero", exemplo="0.8",
+                 minimo=_FAIXAS["opacidade_pontos"][0], maximo=_FAIXAS["opacidade_pontos"][1],
+                 ajuda=("Opacidade fixa dos pontos, de 0.05 a 1.", "Fixed opacity of the points, from 0.05 to 1.")),
+        tf.Campo("grade", ("Grade", "Grid"), "escolha",
+                 escolhas=(padrao_grafico, ("true", "Ligada em todos", "On in all"), ("false", "Desligada em todos", "Off in all")),
+                 ajuda=("Liga ou desliga a grade em todos os graficos; o padrao deixa cada grafico como e'.",
+                        "Turns the grid on or off in every chart; the default leaves each chart as it is.")),
+        tf.Campo("grade_estilo", ("Linha da grade", "Grid line"), "escolha",
+                 escolhas=(padrao_grafico, ("-", "Continua", "Solid"), ("--", "Tracejada", "Dashed"), (":", "Pontilhada", "Dotted"),
+                           ("-.", "Traco e ponto", "Dash-dot")),
+                 ajuda=("Estilo da linha da grade.", "Style of the grid line.")),
+        tf.Campo("grade_opacidade", ("Opacidade da grade", "Grid opacity"), "numero", exemplo="0.4",
+                 minimo=_FAIXAS["grade_opacidade"][0], maximo=_FAIXAS["grade_opacidade"][1],
+                 ajuda=("Opacidade da grade, de 0.05 a 1.", "Grid opacity, from 0.05 to 1.")),
+    ]
+
+
+def _estilo_para_valores(estilo: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    """`cfg.estilo` -> valores dos campos do formulario (listas e trocas viram texto)."""
+    v: Dict[str, Any] = {}
+    for k, x in (estilo or {}).items():
+        if k in ("paleta", "marcadores"):
+            v[k] = ", ".join(str(i) for i in x)
+        elif k == "trocar_cores":
+            v[k] = ", ".join(f"{a}={b}" for a, b in x.items())
+        elif k == "grade":
+            v[k] = "true" if x else "false"
+        else:
+            v[k] = x
+    return v
+
+
+def _valores_para_estilo(valores: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """Valores do formulario -> `cfg.estilo` ja' validado (levanta ValueError com todos os erros). Vazio = sem estilo."""
+    bruto: Dict[str, Any] = {}
+    for k, x in valores.items():
+        if x in ("", None):
+            continue
+        if k == "trocar_cores":
+            pares = [p for p in str(x).split(",") if p.strip()]
+            if any("=" not in p for p in pares):
+                raise ValueError("estilo.trocar_cores: use antiga=nova, separados por virgula (ex.: #2c6e9b=black)")
+            bruto[k] = {p.split("=", 1)[0].strip(): p.split("=", 1)[1].strip() for p in pares}
+        else:
+            bruto[k] = x
+    from guaraci.estilo_figuras import validar_estilo
+    return validar_estilo(bruto)
+
+
+def _figura_de_teste_estilo(cfg: Config, pasta: str) -> str:
+    """Gera uma figura de exemplo (4 classes: pontos e linhas) com o estilo da `cfg`, para ver antes de rodar."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import numpy as np
+
+    from guaraci.estilo_figuras import ativar
+    from guaraci.figuras import save, setup_matplotlib
+    from guaraci.paleta_cores import map_class_colors, map_class_markers
+    setup_matplotlib(cfg)                     # ativa o estilo da cfg junto com o padrao das figuras
+    ativar(getattr(cfg, "estilo", None))
+    classes = ["A", "B", "C", "D"]
+    cores, marc = map_class_colors(classes), map_class_markers(classes)
+    rng = np.random.default_rng(0)
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(8.5, 3.6))
+    for i, c in enumerate(classes):
+        xy = rng.normal([i * 1.2, (i % 2) * 1.5], 0.45, (14, 2))
+        a1.scatter(xy[:, 0], xy[:, 1], color=cores[c], marker=marc[c], label=c)
+        a2.plot(np.linspace(0, 1, 30), np.sin(np.linspace(0, 3, 30) + i) + i * 0.4, color=cores[c], label=c)
+    a1.set_xlabel("PC1"); a1.set_ylabel("PC2"); a1.set_title("Scores")
+    a2.set_xlabel("x"); a2.set_ylabel("y"); a2.set_title("Spectra")
+    a1.legend(); a2.legend()
+    return save(fig, "previa_estilo", pasta, cfg)
+
+
+def _menu_estilo_figuras(cfg: Config) -> None:
+    """[5.1] E: a secao `estilo:` do config.yaml como tela. Aplicar valida tudo e grava em `cfg.estilo` (vai junto
+    quando a configuracao e' salva); a figura de teste mostra o resultado sem rodar analise."""
+    en = _lang() != "PT"
+    campos = _campos_estilo()
+    estado = getattr(cfg, "_formularios", None)
+    if estado is None:
+        estado = {}
+        object.__setattr__(cfg, "_formularios", estado)
+    estado["estilo"] = {c.chave: c.padrao for c in campos}          # parte sempre do que esta' na configuracao
+    estado["estilo"].update(_estilo_para_valores(getattr(cfg, "estilo", None)))
+    acoes = [("Aplicar", "Apply", "Valida os ajustes e passa a usa-los em toda figura.",
+              "Validates the settings and uses them in every figure."),
+             ("Aplicar e gerar figura de teste", "Apply and draw a test figure",
+              "Aplica e grava uma figura de exemplo (4 classes) na pasta atual.", "Applies and writes an example figure (4 classes) in the current folder."),
+             ("Voltar ao padrao do programa", "Back to the program default", "Apaga todos os ajustes: as figuras voltam a sair como antes.",
+              "Clears every setting: figures go back to coming out as before.")]
+
+    def _resumo() -> List[str]:
+        e = getattr(cfg, "estilo", None)
+        return [f"[{PM}]{'Style in use' if en else 'Estilo em uso'}:[/{PM}] "
+                f"[{PW}]{escape(', '.join(e) if e else ('program default' if en else 'padrao do programa'))}[/{PW}]",
+                f"[{PM}]{'Saved with the configuration (1.4). Without any setting the figures come out as always.' if en else 'Fica gravado com a configuracao (1.4). Sem nenhum ajuste, as figuras saem como sempre.'}[/{PM}]"]
+
+    while True:
+        res = _formulario("visualizacao", cfg, campos, acoes, resumo=_resumo, chave="estilo")
+        if res is None:
+            return
+        idx, valores = res
+        if idx == 2:
+            cfg.estilo = None
+            estado["estilo"] = {c.chave: c.padrao for c in campos}
+            console.print(f"  [{PG}]{'Back to the default style.' if en else 'De volta ao estilo padrao.'}[/{PG}]")
+            _pause()
+            continue
+        try:
+            cfg.estilo = _valores_para_estilo(valores)
+        except ValueError as e:
+            console.print(f"  [{PR}]{escape(str(e))}[/{PR}]")
+            _pause()
+            continue
+        console.print(f"  [{PG}]{'Style applied.' if en else 'Estilo aplicado.'}[/{PG}]")
+        _YAML_TOCADO[0] = True
+        if idx == 1:
+            try:
+                caminho = _figura_de_teste_estilo(cfg, os.getcwd())
+                console.print(f"  [{PG}]{'Test figure' if en else 'Figura de teste'}: {escape(caminho)}[/{PG}]")
+            except Exception as e:  # noqa: BLE001 -- a previa nunca derruba a tela
+                console.print(f"  [{PR}]{escape(str(e))}[/{PR}]")
+        _pause()
 
 
 def _menu_visualization(cfg: Config) -> None:
@@ -3981,6 +4144,7 @@ def _menu_visualization(cfg: Config) -> None:
     extras = [
         ("P", _t("viz_paleta")), ("F", _t("viz_fonte")),
         ("D", _t("viz_grid")),   ("T", _t("viz_alpha")),
+        ("E", _t("viz_estilo")),
     ]
 
     def _pal():
@@ -4114,7 +4278,8 @@ def _menu_visualization(cfg: Config) -> None:
 
     _loop_menu("visualizacao", cfg, extras=extras,
                on_extra={"P": _com_pausa(_pal), "F": _com_pausa(_fonte),
-                         "D": _com_pausa(_grid), "T": _com_pausa(_alpha)},
+                         "D": _com_pausa(_grid), "T": _com_pausa(_alpha),
+                         "E": lambda: _menu_estilo_figuras(cfg)},
                faz_extras=_FAZ_VISUAL)
 
 
@@ -4721,32 +4886,32 @@ def _menu_prediction(cfg: Optional[Config] = None) -> None:
     zero duplicacao entre as duas interfaces (mesmo padrao da Fase H).
     Abre porta pra integracao com scripts/LIMS sem precisar de navegador.
     """
+    from guaraci import tela_formulario as tf
+    cfg = cfg or Config()
     lang = _lang()
     is_pt = lang == "PT"
-
-    def _intro() -> None:
-        _cabecalho_tela("predicao", cfg)
-        _rodape_tela()
-        console.print()
-
-    _intro()
-
-    lbl_modelo = "Caminho do modelo (.joblib)" if is_pt else "Model path (.joblib)"
-    lbl_csv    = "Caminho do CSV de espectros novos" if is_pt else "New spectra CSV path"
-    lbl_saida  = "Caminho de saida do CSV de resultados" if is_pt else "Output results CSV path"
-    nao_encontrado = "Arquivo nao encontrado" if is_pt else "File not found"
-
-    while True:
-        cam_modelo = _ask(f"  [{PA}]{lbl_modelo}:[/{PA}] ").strip().strip('"')
-        r = _tecla_valor(cam_modelo, "predicao")
-        if r == "voltar":
-            return
-        if r == "tratada":
-            _intro(); continue
-        break
-    if not os.path.isfile(cam_modelo):
-        console.print(f"  [{PR}]{nao_encontrado}: {escape(cam_modelo)}[/{PR}]")
-        _pause(); return
+    campos = [
+        tf.Campo("modelo", ("Modelo salvo (.joblib)", "Saved model (.joblib)"), "arquivo", exemplo="meu_modelo.joblib",
+                 obrigatorio=True,
+                 ajuda=("O modelo exportado por uma rodada do Guaraci.", "The model exported by a Guaraci run.")),
+        tf.Campo("csv", ("CSV dos espectros novos", "New spectra CSV"), "arquivo", exemplo="amostras_novas.csv",
+                 obrigatorio=True,
+                 ajuda=("Colunas = numeros de onda, uma amostra por linha, sem coluna de classe.",
+                        "Columns = wavenumbers, one sample per row, no class column.")),
+        tf.Campo("saida", ("CSV dos resultados", "Results CSV"), "texto", exemplo="amostras_novas_predicao.csv",
+                 ajuda=("Vazio: grava ao lado do CSV de entrada, com o sufixo _predicao.",
+                        "Empty: written next to the input CSV with the _predicao suffix.")),
+    ]
+    acoes = [("Aplicar o modelo", "Apply the model",
+              "Carrega o modelo (pede confirmacao: .joblib executa codigo), preve e grava o CSV.",
+              "Loads the model (asks to confirm: .joblib runs code), predicts and writes the CSV.")]
+    res = _formulario("predicao", cfg, campos, acoes, chave="predicao")
+    if res is None:
+        return
+    cam_modelo = str(res[1]["modelo"]).strip()
+    cam_csv = str(res[1]["csv"]).strip()
+    cam_saida = str(res[1].get("saida") or "").strip() or str(
+        Path(cam_csv).with_name(Path(cam_csv).stem + "_predicao.csv"))
 
     # Aviso de seguranca (P5): .joblib e' pickle -- executa codigo arbitrario
     # NO CARREGAMENTO, antes de qualquer validacao ser possivel. Confirmacao
@@ -4763,22 +4928,7 @@ def _menu_prediction(cfg: Optional[Config] = None) -> None:
     if _ask(f"  [{PA}]{conf_lbl}[/{PA}] ").strip().lower() not in ("s", "y", "sim", "yes"):
         console.print(f"  [{PM}]{_t('cancelado')}[/{PM}]"); _pause(); return
 
-    cam_csv = _ask(f"  [{PA}]{lbl_csv}:[/{PA}] ").strip().strip('"')
-    if not cam_csv:
-        return
-    if not os.path.isfile(cam_csv):
-        console.print(f"  [{PR}]{nao_encontrado}: {escape(cam_csv)}[/{PR}]")
-        _pause(); return
-
-    padrao_saida = str(Path(cam_csv).with_name(Path(cam_csv).stem + "_predicao.csv"))
-    cam_saida = _ask(
-        f"  [{PA}]{lbl_saida}[/{PA}] [{PM}](Enter = {escape(padrao_saida)})[/{PM}]: "
-    ).strip().strip('"')
-    if not cam_saida:
-        cam_saida = padrao_saida
-
-    # Confirmacao antes de sobrescrever -- mesmo idioma s/n ja usado acima
-    # para o aviso de pickle (nao introduz um mecanismo novo).
+    # Confirmacao antes de sobrescrever.
     if os.path.exists(cam_saida):
         conf_sobre = ("Arquivo ja existe. Sobrescrever? (s/n)" if is_pt
                       else "File already exists. Overwrite? (y/n)")
@@ -5122,24 +5272,25 @@ def _menu_hsi_corpo(cfg: Config) -> None:
     lang = _lang()
     is_pt = lang == "PT"
 
-    _cabecalho_tela("hsi", cfg)
-    console.print(f"  [{PM}]{escape(_AVISO_MATURIDADE_HSI_PT if is_pt else _AVISO_MATURIDADE_HSI_EN)}[/{PM}]")
-    _rodape_tela()
-    console.print()
-
-    lbl_pasta = ("Pasta com seus cubos hiperespectrais" if is_pt else
-                "Folder with your hyperspectral cubes")
-    default_pasta = getattr(cfg, "hsi_dataset_folder", "") or ""
-    # escape: um caminho Linux entre colchetes ("[/tmp/x]") seria lido como etiqueta de fechamento do rich e derrubaria a tela
-    sufixo = " " + escape(f"[{default_pasta}]") if default_pasta else ""
-    pasta = _ask(f"  [{PA}]{lbl_pasta}{sufixo}:[/{PA}] ").strip().strip('"')
-    if pasta and _tecla_valor(pasta, "hsi") == "voltar":
+    from guaraci import tela_formulario as tf
+    campos = [
+        tf.Campo("pasta", ("Pasta com os cubos hiperespectrais", "Folder with the hyperspectral cubes"), "pasta",
+                 padrao=getattr(cfg, "hsi_dataset_folder", "") or "", exemplo="C:\\dados\\cubos", obrigatorio=True,
+                 ajuda=("Cubos ENVI (.hdr + .bin), um por gravacao. Com manifest.json a validacao e' externa por dia; "
+                        "sem ele, a validacao e' interna por objeto.",
+                        "ENVI cubes (.hdr + .bin), one per recording. With manifest.json validation is external by day; "
+                        "without it, validation is internal by object.")),
+    ]
+    acoes = [("Rodar o pipeline HSI", "Run the HSI pipeline",
+              "Quality gate, segmentacao, classificacao por pixel, agregacao por objeto e validacao.",
+              "Quality gate, segmentation, per-pixel classification, per-object aggregation and validation.")]
+    res = _formulario("hsi", cfg, campos, acoes, chave="hsi",
+                     resumo=lambda: [_AVISO_MATURIDADE_HSI_PT if is_pt else _AVISO_MATURIDADE_HSI_EN])
+    if res is None:
         return
-    if not pasta:
-        pasta = default_pasta
-    if not pasta or not os.path.isdir(pasta):
-        msg = (f"Pasta invalida: {pasta}" if is_pt
-              else f"Invalid folder: {pasta}")
+    pasta = str(res[1]["pasta"]).strip()
+    if not pasta or not os.path.isdir(pasta):       # o padrao vem da sessao anterior e a pasta pode ter sumido
+        msg = (f"Pasta invalida: {pasta}" if is_pt else f"Invalid folder: {pasta}")
         console.print(f"  [{PR}]{escape(msg)}[/{PR}]")
         _pause(); return
 
@@ -5291,61 +5442,47 @@ def _menu_plan(cfg: Optional[Config] = None) -> None:
     (`plano_amostral.py`) + como distribui-las entre sessoes e em que
     ordem le-las (`plano_coleta.py`), evitando os dois confundimentos ja
     documentados no projeto (classe x sessao, ordem de leitura x teor).
+    Tela-formulario: os campos ficam visiveis e editaveis, e o plano sai com Enter.
     """
-    lang = _lang()
-    is_pt = lang == "PT"
-
-    def _intro() -> None:
-        _cabecalho_tela("planejamento", cfg)
-        _rodape_tela()
-        console.print()
-
-    _intro()
-
-    lbl_classes = "Classes (separadas por virgula)" if is_pt else "Classes (comma-separated)"
-    while True:
-        classes_raw = _ask(f"  [{PA}]{lbl_classes}:[/{PA}] ").strip()
-        r = _tecla_valor(classes_raw, "planejamento")
-        if r == "voltar":
-            return
-        if r == "tratada":
-            _intro(); continue
-        break
-    classes = [c.strip() for c in classes_raw.split(",") if c.strip()]
-    if not classes:
+    from guaraci import tela_formulario as tf
+    cfg = cfg or Config()
+    is_pt = _lang() == "PT"
+    campos = [
+        tf.Campo("classes", ("Classes esperadas", "Expected classes"), "lista", exemplo="A, B, C", obrigatorio=True,
+                 ajuda=("Os nomes das classes que voce vai coletar, separados por virgula.",
+                        "The names of the classes you will collect, comma-separated.")),
+        tf.Campo("sessoes", ("Numero de sessoes de coleta", "Number of collection sessions"), "inteiro", padrao=2, minimo=1,
+                 exemplo="2",
+                 ajuda=("Em quantas sessoes (dias, lotes) a coleta sera dividida. Classe e sessao nao podem se confundir.",
+                        "Into how many sessions (days, batches) the collection will be split. Class and session must not be confounded.")),
+        tf.Campo("alvo", ("Alvo estatistico", "Statistical target"), "escolha", padrao="C",
+                 escolhas=(("C", "Conformal (identificar / agrupado)", "Conformal (identify / pooled)"),
+                           ("D", "DD-SIMCA (pureza por especie)", "DD-SIMCA (per-species purity)")),
+                 ajuda=("O que o plano precisa garantir: o alpha da predicao conformal ou a cobertura do DD-SIMCA.",
+                        "What the plan must guarantee: the conformal alpha or the DD-SIMCA coverage.")),
+        tf.Campo("alpha", ("Alpha desejado", "Desired alpha"), "numero", padrao=0.05, minimo=0.001, maximo=0.5, exemplo="0.05",
+                 visivel=lambda v: v.get("alvo") == "C",
+                 ajuda=("Taxa de erro aceita pela predicao conformal; quanto menor, mais sessoes o plano pede.",
+                        "Error rate accepted by the conformal prediction; the smaller, the more sessions the plan asks for.")),
+        tf.Campo("cobertura", ("Cobertura-alvo", "Target coverage"), "numero", padrao=0.90, minimo=0.5, maximo=0.999,
+                 exemplo="0.90", visivel=lambda v: v.get("alvo") == "D",
+                 ajuda=("Cobertura que o DD-SIMCA deve ter nas amostras puras.", "Coverage the DD-SIMCA must reach on pure samples.")),
+        tf.Campo("saida", ("Prefixo dos arquivos de saida", "Output file prefix"), "texto", padrao=str(Path.cwd() / "plano_coleta"),
+                 exemplo="plano_coleta",
+                 ajuda=("Grava <prefixo>.md e <prefixo>.xlsx (e .pdf, se pedir).", "Writes <prefix>.md and <prefix>.xlsx (and .pdf if asked).")),
+        tf.Campo("pdf", ("Gerar tambem PDF", "Also generate PDF"), "simnao", padrao=False,
+                 ajuda=("Alem do Markdown e do Excel, grava um PDF do plano.", "In addition to Markdown and Excel, writes a PDF of the plan.")),
+    ]
+    acoes = [("Calcular o plano", "Compute the plan", "Calcula quantas amostras coletar e como distribui-las, e grava os arquivos.",
+              "Computes how many samples to collect and how to distribute them, and writes the files.")]
+    res = _formulario("planejamento", cfg, campos, acoes, chave="planejamento")
+    if res is None:
         return
-
-    lbl_sessoes = "Numero de sessoes de coleta" if is_pt else "Number of collection sessions"
-    sessoes_raw = _ask(f"  [{PA}]{lbl_sessoes}:[/{PA}] [{PM}](Enter = 2)[/{PM}] ")
-    try:
-        n_sessoes = int(sessoes_raw) if sessoes_raw else 2
-    except ValueError:
-        console.print(f"  [{PR}]{'Numero invalido' if is_pt else 'Invalid number'}[/{PR}]")
-        _pause(); return
-    if n_sessoes < 1:
-        console.print(f"  [{PR}]{'Precisa de pelo menos 1 sessao' if is_pt else 'Needs at least 1 session'}[/{PR}]")
-        _pause(); return
-
-    lbl_alvo = (
-        "Alvo: (C)onformal (Identificar/agrupado) ou (D)D-SIMCA (pureza por especie)?"
-        if is_pt else
-        "Target: (C)onformal (Identify/pooled) or (D)D-SIMCA (per-species purity)?"
-    )
-    alvo = _ask(f"  [{PA}]{lbl_alvo}[/{PA}] ").strip().upper()
-    if alvo not in ("C", "D"):
-        console.print(f"  [{PR}]{'Opcao invalida' if is_pt else 'Invalid option'}[/{PR}]")
-        _pause(); return
-
-    if alvo == "C":
-        lbl_valor = "Alpha desejado (ex.: 0.05)" if is_pt else "Desired alpha (e.g., 0.05)"
-    else:
-        lbl_valor = "Cobertura-alvo (ex.: 0.90)" if is_pt else "Target coverage (e.g., 0.90)"
-    valor_raw = _ask(f"  [{PA}]{lbl_valor}:[/{PA}] ")
-    try:
-        valor = float(valor_raw)
-    except ValueError:
-        console.print(f"  [{PR}]{'Numero invalido' if is_pt else 'Invalid number'}[/{PR}]")
-        _pause(); return
+    v = res[1]
+    classes = list(v["classes"])
+    n_sessoes = int(v["sessoes"])
+    alvo = str(v["alvo"])
+    valor = float(v["alpha"] if alvo == "C" else v["cobertura"])
 
     try:
         import guaraci.plano_coleta as _plano
@@ -5359,18 +5496,8 @@ def _menu_plan(cfg: Optional[Config] = None) -> None:
         console.print(f"  [{PR}]{'Erro' if is_pt else 'Error'}: {escape(str(e))}[/{PR}]")
         _pause(); return
 
-    padrao_saida = str(Path.cwd() / "plano_coleta")
-    lbl_saida = "Prefixo dos arquivos de saida" if is_pt else "Output file prefix"
-    cam_saida = _ask(
-        f"  [{PA}]{lbl_saida}[/{PA}] [{PM}](Enter = {escape(padrao_saida)})[/{PM}]: "
-    ).strip().strip('"')
-    if not cam_saida:
-        cam_saida = padrao_saida
-
-    lbl_pdf = ("Gerar tambem PDF (opcional, alem de Markdown+Excel)? (s/N)"
-               if is_pt else
-               "Also generate PDF (optional, in addition to Markdown+Excel)? (y/N)")
-    quer_pdf = _ask(f"  [{PA}]{lbl_pdf}[/{PA}] ").strip().lower() in ("s", "y", "sim", "yes")
+    cam_saida = str(v["saida"]).strip() or str(Path.cwd() / "plano_coleta")
+    quer_pdf = bool(v["pdf"])
 
     # Confirmacao antes de sobrescrever -- mesmo idioma s/n de _menu_prediction.
     _existentes = [p for p in (cam_saida + ".md", cam_saida + ".xlsx",
@@ -5520,31 +5647,46 @@ def _menu_selecao_amostras(cfg: Optional[Config] = None) -> None:
     referencia/teor), escolhe QUAIS amostras vao para calibracao via
     Kennard-Stone, Duplex ou SPXY (`dados_io.py`) -- mesmo fluxo de
     planejamento experimental de `_menu_plan` (que decide QUANTAS
-    coletar), agora atuando sobre dados que ja existem.
+    coletar), agora atuando sobre dados que ja existem. Tela-formulario.
     """
+    from guaraci import tela_formulario as tf
+    cfg = cfg or Config()
     lang = _lang(); is_pt = lang == "PT"
-
-    def _intro() -> None:
-        _cabecalho_tela("selecao_amostras", cfg)
-        _rodape_tela()
-        console.print()
-
-    _intro()
-
-    lbl_csv = ("Caminho do CSV com os espectros (1 amostra por linha)"
-               if is_pt else
-               "Path to the CSV with spectra (1 sample per row)")
-    while True:
-        caminho_csv = _ask(f"  [{PA}]{lbl_csv}:[/{PA}] ").strip().strip('"')
-        r = _tecla_valor(caminho_csv, "selecao_amostras")
-        if r == "voltar":
-            return
-        if r == "tratada":
-            _intro(); continue
-        break
-    if not caminho_csv or not os.path.isfile(caminho_csv):
-        console.print(f"  [{PR}]{'Arquivo nao encontrado' if is_pt else 'File not found'}[/{PR}]")
-        _pause(); return
+    campos = [
+        tf.Campo("csv", ("CSV com os espectros", "CSV with the spectra"), "arquivo", exemplo="espectros.csv (1 amostra por linha)",
+                 obrigatorio=True,
+                 ajuda=("Uma amostra por linha, as variaveis (numeros de onda) em colunas.",
+                        "One sample per row, the variables (wavenumbers) in columns.")),
+        tf.Campo("alvo", ("Coluna de referencia / teor", "Reference / content column"), "texto", exemplo="teor",
+                 ajuda=("Opcional. Sem ela so' ha' Kennard-Stone e Duplex; o SPXY precisa dela.",
+                        "Optional. Without it only Kennard-Stone and Duplex are available; SPXY needs it.")),
+        tf.Campo("grupo", ("Coluna da amostra fisica / replicas", "Physical sample / replicates column"), "texto", exemplo="amostra",
+                 ajuda=("Replicas da mesma amostra ficam juntas na calibracao ou na validacao (sem vazamento). Vazio: o "
+                        "programa procura uma coluna de grupo conhecida.",
+                        "Replicates of one sample stay together in calibration or validation (no leakage). Empty: the "
+                        "program looks for a known group column.")),
+        tf.Campo("metodo", ("Metodo", "Method"), "escolha", padrao="Kennard-Stone",
+                 escolhas=(("Kennard-Stone", "Kennard-Stone: cobre os extremos do espectro (padrao)",
+                            "Kennard-Stone: covers the spectral extremes (default)"),
+                           ("Duplex", "Duplex: calibracao e validacao igualmente representativas",
+                            "Duplex: calibration and validation equally representative"),
+                           ("SPXY", "SPXY: cobre espectro e faixa do teor (precisa da coluna de teor)",
+                            "SPXY: covers spectrum and content range (needs the content column)")),
+                 ajuda=("Como escolher as amostras de calibracao.", "How to choose the calibration samples.")),
+        tf.Campo("fracao", ("Fracao para calibracao", "Calibration fraction"), "numero", padrao=0.7, minimo=0.05, maximo=0.95,
+                 exemplo="0.7", ajuda=("Que parte das amostras vai para a calibracao.", "What share of the samples goes to calibration.")),
+        tf.Campo("saida", ("Arquivo de saida", "Output file"), "texto", padrao=str(Path.cwd() / "selecao_amostras.csv"),
+                 exemplo="selecao_amostras.csv",
+                 ajuda=("O CSV de entrada com uma coluna a mais dizendo calibracao ou validacao.",
+                        "The input CSV with one extra column saying calibration or validation.")),
+    ]
+    acoes = [("Selecionar as amostras", "Select the samples", "Particiona os dados e grava o CSV com a coluna do conjunto.",
+              "Splits the data and writes the CSV with the set column.")]
+    res = _formulario("selecao_amostras", cfg, campos, acoes, chave="selecao_amostras")
+    if res is None:
+        return
+    v = res[1]
+    caminho_csv = v["csv"]
 
     import numpy as _np
     try:
@@ -5555,12 +5697,7 @@ def _menu_selecao_amostras(cfg: Optional[Config] = None) -> None:
     console.print(f"  [{PM}]{len(df)} {'linhas' if is_pt else 'rows'}, "
                   f"{df.shape[1]} {'colunas' if is_pt else 'columns'}[/{PM}]")
 
-    lbl_alvo = ("Coluna de referencia/teor (Enter = nenhuma -- so' habilita "
-                "Kennard-Stone/Duplex, nao SPXY)"
-                if is_pt else
-                "Reference/target column (Enter = none -- only enables "
-                "Kennard-Stone/Duplex, not SPXY)")
-    col_alvo = _ask(f"  [{PA}]{lbl_alvo}:[/{PA}] ").strip()
+    col_alvo = str(v.get("alvo") or "").strip()
     if col_alvo and col_alvo not in df.columns:
         console.print(f"  [{PR}]{'Coluna nao encontrada' if is_pt else 'Column not found'}: {escape(col_alvo)}[/{PR}]")
         _pause(); return
@@ -5572,11 +5709,7 @@ def _menu_selecao_amostras(cfg: Optional[Config] = None) -> None:
     detectada = next((c for c in df.columns
                       if str(c).strip().lower() in _COLUNAS_GRUPO_CONHECIDAS
                       and c != col_alvo), "")
-    lbl_grupo = (f"Coluna que identifica a amostra fisica/replicas "
-                 f"(Enter = {detectada or 'nenhuma'})" if is_pt else
-                 f"Column identifying the physical sample/replicates "
-                 f"(Enter = {detectada or 'none'})")
-    col_grupo = _ask(f"  [{PA}]{escape(lbl_grupo)}:[/{PA}] ").strip() or detectada
+    col_grupo = str(v.get("grupo") or "").strip() or detectada
     if col_grupo and col_grupo not in df.columns:
         console.print(f"  [{PR}]{'Coluna nao encontrada' if is_pt else 'Column not found'}: {escape(col_grupo)}[/{PR}]")
         _pause(); return
@@ -5592,37 +5725,11 @@ def _menu_selecao_amostras(cfg: Optional[Config] = None) -> None:
         _pause(); return
     X = df_x.to_numpy(dtype=float)
 
-    metodos = ["Kennard-Stone", "Duplex"] + (["SPXY"] if col_alvo else [])
-    quando_usar = {
-        "Kennard-Stone": ("calibracao cobre os extremos do espectro (padrao)" if is_pt
-                          else "calibration covers the spectral extremes (default)"),
-        "Duplex": ("calibracao e validacao igualmente representativas" if is_pt
-                   else "calibration and validation equally representative"),
-        "SPXY": ("cobre espectro E faixa do teor ao mesmo tempo" if is_pt
-                 else "covers spectrum AND content range at once"),
-    }
-    lbl_metodo = "Metodo" if is_pt else "Method"
-    console.print(f"  [{PA}]{lbl_metodo}:[/{PA}]")
-    for i, m in enumerate(metodos, 1):
-        console.print(f"    ({i}) {m} [{PM}]— {quando_usar[m]}[/{PM}]")
-    with _ajuda_local(lbl_metodo, "Como escolher as amostras de calibracao." if is_pt else "How to choose the calibration samples.",
-                      [(str(i), m, quando_usar[m]) for i, m in enumerate(metodos, 1)]):
-        escolha_m = _ask("  > ").strip()
-    if not escolha_m.isdigit() or not (1 <= int(escolha_m) <= len(metodos)):
-        console.print(f"  [{PR}]{'Opcao invalida' if is_pt else 'Invalid option'}[/{PR}]")
+    metodo = str(v["metodo"])
+    if metodo == "SPXY" and not col_alvo:
+        console.print(f"  [{PR}]{'O SPXY precisa da coluna de referencia/teor (campo 2).' if is_pt else 'SPXY needs the reference/content column (field 2).'}[/{PR}]")
         _pause(); return
-    metodo = metodos[int(escolha_m) - 1]
-
-    lbl_frac = "Fracao para calibracao (Enter = 0.7)" if is_pt else "Calibration fraction (Enter = 0.7)"
-    frac_raw = _ask(f"  [{PA}]{lbl_frac}:[/{PA}] ").strip()
-    try:
-        frac_cal = float(frac_raw) if frac_raw else 0.7
-    except ValueError:
-        console.print(f"  [{PR}]{'Numero invalido' if is_pt else 'Invalid number'}[/{PR}]")
-        _pause(); return
-    if not (0.0 < frac_cal < 1.0):
-        console.print(f"  [{PR}]{'Fracao precisa estar entre 0 e 1' if is_pt else 'Fraction must be between 0 and 1'}[/{PR}]")
-        _pause(); return
+    frac_cal = float(v["fracao"])
 
     from guaraci.dados_io import (duplex_split_group_aware,
                                   kennard_stone_split_group_aware,
@@ -5649,13 +5756,7 @@ def _menu_selecao_amostras(cfg: Optional[Config] = None) -> None:
     df_saida.iloc[idx_val, df_saida.columns.get_loc(col_conjunto)] = (
         "validacao" if is_pt else "validation")
 
-    padrao_saida = str(Path.cwd() / "selecao_amostras.csv")
-    lbl_saida = "Arquivo de saida" if is_pt else "Output file"
-    cam_saida = _ask(
-        f"  [{PA}]{lbl_saida}[/{PA}] [{PM}](Enter = {escape(padrao_saida)})[/{PM}]: "
-    ).strip().strip('"')
-    if not cam_saida:
-        cam_saida = padrao_saida
+    cam_saida = str(v["saida"]).strip() or str(Path.cwd() / "selecao_amostras.csv")
 
     # Confirmacao antes de sobrescrever -- mesmo idioma s/n de _menu_prediction.
     if os.path.exists(cam_saida):
@@ -6267,27 +6368,32 @@ def _menu_audit(cfg: Optional[Config] = None) -> None:
 
     from guaraci.config_io import _validar_pasta_dados
 
-    # Gate antes de carregar dados + rodar a auditoria (pode demorar em
-    # datasets grandes): [G] Guaraci e [0] Voltar sem rodar. Depois do [G]
-    # a tela e' redesenhada e pergunta de novo -- antes saia da tela
-    # (achado B9, 2026-09-24; mesmo padrao de _menu_prediction/_menu_plan).
-    gate_lbl = "[Enter] Rodar auditoria" if is_pt else "[Enter] Run audit"
+    # Antes de carregar dados e rodar (pode demorar em datasets grandes) a tela mostra a fonte de dados em uso e as
+    # acoes: rodar, ou mudar a fonte em [2.3]. Depois do [G] a tela e' redesenhada, sem sair (achado B9, 2026-09-24).
+    acoes = [("Rodar a auditoria", "Run the audit", "Carrega os dados e roda as mesmas checagens que toda execucao faz.",
+              "Loads the data and runs the same checks every run does."),
+             ("Mudar a fonte de dados", "Change the data source", "Abre [2.3] Dados para trocar a pasta, o CSV ou o modo de entrada.",
+              "Opens [2.3] Data to change the folder, the CSV or the input mode.", False)]
     while True:
-        _cabecalho_tela("auditoria", cfg)
-        _rodape_tela()
-        console.print()
         ok, msg = _validar_pasta_dados(cfg)
+
+        def _fonte() -> List[str]:
+            if ok:
+                return [f"[{PM}]{'Data source' if not is_pt else 'Fonte de dados'}:[/{PM}] [{PG}]{escape(str(msg))}[/{PG}]",
+                        f"[{PM}]{'Input mode' if not is_pt else 'Modo de entrada'}: {escape(str(getattr(cfg, 'mode', '')))}[/{PM}]"]
+            return [f"[{PR}]{escape(_msg_validacao(msg))}[/{PR}]",
+                    f"[{PM}]{'Configure the data source in' if not is_pt else 'Configure a fonte de dados em'} [{PA}][2.3] {_t('t_dados')}[/{PA}] "
+                    f"{'(action 2 below).' if not is_pt else '(acao 2 abaixo).'}[/{PM}]"]
+
+        res = _formulario("auditoria", cfg, [], acoes, resumo=_fonte, chave="auditoria")
+        if res is None:
+            return
+        if res[0] == 1:
+            _abrir_tela("dados", cfg)
+            continue
         if not ok:
             console.print(f"  [{PR}]{escape(_msg_validacao(msg))}[/{PR}]")
-            console.print(f"  [{PM}]{'Configure a fonte de dados em' if is_pt else 'Configure the data source in'} "
-                          f"[{PA}][2.3] {_t('t_dados')}[/{PA}].[/{PM}]")
-            _pause(); return
-        console.print(f"  [{PM}]{msg}[/{PM}]")
-        raw_gate = _ask(f"  [{PM}]{gate_lbl}[/{PM}]: ").strip()
-        if raw_gate:
-            r = _tecla_comum(raw_gate, "auditoria", cfg)
-            if r == "voltar":
-                return
+            _pause()
             continue
         break
 
@@ -6343,35 +6449,45 @@ def _menu_audit(cfg: Optional[Config] = None) -> None:
 
 
 def _menu_monitorar(cfg: Optional[Config] = None) -> None:
-    """[4.2] Monitorar lotes: coleta os 3 campos (Passo n de 3) e chama
-    `monitorar_cli.executar` -- a mesma logica de `guaraci monitorar`."""
+    """[4.2] Monitorar lotes: tela-formulario que chama `monitorar_cli.executar` -- a mesma logica de
+    `guaraci monitorar`."""
+    from guaraci import monitorar_cli as _mon
+    from guaraci import tela_formulario as tf
     cfg = cfg or Config()
     is_pt = _lang() == "PT"
-    from guaraci import monitorar_cli as _mon
-
-    def _campo(passo: int, rotulo: str, exemplo: str, padrao: str = "") -> Optional[str]:
-        while True:
-            _cabecalho_tela("monitorar", cfg)
-            _rodape_tela()
-            console.print(f"\n  [{PM}]{'Passo' if is_pt else 'Step'} {passo} {'de' if is_pt else 'of'} 3[/{PM}]")
-            if passo == 1:
-                console.print(f"  [{PM}]{'x = usar o exemplo sintetico (gera e roda)' if is_pt else 'x = use the synthetic example (generates and runs)'}[/{PM}]")
-            dica = f" [ex.: {exemplo}]" + (f" (Enter = {padrao})" if padrao else "")
-            raw = _ask(f"  [{PA}]{escape(rotulo + dica)}:[/{PA}] ").strip().strip('"')
-            if raw.lower() == "x" and passo == 1:
-                return "x"
-            r = _tecla_valor(raw, "monitorar") if raw else None
-            if r == "voltar":
-                return None
-            if r == "tratada":
-                continue
-            return raw or padrao
-
-    ref = _campo(1, "CSV de referencia (lotes produzidos em controle)" if is_pt else "Reference CSV (batches produced in control)",
-                 "referencia.csv")
-    if ref is None:
+    campos = [
+        tf.Campo("referencia", ("CSV de referencia", "Reference CSV"), "arquivo", exemplo="referencia.csv", obrigatorio=True,
+                 ajuda=("Os lotes produzidos em controle: definem o que e' normal.",
+                        "The batches produced in control: they define what is normal.")),
+        tf.Campo("novos", ("CSV com os lotes novos", "CSV with the new batches"), "arquivo", exemplo="novos.csv", obrigatorio=True,
+                 ajuda=("Os lotes a vigiar, com as mesmas colunas numericas da referencia.",
+                        "The batches to watch, with the same numeric columns as the reference.")),
+        tf.Campo("lote", ("Coluna de lote ou sessao", "Batch or session column"), "texto", exemplo="lote",
+                 ajuda=("Vazio: o programa procura uma coluna chamada lote, batch, sessao ou session.",
+                        "Empty: the program looks for a column called lote, batch, sessao or session.")),
+        tf.Campo("id", ("Coluna de identificacao da amostra", "Sample id column"), "texto", exemplo="amostra",
+                 ajuda=("Opcional.", "Optional.")),
+        tf.Campo("pcs", ("Numero de componentes", "Number of components"), "inteiro", minimo=1, exemplo="3 (vazio = automatico)",
+                 ajuda=("Vazio escolhe sozinho.", "Empty picks it automatically.")),
+        tf.Campo("alpha", ("Nivel do limite de controle", "Control-limit level"), "numero", padrao=0.05, minimo=0.001, maximo=0.5,
+                 exemplo="0.05", ajuda=("Quanto menor, mais folgado o limite.", "The smaller, the looser the limit.")),
+        tf.Campo("min_lotes", ("Lotes minimos de referencia", "Minimum reference batches"), "inteiro", minimo=2, exemplo="5",
+                 ajuda=("Abaixo disso o programa recusa criar o limite.", "Below this the program refuses to set the limit.")),
+        tf.Campo("autoescala", ("Autoescalar as variaveis", "Autoscale the variables"), "simnao", padrao=False,
+                 ajuda=("Poe todas as variaveis na mesma escala antes do modelo.", "Puts all variables on the same scale before the model.")),
+        tf.Campo("mais_graficos", ("Graficos extras de contribuicao", "Extra contribution plots"), "simnao", padrao=False,
+                 ajuda=("Mostra quais variaveis puxaram cada lote para fora do limite.",
+                        "Shows which variables pushed each batch outside the limit.")),
+    ]
+    acoes = [("Monitorar os lotes", "Monitor the batches", "Ajusta o modelo na referencia e testa os lotes novos contra o limite.",
+              "Fits the model on the reference and tests the new batches against the limit.", True),
+             ("Rodar com o exemplo sintetico", "Run with the synthetic example", "Gera dados de exemplo e roda o monitoramento neles.",
+              "Generates example data and runs the monitoring on them.", False)]
+    res = _formulario("monitorar", cfg, campos, acoes, chave="monitorar")
+    if res is None:
         return
-    if ref == "x":
+    idx, v = res
+    if idx == 1:
         from guaraci import exemplos as _ex
         from guaraci.cli_comandos import _rodar_monitorar_exemplo
         pasta = os.path.abspath(os.path.join("GUARACI_Exemplo", "monitorar"))
@@ -6379,37 +6495,23 @@ def _menu_monitorar(cfg: Optional[Config] = None) -> None:
         _rodar_monitorar_exemplo(pasta)
         _pause()
         return
-    if not os.path.isfile(ref):
-        console.print(f"  [{PR}]{'Arquivo nao encontrado' if is_pt else 'File not found'}: {escape(ref)}[/{PR}]")
-        _pause(); return
-    novos = _campo(2, "CSV com os lotes novos (mesmas colunas numericas)" if is_pt else "CSV with the new batches (same numeric columns)",
-                   "novos.csv")
-    if not novos:
-        return
-    if not os.path.isfile(novos):
-        console.print(f"  [{PR}]{'Arquivo nao encontrado' if is_pt else 'File not found'}: {escape(novos)}[/{PR}]")
-        _pause(); return
-    try:
-        cab = _ler_csv_detectando_separador(ref).columns
-    except (OSError, ValueError, UnicodeDecodeError) as e:
-        console.print(f"  [{PR}]{'Erro ao ler CSV' if is_pt else 'Error reading CSV'}: {escape(str(e))}[/{PR}]")
-        _pause(); return
-    detectada = next((str(c) for c in cab if str(c).strip().lower() in ("lote", "batch", "sessao", "session")), "")
-    lote = _campo(3, "Coluna de lote ou sessao" if is_pt else "Batch or session column", "lote", detectada)
-    if lote is None:
-        return
+    ref, novos = v["referencia"], v["novos"]
+    lote = str(v.get("lote") or "")
+    if not lote:
+        try:
+            cab = _ler_csv_detectando_separador(ref).columns
+        except (OSError, ValueError, UnicodeDecodeError) as e:
+            console.print(f"  [{PR}]{'Erro ao ler CSV' if is_pt else 'Error reading CSV'}: {escape(str(e))}[/{PR}]")
+            _pause(); return
+        lote = next((str(c) for c in cab if str(c).strip().lower() in ("lote", "batch", "sessao", "session")), "")
     saida = os.path.join(os.path.dirname(os.path.abspath(novos)), _nome_pasta("resultados_monitoramento"))
     args = ["--referencia", ref, "--novos", novos, "--saida", saida] + (["--lote", lote] if lote else [])
-    extras = _opcoes_extras("monitorar", cfg, [
-        ("--id=", "coluna de identificacao da amostra", "sample id column"),
-        ("--pcs=", "numero de componentes (padrao auto)", "number of components (default auto)"),
-        ("--alpha=", "nivel do limite de controle (padrao 0.05)", "control-limit level (default 0.05)"),
-        ("--min-lotes=", "lotes minimos de referencia", "minimum reference batches"),
-        ("--autoescala", "autoescala as variaveis", "autoscale the variables"),
-        ("--mais-graficos", "graficos extras de contribuicao", "extra contribution plots")])
-    if extras is None:
-        return
-    _mon.executar(args + extras)
+    for chave, flag in (("id", "--id"), ("pcs", "--pcs"), ("min_lotes", "--min-lotes")):
+        if v.get(chave) not in ("", None):
+            args += [flag, str(v[chave])]
+    args += ["--alpha", str(v["alpha"])]
+    args += (["--autoescala"] if v.get("autoescala") else []) + (["--mais-graficos"] if v.get("mais_graficos") else [])
+    _mon.executar(args)
     _pause()
 
 
@@ -6464,16 +6566,172 @@ def _opcoes_extras(tela: str, cfg: Config, opcoes: List[Tuple[str, str, str]]) -
         return [t.strip('"') for t in toks]
 
 
+def _editar_campo_formulario(campo: Any, valores: Dict[str, Any], tela: str) -> None:
+    """Edita UM campo de uma tela-formulario: sim/nao alterna na hora, escolha mostra a lista, o resto pergunta.
+    Enter mantem o valor, `-` apaga (campos opcionais). Valor invalido: mensagem e o campo fica como estava."""
+    from guaraci import tela_formulario as tf
+    en = _lang() != "PT"
+    rot = campo.rotulo[1 if en else 0]
+    if campo.tipo == "simnao":
+        valores[campo.chave] = not bool(valores.get(campo.chave))
+        return
+    if campo.tipo == "escolha":
+        console.print()
+        for i, (_v, pt, e) in enumerate(campo.escolhas, 1):
+            console.print(f"   [{PA}][{i}][/{PA}] {escape(e if en else pt)}")
+        bruto = _ask(f"  [{PA}]{escape(rot)} [1-{len(campo.escolhas)}]:[/{PA}] ").strip()
+    else:
+        dica = f" [{'e.g.' if en else 'ex.'}: {campo.exemplo}]" if campo.exemplo else ""
+        atual = tf.texto_valor(campo, valores.get(campo.chave), en)
+        manter = f" (Enter = {'keep' if en else 'manter'}: {atual})" if atual != "—" else ""
+        bruto = _ask(f"  [{PA}]{escape(rot + dica + manter)}:[/{PA}] ").strip()
+    if not bruto:
+        return
+    if bruto == "-" and not campo.obrigatorio:
+        valores[campo.chave] = campo.padrao if campo.tipo == "simnao" else ""
+        return
+    if bruto == "?":
+        _ajuda_acao(rot, tela, campo.ajuda[1 if en else 0])
+        return
+    ok, valor, msg = tf.converter(campo, bruto, en)
+    if not ok:
+        console.print(f"  [{PR}]{escape(msg)}[/{PR}]")
+        _pause()
+        return
+    valores[campo.chave] = valor
+
+
+def _formulario(tela: str, cfg: Config, campos: Sequence[Any], acoes: Sequence[Tuple[Any, ...]],
+                resumo: Optional[Any] = None, chave: str = "") -> Optional[Tuple[int, Dict[str, Any]]]:
+    """Tela-formulario: os campos numerados com o valor atual e o exemplo (como as telas de configuracao), as acoes
+    numeradas depois deles. Numero de campo edita; numero de acao (ou Enter, que roda a primeira) executa quando nao
+    falta campo obrigatorio. Devolve (indice da acao, valores) ou None se o usuario voltou. As respostas ficam na
+    configuracao da sessao: ao reabrir a tela, os campos continuam preenchidos.
+
+    campos = `tela_formulario.Campo`; acoes = (rotulo PT, rotulo EN, o que faz PT, o que faz EN);
+    resumo = funcao sem argumento que devolve linhas de texto do painel de contexto (ou None).
+    Uma acao pode ter um 5o item False: ela roda sem exigir os campos obrigatorios (ex.: "rodar o exemplo")."""
+    from guaraci import tela_formulario as tf
+    estado = getattr(cfg, "_formularios", None)
+    if estado is None:
+        estado = {}
+        try:
+            object.__setattr__(cfg, "_formularios", estado)
+        except (AttributeError, TypeError):
+            pass
+    valores: Dict[str, Any] = estado.setdefault(chave or tela, {})
+    for c in campos:
+        valores.setdefault(c.chave, c.padrao)
+    _VOLTOU[0] = False
+    while True:
+        en = _lang() != "PT"
+        L = 1 if en else 0
+        vis = tf.visiveis(campos, valores)
+        _cabecalho_tela(tela, cfg)
+        if resumo is not None:
+            linhas = [x for x in resumo() if x]
+            if linhas:
+                console.print(Panel(Group(*[Text.from_markup(x) for x in linhas]), border_style=PD, box=rbox.ROUNDED,
+                                    padding=(0, 1)))
+        falt = tf.faltando(campos, valores)
+        t = Table(box=None, show_header=True, header_style=PM, padding=(0, 1), expand=True)
+        t.add_column("", no_wrap=True, width=7)
+        t.add_column("Campo" if not en else "Field", min_width=22, max_width=34, overflow="fold")
+        t.add_column("Valor" if not en else "Value", min_width=12, overflow="fold")
+        t.add_column("Exemplo / padrao" if not en else "Example / default", style=PM, overflow="fold")
+        for i, c in enumerate(vis, 1):
+            pend = c in falt
+            nome = Text(("* " if c.obrigatorio else "  ") + c.rotulo[L], style=PR if pend else PW)
+            v = tf.texto_valor(c, valores.get(c.chave), en)
+            val = Text(("falta" if not en else "missing") if pend else v, style=PR if pend else (PM if v == "—" else PS))
+            dica = c.exemplo or ""
+            if c.padrao not in ("", None) and c.tipo != "simnao":
+                dica = (dica + "  " if dica else "") + f"{'default' if en else 'padrao'}: {tf.texto_valor(c, c.padrao, en)}"
+            t.add_row(Text.from_markup(f"  [{PA}][{i}][/{PA}]"), nome, val, Text(dica, style=PM))
+        for j, a in enumerate(acoes):
+            t.add_row(Text.from_markup(f"  [{PF}][{len(vis) + 1 + j}][/{PF}]"), Text("▶ " + a[L], style=f"bold {PF}"),
+                      Text(""), Text(("Enter tambem executa" if not en else "Enter also runs") if j == 0 else "", style=PM))
+        console.print(t)
+        if any(c.obrigatorio for c in vis):
+            console.print(f"  [{PM}]{'* campo obrigatorio' if not en else '* required field'}[/{PM}]")
+        _rodape_tela()
+        ajudas: List[Any] = [(c.rotulo[L], c.ajuda[L] or c.exemplo or c.rotulo[L],
+                              (lambda c_: lambda: _ajuda_acao(c_.rotulo[L], tela, c_.ajuda[L]))(c)) for c in vis]
+        ajudas += [(a[L], a[2 + L], (lambda a_: lambda: _ajuda_acao(a_[L], tela, a_[2 + L]))(a)) for a in acoes]
+        raw = _input(f"\n  {_t('opcao')}: ", ajuda=False).strip()
+        if raw == "" and _VOLTOU[0]:          # fim da entrada (EOF/Ctrl+C): sair, nunca ficar perguntando o mesmo campo
+            return None
+        if raw == "":
+            if falt:
+                _editar_campo_formulario(falt[0], valores, tela)
+                continue
+            return 0, dict(valores)
+        if raw.isdigit():
+            n = int(raw)
+            if 1 <= n <= len(vis):
+                _editar_campo_formulario(vis[n - 1], valores, tela)
+                continue
+            if len(vis) < n <= len(vis) + len(acoes):
+                if falt and (acoes[n - len(vis) - 1][4:] or (True,))[0]:
+                    console.print(f"  [{PR}]{'Falta preencher' if not en else 'Still missing'}: "
+                                  f"{escape(', '.join(c.rotulo[L] for c in falt))}[/{PR}]")
+                    _pause()
+                    continue
+                return n - len(vis) - 1, dict(valores)
+        r = _tecla_comum(raw, tela, cfg, None, ajudas)
+        if r == "voltar":
+            return None
+        if r == "tratada":
+            continue
+        console.print(f"  [{PM}]{_t('invalido')}[/{PM}]")
+        _pause()
+
+
 def _menu_comparar(cfg: Optional[Config] = None) -> None:
     """[4.1] Comparar grupos: ANOVA sobre a unidade independente (mesma logica de `guaraci anova`)."""
+    from guaraci import anova_cli
+    from guaraci import tela_formulario as tf
     cfg = cfg or Config()
     is_pt = _lang() == "PT"
-    from guaraci import anova_cli
-    tab = _perguntar("comparar", cfg, 1, 5, "Tabela CSV (x = usar o exemplo)" if is_pt else "CSV table (x = use the example)",
-                     "tabela.csv")
-    if tab is None:
+    campos = [
+        tf.Campo("tabela", ("Tabela CSV", "CSV table"), "arquivo", exemplo="tabela.csv", obrigatorio=True,
+                 ajuda=("A tabela com uma linha por medida, a resposta, o grupo e a unidade independente.",
+                        "The table with one row per measurement, the response, the group and the independent unit.")),
+        tf.Campo("resposta", ("Coluna(s) da resposta", "Response column(s)"), "lista", exemplo="teor, umidade", obrigatorio=True,
+                 ajuda=("O que sera comparado entre os grupos; mais de uma, separadas por virgula.",
+                        "What will be compared between the groups; more than one, comma-separated.")),
+        tf.Campo("grupo", ("Coluna do grupo", "Group column"), "texto", exemplo="origem", obrigatorio=True,
+                 ajuda=("A coluna que diz a qual grupo cada linha pertence.", "The column saying which group each row belongs to.")),
+        tf.Campo("unidade", ("Coluna da unidade independente", "Independent unit column"), "texto", exemplo="amostra",
+                 ajuda=("Amostra fisica, lote ou sessao: replicas da mesma unidade nao contam como n independente.",
+                        "Physical sample, batch or session: replicates of the same unit do not count as independent n.")),
+        tf.Campo("metodo", ("Metodo", "Method"), "escolha", padrao="games-howell",
+                 escolhas=(("games-howell", "Games-Howell (padrao)", "Games-Howell (default)"), ("auto", "Automatico", "Automatic"),
+                           ("tukey", "Tukey", "Tukey"), ("kruskal-dunn", "Kruskal-Wallis + Dunn", "Kruskal-Wallis + Dunn"),
+                           ("recomendar", "So recomendar o metodo", "Only recommend the method")),
+                 ajuda=("O teste de comparacao entre pares de grupos.", "The test for comparing pairs of groups.")),
+        tf.Campo("bloco", ("Coluna de bloco", "Block column"), "texto", exemplo="dia_de_analise",
+                 ajuda=("Opcional. Ex.: o dia da analise, quando ele pode pesar no resultado.",
+                        "Optional. E.g. the analysis day, when it may affect the result.")),
+        tf.Campo("ajuste", ("Correcao de testes multiplos", "Multiple-testing correction"), "escolha", padrao="holm",
+                 escolhas=(("holm", "Holm (padrao)", "Holm (default)"), ("bh", "Benjamini-Hochberg", "Benjamini-Hochberg")),
+                 ajuda=("Como corrigir o valor-p por fazer varias comparacoes.", "How to correct the p-value for making several comparisons.")),
+        tf.Campo("alpha", ("Nivel de significancia", "Significance level"), "numero", padrao=0.05, minimo=0.001, maximo=0.5,
+                 exemplo="0.05", ajuda=("Nivel de significancia dos testes.", "Significance level of the tests.")),
+        tf.Campo("sem_bootstrap", ("Pular os intervalos bootstrap", "Skip bootstrap intervals"), "simnao", padrao=False,
+                 ajuda=("Mais rapido, sem os intervalos de confianca por bootstrap.", "Faster, without the bootstrap confidence intervals.")),
+        tf.Campo("sem_figuras", ("Nao gerar figuras", "Do not draw figures"), "simnao", padrao=False,
+                 ajuda=("So as tabelas, sem figuras.", "Tables only, no figures.")),
+    ]
+    acoes = [("Comparar os grupos", "Compare the groups", "Roda a ANOVA sobre a unidade independente e grava tabelas e figuras.",
+              "Runs the ANOVA on the independent unit and writes tables and figures.", True),
+             ("Rodar com o exemplo", "Run with the example", "Gera uma tabela de exemplo e roda a comparacao nela.",
+              "Builds an example table and runs the comparison on it.", False)]
+    res = _formulario("comparar", cfg, campos, acoes, chave="comparar")
+    if res is None:
         return
-    if tab.lower() == "x":
+    idx, v = res
+    if idx == 1:
         from guaraci import exemplos as _ex
         from guaraci.cli_comandos import _rodar_anova_exemplo
         pasta = os.path.abspath(os.path.join("GUARACI_Exemplo", "comparar"))
@@ -6481,77 +6739,143 @@ def _menu_comparar(cfg: Optional[Config] = None) -> None:
         _rodar_anova_exemplo(pasta)
         _pause()
         return
-    if not os.path.isfile(tab):
-        console.print(f"  [{PR}]{'Arquivo nao encontrado' if is_pt else 'File not found'}: {escape(tab)}[/{PR}]")
-        _pause(); return
-    resp = _perguntar("comparar", cfg, 2, 5, "Coluna(s) da resposta, separadas por virgula" if is_pt
-                      else "Response column(s), comma-separated", "teor")
-    grupo = _perguntar("comparar", cfg, 3, 5, "Coluna do grupo" if is_pt else "Group column", "origem") if resp else None
-    unidade = _perguntar("comparar", cfg, 4, 5, "Coluna da unidade independente (amostra fisica, lote ou sessao)" if is_pt
-                         else "Independent unit column (physical sample, batch or session)", "amostra") if grupo else None
-    if not (resp and grupo):
-        return
-    metodo = _perguntar("comparar", cfg, 5, 5, "Metodo: games-howell (padrao), auto, tukey, kruskal-dunn ou recomendar" if is_pt
-                        else "Method: games-howell (default), auto, tukey, kruskal-dunn or recomendar", "games-howell") or "games-howell"
-    args = [tab] + sum((["--resposta", r.strip()] for r in resp.split(",") if r.strip()), []) + ["--grupo", grupo]
-    args += (["--unidade", unidade] if unidade else []) + ["--metodo", metodo.strip().lower()]
+    tab = v["tabela"]
+    args = [tab] + sum((["--resposta", r] for r in v["resposta"]), []) + ["--grupo", v["grupo"]]
+    metodo = "auto" if (v.get("bloco") and v["metodo"] == "games-howell") else v["metodo"]   # com bloco o padrao e' auto
+    args += (["--unidade", v["unidade"]] if v.get("unidade") else []) + ["--metodo", metodo]
     args += (["--idioma", "en"] if not is_pt else [])
     args += ["--saida", os.path.join(os.path.dirname(os.path.abspath(tab)), _nome_pasta("resultados_anova"))]
-    extras = _opcoes_extras("comparar", cfg, [
-        ("--bloco=", "coluna de bloco (ex.: dia de analise)", "block column (e.g. analysis day)"),
-        ("--ajuste=", "correcao multipla: holm (padrao) ou bh", "multiple-testing correction: holm (default) or bh"),
-        ("--alpha=", "nivel de significancia (padrao 0.05)", "significance level (default 0.05)"),
-        ("--sem-bootstrap", "nao calcula intervalos bootstrap", "skip bootstrap intervals"),
-        ("--sem-figuras", "nao gera figuras", "do not draw figures")])
-    if extras is None:
-        return
-    anova_cli.executar(args + extras)
+    if v.get("bloco"):
+        args += ["--bloco", v["bloco"]]
+    args += ["--ajuste", v["ajuste"], "--alpha", str(v["alpha"])]
+    args += (["--sem-bootstrap"] if v.get("sem_bootstrap") else []) + (["--sem-figuras"] if v.get("sem_figuras") else [])
+    anova_cli.executar(args)
     _pause()
 
 
-def _menu_pares(cfg: Optional[Config] = None) -> None:
-    """[3.7] Quantificacao por par especie x adulterante (mesmo motor de `guaraci pares`, com a configuracao atual)."""
-    cfg = cfg or Config()
-    is_pt = _lang() == "PT"
-    from guaraci import quantificacao_pares as qp
-    atual = str(getattr(cfg, "input_folder", "") or "")
-    pasta = _perguntar("pares", cfg, 1, 3, "Pasta com uma subpasta por especie" if is_pt
-                       else "Folder with one subfolder per species", "dados/especies", atual if os.path.isdir(atual) else "")
-    if not pasta:
-        return
-    if not os.path.isdir(pasta):
-        console.print(f"  [{PR}]{'Pasta nao encontrada' if is_pt else 'Folder not found'}: {escape(pasta)}[/{PR}]")
-        _pause(); return
-    saida = _perguntar("pares", cfg, 2, 3, "Pasta de saida" if is_pt else "Output folder", "resultados_pares",
-                       os.path.join(os.path.dirname(os.path.abspath(pasta)), _nome_pasta("resultados_pares")))
-    if not saida:
-        return
-    extras = _opcoes_extras("pares", cfg, [
-        ("--iodo-especies=", "CSV especie,iodo para a correlacao do LOD com o iodo", "CSV species,iodine for the LOD x iodine correlation"),
-        ("--iodo-adulterantes=", "CSV letra,iodo dos adulterantes", "CSV letter,iodine of the adulterants"),
-        ("--sem-suspeitas", "roda de novo cada par sem as misturas suspeitas (sensibilidade, otimista)",
-         "reruns each pair without the suspect mixtures (sensitivity, optimistic)"),
-        ("--nomes-adulterantes=", "CSV letra,nome dos adulterantes para as legendas das figuras",
-         "CSV letter,name of the adulterants for the figure legends")])
-    if extras is None:
-        return
-    iodo_e = iodo_a = nomes_csv = None
-    for i, t in enumerate(extras):
-        if t.startswith("--iodo-especies="):
-            iodo_e = t.split("=", 1)[1]
-        elif t.startswith("--iodo-adulterantes="):
-            iodo_a = t.split("=", 1)[1]
-        elif t == "--iodo-especies" and i + 1 < len(extras):
-            iodo_e = extras[i + 1]
-        elif t == "--iodo-adulterantes" and i + 1 < len(extras):
-            iodo_a = extras[i + 1]
-        elif t.startswith("--nomes-adulterantes="):
-            nomes_csv = t.split("=", 1)[1]
-        elif t == "--nomes-adulterantes" and i + 1 < len(extras):
-            nomes_csv = extras[i + 1]
+def _achar_tabelas_pares(raiz: str = ".", limite: int = 8) -> List[str]:
+    """tabela_pares.csv de rodadas ja' feitas, ate' duas pastas abaixo de `raiz` (mais recentes primeiro): vira o
+    exemplo mostrado nas telas de iodo e de comparar rodadas, para o usuario nao digitar caminho de memoria."""
+    achadas: List[Tuple[float, str]] = []
     try:
-        nomes = qp._ler_nomes(nomes_csv) if nomes_csv else None
-        linhas = qp.rodar_pares(pasta, saida, cfg, sem_suspeitas="--sem-suspeitas" in extras,
+        for dp, dns, fns in os.walk(raiz):
+            if dp[len(raiz):].count(os.sep) >= 2:
+                dns[:] = []
+            for fn in fns:
+                if fn == "tabela_pares.csv" or fn == "tabela_pares_sem_suspeitas.csv":
+                    cam = os.path.join(dp, fn)
+                    achadas.append((os.path.getmtime(cam), cam))
+    except OSError:
+        pass
+    return [c for _m, c in sorted(achadas, reverse=True)[:limite]]
+
+
+def _menu_pares(cfg: Optional[Config] = None) -> None:
+    """[3.7] Quantificacao por par especie x adulterante: o mesmo motor de `guaraci pares`, em tres itens (rodar os
+    pares, iodo sobre uma rodada pronta, comparar rodadas), cada um uma tela-formulario com os campos visiveis."""
+    cfg = cfg or Config()
+    while True:
+        if _pares_uma_escolha(cfg):
+            return
+
+
+def _pares_uma_escolha(cfg: Config) -> bool:
+    is_pt = _lang() == "PT"
+    L = 0 if is_pt else 1
+    _cabecalho_tela("pares", cfg)
+    opcoes = [
+        ("1", "Rodar os pares" if is_pt else "Run the pairs", _pares_rodar,
+         ("pasta de dados", "data folder"),
+         ("Ajusta um modelo PLS por especie x adulterante e grava a tabela, as figuras e as misturas suspeitas.",
+          "Fits one PLS model per species x adulterant and writes the table, figures and suspect mixtures.")),
+        ("2", "Iodo sobre uma rodada pronta" if is_pt else "Iodine on a finished run", _pares_iodo,
+         ("tabela + 2 CSV de iodo", "table + 2 iodine CSVs"),
+         ("Correlaciona o desempenho com o contraste de iodo, sem rodar modelo de novo.",
+          "Correlates performance with the iodine contrast, without fitting any model again.")),
+        ("3", "Comparar rodadas" if is_pt else "Compare runs", _pares_comparar,
+         ("2 ou mais tabelas", "2 or more tables"),
+         ("Compara rodadas (ex.: faixas espectrais) com Wilcoxon e Holm, a primeira como referencia.",
+          "Compares runs (e.g. spectral ranges) with Wilcoxon and Holm, the first as the reference.")),
+    ]
+    linhas = [("acao:" + k, nome, prec[L], faz[L]) for k, nome, _fn, prec, faz in opcoes]
+    _print_submenu_compact(_cat.tela("pares")["nome"][L], "", [], cfg, extras=linhas, legenda=False,
+                           cabecalhos=(("Item", "Precisa de", "O que faz") if is_pt else ("Item", "You need", "What it does")))
+    _definir_ajuda("pares", [(k, nome, faz[L] + (" Precisa de: " if is_pt else " You need: ") + prec[L] + ".")
+                             for k, nome, _fn, prec, faz in opcoes])
+    escolha = _ask(f"  [{PA}]{'Opcao' if is_pt else 'Option'}:[/{PA}] ").strip()
+    for k, _nome, fn, _prec, _faz in opcoes:
+        if escolha == k:
+            fn(cfg)
+            return False
+    r = _tecla_comum(escolha, "pares", cfg)
+    if r == "voltar":
+        return True
+    if r is None:
+        console.print(f"  [{PM}]{_t('invalido')}[/{PM}]")
+        _pause()
+    return False
+
+
+def _resumo_pares(cfg: Config, com_tabelas: bool = False) -> List[str]:
+    en = _lang() != "PT"
+    linhas = []
+    estilo = "custom" if getattr(cfg, "estilo", None) else ("default" if en else "padrao")
+    linhas.append(f"[{PM}]{'Configuration in use' if en else 'Configuracao em uso'}:[/{PM}] "
+                  f"[{PW}]{escape(str(getattr(cfg, 'wn_min', '')))}-{escape(str(getattr(cfg, 'wn_max', '')))} cm-1, "
+                  f"{escape(str(getattr(cfg, 'default_preprocessing', '')))}, "
+                  f"{'figure style' if en else 'estilo das figuras'}: {escape(str(estilo))}[/{PW}]")
+    if com_tabelas:
+        achadas = _achar_tabelas_pares()
+        if achadas:
+            linhas.append(f"[{PM}]{'Runs found here' if en else 'Rodadas encontradas aqui'}:[/{PM}]")
+            linhas += [f"[{PW}]  {escape(c)}[/{PW}]" for c in achadas]
+        else:
+            linhas.append(f"[{PM}]{'No tabela_pares.csv found under this folder.' if en else 'Nenhuma tabela_pares.csv encontrada abaixo desta pasta.'}[/{PM}]")
+    return linhas
+
+
+def _pares_rodar(cfg: Config) -> None:
+    """[3.7] item 1: roda os pares (mesmo motor de `guaraci pares`, com a configuracao atual)."""
+    from guaraci import quantificacao_pares as qp
+    from guaraci import tela_formulario as tf
+    is_pt = _lang() == "PT"
+    atual = str(getattr(cfg, "input_folder", "") or "")
+    campos = [
+        tf.Campo("pasta", ("Pasta com uma subpasta por especie", "Folder with one subfolder per species"), "pasta",
+                 padrao=atual if os.path.isdir(atual) else "", exemplo="dados/especies", obrigatorio=True,
+                 ajuda=("A pasta que tem uma subpasta para cada especie. Nos .dx, o teor vem do nome do arquivo.",
+                        "The folder with one subfolder per species. In .dx files the content comes from the file name.")),
+        tf.Campo("saida", ("Pasta de saida", "Output folder"), "pasta", existe=False,
+                 padrao=_nome_pasta("resultados_pares"), exemplo="resultados_pares",
+                 ajuda=("Onde gravar a tabela, as figuras e uma pasta por par.", "Where to write the table, figures and one folder per pair.")),
+        tf.Campo("sem_suspeitas", ("Rodar de novo sem as misturas suspeitas", "Rerun without the suspect mixtures"), "simnao",
+                 padrao=False,
+                 ajuda=("Sensibilidade: refaz cada par que teve mistura suspeita, sem ela. E' otimista, nao e' o modelo final.",
+                        "Sensitivity: refits each pair that had a suspect mixture, without it. Optimistic, not the final model.")),
+        tf.Campo("iodo_especies", ("CSV de iodo das especies", "Iodine CSV of the species"), "arquivo",
+                 exemplo="iodo_especies.csv (especie,iodo)",
+                 ajuda=("Opcional. Com os dois CSV de iodo, correlaciona o desempenho com o contraste de iodo.",
+                        "Optional. With both iodine CSVs, correlates performance with the iodine contrast.")),
+        tf.Campo("iodo_adulterantes", ("CSV de iodo dos adulterantes", "Iodine CSV of the adulterants"), "arquivo",
+                 exemplo="iodo_adulterantes.csv (letra,iodo)",
+                 ajuda=("Opcional. Precisa ser dado junto com o CSV de iodo das especies.",
+                        "Optional. Must be given together with the species iodine CSV.")),
+        tf.Campo("nomes", ("CSV com os nomes dos adulterantes", "CSV with the adulterant names"), "arquivo",
+                 exemplo="nomes.csv (letra,nome)",
+                 ajuda=("Opcional. Nomes dos adulterantes nas legendas das figuras.", "Optional. Adulterant names in the figure legends.")),
+    ]
+    acoes = [("Rodar os pares", "Run the pairs", "Roda um modelo por par e grava tudo na pasta de saida.",
+              "Fits one model per pair and writes everything in the output folder.")]
+    res = _formulario("pares", cfg, campos, acoes, resumo=lambda: _resumo_pares(cfg), chave="pares_rodar")
+    if res is None:
+        return
+    v = res[1]
+    if bool(v.get("iodo_especies")) != bool(v.get("iodo_adulterantes")):
+        console.print(f"  [{PR}]{'Informe os dois CSV de iodo (especies e adulterantes) ou nenhum.' if is_pt else 'Give both iodine CSVs (species and adulterants) or neither.'}[/{PR}]")
+        _pause(); return
+    try:
+        nomes = qp._ler_nomes(v["nomes"]) if v.get("nomes") else None
+        linhas = qp.rodar_pares(v["pasta"], v["saida"], cfg, sem_suspeitas=bool(v.get("sem_suspeitas")),
                                 nomes_adulterantes=nomes)
     except (ValueError, OSError) as e:
         console.print(f"  [{PR}]{escape(str(e))}[/{PR}]")
@@ -6559,38 +6883,141 @@ def _menu_pares(cfg: Optional[Config] = None) -> None:
     for r in linhas:
         resto = f"erro: {r['erro']}" if r.get("erro") else f"LOD={r.get('lod') or '-'}  RMSECV={r.get('rmsecv') or '-'}  VLs={r.get('n_lv') or '-'}"
         console.print(f"  {escape(str(r['especie']))} + {escape(str(r['adulterante']))}: {escape(resto)}")
-    console.print(f"\n  [{PG}]{'Tabela' if is_pt else 'Table'}: {escape(os.path.join(saida, 'tabela_pares.csv'))}[/{PG}]")
-    if iodo_e and iodo_a:
+    console.print(f"\n  [{PG}]{'Tabela' if is_pt else 'Table'}: {escape(os.path.join(v['saida'], 'tabela_pares.csv'))}[/{PG}]")
+    if v.get("iodo_especies") and v.get("iodo_adulterantes"):
         try:
-            for txt in qp.relatorio_iodo(linhas, iodo_e, iodo_a, saida, cfg, nomes):
+            for txt in qp.relatorio_iodo(linhas, v["iodo_especies"], v["iodo_adulterantes"], v["saida"], cfg, nomes):
                 console.print(f"  {escape(txt)}")
         except (ValueError, OSError, KeyError) as e:
             console.print(f"  [{PR}]{escape(str(e))}[/{PR}]")
     _pause()
 
 
+def _chamar_cli_pares(args: List[str]) -> None:
+    """Roda `guaraci pares ...` (a mesma logica da linha de comando) e mostra o que ela imprime; erro vira mensagem."""
+    import contextlib
+    import io
+    from guaraci import quantificacao_pares as qp
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        try:
+            rc = qp.executar(args)
+        except SystemExit as e:                                    # argparse
+            rc = int(e.code) if isinstance(e.code, int) else 2
+    for linha in out.getvalue().splitlines():
+        console.print(f"  {escape(linha)}")
+    for linha in err.getvalue().splitlines():
+        console.print(f"  [{PR}]{escape(linha)}[/{PR}]")
+    if rc not in (0, None) and not err.getvalue().strip():
+        console.print(f"  [{PR}]{'Falhou' if _lang() == 'PT' else 'Failed'} (codigo {rc})[/{PR}]")
+
+
+def _pares_iodo(cfg: Config) -> None:
+    """[3.7] item 2: o iodo sobre uma tabela_pares.csv ja' pronta (`guaraci pares --iodo-sobre`)."""
+    from guaraci import tela_formulario as tf
+    campos = [
+        tf.Campo("tabela", ("Tabela da rodada (tabela_pares.csv)", "Run table (tabela_pares.csv)"), "arquivo",
+                 padrao=(_achar_tabelas_pares(limite=1) or [""])[0], exemplo="resultados_pares/tabela_pares.csv", obrigatorio=True,
+                 ajuda=("A tabela de uma rodada que ja' terminou. Nenhum modelo e' ajustado de novo.",
+                        "The table of a run that already finished. No model is fitted again.")),
+        tf.Campo("iodo_especies", ("CSV de iodo das especies", "Iodine CSV of the species"), "arquivo",
+                 exemplo="iodo_especies.csv (especie,iodo)", obrigatorio=True,
+                 ajuda=("Uma linha por especie: nome da especie e iodo.", "One line per species: species name and iodine.")),
+        tf.Campo("iodo_adulterantes", ("CSV de iodo dos adulterantes", "Iodine CSV of the adulterants"), "arquivo",
+                 exemplo="iodo_adulterantes.csv (letra,iodo)", obrigatorio=True,
+                 ajuda=("Uma linha por adulterante: a letra e o iodo.", "One line per adulterant: the letter and iodine.")),
+        tf.Campo("saida", ("Pasta para a figura", "Folder for the figure"), "pasta", existe=False,
+                 exemplo="(vazio = a pasta da tabela)",
+                 ajuda=("Onde gravar a figura do iodo. Vazio grava ao lado da tabela.",
+                        "Where to write the iodine figure. Empty writes next to the table.")),
+        tf.Campo("nomes", ("CSV com os nomes dos adulterantes", "CSV with the adulterant names"), "arquivo",
+                 exemplo="nomes.csv (letra,nome)", ajuda=("Opcional. Nomes nas legendas.", "Optional. Names in the legends.")),
+    ]
+    acoes = [("Calcular o iodo", "Compute the iodine analysis", "Correlacoes, regressao por postos e figura.",
+              "Correlations, rank regression and figure.")]
+    res = _formulario("pares", cfg, campos, acoes, resumo=lambda: _resumo_pares(cfg, com_tabelas=True), chave="pares_iodo")
+    if res is None:
+        return
+    v = res[1]
+    args = ["--iodo-sobre", v["tabela"], "--iodo-especies", v["iodo_especies"], "--iodo-adulterantes", v["iodo_adulterantes"]]
+    if v.get("saida"):
+        args += ["--saida", v["saida"]]
+    if v.get("nomes"):
+        args += ["--nomes-adulterantes", v["nomes"]]
+    if _lang() != "PT":
+        args += ["--idioma", "en"]
+    _chamar_cli_pares(args)
+    _pause()
+
+
+def _pares_comparar(cfg: Config) -> None:
+    """[3.7] item 3: compara rodadas (`guaraci pares --comparar A B [C ...]`), a primeira como referencia."""
+    from guaraci import tela_formulario as tf
+    campos = [
+        tf.Campo("referencia", ("Tabela de referencia", "Reference table"), "arquivo", exemplo="faixa_B/tabela_pares.csv",
+                 obrigatorio=True,
+                 ajuda=("A rodada contra a qual as outras sao comparadas.", "The run the others are compared against.")),
+        tf.Campo("outras", ("Outras tabelas (separe por virgula)", "Other tables (comma-separated)"), "lista",
+                 exemplo="faixa_A/tabela_pares.csv, faixa_AB/tabela_pares.csv", obrigatorio=True,
+                 ajuda=("Uma ou mais tabelas para comparar com a de referencia. Com mais de uma, o valor-p de Holm "
+                        "cobre todas as comparacoes.",
+                        "One or more tables to compare with the reference. With more than one, the Holm p-value "
+                        "covers all comparisons.")),
+        tf.Campo("saida", ("Pasta para as figuras", "Folder for the figures"), "pasta", existe=False,
+                 exemplo="(vazio = a pasta da ultima tabela)",
+                 ajuda=("Onde gravar a figura de cada comparacao.", "Where to write each comparison figure.")),
+    ]
+    acoes = [("Comparar as rodadas", "Compare the runs", "Wilcoxon por par, com Holm, e uma figura por comparacao.",
+              "Per-pair Wilcoxon with Holm and one figure per comparison.")]
+    res = _formulario("pares", cfg, campos, acoes, resumo=lambda: _resumo_pares(cfg, com_tabelas=True), chave="pares_comparar")
+    if res is None:
+        return
+    v = res[1]
+    faltam = [t for t in [v["referencia"], *v["outras"]] if not os.path.isfile(t)]
+    if faltam:
+        console.print(f"  [{PR}]{'Arquivo nao encontrado' if _lang() == 'PT' else 'File not found'}: {escape(', '.join(faltam))}[/{PR}]")
+        _pause(); return
+    args = ["--comparar", v["referencia"], *v["outras"]]
+    if v.get("saida"):
+        args += ["--saida", v["saida"]]
+    if _lang() != "PT":
+        args += ["--idioma", "en"]
+    _chamar_cli_pares(args)
+    _pause()
+
+
 def _menu_relatorios(cfg: Optional[Config] = None) -> None:
     """[5.2] Relatorios de uma execucao (mesmos geradores de `guaraci relatorio`)."""
-    cfg = cfg or Config()
-    is_pt = _lang() == "PT"
     from guaraci import relatorio_cli
+    from guaraci import tela_formulario as tf
+    cfg = cfg or Config()
     ultima = str(getattr(cfg, "output_folder", "") or "")
-    pasta = _perguntar("relatorios", cfg, 1, 2, "Pasta da execucao" if is_pt else "Run folder",
-                       "resultados/.../PLSDA_OE_...", ultima if os.path.isdir(ultima) else "")
-    if not pasta:
+    campos = [
+        tf.Campo("pasta", ("Pasta da execucao", "Run folder"), "pasta", padrao=ultima if os.path.isdir(ultima) else "",
+                 exemplo="resultados/.../PLSDA_OE_...", obrigatorio=True,
+                 ajuda=("A pasta de uma execucao que ja' terminou (a que tem Graficos, Tabelas e Relatorios).",
+                        "The folder of a run that already finished (the one with Graficos, Tabelas and Relatorios).")),
+        tf.Campo("formato", ("Formatos", "Formats"), "texto", padrao="pdf", exemplo="pdf,xlsx  (pdf, docx, xlsx, tex, pptx ou todos)",
+                 obrigatorio=True,
+                 ajuda=("Quais arquivos gerar, separados por virgula: pdf, docx, xlsx, tex, pptx, ou todos.",
+                        "Which files to write, comma-separated: pdf, docx, xlsx, tex, pptx, or all.")),
+        tf.Campo("nome", ("Titulo do relatorio", "Report title"), "texto", ajuda=("Opcional.", "Optional.")),
+        tf.Campo("autor", ("Autor", "Author"), "texto", ajuda=("Opcional.", "Optional.")),
+        tf.Campo("instituicao", ("Instituicao", "Institution"), "texto", ajuda=("Opcional.", "Optional.")),
+        tf.Campo("tipo", ("Tipo do documento", "Document type"), "texto", exemplo="laudo, artigo",
+                 ajuda=("Opcional. Muda o modelo do texto.", "Optional. Changes the text template.")),
+    ]
+    acoes = [("Gerar os relatorios", "Write the reports", "Gera os arquivos escolhidos dentro da pasta da execucao.",
+              "Writes the chosen files inside the run folder.")]
+    res = _formulario("relatorios", cfg, campos, acoes, chave="relatorios")
+    if res is None:
         return
-    fmt = _perguntar("relatorios", cfg, 2, 2, "Formatos (pdf, docx, xlsx, tex, pptx ou todos)" if is_pt
-                     else "Formats (pdf, docx, xlsx, tex, pptx or all)", "pdf,xlsx", "pdf")
-    if fmt is None:
-        return
-    extras = _opcoes_extras("relatorios", cfg, [
-        ("--nome=", "titulo do relatorio", "report title"),
-        ("--autor=", "autor", "author"),
-        ("--instituicao=", "instituicao", "institution"),
-        ("--tipo=", "tipo do documento (ex.: laudo, artigo)", "document type (e.g. report, paper)")])
-    if extras is None:
-        return
-    relatorio_cli.executar([pasta, "--formato", fmt] + extras)
+    v = res[1]
+    args = [v["pasta"], "--formato", v["formato"]]
+    for chave, flag in (("nome", "--nome"), ("autor", "--autor"), ("instituicao", "--instituicao"), ("tipo", "--tipo")):
+        if v.get(chave):
+            args += [f"{flag}={v[chave]}"]
+    relatorio_cli.executar(args)
     _pause()
 
 
@@ -8862,6 +9289,7 @@ def _main(argv: Optional[List[str]] = None) -> None:
     # (`import guaraci`) continua com Graficos/ plano.
     from guaraci import grupos_figuras as _grupos_figuras   # leve: nao carrega o matplotlib
     _grupos_figuras.ORGANIZAR = True
+    _prefs_visuais.ATIVAS = True      # a escolha da tela Visualizacao vale em toda rota que desenha figura
     _argv = [a for a in _argv if a not in ("--sem-ajuste-automatico", "--sem-preflight")]
     if (len(_argv) == 2 and _argv[0].strip().lower() in _COMANDOS_SEM_AJUDA_PROPRIA
             and _argv[1].strip().lower() in ("--help", "-h")):
