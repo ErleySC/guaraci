@@ -235,19 +235,14 @@ def test_itens_da_sessao_e_um_item_de_dataclass_completo():
 
 def test_menu_plan_cli_end_to_end_conformal(monkeypatch, tmp_path):
     import guaraci.guaraci as guaraci_mod
+    from conftest import entradas
 
     prefixo = str(tmp_path / "plano_teste")
-    respostas = iter([
-        "Classe A, Classe F, Classe H",   # classes
-        "2",                          # n_sessoes
-        "C",                          # alvo: conformal
-        "0.10",                       # alpha
-        prefixo,                      # prefixo de saida
-        "s",                          # gerar tambem PDF? sim
-        "n",                          # Bloco 25: refinar com amostragem ativa? nao
-        "",                           # Enter no _pause() final
-    ])
-    monkeypatch.setattr("builtins.input", lambda *a, **k: next(respostas))
+    # tela-formulario: 1 classes, 2 sessoes, 3 alvo, 4 alpha, 5 saida, 6 PDF (liga/desliga); Enter roda
+    respostas = ["1", "Classe A, Classe F, Classe H", "2", "2", "3", "C", "4", "0.10", "5", prefixo, "6", "",
+                 "n",     # Bloco 25: refinar com amostragem ativa? nao
+                 ""]      # Enter no _pause() final
+    monkeypatch.setattr("builtins.input", entradas(*respostas))
 
     guaraci_mod._menu_plan(guaraci_mod.Config())
 
@@ -266,16 +261,12 @@ def test_menu_plan_cli_cobertura_ddsimca_inalcancavel_nao_gera_arquivo(
     medido nunca produz um plano/arquivo -- a mensagem de erro aparece e
     a funcao retorna sem escrever nada (nunca promete o inalcancavel)."""
     import guaraci.guaraci as guaraci_mod
+    from conftest import entradas
 
     prefixo = str(tmp_path / "plano_impossivel")
-    respostas = iter([
-        "Classe A, Classe F",
-        "2",
-        "D",       # alvo: DD-SIMCA
-        "0.99",    # acima do plato (~0.94) -- inalcancavel
-        "",        # _pause() apos o erro
-    ])
-    monkeypatch.setattr("builtins.input", lambda *a, **k: next(respostas))
+    # alvo DD-SIMCA: o campo 4 passa a ser a cobertura-alvo; 0.99 fica acima do plato (~0.94) -- inalcancavel
+    respostas = ["1", "Classe A, Classe F", "3", "D", "4", "0.99", "", ""]    # Enter roda; Enter no _pause() do erro
+    monkeypatch.setattr("builtins.input", entradas(*respostas))
 
     guaraci_mod._menu_plan(guaraci_mod.Config())
 
@@ -386,18 +377,15 @@ def test_menu_plan_dispatch_refinar_amostragem_ativa(monkeypatch, tmp_path):
     """Responder 's' na pergunta de refinamento chama de fato a funcao
     nova -- nao so' mostra o texto sem acao."""
     import guaraci.guaraci as guaraci_mod
+    from conftest import entradas
 
     chamado = {}
     monkeypatch.setattr(guaraci_mod, "_refinar_plano_com_amostragem_ativa",
                         lambda is_pt: chamado.setdefault("ok", True))
 
-    respostas = iter([
-        "Classe A, Classe F",
-        "2", "C", "0.10", str(tmp_path / "plano_refinar_teste"),
-        "n",    # sem PDF
-        "s",    # Bloco 25: refinar? sim
-        "",     # _pause() final
-    ])
-    monkeypatch.setattr("builtins.input", lambda *a, **k: next(respostas))
+    respostas = ["1", "Classe A, Classe F", "4", "0.10", "5", str(tmp_path / "plano_refinar_teste"), "",   # PDF fica desligado
+                 "s",    # Bloco 25: refinar? sim
+                 ""]     # _pause() final
+    monkeypatch.setattr("builtins.input", entradas(*respostas))
     guaraci_mod._menu_plan(guaraci_mod.Config())
     assert chamado.get("ok") is True

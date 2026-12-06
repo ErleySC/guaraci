@@ -147,7 +147,7 @@ def test_classificacao_completa_pelo_menu_e_predicao_do_modelo_gerado(cli, monke
     novos = tmp_path / "novos.csv"
     pd.DataFrame(np.random.default_rng(1).normal(0.5, 0.05, (4, wn.size)), columns=[f"{v:.4f}" for v in wn]).to_csv(novos, index=False, sep=";")
     m2 = Motor(cli, monkeypatch, real=True)
-    m2.passos += ["3.3", cam_modelo, "s", str(novos), ""]
+    m2.passos += ["3.3", "1", cam_modelo, "2", str(novos), "", "s", ""]
     g.main([])
     assert (tmp_path / "novos_predicao.csv").is_file()
     assert len(pd.read_csv(tmp_path / "novos_predicao.csv", sep=";", decimal=",")) == 4
@@ -165,7 +165,7 @@ def test_quantificacao_por_par_pelo_menu(cli, monkeypatch, tmp_path):
     m.editar("n_permutacoes", "3")
     m.editar("n_bootstrap_vip", "3")
     m.editar("n_bootstrap_bca", "10")
-    m.passos += ["3.7", raiz, str(saida), "", ""]
+    m.passos += ["3.7", "1", "1", raiz, "2", str(saida), "", ""]
     g.main([])
     with open(saida / "tabela_pares.csv", encoding="utf-8") as fh:
         linhas = list(csv.DictReader(fh))

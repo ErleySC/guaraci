@@ -220,8 +220,9 @@ def _colunas_selecao_amostras_cli(pq, tmp_path, monkeypatch):
     df.to_csv(caminho_csv, index=False)
     caminho_saida = str(tmp_path / "saida_selecao.csv")
 
-    respostas = iter([caminho_csv, "", "", "1", "0.6", caminho_saida, ""])
-    monkeypatch.setattr("builtins.input", lambda *a, **k: next(respostas))
+    from conftest import entradas, form_seq
+    respostas = form_seq(caminho_csv, "", "", "1", "0.6", caminho_saida) + ["", ""]
+    monkeypatch.setattr("builtins.input", entradas(*respostas))
     monkeypatch.setitem(guaraci_mod._STATE, "lang", "PT")    # a coluna do conjunto segue o idioma da tela (conjunto/set)
     guaraci_mod._menu_selecao_amostras(guaraci_mod.Config())
 

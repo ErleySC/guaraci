@@ -1803,7 +1803,7 @@ por que não terá efeito. Depois de aplicar um perfil ou mudar um campo, o assi
 ficou ("Guaraci comenta: …"), com as mesmas regras do pré-voo; quando não há o que dizer, não aparece nada.
 O rigor **Máximo** liga o protocolo de robustez só na quantificação, onde ele roda.
 
-**Um modelo por par espécie × adulterante.** No menu, tela **[3.7] Quantificação por par** (modo Avançado: tecla `M`; o caminho direto `3.7` abre a tela nos dois modos), que usa a configuração atual; na linha de comando, `guaraci pares PASTA_DADOS [--saida PASTA]
+**Um modelo por par espécie × adulterante.** No menu, tela **[3.7] Quantificação por par** (modo Avançado: tecla `M`; o caminho direto `3.7` abre a tela nos dois modos), que usa a configuração atual e tem três itens, cada um uma tela de formulário (ver "Telas de formulário" abaixo): **1 Rodar os pares** (pasta de dados, pasta de saída, rodar de novo sem as misturas suspeitas, os CSV de iodo e os nomes dos adulterantes); **2 Iodo sobre uma rodada pronta** (a `tabela_pares.csv` de uma rodada que já terminou mais os dois CSV de iodo; não ajusta modelo nenhum); **3 Comparar rodadas** (uma tabela de referência e uma ou mais outras). A tela lista as `tabela_pares.csv` que achar até duas pastas abaixo da pasta atual, para você não digitar o caminho de memória. Na linha de comando, `guaraci pares PASTA_DADOS [--saida PASTA]
 [--config config.yaml] [--iodo-especies especies.csv --iodo-adulterantes adulterantes.csv] [--sem-suspeitas]
 [--nomes-adulterantes nomes.csv]` acha, em cada
 subpasta de espécie, as misturas de cada adulterante (código `-X-teor%` no nome) junto com os
@@ -1827,7 +1827,7 @@ PC1 de uma PCA feita **só com aquela série** (puros + misturas de um adulteran
 contra o teor rotulado, com as misturas suspeitas destacadas: numa série bem preparada os pontos seguem uma linha;
 mistura fora dela aponta troca de rótulo ou preparo errado, e série que dobra aponta efeito não linear. O sinal da
 PC1 é orientado para crescer com o teor. `--nomes-adulterantes` (CSV `letra,nome`) troca a letra do adulterante
-pelo nome nas legendas; nenhum número muda. `--comparar` grava `fig_pares_comparar` ao lado da tabela B (ou em `--saida`).
+pelo nome nas legendas; nenhum número muda. `--comparar` grava `Graficos/fig_pares_comparar` na pasta de `--saida` (ou ao lado da última tabela).
 `--idioma en` vale também para os nomes de pasta e as figuras. Par sem espectro puro
 não é tentado, porque falta o ponto zero. Leitor `.dx`: com faixa de trabalho definida, arquivo que
 cobre menos de 95 % dela (por exemplo exportado só até 4000 cm⁻¹) é ignorado e listado no aviso; o
@@ -1874,10 +1874,17 @@ decisão é tomada uma vez, na partida, e vale para todos os pares; o console av
   misturas. **É análise de sensibilidade, não modelo final**: tirar misturas olhando o erro deixa o resultado
   otimista; o modelo que se relata continua sendo o da série completa, a menos que o rótulo ou o preparo da mistura
   seja comprovadamente errado.
-- `guaraci pares --comparar A.csv B.csv` compara duas tabelas de pares (por exemplo duas faixas espectrais), par a
+- `guaraci pares --comparar A.csv B.csv [C.csv ...]` compara tabelas de pares (por exemplo faixas espectrais), a primeira como
+  referência e cada uma das outras contra ela, par a
   par: Wilcoxon de postos sinalizados sobre RMSECV, RMSEP, R²cv e sinal/ruído, com o valor-p ajustado por Holm sobre
   essas quatro colunas. Não roda modelo. Com menos de 6 pares comuns, não calcula. O p ajustado é o que se deve citar:
-  o p cru de uma comparação escolhida depois de olhar várias exagera.
+  o p cru de uma comparação escolhida depois de olhar várias exagera. Com mais de duas tabelas, o Holm é refeito sobre
+  **todas** as comparações (rodadas × colunas), porque comparar várias rodadas com a mesma referência é uma família só;
+  ajustar cada rodada em separado deixaria passar falso positivo. Cada comparação grava a sua figura
+  (`fig_pares_comparar_1`, `_2`...) e a saída diz de qual rodada contra qual.
+- `guaraci pares --iodo-sobre TABELA --iodo-especies CSV --iodo-adulterantes CSV [--saida PASTA]` calcula o índice de iodo
+  (correlações com Holm, regressão por postos e a figura) sobre uma `tabela_pares.csv` que **já existe**, sem rodar modelo.
+  Os CSV de iodo têm duas colunas (nome, iodo); uma primeira linha de cabeçalho, como `especie,iodo`, é ignorada.
 
 **Saturação do detector (`saturacao: auto | avisar | nenhuma`).** Nos modos `dx`, `opus`, `spc`,
 `sp` e `csv`, o programa procura absorbância travada num teto (um plato de valores idênticos,
@@ -2045,6 +2052,26 @@ estimado, e só a desenha quando LOD e LOQ existem de fato naquele
 resultado (seção 5, figuras de mérito). Sem LOD/LOQ finitos ele diz isso,
 em vez de desenhar uma faixa sem escala.
 
+### 6.1b Telas de formulário
+
+As telas que pedem caminhos e valores (planejamento de coleta 2.7, seleção de amostras 2.8, auditoria 2.6,
+predição em lote 3.3, imageamento hiperespectral 3.6, os três itens de 3.7, comparar grupos 4.1, monitorar lotes 4.2,
+relatórios 5.2, checagem 6.5 e o estilo das figuras de 5.1) têm todas o mesmo desenho: uma tabela com os **campos
+numerados**, o valor atual e um exemplo, e, depois dos campos, as **ações** numeradas.
+
+- Digite o **número do campo** para editá-lo: texto, número, pasta, arquivo ou lista (separada por vírgula). Campo de
+  sim/não alterna na hora; campo de escolha mostra as opções, e vale o número ou o nome. Enter mantém o valor e `-`
+  apaga um campo opcional. Valor inválido (pasta que não existe, número fora da faixa) é recusado com a mensagem, e o
+  campo fica como estava.
+- Campo marcado com `*` é obrigatório e mostra `falta` em vermelho enquanto estiver vazio. A ação não roda com campo
+  obrigatório faltando; `Enter` roda a primeira ação, ou, se falta algo, vai direto ao primeiro campo que falta.
+- Algumas ações não exigem os campos (por exemplo "Rodar com o exemplo"). Campos que dependem de outros só aparecem
+  quando se aplicam (o alpha do conformal e a cobertura do DD-SIMCA no planejamento, por exemplo).
+- `?` explica cada campo e cada ação; `0` volta. As respostas ficam guardadas durante a sessão: ao reabrir a tela,
+  os campos continuam preenchidos.
+- A predição em lote continua pedindo, **depois** da ação, a confirmação explícita do carregamento do `.joblib`
+  (o formato executa código ao carregar) e a de sobrescrever um arquivo que já existe.
+
 ### 6.2 Tela Visualização — cores das figuras
 
 A tela **🎨 Visualização** concentra a personalização de cor (antes ficava
@@ -2064,6 +2091,16 @@ mostra apenas as amostras de cor.
 
 A escolha é gravada no MESMO arquivo de preferências que a CLI usa
 (`~/.guaraci/visual_config.json`), então vale para as duas interfaces.
+
+No menu do terminal, as preferências gravadas (paleta, tamanho da fonte, grade, transparência dos pontos) valem para **toda**
+rota que desenha figura (`guaraci pares`, `--comparar`, `--iodo-sobre`, monitorar, ANOVA, relatórios...), não só para a
+rodada principal. Só as preferências que você gravou entram: quem nunca mexeu na tela tem as figuras de sempre, e a
+API em Python (`import guaraci`) nunca lê preferência nenhuma do computador.
+
+A tecla `E` da tela **[5.1] Visualização** abre **Estilo das figuras**: os mesmos 11 ajustes da seção `estilo:` do
+`config.yaml` (6.3), como campos de formulário, validados na digitação. As ações são **Aplicar**, **Aplicar e gerar figura
+de teste** (grava `Graficos/previa_estilo.png` com 4 classes, sem rodar análise) e **Voltar ao padrão do programa**.
+O estilo vai junto com a configuração quando ela é salva (1.4).
 
 Duas regras importantes:
 

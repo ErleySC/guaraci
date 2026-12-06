@@ -223,8 +223,13 @@ def test_menu_audit_cli_sem_fonte_de_dados_nao_quebra(monkeypatch):
     stack trace cru numa ferramenta interativa."""
     import guaraci.guaraci as guaraci_mod
 
-    respostas = iter([""])
-    monkeypatch.setattr("builtins.input", lambda *a, **k: next(respostas))
+    respostas = iter(["", ""])        # Enter roda a auditoria; Enter no _pause() do erro
+    def _entrada(*a, **k):
+        try:
+            return next(respostas)
+        except StopIteration:
+            raise EOFError
+    monkeypatch.setattr("builtins.input", _entrada)
 
     cfg = Config(mode="dx", input_folder="/caminho/que/nao/existe/nunca")
     guaraci_mod._menu_audit(cfg)   # nao deve lancar excecao

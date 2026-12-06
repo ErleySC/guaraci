@@ -6,6 +6,7 @@ from __future__ import annotations
 
 
 from pathlib import Path
+from conftest import entradas, form_seq
 import guaraci.guaraci as guaraci_mod
 
 
@@ -86,7 +87,7 @@ def test_rotulo_tecnica_efetivo_modo_dx_preserva_tecnica_selecionada():
 
 def test_menu_hsi_pasta_invalida_reporta_erro_e_nao_lanca(monkeypatch, tmp_path):
     pasta_sem_manifest = str(tmp_path)
-    respostas = iter([pasta_sem_manifest, ""])
+    respostas = iter(form_seq(pasta_sem_manifest) + ["", ""])
     monkeypatch.setattr("builtins.input", lambda *a, **k: next(respostas))
     guaraci_mod._menu_hsi(guaraci_mod.Config())
 
@@ -137,8 +138,7 @@ def test_menu_hsi_sair_com_0_restaura_modo_anterior(monkeypatch):
 
 
 def test_menu_hsi_pasta_invalida_restaura_modo_anterior(monkeypatch, tmp_path):
-    respostas = iter([str(tmp_path / "nao_existe"), ""])
-    monkeypatch.setattr("builtins.input", lambda *a, **k: next(respostas))
+    monkeypatch.setattr("builtins.input", entradas(*form_seq(str(tmp_path / "nao_existe"))))
     cfg = guaraci_mod.Config(mode="dx")
     guaraci_mod._menu_hsi(cfg)
     assert cfg.mode == "dx"
@@ -161,7 +161,7 @@ def test_menu_hsi_roda_pipeline_generico_via_cli_sem_dataset_publico(
     nao depende de dado de terceiros nenhum, ao
     contrario de `test_menu_hsi_roda_pipeline_completo_via_cli` abaixo."""
     pasta_dataset = str(_montar_pasta_hsi_generica_cli(tmp_path))
-    respostas = iter([pasta_dataset, ""])
+    respostas = iter(form_seq(pasta_dataset) + ["", ""])
     monkeypatch.setattr("builtins.input", lambda *a, **k: next(respostas))
 
     cfg = guaraci_mod.Config(output_root_folder=str(tmp_path / "saida"))

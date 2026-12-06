@@ -90,7 +90,7 @@ def test_tarefa_do_exemplo_ate_o_resultado_pelo_menu(tmp_path, nome, tecla_cenar
 
 def test_tarefa_monitorar_pelo_menu_com_o_exemplo(tmp_path):
     """Grupo Monitorar: tela [D], opcao x (exemplo sintetico) -- gera, roda e mostra os alarmes."""
-    roteiro = ["4.2", "x", "", "q"]
+    roteiro = ["4.2", "11", "", "q"]          # acao 11 = rodar com o exemplo
     saida, _, rc = _roda(roteiro, tmp_path, timeout=300)
     assert rc == 0, saida[-800:]
     assert "Menu › 4 Comparar grupos e monitorar processos › 4.2 Monitorar lotes" in saida
@@ -132,7 +132,7 @@ def test_tarefa_exemplo_por_nome_ate_o_resultado_pelo_menu(tmp_path, nome, cenar
 
 
 @pytest.mark.parametrize("nome, roteiro, teto, esperado", [
-    ("comparar_grupos_com_o_exemplo", ["4.1", "x", "", "q"], 4, ["Menu › 4 Comparar grupos e monitorar processos › 4.1 Comparar grupos", "diferenca entre grupos"]),
+    ("comparar_grupos_com_o_exemplo", ["4.1", "12", "", "q"], 4, ["Menu › 4 Comparar grupos e monitorar processos › 4.1 Comparar grupos", "diferenca entre grupos"]),
     ("perfil_explorar_rapido", ["1.2", "1", "1", "", "", "q"], 6, ["Passo 2 de 2", "Perfil aplicado"]),
     ("fluxo_planejar_selecionar_auditar_pulando", ["2.1", "2", "2", "2", "q"], 5,
      ["Planejar, selecionar e auditar", "1. Planejar a coleta", "3. Auditar o delineamento"]),
@@ -153,15 +153,15 @@ def test_tarefa_relatorio_pela_tela_z(tmp_path):
     subprocess.run([sys.executable, "-m", "guaraci", "exemplo", "classificar", "ex", "--rodar"], capture_output=True,
                    env=env, cwd=str(tmp_path), timeout=600, check=True)
     run = next((tmp_path / "ex").rglob("resumo_modelo.txt")).parents[1]
-    saida, _, rc = _roda(["5.2", str(run), "xlsx", "", "q"], tmp_path)
+    saida, _, rc = _roda(["5.2", "1", str(run), "2", "xlsx", "", "", "q"], tmp_path)
     assert rc == 0 and (run / "Relatorios" / "relatorio.xlsx").is_file(), saida[-500:]
 
 
 def test_tarefa_planejar_coleta_pela_tela_j(tmp_path):
     """plano_coleta/plano_amostral pelo menu: classes, sessoes, alvo, valor, prefixo, sem PDF, sem refinar."""
     prefixo = tmp_path / "plano"
-    roteiro = ["2.7", "A,B,C", "3", "C", "0.10", str(prefixo), "n", "n", "", "q", "S"]
-    assert len(roteiro) <= 11
+    roteiro = ["2.7", "1", "A,B,C", "4", "0.10", "5", str(prefixo), "", "n", "", "q", "S"]   # campos; Enter roda; sem refinar
+    assert len(roteiro) <= 13
     saida, _, rc = _roda(roteiro, tmp_path)
     assert rc == 0, saida[-800:]
     assert (tmp_path / "plano.md").is_file() and (tmp_path / "plano.xlsx").is_file()
@@ -176,7 +176,7 @@ def test_tarefa_extras_hsi_pela_tela_x(tmp_path):
     (tmp_path / "home").mkdir()
     subprocess.run([sys.executable, "-m", "guaraci", "exemplo", "hsi", "ex"], capture_output=True, env=env,
                    cwd=str(tmp_path), timeout=300, check=True)
-    roteiro = ["3.6", str(tmp_path / "ex" / "cubos"), "1", "2", "3", "", "q", "S"]
+    roteiro = ["3.6", "1", str(tmp_path / "ex" / "cubos"), "", "1", "2", "3", "", "q", "S"]
     saida, _, rc = _roda(roteiro, tmp_path, timeout=600)
     assert rc == 0, saida[-800:]
     assert "Dentro do dominio" in saida and "objetos distintos" in saida and "N-PLS bal.acc=" in saida

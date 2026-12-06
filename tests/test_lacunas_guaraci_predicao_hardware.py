@@ -43,10 +43,10 @@ def test_predicao_recusa_modelo_ausente_voltar_e_confirmacao_negada(cli, tmp_pat
     modelo, csv = _arquivos(tmp_path)
     cli.dizer("0")
     g._menu_prediction(g.Config())
-    cli.dizer(str(tmp_path / "nao_existe.joblib"), "")
+    cli.form(str(tmp_path / "nao_existe.joblib"))
     g._menu_prediction(g.Config())
     assert "Arquivo nao encontrado" in cli.saida()
-    cli.dizer(modelo, "n", "")
+    cli.form(modelo, csv).dizer("n", "")
     g._menu_prediction(g.Config())
     assert g._t("cancelado") in cli.saida()
 
@@ -56,7 +56,7 @@ def test_predicao_alterna_idioma_antes_do_modelo_e_recusa_csv_vazio_ou_ausente(c
     cli.dizer("i", "0")                       # prompt de valor: "i" e' texto (nao troca o idioma); "0" cancela
     g._menu_prediction(g.Config())
     g._STATE["lang"] = "EN"
-    cli.dizer(modelo, "y", str(tmp_path / "nao.csv"), "")
+    cli.form(modelo, str(tmp_path / "nao.csv"))
     g._menu_prediction(g.Config())
     assert "File not found" in cli.saida()
 
@@ -66,10 +66,10 @@ def test_predicao_so_sobrescreve_a_saida_se_confirmado(cli, tmp_path, monkeypatc
     saida = tmp_path / "saida.csv"
     saida.write_text("antigo", encoding="utf-8")
     _motor(monkeypatch, _df())
-    cli.dizer(modelo, "s", csv, str(saida), "n", "")
+    cli.form(modelo, csv, str(saida)).dizer("s", "n", "")
     g._menu_prediction(g.Config())
     assert saida.read_text(encoding="utf-8") == "antigo"
-    cli.dizer(modelo, "s", csv, str(saida), "s", "")
+    cli.form(modelo, csv, str(saida)).dizer("s", "s", "")
     g._menu_prediction(g.Config())
     assert "classe_pred" in saida.read_text(encoding="utf-8")
 
@@ -78,7 +78,7 @@ def test_predicao_com_erro_do_motor_mostra_a_mensagem(cli, tmp_path, monkeypatch
     modelo, csv = _arquivos(tmp_path)
     _motor(monkeypatch, _df())
     monkeypatch.setattr(pred, "validate_model_package", lambda pkg: (_ for _ in ()).throw(ValueError("pacote invalido")))
-    cli.dizer(modelo, "s", csv, "", "")
+    cli.form(modelo, csv, "").dizer("s", "")
     g._menu_prediction(g.Config())
     assert "pacote invalido" in cli.saida()
 
@@ -92,10 +92,10 @@ def test_predicao_resume_dominio_de_aplicabilidade_e_sentinela(cli, tmp_path, mo
     alerta = types.SimpleNamespace(alerta=True, n=3, mensagem="deriva detectada")
     for retorno in (alerta, types.SimpleNamespace(alerta=False, n=3, mensagem="estavel"), None):
         monkeypatch.setattr(sent, "hook_apos_predicao", lambda cam, df, r=retorno: r)
-        cli.dizer(modelo, "s", csv, str(tmp_path / f"s_{id(retorno)}.csv"), "")
+        cli.form(modelo, csv, str(tmp_path / f"s_{id(retorno)}.csv")).dizer("s", "")
         g._menu_prediction(g.Config())
     monkeypatch.setattr(sent, "hook_apos_predicao", lambda cam, df: (_ for _ in ()).throw(RuntimeError("sentinela quebrou")))
-    cli.dizer(modelo, "s", csv, str(tmp_path / "s_erro.csv"), "")
+    cli.form(modelo, csv, str(tmp_path / "s_erro.csv")).dizer("s", "")
     g._menu_prediction(g.Config())
     saida = cli.saida()
     assert "deriva detectada" in saida and "estavel" in saida and "sentinela quebrou" in saida
@@ -108,7 +108,7 @@ def test_predicao_resume_o_conjunto_conforme_validado_ou_nao(cli, tmp_path, monk
     if com_cobertura:
         colunas["conjunto_cobertura_nominal"] = [0.95, 0.95, 0.95]
     _motor(monkeypatch, _df(**colunas))
-    cli.dizer(modelo, "s", csv, "", "")
+    cli.form(modelo, csv, "").dizer("s", "")
     g._menu_prediction(g.Config())
     assert ("plausiveis (conforme" in cli.saida()) is com_cobertura and ("NAO_VALIDADO" in cli.saida()) is (not com_cobertura)
 
@@ -128,7 +128,7 @@ def test_predicao_resume_o_fluxo_cego_completo(cli, tmp_path, monkeypatch, lang)
             _resultado(True, "w", 3.0, "sem_faixa")]
     df = pd.DataFrame({"classe_pred": list("aabbb"), "classe_identificada": list("xyqzw")})
     _motor(monkeypatch, df, pacote={"identification_ensemble": object()}, cego=cego)
-    cli.dizer(modelo, "s", csv, "", "")
+    cli.form(modelo, csv, "").dizer("s", "")
     g._menu_prediction(g.Config())
     saida = cli.saida()
     assert ("Fluxo cego" if lang == "PT" else "Blind flow") in saida
@@ -137,7 +137,7 @@ def test_predicao_resume_o_fluxo_cego_completo(cli, tmp_path, monkeypatch, lang)
 def test_predicao_com_ensemble_mas_sem_coluna_de_identificacao_nao_resume_o_fluxo_cego(cli, tmp_path, monkeypatch):
     modelo, csv = _arquivos(tmp_path)
     _motor(monkeypatch, _df(), pacote={"identification_ensemble": object()}, cego=[])
-    cli.dizer(modelo, "s", csv, "", "")
+    cli.form(modelo, csv, "").dizer("s", "")
     g._menu_prediction(g.Config())
     assert "Fluxo cego" not in cli.saida()
 

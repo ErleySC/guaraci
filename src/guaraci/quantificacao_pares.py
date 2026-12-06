@@ -21,7 +21,7 @@ import shutil
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 __all__ = ["achar_pares", "rodar_pares", "correlacao_lod_iodo", "correlacoes_iodo", "regressao_por_postos", "holm",
-           "COLUNAS_CORRELACAO", "comparar_rodadas", "COLUNAS_COMPARACAO", "executar", "USO",
+           "COLUNAS_CORRELACAO", "comparar_rodadas", "comparar_varias_rodadas", "COLUNAS_COMPARACAO", "executar", "USO",
            "sensibilidade_sem_suspeitas", "misturas_suspeitas_do_par", "COLUNAS_SENSIBILIDADE", "relatorio_iodo"]
 
 _RE_AD = re.compile(r"AD[-_]([A-Za-z])[-_]")
@@ -466,6 +466,26 @@ def comparar_rodadas(linhas_a: Sequence[Dict[str, Any]], linhas_b: Sequence[Dict
     return saida
 
 
+def comparar_varias_rodadas(tabelas: Sequence[Sequence[Dict[str, Any]]], rotulos: Sequence[str],
+                            colunas: Sequence[str] = COLUNAS_COMPARACAO) -> List[Dict[str, Any]]:
+    """A primeira rodada e' a de referencia e cada uma das outras e' comparada com ela (`comparar_rodadas`). Com duas
+    rodadas o resultado e' o de `comparar_rodadas`. Com mais, o valor-p de Holm e' refeito sobre TODAS as
+    comparacoes (rodadas x colunas): comparar varias rodadas com a mesma de referencia e' uma familia so', e ajustar
+    cada rodada em separado deixaria passar falso positivo. Cada item ganha `rodada` (rotulo da comparada) e
+    `referencia`."""
+    if len(tabelas) < 2 or len(tabelas) != len(rotulos):
+        raise ValueError("compare pelo menos duas rodadas (a primeira e' a de referencia)")
+    itens: List[Dict[str, Any]] = []
+    for tab, rot in zip(tabelas[1:], rotulos[1:]):
+        for it in comparar_rodadas(tabelas[0], tab, colunas):
+            it["rodada"], it["referencia"] = str(rot), str(rotulos[0])
+            itens.append(it)
+    if len(tabelas) > 2:
+        for it, ph in zip(itens, holm([i["p"] for i in itens])):
+            it["p_holm"] = ph
+    return itens
+
+
 def _ler_tabela(caminho: str) -> List[Dict[str, Any]]:
     with open(caminho, encoding="utf-8", newline="") as fh:
         return list(csv.DictReader(fh))
@@ -507,15 +527,28 @@ def _ler_nomes(caminho: str) -> Dict[str, str]:
 
 
 def _ler_mapa(caminho: str) -> Dict[str, float]:
+    """CSV de duas colunas (nome, iodo); a linha de cabecalho (segunda coluna nao numerica, ex.: `especie,iodo` ou
+    `letra,iodo`) e' ignorada. Valor ilegivel no meio do arquivo continua sendo erro."""
+    out: Dict[str, float] = {}
     with open(caminho, encoding="utf-8", newline="") as fh:
-        return {r[0].strip(): float(r[1].replace(",", ".")) for r in csv.reader(fh)
-                if len(r) >= 2 and r[0].strip() and r[0].strip().lower() not in ("especie", "adulterante")}
+        for i, r in enumerate(csv.reader(fh)):
+            if len(r) < 2 or not r[0].strip():
+                continue
+            try:
+                out[r[0].strip()] = float(r[1].replace(",", "."))
+            except ValueError:
+                if i == 0:
+                    continue
+                raise
+    return out
 
 
 USO = (
     "Uso: guaraci pares PASTA_DADOS [--saida PASTA] [--config CONFIG.yaml]\n"
     "                   [--iodo-especies CSV --iodo-adulterantes CSV] [--sem-suspeitas]\n"
     "                   [--nomes-adulterantes CSV] [--idioma pt|en]\n"
+    "       guaraci pares --iodo-sobre TABELA --iodo-especies CSV --iodo-adulterantes CSV [--saida PASTA]\n"
+    "       guaraci pares --comparar A B [C ...] [--saida PASTA]\n"
     "  PASTA_DADOS         pasta com uma subpasta por especie; nos .dx, o teor vem do nome (`..._AD-<letra>-<teor>%_T<n>.dx`)\n"
     "                      e o espectro puro e' o arquivo sem `AD-`\n"
     "  --saida             pasta dos resultados (padrao: resultados_pares); grava tabela_pares.csv e uma pasta por par\n"
@@ -523,9 +556,12 @@ USO = (
     "  --iodo-especies     CSV especie,iodo: correlaciona (Spearman, com p ajustado por Holm) o LOD, RMSECV, RMSEP, sinal,\n"
     "                      ruido e sinal/ruido com o contraste de iodo, e faz a regressao por postos do RMSECV\n"
     "  --iodo-adulterantes CSV letra,iodo dos adulterantes (ex.: S,130)\n"
-    "  --comparar A B      compara duas tabela_pares.csv (ex.: duas faixas) par a par: Wilcoxon com p ajustado por Holm\n"
-    "                      sobre RMSECV, RMSEP, R2cv e sinal/ruido, e grava fig_comparar_rmsecv em Graficos/ (de --saida,\n"
-    "                      ou da pasta da tabela B); nao roda modelo (PASTA_DADOS nao e' usada)\n"
+    "  --iodo-sobre TABELA calcula o iodo (correlacoes, regressao por postos e figura) sobre uma tabela_pares.csv JA'\n"
+    "                      pronta, sem rodar modelo; precisa dos dois CSV de iodo (PASTA_DADOS nao e' usada)\n"
+    "  --comparar A B [C ...] compara tabelas tabela_pares.csv (ex.: faixas): a primeira e' a referencia e cada outra e'\n"
+    "                      comparada com ela par a par: Wilcoxon com p ajustado por Holm sobre RMSECV, RMSEP, R2cv e\n"
+    "                      sinal/ruido (com mais de duas, Holm sobre todas as comparacoes), e grava fig_pares_comparar\n"
+    "                      em Graficos/ (de --saida, ou da pasta da ultima tabela); nao roda modelo\n"
     "  Figuras: cada rodada grava em <saida>/Graficos/ o resumo dos pares (R2cv x R2 do teste, erro por par com IC,\n"
     "           erro x sinal/ruido, VIP medio; com --iodo-*, iodo x sinal e ruido). Formato e dpi: os do --config.\n"
     "  --sem-suspeitas     roda de novo, sem as misturas suspeitas, cada par que teve alguma, e grava\n"
@@ -537,6 +573,8 @@ _USO_EN = (
     "Usage: guaraci pares DATA_FOLDER [--saida FOLDER] [--config CONFIG.yaml]\n"
     "                    [--iodo-especies CSV --iodo-adulterantes CSV] [--sem-suspeitas]\n"
     "                    [--nomes-adulterantes CSV] [--idioma pt|en]\n"
+    "       guaraci pares --iodo-sobre TABLE --iodo-especies CSV --iodo-adulterantes CSV [--saida FOLDER]\n"
+    "       guaraci pares --comparar A B [C ...] [--saida FOLDER]\n"
     "  DATA_FOLDER         folder with one subfolder per species; in .dx files the content comes from the name\n"
     "                      (`..._AD-<letter>-<content>%_T<n>.dx`) and the pure spectrum is the file without `AD-`\n"
     "  --saida             results folder (default: pair_results); writes tabela_pares.csv and one folder per pair\n"
@@ -544,9 +582,12 @@ _USO_EN = (
     "  --iodo-especies     CSV species,iodine: correlates (Spearman, Holm-adjusted p) LOD, RMSECV, RMSEP, signal, noise\n"
     "                      and signal-to-noise with the iodine contrast, and fits the rank regression of the RMSECV\n"
     "  --iodo-adulterantes CSV letter,iodine of the adulterants (e.g. S,130)\n"
-    "  --comparar A B      compares two tabela_pares.csv (e.g. two ranges) pair by pair: Wilcoxon with Holm-adjusted p\n"
-    "                      over RMSECV, RMSEP, R2cv and signal-to-noise, and writes fig_comparar_rmsecv in Figures/ (of\n"
-    "                      --saida, or of table B's folder); fits no model (DATA_FOLDER is not used)\n"
+    "  --iodo-sobre TABLE  computes the iodine analysis (correlations, rank regression and figure) on an ALREADY finished\n"
+    "                      tabela_pares.csv, fitting no model; needs both iodine CSVs (DATA_FOLDER is not used)\n"
+    "  --comparar A B [C ...] compares tabela_pares.csv tables (e.g. ranges): the first is the reference and each other\n"
+    "                      is compared with it pair by pair: Wilcoxon with Holm-adjusted p over RMSECV, RMSEP, R2cv and\n"
+    "                      signal-to-noise (with more than two, Holm over all comparisons), and writes fig_pares_comparar\n"
+    "                      in Figures/ (of --saida, or of the last table's folder); fits no model\n"
     "  Figures: each run writes the pair summary in <saida>/Figures/ (R2cv x test R2, error per pair with CI,\n"
     "           error x signal-to-noise, mean VIP; with --iodo-*, iodine x signal and noise). Format and dpi: --config.\n"
     "  --sem-suspeitas     reruns, without the suspect mixtures, each pair that had any, and writes\n"
@@ -571,7 +612,8 @@ def executar(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument("--iodo-especies", dest="iodo_especies")
     ap.add_argument("--iodo-adulterantes", dest="iodo_adulterantes")
     ap.add_argument("--idioma", default=None)
-    ap.add_argument("--comparar", nargs=2, metavar=("TABELA_A", "TABELA_B"))
+    ap.add_argument("--comparar", nargs="+", metavar="TABELA")
+    ap.add_argument("--iodo-sobre", dest="iodo_sobre")
     ap.add_argument("--sem-suspeitas", dest="sem_suspeitas", action="store_true")
     ap.add_argument("--nomes-adulterantes", dest="nomes_adulterantes")
     ap.add_argument("--ajuda", "--help", "-h", action="store_true", dest="ajuda")
@@ -589,24 +631,53 @@ def executar(argv: Optional[Sequence[str]] = None) -> int:
         # o pipeline (pastas, figuras, relatorios) le o idioma do ambiente; --idioma vale para a rodada toda
         os.environ["GUARACI_IDIOMA"] = "en" if lang == "en" else "pt"
     if a.comparar:
+        if len(a.comparar) < 2:
+            print(f"{erro}: " + ("--comparar needs at least two tables (the first is the reference)." if lang == "en"
+                                 else "--comparar precisa de pelo menos duas tabelas (a primeira e' a referencia).")
+                  + f"\n\n{uso}", file=sys.stderr)
+            return 2
         try:
-            tab_a, tab_b = _ler_tabela(a.comparar[0]), _ler_tabela(a.comparar[1])
-            comp = comparar_rodadas(tab_a, tab_b)
-        except (OSError, csv.Error) as e:
+            tabs = [_ler_tabela(c) for c in a.comparar]
+            rot = [os.path.basename(os.path.dirname(os.path.abspath(c))) or c for c in a.comparar]
+            if len(set(rot)) < len(rot):                      # tabelas na mesma pasta: o nome do arquivo desempata
+                rot = [os.path.basename(c) for c in a.comparar]
+            comp = comparar_varias_rodadas(tabs, rot)
+        except (OSError, csv.Error, ValueError) as e:
             print(f"{erro}: {e}", file=sys.stderr)
             return 2
         try:
             from guaraci.figuras_pares import figura_comparar
-            rot = tuple(os.path.basename(os.path.dirname(os.path.abspath(c))) or c for c in a.comparar)
-            fig = figura_comparar(tab_a, tab_b, a.saida or os.path.dirname(os.path.abspath(a.comparar[1])),
-                                  (str(rot[0]), str(rot[1])))
-            if fig:
-                print(("Figure: " if lang == "en" else "Figura: ") + fig)
+            pasta_fig = a.saida or os.path.dirname(os.path.abspath(a.comparar[-1]))
+            for i in range(1, len(tabs)):
+                fig = figura_comparar(tabs[0], tabs[i], pasta_fig, (str(rot[0]), str(rot[i])),
+                                      nome="fig_pares_comparar" if len(tabs) == 2 else f"fig_pares_comparar_{i}")
+                if fig:
+                    print(("Figure: " if lang == "en" else "Figura: ") + fig)
         except Exception as e:  # noqa: BLE001 -- a figura nao derruba a comparacao
             print(f"[AVISO] figura da comparacao nao gerada: {e}", file=sys.stderr)
         for c in comp:
-            print(f"[COMPARAR] {c['coluna']}: mediana A={c['mediana_a']:.4g} B={c['mediana_b']:.4g} "
+            quem = "" if len(tabs) == 2 else f"{c['rodada']} vs {c['referencia']}: "
+            print(f"[COMPARAR] {quem}{c['coluna']}: mediana A={c['mediana_a']:.4g} B={c['mediana_b']:.4g} "
                   f"dif(B-A)={c['mediana_dif']:.4g} Wilcoxon p={c['p']:.4f} p(Holm)={c['p_holm']:.4f} n={c['n']} {c['aviso']}")
+        return 0
+    if a.iodo_sobre:
+        if not (a.iodo_especies and a.iodo_adulterantes):
+            print(f"{erro}: " + ("--iodo-sobre needs --iodo-especies and --iodo-adulterantes." if lang == "en"
+                                 else "--iodo-sobre precisa de --iodo-especies e --iodo-adulterantes."), file=sys.stderr)
+            return 2
+        try:
+            linhas_iodo = _ler_tabela(a.iodo_sobre)
+            pasta_iodo = a.saida or os.path.dirname(os.path.abspath(a.iodo_sobre))
+            base_iodo = None
+            if a.config:
+                from guaraci.config_io import load_config
+                base_iodo = load_config(a.config)
+            nomes_iodo = _ler_nomes(a.nomes_adulterantes) if a.nomes_adulterantes else None
+            for txt in relatorio_iodo(linhas_iodo, a.iodo_especies, a.iodo_adulterantes, pasta_iodo, base_iodo, nomes_iodo):
+                print(txt)
+        except (ValueError, OSError, KeyError, csv.Error) as e:
+            print(f"{erro}: {e}", file=sys.stderr)
+            return 2
         return 0
     if not a.pasta_dados:
         print(f"{erro}: " + ("inform the data folder." if lang == "en" else "informe a pasta de dados.") + f"\n\n{uso}", file=sys.stderr)

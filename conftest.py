@@ -92,6 +92,8 @@ def _estado_global_de_figuras_isolado(monkeypatch):
     monkeypatch.setattr(_fg, "ORGANIZAR_POR_GRUPO", False)   # `main()` da CLI liga; teste que chama main nao vaza para o proximo
     import guaraci.grupos_figuras as _gfg
     monkeypatch.setattr(_gfg, "ORGANIZAR", False)
+    import guaraci.preferencias_visuais as _pv
+    monkeypatch.setattr(_pv, "ATIVAS", False)                 # idem: `main()` liga as preferencias da tela Visualizacao
     with matplotlib.rc_context():
         yield
 
@@ -132,6 +134,29 @@ def _chave_assinatura_isolada(tmp_path_factory, monkeypatch):
         str(tmp_path_factory.mktemp("chave") / "model_signing.key"))
 
 
+def form_seq(*respostas):
+    """Respostas na ORDEM dos campos de uma tela-formulario (a 1a vai ao campo 1, a 2a ao campo 2...) -> a digitacao
+    real: numero do campo e valor. Resposta vazia (ou None) pula o campo: manter o valor atual e' o que Enter faz.
+    Nao inclui a acao: some o numero dela (ou "" para Enter) a seguir."""
+    out = []
+    for i, r in enumerate(respostas, 1):
+        if r is None or r == "":
+            continue
+        out.extend([str(i), str(r)])
+    return out
+
+
+def entradas(*itens):
+    """Substituto de `input()` que devolve os itens em ordem e, esgotados, levanta EOFError (a tela volta sozinha)."""
+    fila = list(itens)
+
+    def _in(*_a, **_k):
+        if fila:
+            return fila.pop(0)
+        raise EOFError
+    return _in
+
+
 class _Roteiro:
     """Digitacao scriptada para as telas de terminal: cada `input()` consome uma resposta; sem respostas, vira EOF (a tela volta
     sozinha, como no uso real). Tudo que a tela escreve no console fica em `saida()`, sem codigos de cor."""
@@ -146,6 +171,12 @@ class _Roteiro:
 
     def dizer(self, *respostas):
         self.fila.extend(respostas)
+        return self
+
+    def form(self, *respostas, acao=""):
+        """Digita uma tela-formulario (ver `form_seq`) e termina com a acao (vazio = Enter, roda a primeira)."""
+        self.fila.extend(form_seq(*respostas))
+        self.fila.append(str(acao))
         return self
 
     def _input(self, prompt=""):

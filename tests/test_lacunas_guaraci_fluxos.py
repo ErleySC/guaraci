@@ -74,9 +74,9 @@ def test_monitorar_monta_os_argumentos_e_detecta_a_coluna_de_lote(cli, tmp_path,
     ref, novos = _csvs(tmp_path)
     chamadas = []
     monkeypatch.setattr(mon, "executar", lambda args: chamadas.append(args))
-    cli.dizer(ref, novos, "", "")
+    cli.form(ref, novos).dizer("")
     g._menu_monitorar(g.Config())
-    assert chamadas[0][:4] == ["--referencia", ref, "--novos", novos] and chamadas[0][-2:] == ["--lote", "lote"]
+    assert chamadas[0][:4] == ["--referencia", ref, "--novos", novos] and chamadas[0][chamadas[0].index("--lote"):][:2] == ["--lote", "lote"]
 
 
 def test_monitorar_recusa_arquivos_ausentes_csv_ilegivel_e_passos_cancelados(cli, tmp_path, monkeypatch):
@@ -85,16 +85,14 @@ def test_monitorar_recusa_arquivos_ausentes_csv_ilegivel_e_passos_cancelados(cli
     monkeypatch.setattr(mon, "executar", lambda args: None)
     cli.dizer("0")
     g._menu_monitorar(g.Config())                                       # volta no passo 1
-    cli.dizer(str(tmp_path / "nao.csv"), "")
+    cli.form(str(tmp_path / "nao.csv"))
     g._menu_monitorar(g.Config())
-    cli.dizer(ref, str(tmp_path / "nao2.csv"), "")
+    cli.form(ref, str(tmp_path / "nao2.csv"))
     g._menu_monitorar(g.Config())
-    cli.dizer(ref, "0")
-    g._menu_monitorar(g.Config())                                       # volta no passo 2
-    cli.dizer(ref, novos, "0")
-    g._menu_monitorar(g.Config())                                       # volta no passo 3
+    cli.dizer("1", ref, "0")
+    g._menu_monitorar(g.Config())                                       # volta com os campos preenchidos
     monkeypatch.setattr(g, "_ler_csv_detectando_separador", _quebra("csv ilegivel", OSError))
-    cli.dizer(ref, novos, "")
+    cli.form(ref, novos).dizer("")
     g._menu_monitorar(g.Config())
     assert cli.saida().count("Arquivo nao encontrado") + cli.saida().count("File not found") >= 2 and "csv ilegivel" in cli.saida()
 
@@ -106,7 +104,7 @@ def test_monitorar_com_exemplo_sintetico(cli, tmp_path, monkeypatch):
     chamadas = []
     monkeypatch.setattr(ex, "gerar", lambda cen, pasta: chamadas.append(("gerar", cen)))
     monkeypatch.setattr(cc, "_rodar_monitorar_exemplo", lambda pasta: chamadas.append(("rodar",)))
-    cli.dizer("x", "")
+    cli.dizer("11", "")                                                  # acao 11: rodar com o exemplo (sem campos)
     g._menu_monitorar(g.Config())
     assert chamadas == [("gerar", "monitorar"), ("rodar",)]
 
@@ -122,7 +120,7 @@ def test_comparar_monta_a_chamada_da_anova(cli, tmp_path, monkeypatch):
     monkeypatch.setattr(anova_cli, "executar", lambda args: chamadas.append(args))
     for lang in ("PT", "EN"):
         g._STATE["lang"] = lang
-        cli.dizer(str(tab), "teor, outra", "origem", "amostra", "Tukey", "")
+        cli.form(str(tab), "teor, outra", "origem", "amostra", "Tukey").dizer("")
         g._menu_comparar(g.Config())
     assert chamadas[0][0] == str(tab) and "--metodo" in chamadas[0] and chamadas[1][-4:-2] == ["--idioma", "en"] or "--idioma" in chamadas[1]
 
@@ -135,20 +133,20 @@ def test_comparar_recusa_arquivo_ausente_passos_vazios_e_aceita_o_exemplo(cli, t
     monkeypatch.setattr(anova_cli, "executar", lambda args: None)
     cli.dizer("0")
     g._menu_comparar(g.Config())
-    cli.dizer(str(tmp_path / "nao.csv"), "")
+    cli.form(str(tmp_path / "nao.csv"))
     g._menu_comparar(g.Config())
     tab = tmp_path / "t.csv"
     tab.write_text("a\n1\n", encoding="utf-8")
-    cli.dizer(str(tab), "")
-    g._menu_comparar(g.Config())                                       # resposta vazia
-    cli.dizer(str(tab), "teor", "")
+    cli.form(str(tab)).dizer("")
+    g._menu_comparar(g.Config())                                       # resposta vazia: Enter pede o campo que falta
+    cli.form(str(tab), "teor").dizer("")
     g._menu_comparar(g.Config())                                       # grupo vazio
-    cli.dizer(str(tab), "teor", "origem", "", "")
+    cli.form(str(tab), "teor", "origem").dizer("")
     g._menu_comparar(g.Config())                                       # sem unidade, metodo padrao
     chamadas = []
     monkeypatch.setattr(ex, "gerar", lambda cen, pasta: chamadas.append(cen))
     monkeypatch.setattr(cc, "_rodar_anova_exemplo", lambda pasta: chamadas.append("rodou"))
-    cli.dizer("x", "")
+    cli.dizer("12", "")                                                  # acao 12: rodar com o exemplo
     g._menu_comparar(g.Config())
     assert chamadas == ["comparar", "rodou"]
 
@@ -158,13 +156,13 @@ def test_relatorios_pergunta_pasta_e_formato(cli, tmp_path, monkeypatch):
     chamadas = []
     monkeypatch.setattr(relatorio_cli, "executar", lambda args: chamadas.append(args))
     cli.dizer("")
-    g._menu_relatorios(g.Config())                                      # sem pasta
-    cli.dizer(str(tmp_path), "0")
-    g._menu_relatorios(g.Config())                                      # volta no formato
-    cfg = g.Config()
-    cfg.output_folder = str(tmp_path)
-    cli.dizer("", "", "")
-    g._menu_relatorios(cfg)                                             # pasta e formato padrao
+    g._menu_relatorios(g.Config())                                      # sem pasta: nada roda
+    assert chamadas == []
+    cli.dizer("1", str(tmp_path), "0")
+    g._menu_relatorios(g.Config())                                      # volta sem rodar
+    assert chamadas == []
+    cli.form(str(tmp_path)).dizer("")
+    g._menu_relatorios(g.Config())                                      # formato padrao
     assert chamadas == [[str(tmp_path), "--formato", "pdf"]]
 
 
