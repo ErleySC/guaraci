@@ -420,12 +420,12 @@ def test_tecnicas_avancadas_rodam_vip_e_transferencia_com_dados_do_usuario(monke
     monkeypatch.setattr(g, "_pause", lambda *a, **k: None)
     ex.gerar("vip", str(tmp_path / "vip"))
     tab = str(tmp_path / "vip" / "tabela.csv")
-    _entradas(monkeypatch, "9", tab, "classe", "amostra", "--repeticoes 2 --sem-figuras")
+    _entradas(monkeypatch, "9", "1", tab, "2", "classe", "3", "amostra", "7", "2", "10", "")   # campos do formulario; Enter roda
     _capturar(lambda: g._menu_tecnicas_avancadas(g.Config()), 100)
     assert (tmp_path / "vip" / "resultados_vip" / "tabelas" / "vip_estabilidade.csv").is_file()
     ex.gerar("transferir", str(tmp_path / "tr"))
     d = tmp_path / "tr"
-    _entradas(monkeypatch, "10", str(d / "mestre.csv"), str(d / "escravo.csv"), str(d / "novos_escravo.csv"), "ds", "")
+    _entradas(monkeypatch, "10", "1", str(d / "mestre.csv"), "2", str(d / "escravo.csv"), "3", str(d / "novos_escravo.csv"), "4", "ds", "")
     _capturar(lambda: g._menu_tecnicas_avancadas(g.Config()), 100)
     assert (d / "resultados_transferencia" / "novos_no_espaco_do_mestre.csv").is_file()
 

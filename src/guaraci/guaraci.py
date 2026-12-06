@@ -23,7 +23,7 @@ import sys
 import threading
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Tuple, cast
+from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple, cast
 
 # ---------------------------------------------------------------------------
 # UTF-8 no Windows antes de qualquer import rich
@@ -5811,40 +5811,38 @@ def _tecavan_carregar_dataset(cfg: Config, is_pt: bool, *, manter_constantes: bo
     return wn, X, rotulos, conc, mae_id, metadados
 
 
-def _tecavan_escolher_fatores(rotulos, metadados, is_pt: bool, max_fatores: int = 2):
-    """Lista fatores candidatos (`tecnicas_avancadas.fatores_categoricos_
-    disponiveis`) e deixa o usuario escolher 1 ou 2 por numero."""
-    from guaraci.tecnicas_avancadas import fatores_categoricos_disponiveis
-    disponiveis = fatores_categoricos_disponiveis(rotulos, metadados)
-    nomes = list(disponiveis)
-    console.print(f"  [{PA}]{'Fatores disponiveis' if is_pt else 'Available factors'}:[/{PA}]")
-    for i, nome in enumerate(nomes, 1):
-        n_niveis = len(set(disponiveis[nome].tolist()))
-        console.print(f"    ({i}) {nome} ({n_niveis} "
-                      f"{'niveis' if is_pt else 'levels'})")
-    lbl = (f"Escolha ate {max_fatores} (numeros separados por virgula)"
-           if is_pt else f"Choose up to {max_fatores} (comma-separated numbers)")
-    escolha = _ask(f"  [{PA}]{lbl}:[/{PA}] ").strip()
-    try:
-        idxs = [int(s) for s in escolha.split(",") if s.strip()]
-    except ValueError:
-        idxs = []
-    idxs = [i for i in idxs if 1 <= i <= len(nomes)][:max_fatores]
-    if not idxs:
-        console.print(f"  [{PR}]{'Nenhum fator valido escolhido' if is_pt else 'No valid factor chosen'}[/{PR}]")
-        return None
-    return {nomes[i - 1]: disponiveis[nomes[i - 1]] for i in idxs}
-
-
 def _menu_tec_asca(cfg: Config, is_pt: bool) -> None:
     from guaraci.tecnicas_avancadas import rodar_asca
     carregado = _tecavan_carregar_dataset(cfg, is_pt)
     if carregado is None:
         return
     wn, X, rotulos, conc, mae_id, metadados = carregado
-    fatores = _tecavan_escolher_fatores(rotulos, metadados, is_pt)
-    if fatores is None:
+    from guaraci import tela_formulario as tf
+    from guaraci.tecnicas_avancadas import fatores_categoricos_disponiveis
+    disp = fatores_categoricos_disponiveis(rotulos, metadados)
+    nomes = list(disp)
+    if not nomes:
+        console.print(f"  [{PR}]{'Nenhum fator disponivel neste dado' if is_pt else 'No factor available in this data'}[/{PR}]")
         _pause(); return
+    esc = _tecavan_campos_fator(nomes, disp, is_pt)
+    campos = [
+        tf.Campo("fator1", ("Fator 1", "Factor 1"), "escolha", padrao=nomes[0], escolhas=esc, obrigatorio=True,
+                 ajuda=("O fator do delineamento cuja variacao sera separada (ex.: especie).",
+                        "The design factor whose variation will be split off (e.g. species).")),
+        tf.Campo("fator2", ("Fator 2 (opcional)", "Factor 2 (optional)"), "escolha", padrao="",
+                 escolhas=(("", "(nenhum)", "(none)"),) + esc,
+                 ajuda=("Um segundo fator, para testar tambem o efeito dele.", "A second factor, to test its effect too.")),
+    ]
+    v = _tec_form(cfg, "asca", campos, ("Rodar o ASCA", "Run ASCA", "Decompoe a variacao por fator e testa cada um por permutacao.",
+                                        "Splits the variation by factor and tests each by permutation."),
+                  resumo=lambda: [f"[{PM}]{'Dado' if is_pt else 'Data'}: {X.shape[0]} x {X.shape[1]}[/{PM}]"])
+    if v is None:
+        return
+    escolhidos = [n for n in dict.fromkeys([str(v.get("fator1") or ""), str(v.get("fator2") or "")]) if n in disp]
+    if not escolhidos:
+        console.print(f"  [{PR}]{'Nenhum fator valido escolhido' if is_pt else 'No valid factor chosen'}[/{PR}]")
+        _pause(); return
+    fatores = {n: disp[n] for n in escolhidos}
     try:
         rel = rodar_asca(X, fatores, mae_id=mae_id)
     except ValueError as e:
@@ -5875,23 +5873,40 @@ def _menu_tec_epo_glsw(cfg: Config, is_pt: bool) -> None:
     if carregado is None:
         return
     wn, X, rotulos, conc, mae_id, metadados = carregado
-    console.print(f"  [{PM}]{'grupo_interesse = o que PRESERVAR; fator_incomodo = o que REMOVER' if is_pt else 'grupo_interesse = what to PRESERVE; fator_incomodo = what to REMOVE'}[/{PM}]")
-    console.print(f"  [{PA}]1) {'grupo_interesse' if is_pt else 'grupo_interesse'}:[/{PA}]")
-    f1 = _tecavan_escolher_fatores(rotulos, metadados, is_pt, max_fatores=1)
-    if f1 is None:
+    from guaraci import tela_formulario as tf
+    from guaraci.tecnicas_avancadas import fatores_categoricos_disponiveis
+    disp = fatores_categoricos_disponiveis(rotulos, metadados)
+    nomes = list(disp)
+    if len(nomes) < 2:
+        console.print(f"  [{PR}]{'Precisa de pelo menos 2 fatores neste dado' if is_pt else 'Needs at least 2 factors in this data'}[/{PR}]")
         _pause(); return
-    console.print(f"  [{PA}]2) {'fator_incomodo' if is_pt else 'fator_incomodo'}:[/{PA}]")
-    f2 = _tecavan_escolher_fatores(rotulos, metadados, is_pt, max_fatores=1)
-    if f2 is None:
+    esc = _tecavan_campos_fator(nomes, disp, is_pt)
+    campos = [
+        tf.Campo("interesse", ("Fator de interesse (PRESERVAR)", "Factor of interest (PRESERVE)"), "escolha", padrao=nomes[0],
+                 escolhas=esc, obrigatorio=True,
+                 ajuda=("O que voce quer manter nos espectros (ex.: especie).", "What you want to keep in the spectra (e.g. species).")),
+        tf.Campo("incomodo", ("Fator incomodo (REMOVER)", "Nuisance factor (REMOVE)"), "escolha", padrao=nomes[1],
+                 escolhas=esc, obrigatorio=True,
+                 ajuda=("A variacao que atrapalha e deve sair (ex.: dia, temperatura, instrumento).",
+                        "The variation that gets in the way and must go (e.g. day, temperature, instrument).")),
+        tf.Campo("metodo", ("Metodo", "Method"), "escolha", padrao="EPO",
+                 escolhas=(("EPO", "EPO (padrao)", "EPO (default)"), ("GLSW", "GLSW", "GLSW")),
+                 ajuda=("EPO projeta fora o subespaco do fator; GLSW pondera as variaveis contra ele.",
+                        "EPO projects the factor subspace out; GLSW weights the variables against it.")),
+    ]
+    v = _tec_form(cfg, "epo_glsw", campos, ("Corrigir os espectros", "Correct the spectra", "Remove o fator incomodo e grava os espectros corrigidos.",
+                                            "Removes the nuisance factor and writes the corrected spectra."))
+    if v is None:
+        return
+    nome1, nome2 = str(v["interesse"]), str(v["incomodo"])
+    if nome1 not in disp or nome2 not in disp:
+        console.print(f"  [{PR}]{'Fator invalido para este dado' if is_pt else 'Invalid factor for this data'}[/{PR}]")
         _pause(); return
-    (nome1, vals1), = f1.items()
-    (nome2, vals2), = f2.items()
+    vals1, vals2 = disp[nome1], disp[nome2]
     if nome1 == nome2:
         console.print(f"  [{PR}]{'Os dois fatores precisam ser diferentes' if is_pt else 'The two factors must be different'}[/{PR}]")
         _pause(); return
-
-    metodo = _ask(f"  [{PA}]{'Metodo (1=EPO, 2=GLSW, Enter=EPO)' if is_pt else 'Method (1=EPO, 2=GLSW, Enter=EPO)'}:[/{PA}] ").strip()
-    metodo_nome = "GLSW" if metodo == "2" else "EPO"
+    metodo_nome = "GLSW" if str(v["metodo"]) == "GLSW" else "EPO"
     try:
         rel = rodar_epo_glsw(X, vals1, vals2, nome1, nome2, metodo=metodo_nome)
     except ValueError as e:
@@ -5919,25 +5934,27 @@ def _menu_tec_mcr_als(cfg: Config, is_pt: bool) -> None:
     if carregado is None:
         return
     wn, X, rotulos, conc, mae_id, metadados = carregado
-    if np.any(X < 0):
-        console.print(f"  [{PA}]{'Aviso: X tem valores negativos -- nao-negatividade sera desligada (MCR-ALS assume concentracao/espectro >= 0)' if is_pt else 'Warning: X has negative values -- non-negativity will be off (MCR-ALS assumes concentration/spectrum >= 0)'}[/{PA}]")
-    n_comp_raw = _ask(f"  [{PA}]{'Numero de componentes (Enter=2)' if is_pt else 'Number of components (Enter=2)'}:[/{PA}] ").strip()
-    try:
-        n_comp = int(n_comp_raw) if n_comp_raw else 2
-    except ValueError:
-        console.print(f"  [{PR}]{'Numero invalido' if is_pt else 'Invalid number'}[/{PR}]"); _pause(); return
-
-    usar_restricao = False
-    indice_alvo = None
-    if conc is not None and np.any(~np.isnan(conc)):
-        resp = _ask(f"  [{PA}]{'Usar restricao de correlacao com o teor/concentracao conhecido? (s/n, Enter=n)' if is_pt else 'Use correlation restriction with known content/concentration? (y/n, Enter=n)'}:[/{PA}] ").strip().lower()
-        usar_restricao = resp in ("s", "sim", "y", "yes")
-        if usar_restricao:
-            idx_raw = _ask(f"  [{PA}]{'Indice do componente-alvo (0-indexado, Enter=0)' if is_pt else 'Target component index (0-indexed, Enter=0)'}:[/{PA}] ").strip()
-            try:
-                indice_alvo = int(idx_raw) if idx_raw else 0
-            except ValueError:
-                console.print(f"  [{PR}]{'Numero invalido' if is_pt else 'Invalid number'}[/{PR}]"); _pause(); return
+    from guaraci import tela_formulario as tf
+    tem_conc = conc is not None and bool(np.any(~np.isnan(conc)))
+    negativos = bool(np.any(X < 0))
+    campos = [
+        tf.Campo("n_comp", ("Numero de componentes", "Number of components"), "inteiro", padrao=2, minimo=1, exemplo="2",
+                 ajuda=("Quantas especies (perfis puros) procurar nos espectros.", "How many species (pure profiles) to look for in the spectra.")),
+        tf.Campo("restricao", ("Restringir pela correlacao com o teor", "Constrain by correlation with the content"), "simnao",
+                 padrao=False, visivel=lambda _v: tem_conc,
+                 ajuda=("Usa o teor conhecido para guiar um dos componentes.", "Uses the known content to guide one component.")),
+        tf.Campo("indice", ("Componente-alvo (0 = o primeiro)", "Target component (0 = the first)"), "inteiro", padrao=0, minimo=0,
+                 visivel=lambda _v: tem_conc and bool(_v.get("restricao")),
+                 ajuda=("Qual componente deve acompanhar o teor.", "Which component should follow the content.")),
+    ]
+    aviso = [f"[{PA}]{'Aviso: X tem valores negativos -- serao cortados em zero (MCR-ALS assume concentracao/espectro >= 0)' if is_pt else 'Warning: X has negative values -- they will be clipped at zero (MCR-ALS assumes concentration/spectrum >= 0)'}[/{PA}]"] if negativos else []
+    v = _tec_form(cfg, "mcr_als", campos, ("Rodar o MCR-ALS", "Run MCR-ALS", "Decompoe em perfis de concentracao e espectros puros.",
+                                           "Decomposes into concentration profiles and pure spectra."), resumo=lambda: aviso)
+    if v is None:
+        return
+    n_comp = int(v["n_comp"])
+    usar_restricao = bool(tem_conc and v.get("restricao"))
+    indice_alvo = int(v["indice"]) if usar_restricao else None
 
     status_msg = "Rodando MCR-ALS..." if is_pt else "Running MCR-ALS..."
     try:
@@ -5974,6 +5991,18 @@ def _menu_tec_mcr_als(cfg: Config, is_pt: bool) -> None:
     _pause()
 
 
+def _tec_form(cfg: Config, chave: str, campos: Sequence[Any], acao: Tuple[str, str, str, str],
+              resumo: Optional[Any] = None) -> Optional[Dict[str, Any]]:
+    """Formulario de uma tecnica de [3.5]: devolve os valores ou None se o usuario voltou."""
+    res = _formulario("tecnicas_avancadas", cfg, campos, [acao], resumo=resumo, chave="tec_" + chave)
+    return None if res is None else res[1]
+
+
+def _tecavan_campos_fator(nomes: Sequence[str], disp: Dict[str, Any], is_pt: bool) -> Tuple[Any, ...]:
+    """Opcoes de um campo `escolha` com os fatores do dataset (nome e numero de niveis)."""
+    return tuple((n, f"{n} ({len(set(disp[n].tolist()))} niveis)", f"{n} ({len(set(disp[n].tolist()))} levels)") for n in nomes)
+
+
 def _tecavan_pasta_saida(cfg: Config, nome: str) -> str:
     pasta = os.path.join(str(getattr(cfg, "output_root_folder", "") or "resultados"), "TecnicasEspeciais", nome)
     os.makedirs(pasta, exist_ok=True)
@@ -5987,6 +6016,14 @@ def _menu_tec_parafac(cfg: Config, is_pt: bool) -> None:
     if str(getattr(cfg, "mode", "")) != "eem":
         console.print(f"  [{PR}]{'PARAFAC exige modo_entrada: eem (em [2.3] Dados).' if is_pt else 'PARAFAC requires modo_entrada: eem (in [2.3] Data).'}[/{PR}]")
         _pause(); return
+    from guaraci import tela_formulario as tf
+    campos = [tf.Campo("n_comp", ("Numero de componentes", "Number of components"), "inteiro", padrao=3, minimo=1, exemplo="3",
+                       ajuda=("Quantos fluoroforos (perfis) procurar na matriz excitacao-emissao.",
+                              "How many fluorophores (profiles) to look for in the excitation-emission matrix."))]
+    v = _tec_form(cfg, "parafac", campos, ("Rodar o PARAFAC", "Run PARAFAC", "Decompoe a EEM em perfis de excitacao, emissao e escores.",
+                                           "Decomposes the EEM into excitation, emission and score profiles."))
+    if v is None:
+        return
     carregado = _tecavan_carregar_dataset(cfg, is_pt, manter_constantes=True)
     if carregado is None:
         return
@@ -5994,7 +6031,7 @@ def _menu_tec_parafac(cfg: Config, is_pt: bool) -> None:
     aviso_esp = metadados.attrs.get("aviso_espalhamento")
     if aviso_esp:
         console.print(f"  [{PA}]{escape(str(aviso_esp))}[/{PA}]")
-    raw = _ask(f"  [{PA}]{'Numero de componentes [ex.: 3] (Enter = 3)' if is_pt else 'Number of components [e.g. 3] (Enter = 3)'}:[/{PA}] ").strip()
+    raw = str(v["n_comp"])
     nao_neg = bool(getattr(cfg, "parafac_nao_negativo", True))
     try:
         r = rodar_parafac_eem(X, metadados.attrs["grade_excitacao"], metadados.attrs["grade_emissao"], int(raw or 3),
@@ -6063,12 +6100,23 @@ def _menu_tec_cow(cfg: Config, is_pt: bool) -> None:
     if str(getattr(cfg, "mode", "")) not in ("hplc", "gcms"):
         console.print(f"  [{PR}]{'COW exige modo_entrada: hplc ou gcms (em [2.3] Dados).' if is_pt else 'COW requires modo_entrada: hplc or gcms (in [2.3] Data).'}[/{PR}]")
         _pause(); return
+    from guaraci import tela_formulario as tf
+    campos = [
+        tf.Campo("segmentos", ("Segmentos", "Segments"), "inteiro", padrao=30, minimo=2, exemplo="30",
+                 ajuda=("Em quantos trechos o cromatograma e' dividido para alinhar.", "Into how many pieces the chromatogram is split to align.")),
+        tf.Campo("folga", ("Folga em pontos", "Slack in points"), "inteiro", padrao=10, minimo=0, exemplo="10",
+                 ajuda=("Quanto cada trecho pode andar, em pontos, para casar com a referencia.",
+                        "How far each piece may move, in points, to match the reference.")),
+    ]
+    v = _tec_form(cfg, "cow", campos, ("Alinhar os cromatogramas", "Align the chromatograms", "Alinha os tempos de retencao a uma referencia e grava o CSV alinhado.",
+                                       "Aligns the retention times to a reference and writes the aligned CSV."))
+    if v is None:
+        return
     carregado = _tecavan_carregar_dataset(cfg, is_pt)
     if carregado is None:
         return
     wn, X, rotulos, _conc, _mae, _meta = carregado
-    seg = _ask(f"  [{PA}]{'Segmentos [ex.: 30] (Enter = 30)' if is_pt else 'Segments [e.g. 30] (Enter = 30)'}:[/{PA}] ").strip()
-    folga = _ask(f"  [{PA}]{'Folga em pontos [ex.: 10] (Enter = 10)' if is_pt else 'Slack in points [e.g. 10] (Enter = 10)'}:[/{PA}] ").strip()
+    seg, folga = str(v["segmentos"]), str(v["folga"])
     try:
         with console.status(f"[{PA}]COW...[/{PA}]"):
             r = rodar_cow(X, n_segmentos=int(seg or 30), slack=int(folga or 10))
@@ -6096,11 +6144,19 @@ def _menu_tec_cow(cfg: Config, is_pt: bool) -> None:
 def _menu_tec_portao(cfg: Config, is_pt: bool) -> None:
     """Portao de aceite de EMSC ou OSC sobre o dataset de [2] Dados (com x sem, mesmos folds)."""
     from guaraci.tecnicas_avancadas import rodar_portao_correcao
+    from guaraci import tela_formulario as tf
+    campos = [tf.Campo("metodo", ("Correcao a testar", "Correction to test"), "escolha", padrao="emsc",
+                       escolhas=(("emsc", "EMSC (padrao)", "EMSC (default)"), ("osc", "OSC", "OSC")),
+                       ajuda=("Qual correcao do sinal comparar com o modelo sem ela.", "Which signal correction to compare with the model without it."))]
+    v = _tec_form(cfg, "portao", campos, ("Rodar o teste", "Run the test", "Compara o PLS com e sem a correcao, nas mesmas particoes por grupo.",
+                                          "Compares PLS with and without the correction on the same group partitions."))
+    if v is None:
+        return
     carregado = _tecavan_carregar_dataset(cfg, is_pt)
     if carregado is None:
         return
     _wn, X, rotulos, conc, mae, _meta = carregado
-    metodo = _ask(f"  [{PA}]{'Correcao (emsc/osc) [Enter = emsc]' if is_pt else 'Correction (emsc/osc) [Enter = emsc]'}:[/{PA}] ").strip().lower() or "emsc"
+    metodo = str(v["metodo"])
     classif = str(getattr(cfg, "objective", "classificacao")) != "quantificacao"
     try:
         with console.status(f"[{PA}]{metodo.upper()}: {'com x sem, 10 particoes' if is_pt else 'with x without, 10 partitions'}...[/{PA}]"):
@@ -6118,6 +6174,11 @@ def _menu_tec_pooled_local(cfg: Config, is_pt: bool) -> None:
     """Modelo unico (todas as especies) x modelo por especie, sobre a concentracao de [2] Dados."""
     import numpy as np
     from guaraci.tecnicas_avancadas import rodar_pooled_local
+    v = _tec_form(cfg, "pooled_local", [], ("Comparar os modelos", "Compare the models", "Modelo unico x modelo por especie, em 10 particoes por grupo.",
+                                            "Single model x per-species model, on 10 group partitions."),
+                  resumo=lambda: [f"[{PM}]{'Usa o dado e a concentracao configurados em [2.3] Dados.' if is_pt else 'Uses the data and concentration set in [2.3] Data.'}[/{PM}]"])
+    if v is None:
+        return
     carregado = _tecavan_carregar_dataset(cfg, is_pt)
     if carregado is None:
         return
@@ -6135,28 +6196,54 @@ def _menu_tec_pooled_local(cfg: Config, is_pt: bool) -> None:
     _pause()
 
 
+def _so_no_modo_csv(i: int) -> Callable[[Mapping[str, Any]], bool]:
+    """Campo do bloco `i` que so' se aplica quando o modo de entrada dele e' csv."""
+    return lambda v: v.get(f"modo{i}") == "csv"
+
+
 def _menu_tec_fusao_multibloco(cfg: Config, is_pt: bool) -> None:
     import numpy as np
     from guaraci.tecnicas_avancadas import rodar_fusao_multibloco
-    console.print(f"  [{PM}]{'Precisa de 2 pastas com a MESMA amostra fisica, MESMA ordem de linha' if is_pt else 'Needs 2 folders with the SAME physical sample, SAME row order'}[/{PM}]")
+    from guaraci import tela_formulario as tf
+    modos = ("dx", "csv", "spc", "sp", "opus", "rmn", "hplc", "gcms")
+    esc_modo = tuple((m, m, m) for m in modos)
+    campos: List[Any] = []
+    for i in (1, 2):
+        campos += [
+            tf.Campo(f"nome{i}", (f"Bloco {i}: nome", f"Block {i}: name"), "texto", padrao=("NIR" if i == 1 else "Raman"), exemplo="NIR",
+                     ajuda=("Como o bloco aparece nos resultados.", "How the block appears in the results.")),
+            tf.Campo(f"modo{i}", (f"Bloco {i}: modo de entrada", f"Block {i}: input mode"), "escolha", padrao="dx", escolhas=esc_modo,
+                     ajuda=("O formato dos arquivos deste bloco.", "The file format of this block.")),
+            tf.Campo(f"pasta{i}", (f"Bloco {i}: pasta ou CSV", f"Block {i}: folder or CSV"), "texto", exemplo="dados_nir  |  nir.csv",
+                     obrigatorio=True,
+                     ajuda=("A pasta com os arquivos, ou o CSV, deste bloco. As duas fontes precisam ter a MESMA amostra fisica na MESMA ordem de linhas.",
+                            "The folder with the files, or the CSV, of this block. Both sources need the SAME physical sample in the SAME row order.")),
+            tf.Campo(f"classe{i}", (f"Bloco {i}: coluna de classe", f"Block {i}: class column"), "texto", exemplo="Class",
+                     visivel=_so_no_modo_csv(i)),
+            tf.Campo(f"teor{i}", (f"Bloco {i}: coluna de teor", f"Block {i}: content column"), "texto", exemplo="Teor",
+                     visivel=_so_no_modo_csv(i)),
+        ]
+    res = _formulario("tecnicas_avancadas", cfg, campos,
+                      [("Fundir os blocos", "Fuse the blocks", "Carrega os dois blocos e ajusta um PLS com os dois juntos.",
+                        "Loads both blocks and fits one PLS with both together.")],
+                      resumo=lambda: [f"[{PM}]{'Precisa de 2 fontes com a MESMA amostra fisica, MESMA ordem de linha' if is_pt else 'Needs 2 sources with the SAME physical sample, SAME row order'}[/{PM}]"],
+                      chave="tec_fusao")
+    if res is None:
+        return
+    v = res[1]
     blocos: Dict[str, np.ndarray] = {}
     y_bloco: Optional[np.ndarray] = None
     for i in (1, 2):
-        nome = _ask(f"  [{PA}]{'Nome do bloco' if is_pt else 'Block name'} {i} "
-                    f"(ex: NIR):[/{PA}] ").strip() or f"bloco{i}"
-        modo = _ask(f"  [{PA}]{'Modo de entrada' if is_pt else 'Input mode'} "
-                    f"({nome}) (dx/csv/spc/sp/opus/rmn/hplc/gcms):[/{PA}] ").strip() or "dx"
-        pasta = _ask(f"  [{PA}]{'Pasta (ou arquivo CSV)' if is_pt else 'Folder (or CSV file)'} "
-                     f"({nome}):[/{PA}] ").strip().strip('"')
+        nome = str(v.get(f"nome{i}") or "").strip() or f"bloco{i}"
+        modo = str(v.get(f"modo{i}") or "dx")
+        pasta = str(v.get(f"pasta{i}") or "").strip().strip('"')
         cfg_bloco = Config()
         cfg_bloco.mode = modo
         cfg_bloco.input_folder = pasta
         cfg_bloco.csv_file = pasta
         if modo == "csv":
-            cfg_bloco.class_column = _ask(f"  [{PA}]{'Coluna de classe' if is_pt else 'Class column'} ({nome}) "
-                                          f"[ex.: Class] (Enter = {cfg_bloco.class_column}):[/{PA}] ").strip() or cfg_bloco.class_column
-            cfg_bloco.conc_column = _ask(f"  [{PA}]{'Coluna de teor' if is_pt else 'Content column'} ({nome}) "
-                                         f"[ex.: PeroxideValue] (Enter = {cfg_bloco.conc_column or 'nenhuma'}):[/{PA}] ").strip() or cfg_bloco.conc_column
+            cfg_bloco.class_column = str(v.get(f"classe{i}") or "").strip() or cfg_bloco.class_column
+            cfg_bloco.conc_column = str(v.get(f"teor{i}") or "").strip() or cfg_bloco.conc_column
         try:
             with console.status(f"[{PA}]{'Carregando' if is_pt else 'Loading'} {nome}...[/{PA}]"):
                 wn_b, X_b, rot_b, conc_b, mae_b, meta_b = pq.load_data(cfg_bloco)
@@ -6193,63 +6280,86 @@ def _menu_tec_fusao_multibloco(cfg: Config, is_pt: bool) -> None:
 
 def _menu_tec_vip(cfg: Config, is_pt: bool) -> None:
     """[3.5] 9 -- VIP do PLS com estabilidade nas dobras agrupadas (mesma logica de `guaraci vip`)."""
+    from guaraci import tela_formulario as tf
     from guaraci import vip_cli
-    tab = _perguntar("tecnicas_avancadas", cfg, 1, 3, "Tabela CSV (amostras x variaveis)" if is_pt else "CSV table (samples x variables)",
-                     "tabela.csv", str(cfg.csv_file) if os.path.isfile(str(getattr(cfg, "csv_file", "") or "")) else "")
-    if not tab:
+    csv_atual = str(getattr(cfg, "csv_file", "") or "")
+    campos = [
+        tf.Campo("tabela", ("Tabela CSV (amostras x variaveis)", "CSV table (samples x variables)"), "arquivo",
+                 padrao=csv_atual if os.path.isfile(csv_atual) else "", exemplo="tabela.csv", obrigatorio=True,
+                 ajuda=("Uma amostra por linha, as variaveis em colunas.", "One sample per row, the variables in columns.")),
+        tf.Campo("alvo", ("Coluna da classe (ou r:COLUNA para resposta numerica)", "Class column (or r:COLUMN for a numeric response)"),
+                 "texto", padrao=str(getattr(cfg, "class_column", "") or ""), exemplo="classe  |  r:teor", obrigatorio=True,
+                 ajuda=("Classificacao: o nome da coluna da classe. Quantificacao: r: e o nome da coluna numerica.",
+                        "Classification: the class column name. Quantification: r: and the numeric column name.")),
+        tf.Campo("grupo", ("Coluna da unidade independente", "Independent unit column"), "texto",
+                 padrao=str(getattr(cfg, "group_column", "") or ""), exemplo="amostra",
+                 ajuda=("Amostra fisica ou lote: as dobras nunca separam replicas da mesma unidade.",
+                        "Physical sample or batch: folds never split replicates of the same unit.")),
+        tf.Campo("componentes", ("Variaveis latentes", "Latent variables"), "inteiro", minimo=1, exemplo="2 (padrao)"),
+        tf.Campo("limiar", ("Limiar do VIP", "VIP threshold"), "numero", minimo=0.1, exemplo="1.0 (padrao)"),
+        tf.Campo("divisoes", ("Dobras por repeticao", "Folds per repeat"), "inteiro", minimo=2, exemplo="5 (padrao)"),
+        tf.Campo("repeticoes", ("Repeticoes", "Repeats"), "inteiro", minimo=1, exemplo="10 (padrao)"),
+        tf.Campo("variaveis", ("Colunas a usar (opcional)", "Columns to use (optional)"), "lista", exemplo="v1, v2, v3",
+                 ajuda=("Vazio usa todas as colunas numericas.", "Empty uses every numeric column.")),
+        tf.Campo("semente", ("Semente aleatoria", "Random seed"), "inteiro", exemplo="42"),
+        tf.Campo("sem_figuras", ("Nao gerar figuras", "Do not draw figures"), "simnao", padrao=False),
+    ]
+    res = _formulario("tecnicas_avancadas", cfg, campos, [("Calcular o VIP", "Compute the VIP", "PLS em dobras agrupadas e estabilidade do VIP.",
+                                                           "PLS on grouped folds and VIP stability.")], chave="tec_vip")
+    if res is None:
         return
-    if not os.path.isfile(tab):
-        console.print(f"  [{PR}]{'Arquivo nao encontrado' if is_pt else 'File not found'}: {escape(tab)}[/{PR}]"); _pause(); return
-    alvo = _perguntar("tecnicas_avancadas", cfg, 2, 3, "Coluna da classe (ou r:COLUNA para uma resposta numerica)" if is_pt
-                      else "Class column (or r:COLUMN for a numeric response)", "classe", str(getattr(cfg, "class_column", "") or ""))
-    if not alvo:
-        return
-    grupo = _perguntar("tecnicas_avancadas", cfg, 3, 3, "Coluna da unidade independente (amostra, lote)" if is_pt
-                       else "Independent unit column (sample, batch)", "amostra", str(getattr(cfg, "group_column", "") or ""))
-    if grupo is None:
-        return
+    v = res[1]
+    tab, alvo, grupo = str(v["tabela"]), str(v["alvo"]).strip(), str(v.get("grupo") or "").strip()
     args = [tab] + (["--resposta", alvo[2:]] if alvo.lower().startswith("r:") else ["--classe", alvo])
     args += (["--grupo", grupo] if grupo else []) + ["--saida", os.path.join(os.path.dirname(os.path.abspath(tab)), _nome_pasta("resultados_vip"))]
-    extras = _opcoes_extras("tecnicas_avancadas", cfg, [
-        ("--componentes=", "variaveis latentes (padrao 2)", "latent variables (default 2)"),
-        ("--limiar=", "limiar do VIP (padrao 1.0)", "VIP threshold (default 1.0)"),
-        ("--divisoes=", "dobras por repeticao (padrao 5)", "folds per repeat (default 5)"),
-        ("--repeticoes=", "repeticoes (padrao 10)", "repeats (default 10)"),
-        ("--variaveis=", "colunas a usar, separadas por virgula", "columns to use, comma-separated"),
-        ("--semente=", "semente aleatoria", "random seed"),
-        ("--sem-figuras", "nao gera figuras", "do not draw figures")])
-    if extras is None:
-        return
-    vip_cli.executar(args + extras + (["--idioma", "en"] if not is_pt else []))
+    for chave, flag in (("componentes", "--componentes"), ("limiar", "--limiar"), ("divisoes", "--divisoes"),
+                        ("repeticoes", "--repeticoes"), ("semente", "--semente")):
+        if v.get(chave) not in ("", None):
+            args += [flag, str(v[chave])]
+    if v.get("variaveis"):
+        args += ["--variaveis", ",".join(v["variaveis"])]
+    if v.get("sem_figuras"):
+        args.append("--sem-figuras")
+    vip_cli.executar(args + (["--idioma", "en"] if not is_pt else []))
     _pause()
+
 
 
 def _menu_tec_transferir(cfg: Config, is_pt: bool) -> None:
     """[3.5] 10 -- transferencia de calibracao DS/PDS (mesma logica de `guaraci transferir`)."""
+    from guaraci import tela_formulario as tf
     from guaraci import transferir_cli
-    caminhos = []
-    for i, (pt, en, ex) in enumerate((("CSV das amostras de transferencia no instrumento mestre", "CSV of the transfer samples on the master instrument", "mestre.csv"),
-                                      ("CSV das MESMAS amostras no instrumento escravo", "CSV of the SAME samples on the slave instrument", "escravo.csv"),
-                                      ("CSV dos espectros novos do escravo, a converter", "CSV of the new slave spectra to convert", "novos_escravo.csv")), 1):
-        c = _perguntar("tecnicas_avancadas", cfg, i, 4, pt if is_pt else en, ex)
-        if not c:
-            return
-        if not os.path.isfile(c):
-            console.print(f"  [{PR}]{'Arquivo nao encontrado' if is_pt else 'File not found'}: {escape(c)}[/{PR}]"); _pause(); return
-        caminhos.append(c)
-    metodo = _perguntar("tecnicas_avancadas", cfg, 4, 4, "Metodo: pds (padrao) ou ds" if is_pt else "Method: pds (default) or ds", "pds", "pds")
-    if metodo is None:
+    campos = [
+        tf.Campo("mestre", ("CSV das amostras de transferencia no instrumento mestre", "CSV of the transfer samples on the master instrument"),
+                 "arquivo", exemplo="mestre.csv", obrigatorio=True),
+        tf.Campo("escravo", ("CSV das MESMAS amostras no instrumento escravo", "CSV of the SAME samples on the slave instrument"),
+                 "arquivo", exemplo="escravo.csv", obrigatorio=True,
+                 ajuda=("Mesmas amostras, na mesma ordem de linhas do CSV do mestre.", "The same samples, in the same row order as the master CSV.")),
+        tf.Campo("novos", ("CSV dos espectros novos do escravo, a converter", "CSV of the new slave spectra to convert"),
+                 "arquivo", exemplo="novos_escravo.csv", obrigatorio=True),
+        tf.Campo("metodo", ("Metodo", "Method"), "escolha", padrao="pds",
+                 escolhas=(("pds", "PDS (padrao)", "PDS (default)"), ("ds", "DS", "DS")),
+                 ajuda=("PDS usa uma janela de variaveis; DS ajusta uma matriz direta.", "PDS uses a window of variables; DS fits a direct matrix.")),
+        tf.Campo("janela", ("Janela do PDS", "PDS window"), "inteiro", minimo=1, exemplo="5 (padrao)",
+                 visivel=lambda v: v.get("metodo") == "pds"),
+        tf.Campo("alpha", ("Regularizacao", "Regularisation"), "numero", minimo=0.0, exemplo="(vazio = escolhida por validacao)"),
+    ]
+    res = _formulario("tecnicas_avancadas", cfg, campos, [("Transferir a calibracao", "Transfer the calibration", "Converte os espectros do escravo para o espaco do mestre.",
+                                                           "Converts the slave spectra into the master space.")], chave="tec_transferir")
+    if res is None:
         return
-    args = ["--mestre", caminhos[0], "--escravo", caminhos[1], "--novos", caminhos[2], "--metodo", (metodo or "pds").lower(),
-            "--saida", os.path.join(os.path.dirname(os.path.abspath(caminhos[2])), _nome_pasta("resultados_transferencia"))]
-    extras = _opcoes_extras("tecnicas_avancadas", cfg, [
-        ("--janela=", "janela do PDS (padrao 5)", "PDS window (default 5)"),
-        ("--alpha=", "regularizacao (padrao: escolhida por validacao)", "regularisation (default: chosen by validation)")])
-    if extras is None:
-        return
-    if transferir_cli.executar(args + extras + (["--idioma", "en"] if not is_pt else [])) == 0:
+    v = res[1]
+    args = ["--mestre", str(v["mestre"]), "--escravo", str(v["escravo"]), "--novos", str(v["novos"]), "--metodo", str(v["metodo"]),
+            "--saida", os.path.join(os.path.dirname(os.path.abspath(str(v["novos"]))), _nome_pasta("resultados_transferencia"))]
+    if v.get("janela") not in ("", None) and v["metodo"] == "pds":
+        args += ["--janela", str(v["janela"])]
+    if v.get("alpha") not in ("", None):
+        args += ["--alpha", str(v["alpha"])]
+    extras: List[str] = []
+    if transferir_cli.executar(args + (["--idioma", "en"] if not is_pt else [])) == 0:
         _figura_tecnica("figuras_transferencia_de_argv", args + extras, cfg)
     _pause()
+
 
 
 #: O que cada item de [3.5] Tecnicas especiais faz (painel do "?").

@@ -56,7 +56,8 @@ def _pasta_eem_mascarada(tmp_path, n=6):
 def _rodar_menu_parafac(monkeypatch, cfg, resposta="2"):
     from guaraci import guaraci as g
     saida = []
-    monkeypatch.setattr(g, "_ask", lambda *a, **k: resposta)
+    from conftest import entradas
+    monkeypatch.setattr("builtins.input", entradas("1", resposta, ""))     # campo 1 (componentes) = resposta; Enter roda
     monkeypatch.setattr(g, "_pause", lambda *a, **k: None)
     monkeypatch.setattr(g.console, "print", lambda *a, **k: saida.append(" ".join(str(x) for x in a)))
     g._menu_tec_parafac(cfg, True)
