@@ -191,7 +191,8 @@ def test_parafac_aceita_nan_no_tensor_e_mascara_de_forma_curta():
 def _menu(monkeypatch, cfg, is_pt=True):
     from guaraci import guaraci as g
     saida = []
-    monkeypatch.setattr(g, "_ask", lambda *a, **k: "2")
+    from conftest import entradas
+    monkeypatch.setattr("builtins.input", entradas("1", "2", ""))          # campo 1 (componentes) = 2; Enter roda
     monkeypatch.setattr(g, "_pause", lambda *a, **k: None)
     monkeypatch.setattr(g.console, "print", lambda *a, **k: saida.append(" ".join(str(x) for x in a)))
     g._menu_tec_parafac(cfg, is_pt)

@@ -39,20 +39,16 @@ def test_carga_do_dataset_devolve_none_com_erro_e_o_pacote_quando_ok(cli, monkey
     assert g._tecavan_carregar_dataset(g.Config(), False)[0] == 1
 
 
-def test_escolha_de_fatores_limita_a_quantidade_e_recusa_lixo(cli, monkeypatch):
-    disponiveis = {"f1": pd.Series(list("ab")), "f2": pd.Series(list("cd"))}
-    monkeypatch.setattr(ta, "fatores_categoricos_disponiveis", lambda r, m: disponiveis)
-    cli.dizer("1,2", "x", "9", "2,1")
-    assert list(g._tecavan_escolher_fatores(None, None, True)) == ["f1", "f2"]
-    assert g._tecavan_escolher_fatores(None, None, True) is None
-    assert g._tecavan_escolher_fatores(None, None, False) is None
-    assert list(g._tecavan_escolher_fatores(None, None, True, max_fatores=1)) == ["f2"]
+def test_campos_de_fator_mostram_o_numero_de_niveis_e_a_tela_recusa_fator_fora_da_lista(cli, monkeypatch):
+    disp = {"f1": pd.Series(list("ab")), "f2": pd.Series(list("cde"))}
+    esc = g._tecavan_campos_fator(["f1", "f2"], disp, True)
+    assert esc[0][0] == "f1" and "2 niveis" in esc[0][1] and "3 levels" in esc[1][2]
 
 
 @pytest.mark.parametrize("permutacao", [None, {"f": {"p_value": 0.01}}])
 def test_asca_mostra_cada_efeito_com_ou_sem_permutacao(cli, monkeypatch, permutacao):
     _dataset(monkeypatch)
-    monkeypatch.setattr(g, "_tecavan_escolher_fatores", lambda *a, **k: {"f": pd.Series(list("xyxyxy"))})
+    monkeypatch.setattr(ta, "fatores_categoricos_disponiveis", lambda r, m: {"f": pd.Series(list("xyxyxy"))})
     rel = types.SimpleNamespace(group_aware=False, permutacao=permutacao,
                                 decomposicao={"efeitos": {"f": {"fracao_ss_total": 0.4}}, "ss_desbalanco": 0.5})
     monkeypatch.setattr(ta, "rodar_asca", lambda *a, **k: rel)
@@ -63,10 +59,11 @@ def test_asca_mostra_cada_efeito_com_ou_sem_permutacao(cli, monkeypatch, permuta
 
 def test_asca_sem_fator_valido_ou_com_erro_do_motor_so_avisa(cli, monkeypatch):
     _dataset(monkeypatch)
-    monkeypatch.setattr(g, "_tecavan_escolher_fatores", lambda *a, **k: None)
+    monkeypatch.setattr(ta, "fatores_categoricos_disponiveis", lambda r, m: {})
     cli.dizer("")
     g._menu_tec_asca(g.Config(), True)
-    monkeypatch.setattr(g, "_tecavan_escolher_fatores", lambda *a, **k: {"f": pd.Series(list("xy"))})
+    assert "Nenhum fator disponivel" in cli.saida()
+    monkeypatch.setattr(ta, "fatores_categoricos_disponiveis", lambda r, m: {"f": pd.Series(list("xy"))})
     monkeypatch.setattr(ta, "rodar_asca", _quebra("fator desbalanceado"))
     cli.dizer("")
     g._menu_tec_asca(g.Config(), True)
@@ -78,29 +75,27 @@ def test_asca_sem_fator_valido_ou_com_erro_do_motor_so_avisa(cli, monkeypatch):
 def test_epo_glsw_cobre_cada_recusa_e_o_resultado(cli, monkeypatch, tmp_path):
     _dataset(monkeypatch)
     monkeypatch.setattr(g, "_tecavan_pasta_saida", lambda cfg, nome: (tmp_path / nome).mkdir(exist_ok=True) or str(tmp_path / nome))
-    f1, f2 = {"a": pd.Series(list("xy"))}, {"b": pd.Series(list("xy"))}
-    respostas = iter([None])
-    monkeypatch.setattr(g, "_tecavan_escolher_fatores", lambda *a, **k: next(respostas))
+    disp = {"a": pd.Series(list("xy")), "b": pd.Series(list("xy"))}
+    monkeypatch.setattr(ta, "fatores_categoricos_disponiveis", lambda r, m: disp)
+    monkeypatch.setattr(ta, "fatores_categoricos_disponiveis", lambda r, m: {"a": disp["a"]})
     cli.dizer("")
-    g._menu_tec_epo_glsw(g.Config(), True)                              # grupo_interesse sem escolha
-    respostas = iter([f1, None])
-    cli.dizer("")
-    g._menu_tec_epo_glsw(g.Config(), True)                              # fator_incomodo sem escolha
-    respostas = iter([f1, f1])
-    cli.dizer("")
-    g._menu_tec_epo_glsw(g.Config(), False)                             # mesmo fator
-    respostas = iter([f1, f2])
+    g._menu_tec_epo_glsw(g.Config(), True)                              # so' um fator: nao ha o que corrigir
+    assert "pelo menos 2 fatores" in cli.saida()
+    monkeypatch.setattr(ta, "fatores_categoricos_disponiveis", lambda r, m: disp)
+    cli.dizer("2", "a", "")                                             # interesse = incomodo = a
+    g._menu_tec_epo_glsw(g.Config(), False)
+    assert "must be different" in cli.saida()
     monkeypatch.setattr(ta, "rodar_epo_glsw", _quebra("poucos pares"))
-    cli.dizer("", "")
+    cli.dizer("")                                                       # padrao: a x b
     g._menu_tec_epo_glsw(g.Config(), True)
     rel = types.SimpleNamespace(metodo="GLSW", n_pares_diferenca=4, variancia_removida_fracao=0.3,
                                 X_corrigido=np.zeros((6, 4)))
     chamadas = []
     monkeypatch.setattr(ta, "rodar_epo_glsw", lambda *a, **k: chamadas.append(k["metodo"]) or rel)
-    for escolha in ("2", ""):
-        respostas = iter([f1, f2])
-        cli.dizer(escolha, "")
-        g._menu_tec_epo_glsw(g.Config(), True)
+    cli.dizer("3", "GLSW", "")
+    g._menu_tec_epo_glsw(g.Config(), True)
+    cli.dizer("")
+    g._menu_tec_epo_glsw(g.Config(), True)
     assert chamadas == ["GLSW", "EPO"] and "poucos pares" in cli.saida()
     assert (tmp_path / "glsw" / "X_corrigido_glsw.csv").exists(), "o X corrigido tem de ir para disco"
 
@@ -116,16 +111,16 @@ def test_mcr_als_com_e_sem_restricao_de_correlacao(cli, monkeypatch, tmp_path):
 
     monkeypatch.setattr(mcr, "MCRALSResultadoSupervisionado", _Supervisionado)
     monkeypatch.setattr(ta, "rodar_mcr_als", lambda *a, **k: _Supervisionado() if k.get("conc") is not None else simples)
-    cli.dizer("abc", "")
-    g._menu_tec_mcr_als(g.Config(), True)                               # componentes invalidos
-    cli.dizer("", "", "")
+    cli.dizer("1", "abc", "")
+    g._menu_tec_mcr_als(g.Config(), True)                               # componentes invalidos: o campo fica como estava
+    cli.dizer("")
     g._menu_tec_mcr_als(g.Config(), True)                               # padrao, sem restricao
-    cli.dizer("2", "s", "x", "")
-    g._menu_tec_mcr_als(g.Config(), False)                              # indice invalido
-    cli.dizer("2", "s", "1", "")
+    cli.dizer("2", "3", "x", "")
+    g._menu_tec_mcr_als(g.Config(), False)                              # liga a restricao; indice invalido
+    cli.dizer("2", "3", "1", "")
     g._menu_tec_mcr_als(g.Config(), True)                               # com restricao
     monkeypatch.setattr(ta, "rodar_mcr_als", _quebra("nao convergiu"))
-    cli.dizer("", "n", "")
+    cli.dizer("")
     g._menu_tec_mcr_als(g.Config(), True)
     monkeypatch.setattr(g, "_tecavan_carregar_dataset", lambda cfg, is_pt, **_kw: None)
     g._menu_tec_mcr_als(g.Config(), True)
@@ -148,7 +143,7 @@ def test_parafac_exige_modo_eem_e_grava_o_fator_da_amostra(cli, tmp_path, monkey
                         lambda *a, **kw: types.SimpleNamespace(
                             fator_amostra=np.ones((6, 2)), erro_reconstrucao_relativo=0.1, consistencia_nucleo=90.0,
                             restricao="nao-negativo", algoritmo="als", n_faltantes=0, n_iter_em=0, nota="nota", nota_en="note"))
-    cli.dizer("2", "")
+    cli.dizer("1", "2", "")
     g._menu_tec_parafac(cfg, True)
     assert (tmp_path / "saida" / "TecnicasEspeciais" / "parafac" / "parafac_fator_amostra.csv").exists()
     monkeypatch.setattr(ta, "rodar_parafac_eem", _quebra("grade ausente", KeyError))
@@ -186,11 +181,11 @@ def test_portao_de_correcao_mostra_o_veredito_e_avisa_quando_falta_poder(cli, mo
     _dataset(monkeypatch)
     veredito = types.SimpleNamespace(resumo=lambda: "VEREDITO", poder_suficiente=poder)
     monkeypatch.setattr(ta, "rodar_portao_correcao", lambda *a, **k: veredito)
-    cli.dizer("osc", "")
+    cli.dizer("1", "osc", "")
     g._menu_tec_portao(g.Config(objective=objetivo), True)
     assert "VEREDITO" in cli.saida() and ("Poder insuficiente" in cli.saida()) is (not poder)
     monkeypatch.setattr(ta, "rodar_portao_correcao", _quebra("poucos grupos"))
-    cli.dizer("", "")
+    cli.dizer("")
     g._menu_tec_portao(g.Config(), True)
     monkeypatch.setattr(g, "_tecavan_carregar_dataset", lambda cfg, is_pt, **_kw: None)
     g._menu_tec_portao(g.Config(), True)
@@ -226,21 +221,21 @@ def test_fusao_multibloco_pergunta_os_dois_blocos_e_mostra_o_resultado(cli, monk
     _blocos(monkeypatch)
     res = types.SimpleNamespace(rmsep=0.5, r2cal=0.9, r2val=0.8, n_lv=3, n_cal=4, n_val=1)
     monkeypatch.setattr(ta, "rodar_fusao_multibloco", lambda blocos, y: (res, ["nir", "mir"]))
-    cli.dizer("nir", "dx", "pasta1", "", "csv", "arq.csv", "Class", "Teor", "")
+    cli.dizer("1", "nir", "3", "pasta1", "5", "csv", "6", "arq.csv", "7", "Class", "8", "Teor", "")   # campos do bloco 1 e do bloco 2 (csv mostra classe e teor)
     g._menu_tec_fusao_multibloco(g.Config(), lang == "PT")
     assert "RMSEP=0.5" in cli.saida()
 
 
 def test_fusao_multibloco_recusa_carga_falha_falta_de_teor_e_blocos_incompativeis(cli, monkeypatch):
     _blocos(monkeypatch, erro="pasta sem arquivos")
-    cli.dizer("a", "dx", "p", "")
+    cli.dizer("3", "p", "6", "q", "")
     g._menu_tec_fusao_multibloco(g.Config(), True)
     _blocos(monkeypatch, y=False)
-    cli.dizer("a", "dx", "p", "b", "dx", "q", "")
+    cli.dizer("3", "p", "6", "q", "")
     g._menu_tec_fusao_multibloco(g.Config(), False)
     _blocos(monkeypatch)
     monkeypatch.setattr(ta, "rodar_fusao_multibloco", _quebra("linhas diferentes"))
-    cli.dizer("a", "dx", "p", "b", "dx", "q", "")
+    cli.dizer("3", "p", "6", "q", "")
     g._menu_tec_fusao_multibloco(g.Config(), True)
     saida = cli.saida()
     for trecho in ("pasta sem arquivos", "linhas diferentes"):

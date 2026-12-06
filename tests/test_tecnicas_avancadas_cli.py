@@ -57,18 +57,18 @@ def _mock_load_data(monkeypatch, guaraci_mod, retorno):
 def test_menu_tec_asca_end_to_end(guaraci_mod, monkeypatch, capsys):
     wn, X, classes, conc, mae_id, metadados = _dataset_fake()
     _mock_load_data(monkeypatch, guaraci_mod, (wn, X, classes, conc, mae_id, metadados))
-    # menu principal "1"=ASCA; escolhe fator "1" (especie); Enter final (_pause)
-    _mock_input(monkeypatch, ["1", "1", ""])
+    # menu principal "1"=ASCA; o formulario ja traz o fator 1 = especie; Enter roda
+    _mock_input(monkeypatch, ["1", ""])
     cfg = guaraci_mod.Config(mode="sintetico")
     guaraci_mod._menu_tecnicas_avancadas(cfg)
     saida = capsys.readouterr().out
     assert "ASCA" in saida or "especie" in saida
 
 
-def test_menu_tec_asca_sem_fator_valido_nao_quebra(guaraci_mod, monkeypatch, capsys):
+def test_menu_tec_asca_voltar_sem_rodar_nao_quebra(guaraci_mod, monkeypatch, capsys):
     wn, X, classes, conc, mae_id, metadados = _dataset_fake()
     _mock_load_data(monkeypatch, guaraci_mod, (wn, X, classes, conc, mae_id, metadados))
-    _mock_input(monkeypatch, ["1", "", ""])   # escolhe nenhum fator
+    _mock_input(monkeypatch, ["1", "0"])   # abre o formulario e volta sem rodar
     cfg = guaraci_mod.Config(mode="sintetico")
     guaraci_mod._menu_tecnicas_avancadas(cfg)   # nao deve levantar excecao
 
@@ -80,8 +80,8 @@ def test_menu_tec_asca_sem_fator_valido_nao_quebra(guaraci_mod, monkeypatch, cap
 def test_menu_tec_epo_glsw_end_to_end(guaraci_mod, monkeypatch, capsys):
     wn, X, classes, conc, mae_id, metadados = _dataset_fake()
     _mock_load_data(monkeypatch, guaraci_mod, (wn, X, classes, conc, mae_id, metadados))
-    # "2"=EPO/GLSW; fator1="1"(especie); fator2="2"(sessao); metodo Enter=EPO; Enter final
-    _mock_input(monkeypatch, ["2", "1", "2", "", ""])
+    # "2"=EPO/GLSW; campo 1 interesse=especie; campo 2 incomodo=sessao; metodo padrao EPO; Enter roda
+    _mock_input(monkeypatch, ["2", "1", "especie", "2", "sessao", ""])
     cfg = guaraci_mod.Config(mode="sintetico")
     guaraci_mod._menu_tecnicas_avancadas(cfg)
     saida = capsys.readouterr().out
@@ -91,7 +91,7 @@ def test_menu_tec_epo_glsw_end_to_end(guaraci_mod, monkeypatch, capsys):
 def test_menu_tec_glsw_end_to_end(guaraci_mod, monkeypatch, capsys):
     wn, X, classes, conc, mae_id, metadados = _dataset_fake()
     _mock_load_data(monkeypatch, guaraci_mod, (wn, X, classes, conc, mae_id, metadados))
-    _mock_input(monkeypatch, ["2", "1", "2", "2", ""])   # metodo="2"=GLSW
+    _mock_input(monkeypatch, ["2", "1", "especie", "2", "sessao", "3", "GLSW", ""])   # campo 3 = metodo GLSW
     cfg = guaraci_mod.Config(mode="sintetico")
     guaraci_mod._menu_tecnicas_avancadas(cfg)
     saida = capsys.readouterr().out
@@ -101,7 +101,7 @@ def test_menu_tec_glsw_end_to_end(guaraci_mod, monkeypatch, capsys):
 def test_menu_tec_epo_glsw_mesmo_fator_duas_vezes_da_erro(guaraci_mod, monkeypatch, capsys):
     wn, X, classes, conc, mae_id, metadados = _dataset_fake()
     _mock_load_data(monkeypatch, guaraci_mod, (wn, X, classes, conc, mae_id, metadados))
-    _mock_input(monkeypatch, ["2", "1", "1", ""])   # fator1=fator2=especie
+    _mock_input(monkeypatch, ["2", "2", "especie", ""])   # tela 2; interesse = incomodo = especie
     cfg = guaraci_mod.Config(mode="sintetico")
     guaraci_mod._menu_tecnicas_avancadas(cfg)
     saida = capsys.readouterr().out
@@ -116,8 +116,8 @@ def test_menu_tec_mcr_als_puro_end_to_end(guaraci_mod, monkeypatch, capsys):
     wn, X, classes, conc, mae_id, metadados = _dataset_fake()
     X_pos = np.abs(X)
     _mock_load_data(monkeypatch, guaraci_mod, (wn, X_pos, classes, None, mae_id, metadados))
-    # "3"=MCR-ALS; n_componentes Enter=2; Enter final
-    _mock_input(monkeypatch, ["3", "", ""])
+    # "3"=MCR-ALS; componentes padrao 2; Enter roda
+    _mock_input(monkeypatch, ["3", ""])
     cfg = guaraci_mod.Config(mode="sintetico")
     guaraci_mod._menu_tecnicas_avancadas(cfg)
     saida = capsys.readouterr().out
@@ -129,8 +129,8 @@ def test_menu_tec_mcr_als_com_restricao_correlacao_end_to_end(guaraci_mod, monke
     wn, X, classes, conc, mae_id, metadados = _dataset_fake()
     X_pos = np.abs(X)
     _mock_load_data(monkeypatch, guaraci_mod, (wn, X_pos, classes, conc, mae_id, metadados))
-    # "3"=MCR-ALS; n_comp Enter=2; usar restricao="s"; indice Enter=0; Enter final
-    _mock_input(monkeypatch, ["3", "", "s", "", ""])
+    # "3"=MCR-ALS; campo 2 liga a restricao pelo teor (indice padrao 0); Enter roda
+    _mock_input(monkeypatch, ["3", "2", ""])
     cfg = guaraci_mod.Config(mode="sintetico")
     guaraci_mod._menu_tecnicas_avancadas(cfg)
     saida = capsys.readouterr().out
@@ -166,8 +166,7 @@ def test_menu_tec_fusao_multibloco_end_to_end(guaraci_mod, monkeypatch, capsys):
         return wn_b, bloco_b, rot, None, mae, None
 
     monkeypatch.setattr(guaraci_mod.pq, "load_data", _fake_load_data)
-    # "4"=fusao; nome1 Enter; modo1 Enter=dx; pasta1="x"; nome2 Enter; modo2 Enter; pasta2="y"; Enter final
-    _mock_input(monkeypatch, ["4", "", "", "x", "", "", "y", ""])
+    _mock_input(monkeypatch, ["4", "3", "x", "6", "y", ""])   # tela 4; pasta do bloco 1 (campo 3) e do bloco 2 (campo 6); Enter roda
     cfg = guaraci_mod.Config(mode="sintetico")
     guaraci_mod._menu_tecnicas_avancadas(cfg)
     saida = capsys.readouterr().out
@@ -183,7 +182,7 @@ def test_menu_tec_fusao_multibloco_sem_y_da_erro_claro(guaraci_mod, monkeypatch,
 
     monkeypatch.setattr(guaraci_mod.pq, "load_data",
                          lambda cfg: (wn, X, rot, None, mae, None))
-    _mock_input(monkeypatch, ["4", "", "", "x", "", "", "y", ""])
+    _mock_input(monkeypatch, ["4", "3", "x", "6", "y", ""])   # tela 4; pasta do bloco 1 (campo 3) e do bloco 2 (campo 6); Enter roda
     cfg = guaraci_mod.Config(mode="sintetico")
     guaraci_mod._menu_tecnicas_avancadas(cfg)
     saida = capsys.readouterr().out

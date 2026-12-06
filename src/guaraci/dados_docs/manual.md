@@ -2055,7 +2055,7 @@ em vez de desenhar uma faixa sem escala.
 ### 6.1b Telas de formulário
 
 As telas que pedem caminhos e valores (planejamento de coleta 2.7, seleção de amostras 2.8, auditoria 2.6,
-predição em lote 3.3, imageamento hiperespectral 3.6, os três itens de 3.7, comparar grupos 4.1, monitorar lotes 4.2,
+predição em lote 3.3, as dez técnicas especiais de 3.5 (ASCA, EPO/GLSW, MCR-ALS, fusão multibloco, PARAFAC, COW, teste de correção, modelo único × por espécie, VIP e transferência), imageamento hiperespectral 3.6, os três itens de 3.7, comparar grupos 4.1, monitorar lotes 4.2,
 relatórios 5.2, checagem 6.5 e o estilo das figuras de 5.1) têm todas o mesmo desenho: uma tabela com os **campos
 numerados**, o valor atual e um exemplo, e, depois dos campos, as **ações** numeradas.
 
@@ -2069,6 +2069,7 @@ numerados**, o valor atual e um exemplo, e, depois dos campos, as **ações** nu
   quando se aplicam (o alpha do conformal e a cobertura do DD-SIMCA no planejamento, por exemplo).
 - `?` explica cada campo e cada ação; `0` volta. As respostas ficam guardadas durante a sessão: ao reabrir a tela,
   os campos continuam preenchidos.
+- Nas técnicas especiais (3.5), a lista de técnicas continua sendo a entrada; cada técnica abre o seu formulário. As que dependem do dado de [2.3] (ASCA, EPO/GLSW, MCR-ALS) carregam o dado primeiro e oferecem só os fatores que existem nele; as opções que só fazem sentido em certos casos (restrição de teor no MCR-ALS, classe e teor no modo CSV da fusão, janela no PDS) aparecem quando se aplicam.
 - A predição em lote continua pedindo, **depois** da ação, a confirmação explícita do carregamento do `.joblib`
   (o formato executa código ao carregar) e a de sobrescrever um arquivo que já existe.
 

@@ -283,3 +283,58 @@ def test_figura_de_pares_respeita_a_preferencia_de_fonte(tmp_path, monkeypatch):
         cam = fp.figura_comparar(A, B, str(tmp_path / f"o_{fonte}"), cfg=None)
         hashes.append(hashlib.sha256(open(cam, "rb").read()).hexdigest())
     assert hashes[0] != hashes[1]
+
+
+# ---- 3.5 tecnicas especiais ---------------------------------------------------------------------------------------------------------------
+
+
+def test_tela_vip_monta_os_argumentos_do_cli_so_com_o_que_foi_preenchido(cli, tmp_path, monkeypatch):
+    from guaraci import vip_cli
+    tab = tmp_path / "t.csv"
+    tab.write_text("classe,amostra,v1\na,x,1\n", encoding="utf-8")
+    chamadas = []
+    monkeypatch.setattr(vip_cli, "executar", lambda args: chamadas.append(args) or 0)
+    # campos: 1 tabela, 2 alvo, 3 grupo, 4 componentes, 5 limiar, 6 divisoes, 7 repeticoes, 8 variaveis, 9 semente, 10 sem figuras
+    cli.dizer("1", str(tab), "2", "r:teor", "3", "amostra", "4", "3", "9", "7", "10", "", "")
+    g._menu_tec_vip(g.Config(), True)
+    args = chamadas[0]
+    assert args[0] == str(tab) and args[1:3] == ["--resposta", "teor"] and "--grupo" in args
+    assert args[args.index("--componentes") + 1] == "3" and args[args.index("--semente") + 1] == "7"
+    assert "--limiar" not in args and "--sem-figuras" in args                                # limiar vazio nao vai; o interruptor foi ligado
+
+
+def test_tela_vip_nao_roda_sem_a_tabela_e_a_coluna_alvo(cli, monkeypatch):
+    from guaraci import vip_cli
+    chamadas = []
+    monkeypatch.setattr(vip_cli, "executar", lambda args: chamadas.append(args) or 0)
+    cli.dizer("11", "")                                                                       # acao sem campos preenchidos
+    g._menu_tec_vip(g.Config(), True)
+    assert chamadas == [] and "Falta preencher" in cli.saida()
+
+
+def test_tela_transferir_so_mostra_a_janela_no_pds_e_passa_o_metodo(cli, tmp_path, monkeypatch):
+    from guaraci import transferir_cli
+    arqs = []
+    for n in ("m", "e", "n"):
+        (tmp_path / f"{n}.csv").write_text("a\n1\n", encoding="utf-8")
+        arqs.append(str(tmp_path / f"{n}.csv"))
+    chamadas = []
+    monkeypatch.setattr(transferir_cli, "executar", lambda args: chamadas.append(args) or 1)    # 1: nao desenha figura
+    # campos: 1 mestre, 2 escravo, 3 novos, 4 metodo, 5 janela (so no pds), 6 regularizacao
+    cli.dizer("1", arqs[0], "2", arqs[1], "3", arqs[2], "4", "ds", "")
+    g._menu_tec_transferir(g.Config(), True)
+    a = chamadas[0]
+    assert a[a.index("--metodo") + 1] == "ds" and "--janela" not in a
+    cli.dizer("1", arqs[0], "2", arqs[1], "3", arqs[2], "5", "7", "")
+    g._menu_tec_transferir(g.Config(), True)
+    b = chamadas[1]
+    assert b[b.index("--metodo") + 1] == "pds" and b[b.index("--janela") + 1] == "7"
+
+
+def test_tela_fusao_multibloco_so_pede_classe_e_teor_no_modo_csv(cli):
+    cli.dizer("")                                                                             # sem nada: entra e sai por EOF
+    g._menu_tec_fusao_multibloco(g.Config(), True)
+    assert "Bloco 1: pasta ou CSV" in cli.saida() and "coluna de classe" not in cli.saida()
+    cli.dizer("2", "csv", "")
+    g._menu_tec_fusao_multibloco(g.Config(), True)
+    assert "coluna de classe" in cli.saida()
