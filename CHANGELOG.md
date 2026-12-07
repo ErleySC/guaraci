@@ -7,7 +7,10 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 `guaraci.__version__` (hoje `1.0.0`). A política de compatibilidade está em
 `docs/contribuir/compatibilidade_da_api.md`.
 
-## Não publicado (depois da v1.0.0 de 2026-12-05)
+## v1.0.0 — revisão de 2026-12-07 (mesma versão)
+
+A etiqueta `v1.0.0` foi movida de novo para incluir o que segue. Uma cópia da `v1.0.0` baixada antes de 2026-12-07
+não tem estas mudanças; `guaraci --version` mostra o commit e diz qual código está rodando.
 
 Acesso pelo terminal (2026-12-05/06). Nenhum número muda; mudam as telas e há opções novas na linha de comando:
 - **Telas de formulário** (MANUAL §6.1b) no lugar das perguntas soltas: 2.6, 2.7, 2.8, 3.3, 3.5 (as dez técnicas), 3.6, 4.1, 4.2, 5.2, 6.5 e 3.7.
