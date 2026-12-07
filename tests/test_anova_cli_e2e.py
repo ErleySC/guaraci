@@ -275,11 +275,11 @@ def test_menu_comparar_pergunta_o_metodo_e_o_repassa_ao_comando(tmp_path, monkey
     import guaraci.guaraci as g
     t = tmp_path / "t.csv"
     _tabela(t)
-    respostas = iter([str(t), "teor", "grupo", "amostra", "Kruskal-Dunn"])
+    from conftest import entradas, form_seq
     chamadas = []
-    monkeypatch.setattr(g, "_perguntar", lambda *a, **k: next(respostas))
     monkeypatch.setattr(g, "_pause", lambda *a, **k: None)
-    monkeypatch.setattr("builtins.input", lambda *a, **k: "")   # opcoes extras: Enter = nenhuma
+    # campos 1-5 (tabela, resposta, grupo, unidade, metodo = 4o item: Kruskal+Dunn); Enter roda a 1a acao; depois, Enter = sem extras
+    monkeypatch.setattr("builtins.input", entradas(*form_seq(str(t), "teor", "grupo", "amostra", "4"), "", ""))
     original = anova_cli.executar
     monkeypatch.setattr(anova_cli, "executar", lambda args: chamadas.append(list(args)) or original(args))
     g._menu_comparar(g.Config())
