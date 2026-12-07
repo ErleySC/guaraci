@@ -120,7 +120,7 @@ def converter(campo: Campo, bruto: str, en: bool = False) -> Tuple[bool, Any, st
             if s and s.lower() in (v.lower(), p.lower(), e.lower()):
                 return True, v, ""
         return False, None, ("Pick one of the options" if en else "Escolha uma das opcoes")
-    return False, None, "tipo desconhecido"                           # pragma: no cover -- __post_init__ ja' barra
+    return False, None, "tipo desconhecido"
 
 
 def texto_valor(campo: Campo, valor: Any, en: bool = False) -> str:

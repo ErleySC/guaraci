@@ -33,7 +33,12 @@ def _tela(tid, lang, largura=100):
     it = iter(["", "", ""])
     import builtins
     original = builtins.input
-    builtins.input = lambda *a, **k: next(it, "")
+    def _in(*a, **k):
+        try:
+            return next(it)
+        except StopIteration:
+            raise EOFError    # fim da digitacao: as telas-formulario saem (Enter vazio em campo obrigatorio nao sai)
+    builtins.input = _in
     try:
         g._abrir_tela(tid, g.Config())
     finally:
