@@ -172,7 +172,7 @@ _FIG_DESCRICAO: Dict[str, str] = {
     "etapa4": "Selecao de variaveis (iPLS/sPLS-DA/SPA/AG)",
     "comparar_pipelines": "Comparacao de pipelines de pre-proc",
     "wold": "Teste de permutacao (Wold)",
-    "holdout": "Avaliacao em holdout externo",
+    "holdout": "Avaliacao em holdout",
     "martens": "Teste de incerteza de Martens",
     "benchmark": "Auto-Benchmark (SVM/RF/GBM/XGBoost)",
     "monte_carlo": "Monte Carlo CV",

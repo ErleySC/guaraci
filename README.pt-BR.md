@@ -29,7 +29,7 @@ fluxo guiado livre, sob a GPLv3.
 **O que você ganha**
 
 - **Resultado que se sustenta.** Réplicas da mesma amostra física nunca caem nos dois lados de uma
-  partição, na validação cruzada *e* no holdout externo. Isso é o padrão, não uma opção que você
+  partição, na validação cruzada *e* no holdout. Isso é o padrão, não uma opção que você
   precisa saber ligar.
 - **O fluxo inteiro num lugar só.** Planejar a coleta, auditar o delineamento, pré-processar,
   modelar, validar, interpretar, monitorar e escrever o relatório.
@@ -97,7 +97,7 @@ acionável em vez de prever**.
 Cada amostra é medida em **réplicas** (T1/T2/T3). Deixar essas réplicas dos dois lados de uma
 partição treino/teste infla a acurácia (vazamento). A chave de grupo `mae_id` mantém as réplicas
 do **mesmo lado** (`StratifiedGroupKFold` / `GroupShuffleSplit`), na validação cruzada e no
-holdout externo. Outras ferramentas podem ser configuradas para isso; aqui é o padrão, não uma
+holdout. Outras ferramentas podem ser configuradas para isso; aqui é o padrão, não uma
 opção que você precisa saber ligar.
 
 ## Funcionalidades
@@ -258,7 +258,7 @@ Duas camadas independentes.
 
 A suíte de testes usa só dados sintéticos, e o projeto não publica resultado obtido com dado de terceiros. As rodadas
 do mantenedor com dado real cobriram NIR (regressão e classificação), Raman (regressão) e uma tabela de áreas de pico
-de GC; numa regressão NIR o holdout externo falhou (R² abaixo de 0), e agora a execução diz isso em vez de chamar o
+de GC; numa regressão NIR o holdout falhou (R² abaixo de 0), e agora a execução diz isso em vez de chamar o
 número de publicável. Essas rodadas são evidência para o mantenedor, não uma validação que você possa citar.
 
 **Nenhum resultado com dado real foi conferido para:** MIR/FTIR, UV-Vis, fluorescência e EEM, HPLC, GC-MS, LC-MS,
@@ -280,7 +280,7 @@ A quantificação nunca reporta um RMSEP nu: **SEP, RPD e RER** vão junto; LOD/
 
 ### Como ler os números
 
-O GUARACI mede com **holdout externo**, **proteção de grupo físico** e **cobertura estatística formal**, e reporta o resultado mesmo quando ele é menos lisonjeiro que uma partição ingênua daria. Um modelo que parece ótimo em K-fold aleatório sobre réplicas correlacionadas e desaba num lote realmente novo é um falso positivo vestido de resultado; este projeto escolhe mostrar o desabamento. Resultados fracos ou nulos também são relatados.
+O GUARACI mede com **holdout**, **proteção de grupo físico** e **cobertura estatística formal**, e reporta o resultado mesmo quando ele é menos lisonjeiro que uma partição ingênua daria. Um modelo que parece ótimo em K-fold aleatório sobre réplicas correlacionadas e desaba num lote realmente novo é um falso positivo vestido de resultado; este projeto escolhe mostrar o desabamento. Resultados fracos ou nulos também são relatados.
 
 ## Segurança
 

@@ -82,7 +82,7 @@ DESCRICAO_GRUPOS: Dict[str, str] = {
     "04_diagnostico_outliers": "T2 de Hotelling e Q por amostra: quem esta fora do modelo.",
     "05_VIP_selecao_variaveis": "variaveis importantes: VIP (bootstrap), razao de seletividade, "
                                 "contribuicao de score e selecao de variaveis (Etapa 4).",
-    "06_validacao": "validacao: holdout externo, permutacao de Wold, Monte Carlo e curvas DET.",
+    "06_validacao": "validacao: holdout, permutacao de Wold, Monte Carlo e curvas DET.",
     "07_DD-SIMCA": "autenticacao one-class: aceitacao por classe e grafico de Cooman.",
     "08_OPLS-DA": "OPLS-DA: scores preditivo x ortogonal e S-plot das variaveis discriminantes.",
     "09_benchmark_SHAP": "outros classificadores/regressores na mesma CV e explicacao SHAP.",
@@ -121,7 +121,7 @@ DESCRICAO_GRUPOS_EN: Dict[str, str] = {
     "04_diagnostico_outliers": "Hotelling T2 and Q per sample: who is outside the model.",
     "05_VIP_selecao_variaveis": "important variables: VIP (bootstrap), selectivity ratio, score contribution "
                                 "and variable selection (Step 4).",
-    "06_validacao": "validation: external holdout, Wold permutation, Monte Carlo and DET curves.",
+    "06_validacao": "validation: holdout, Wold permutation, Monte Carlo and DET curves.",
     "07_DD-SIMCA": "one-class authentication: acceptance per class and Cooman's plot.",
     "08_OPLS-DA": "OPLS-DA: predictive x orthogonal scores and S-plot of the discriminant variables.",
     "09_benchmark_SHAP": "other classifiers/regressors in the same CV and SHAP explanation.",

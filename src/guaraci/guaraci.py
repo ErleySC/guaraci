@@ -2029,7 +2029,7 @@ _FLUXO_DECISAO: List[Dict[str, Any]] = [
                 "EN": "Quantify content (what's the adulterant/compound percentage?)"},
         nivel="N3", preproc_default="msc_sg_mc",
         tecnicas=["pls_r_pooled", "pls_r_por_especie"],
-        validacao={"PT": "Q2 via CV group-aware; RMSEP em holdout externo "
+        validacao={"PT": "Q2 via CV group-aware; RMSEP em holdout "
                          "por objeto fisico.",
                    "EN": "Q2 via group-aware CV; RMSEP on external "
                          "per-object holdout."},

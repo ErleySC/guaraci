@@ -27,7 +27,7 @@ the guided workflow free, under the GPLv3.
 **What you get**
 
 - **Results you can defend.** Replicates of the same physical sample never fall on both sides of
-  a split, in cross-validation *and* in the external holdout. That is the default, not an option you
+  a split, in cross-validation *and* in the holdout. That is the default, not an option you
   have to know to turn on.
 - **The whole workflow in one place.** Planning the collection, auditing the design, preprocessing,
   modelling, validating, interpreting, monitoring and writing the report.
@@ -95,7 +95,7 @@ range, default preprocessing, axis unit, the *vocabulary* of the output — live
 Each sample is measured in **replicates** (T1/T2/T3). Letting those replicates fall on
 both sides of a train/test split inflates accuracy (leakage). A `mae_id` group key keeps
 them on the **same side** (`StratifiedGroupKFold` / `GroupShuffleSplit`), in
-cross-validation and in the external holdout. Other tools can be configured to do this;
+cross-validation and in the holdout. Other tools can be configured to do this;
 here it is the default, not an option you have to know to turn on.
 
 ## Features
@@ -256,7 +256,7 @@ Two independent layers.
 
 The test suite uses synthetic data only, and the project publishes no result obtained on third-party data. The
 maintainer's own runs on real data covered NIR (regression and classification), Raman (regression) and a GC peak-area
-table; in one NIR regression the external holdout failed (R² below 0), and the run now says so instead of calling the
+table; in one NIR regression the holdout failed (R² below 0), and the run now says so instead of calling the
 number publishable. Those runs are evidence for the maintainer, not a validation you can cite.
 
 **No result on real data has been checked for:** MIR/FTIR, UV-Vis, fluorescence and EEM, HPLC, GC-MS, LC-MS, raw GC-FID
@@ -276,7 +276,7 @@ Quantification never reports a bare RMSEP: **SEP, RPD and RER** ship alongside i
 
 ### Reading the numbers
 
-GUARACI measures with an **external holdout**, **physical-group protection** and **formal statistical coverage**, and reports the result even when it is less flattering than a naive split would give. A model that looks great under random K-fold on correlated replicates and collapses on a truly unseen batch is a false positive dressed as a result; this project chooses to show that collapse. Weak and null results are reported too.
+GUARACI measures with an **holdout**, **physical-group protection** and **formal statistical coverage**, and reports the result even when it is less flattering than a naive split would give. A model that looks great under random K-fold on correlated replicates and collapses on a truly unseen batch is a false positive dressed as a result; this project chooses to show that collapse. Weak and null results are reported too.
 
 ## Security
 

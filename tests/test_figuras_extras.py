@@ -110,7 +110,8 @@ def test_predito_medido_faixa_tem_banda_rmsep_e_holdout(tmp_path, capturar):
     nas_bordas = np.sort(np.unique(np.round(ys[np.isclose(xs, lo)], 9)))
     assert np.allclose(nas_bordas, [lo - 0.5, lo + 0.5])
     rotulos = [t.get_text() for t in capturar["figS2b_predito_medido_faixa"].axes[1].get_legend().get_texts()]
-    assert any("holdout" in t.lower() for t in rotulos)
+    assert any("not used in calibration" in t.lower() for t in rotulos)
+    assert any("internal validation" in t.lower() for t in rotulos)
 
 
 def test_predito_medido_faixa_grava_arquivo(tmp_path):

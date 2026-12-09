@@ -79,7 +79,7 @@ def save_design_audit(pasta: str, achados: List[Dict[str, str]]) -> None:
 
 def alerta_holdout_regressao(holdout: Optional[Dict[str, Any]], rmsecv: Any = None,
                              lang: Optional[str] = None) -> str:
-    """Texto de alerta quando o holdout externo de uma regressao saiu MUITO pior que a validacao cruzada
+    """Texto de alerta quando o holdout de uma regressao saiu MUITO pior que a validacao cruzada
     (R2 < 0, ou RMSEP > 2x RMSECV). Vazio se nada indica isso.
 
     Achado com um conjunto publico de NIR (2026-11-18): RMSECV 0,81 e holdout R2 = -5,1, impresso como "numero
@@ -361,9 +361,9 @@ def _texto_resumo(info: Dict[str, object], lang: Optional[str] = None) -> str:
         linhas.append(T("  Nenhum problema critico de delineamento detectado.",
                         "  No critical design problem detected.",
                         "  Nenhum problema critico de delineamento detectado."))
-    linhas += [T("  Como ler: o desempenho fora da amostra e' o do HOLDOUT externo",
-                 "  How to read: out-of-sample performance is the external HOLDOUT",
-                 "  Como ler: o desempenho fora da amostra e' o do HOLDOUT externo"),
+    linhas += [T("  Como ler: o desempenho fora da amostra e' o do HOLDOUT",
+                 "  How to read: out-of-sample performance is the HOLDOUT",
+                 "  Como ler: o desempenho fora da amostra e' o do HOLDOUT"),
                T("  (linhas 'Holdout ...'); a validacao cruzada (VC) e' otimista se a",
                  "  ('Holdout ...' lines); cross-validation (CV) is optimistic if the",
                  "  (linhas 'Holdout ...'); a validacao cruzada (CV) e' otimista se a"),
@@ -571,7 +571,7 @@ def append_regression_summary(
         linhas.append("     treino, n pequeno; nao e' o numero publicavel.)")
         if holdout is not None:
             linhas.append(
-                f"    RMSEP (holdout externo) : {_fmt(holdout.get('rmsep'))}"
+                f"    RMSEP (holdout) : {_fmt(holdout.get('rmsep'))}"
                 f"   n={holdout.get('n')}  R2={_fmt(holdout.get('r2'), 3)}  "
                 f"bias={_fmt(holdout.get('bias'), 3)}   <- numero publicavel")
             _alerta = alerta_holdout_regressao(holdout, pooled.get('rmsecv'))
@@ -1058,9 +1058,9 @@ def generate_model_card(pasta: str, cfg: "Config", resumo: Dict[str, object],
     else:
         linhas += [T("Nenhum problema critico de delineamento detectado. Mesmo assim, "
                      "o numero que vale como desempenho fora da amostra e' o do "
-                     "**holdout externo** (abaixo), nao o da validacao cruzada.",
+                     "**holdout** (abaixo), nao o da validacao cruzada.",
                      "No critical design problem detected. Even so, the number that "
-                     "counts as out-of-sample performance is the **external holdout** "
+                     "counts as out-of-sample performance is the **holdout** "
                      "(below), not the cross-validation one.")]
     linhas += [""]
     _faixa_rot, _faixa_val = _faixa_do_resumo(resumo)
@@ -1167,7 +1167,7 @@ def generate_model_card(pasta: str, cfg: "Config", resumo: Dict[str, object],
                    _md_tabela(ddsimca_linhas, cabecalho=(T("Classe", "Class"),
                                                          T("Sens./espec.", "Sens./spec.")))]
 
-    # M-19(c): o holdout externo (dado nunca visto por nenhuma escolha) nao
+    # M-19(c): o holdout (dado nunca visto por nenhuma escolha) nao
     # aparecia no model card; so' no resumo. Os numeros que valem como
     # desempenho fora da amostra ficam aqui, ao lado da ressalva de classes.
     _ho_linhas = [(R(k), f"{v:.4f}" if isinstance(v, float) else _i18n.valor(v, lang))
@@ -1177,7 +1177,7 @@ def generate_model_card(pasta: str, cfg: "Config", resumo: Dict[str, object],
                                    "Holdout Cohen", "BCa Holdout",
                                    "Holdout classes"))]
     if _ho_linhas:
-        linhas += ["", T("## Holdout externo", "## External holdout"), "",
+        linhas += ["", T("## Holdout", "## Holdout"), "",
                    T("Amostras reservadas ANTES de qualquer escolha (VLs, pre-"
                      "processamento, limiares): e' o desempenho fora da amostra.",
                      "Samples set aside BEFORE any choice (LVs, pre-processing, "
@@ -1347,11 +1347,11 @@ def append_regression_model_card(
         ]
         if holdout is not None:
             _linhas_pooled.append(
-                (T(f"RMSEP (HOLDOUT externo, n={holdout.get('n')}) -- numero publicavel",
-                   f"RMSEP (external HOLDOUT, n={holdout.get('n')}) -- publishable number"),
+                (T(f"RMSEP (HOLDOUT, n={holdout.get('n')}) -- numero publicavel",
+                   f"RMSEP (HOLDOUT, n={holdout.get('n')}) -- publishable number"),
                  _fmt(holdout.get("rmsep"), 3)))
             _linhas_pooled.append(
-                (T("R2 (holdout externo)", "R2 (external holdout)"), _fmt(holdout.get("r2"), 3)))
+                (T("R2 (holdout)", "R2 (holdout)"), _fmt(holdout.get("r2"), 3)))
         if pooled.get("dmody_crit") is not None:
             _linhas_pooled.append(
                 (T("DModY critico (SIMCA)", "Critical DModY (SIMCA)"), _fmt(pooled.get("dmody_crit"), 3)))

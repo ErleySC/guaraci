@@ -50,7 +50,7 @@ _LEGENDAS_FIG = [
     ("selecao_lvs", ("Escolha do número de variáveis latentes", "Choice of the number of latent variables")),
     ("benchmark", ("Comparação entre classificadores", "Classifier comparison")),
     ("det_curvas", ("Curvas DET (erros de detecção)", "DET curves (detection errors)")),
-    ("holdout", ("Validação cruzada × holdout externo", "Cross-validation vs external holdout")),
+    ("holdout", ("Validação cruzada × holdout", "Cross-validation vs holdout")),
     ("roc", ("Curvas ROC por classe", "ROC curves per class")),
     ("sr_vip", ("Razão de seletividade e VIP ao longo do espectro", "Selectivity ratio and VIP along the spectrum")),
     ("pls_regressao", ("Regressão PLS: previsto × referência", "PLS regression: predicted vs reference")),

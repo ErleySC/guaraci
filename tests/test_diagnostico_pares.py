@@ -123,7 +123,7 @@ def test_tabela_de_pares_traz_rpd_cv_e_sinal_ruido_e_a_opcao_grava_as_suspeitas(
     assert float(r["rpd_cv"]) == pytest.approx(1 / math.sqrt(1 - float(r["r2cv"])), rel=0.25)
     assert float(r["sinal_por_1pct"]) > 0 and float(r["ruido_replicas"]) > 0 and float(r["razao_sinal_ruido"]) > 1
     assert float(r["rmsecv_ic_baixo"]) <= float(r["rmsecv"]) <= float(r["rmsecv_ic_alto"]) or float(r["rmsecv_ic_alto"]) > 0
-    # o IC do RMSEP e' o do teste externo: tem de estar em volta do rmsep_holdout, nao do rmsep da validacao interna
+    # o IC do RMSEP e' o do teste: tem de estar em volta do rmsep_holdout, nao do rmsep da validacao interna
     if r["rmsep_holdout_ic_baixo"] != "":
         assert float(r["rmsep_holdout_ic_baixo"]) * 0.8 <= float(r["rmsep_holdout"]) <= float(r["rmsep_holdout_ic_alto"]) * 1.2
     assert r["n_misturas_suspeitas"] == "0" or int(r["n_misturas_suspeitas"]) == 0

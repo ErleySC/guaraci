@@ -3,7 +3,7 @@
 m3 -- remover `mae_id = mae_id[keep]` (sincronizacao na remocao de NaN)
       desloca os grupos e vaza replicas SEM erro nem aviso.
 m4 -- desligar a divisao de holdout por grupo (a alegacao central "incluindo o
-      holdout externo").
+      holdout").
 Cada teste abaixo FALHA se a respectiva linha for mutada.
 """
 import numpy as np

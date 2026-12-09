@@ -117,7 +117,7 @@ _N3 = dict(level="N3", auto_adjust=False, objective="quantificacao", synthetic_a
 def test_quantificacao_por_especie_com_holdout_lod_benchmark_e_mapa_de_calor(tmp_path, capsys):
     _rodar(tmp_path, **_N3, run_benchmark_regression=True)
     saida = capsys.readouterr().out
-    assert "RMSEP (HOLDOUT externo" in saida and "Especies modeladas" in saida
+    assert "RMSEP (HOLDOUT" in saida and "Especies modeladas" in saida
     assert list((tmp_path / "saida").rglob("*benchmark_regress*"))
 
 
@@ -615,7 +615,7 @@ def test_resumo_traz_roc_por_classe_holdout_conformal_e_ddsimca_one_class(tmp_pa
     # ROC: macro e uma linha por classe (a media "macro" nao se repete como classe)
     assert "ROC AUC macro (OvR)" in r and "--- ROC AUC por classe ---" in r
     assert {k for k in r if k.startswith("AUC ")} == {"AUC Esp_A", "AUC Esp_B", "AUC Esp_C"}
-    # holdout externo e conformal (grupos insuficientes: nao alcancavel, sem linha de cobertura)
+    # holdout e conformal (grupos insuficientes: nao alcancavel, sem linha de cobertura)
     assert int(r["Holdout n"]) > 0 and "Holdout accuracy" in r and "BCa Holdout Accuracy" in r and "BCa Holdout Bal.acc" in r
     assert r["Conformal classif. alcancavel"] == "False" and "Conformal classif. cobertura" not in r
     assert int(r["Conformal classif. n_grupos"]) > 0

@@ -266,7 +266,7 @@ acusa a mudança.
   Williams, faixa ±RMSEP, MCR-ALS, PARAFAC, ASCA, mapa EEM, cromatograma,
   transferência). Aditivo; golden regravado.
 - 2026-10-16: `figuras.fig7_pls_regression` ganhou os keyword-only opcionais
-  `y_holdout`, `yhat_holdout` e `rmsep_holdout` (pontos do holdout externo no
+  `y_holdout`, `yhat_holdout` e `rmsep_holdout` (pontos do holdout no
   predito x referência) e `pipeline.pls_regressao_pooled` ganhou
   `wavenumbers=None` (eixo da figura de coeficientes b do modelo final).
   Aditivo, padrões mantêm o comportamento anterior; só figuras, nenhum número

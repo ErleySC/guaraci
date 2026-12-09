@@ -1,7 +1,7 @@
 """M-05 do parecer de 2026-09-25: protocolo de avaliacao externa.
 
 (a) holdout agrupado ESTRATIFICADO (nenhuma classe ausente em silencio);
-(b) a quantificacao e' avaliada no holdout externo (RMSEP publicavel);
+(b) a quantificacao e' avaliada no holdout (RMSEP publicavel);
 (c) o IC BCa nunca tem largura zero.
 Reproduz `revisor2/holdout_classes.py`.
 """
@@ -139,7 +139,7 @@ def test_n3_publica_rmsep_do_holdout_no_resumo(tmp_path):
                     selecao_lv_cv_aninhada=False)
     pq.executar(cfg)
     r = canonico(list(tmp_path.rglob("resumo_modelo.txt"))[0])
-    assert "RMSEP (holdout externo)" in r and "numero publicavel" in r
+    assert "RMSEP (holdout)" in r and "numero publicavel" in r
     assert "validacao INTERNA" in r
 
 
@@ -163,4 +163,4 @@ def test_n3_uma_matriz_so_tambem_publica_rmsep_do_holdout(tmp_path):
                     selecao_lv_cv_aninhada=False)
     pq.executar(cfg)
     r = canonico(list(tmp_path.rglob("resumo_modelo.txt"))[0])
-    assert "RMSEP (holdout externo)" in r
+    assert "RMSEP (holdout)" in r

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Regressao (achado do roteiro de teste externo, 2026-09-23): com o
+"""Regressao (achado do roteiro de teste, 2026-09-23): com o
 default `max_lvs=40` e um dataset pequeno (60 amostras -> folds de treino
 de 38), a etapa [2/7] tentava PLSRegression(n_components=39) e a execucao
 inteira falhava com "n_components upper bound is 38". Nenhum teste

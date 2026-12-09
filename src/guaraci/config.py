@@ -521,7 +521,7 @@ class Config:
     # (processos extras multiplicam o uso de memoria).
     n_jobs_permutation: int = 1
 
-    frac_holdout: float = 0.20         # v14: external holdout by default
+    frac_holdout: float = 0.20         # v14: holdout by default
     # v15: pure samples (conc==0) ALWAYS stay in training — they are scarce (3/class)
     # and precious for DD-SIMCA/interpretation. Only adulterated go to holdout.
     holdout_preserves_pure: bool = True

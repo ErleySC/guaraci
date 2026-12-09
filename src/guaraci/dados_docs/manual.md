@@ -1814,7 +1814,7 @@ RMSECV, RMSEP, nº de VLs). Cada corrida guarda `Tables/regressao_figuras_de_mer
 `SAIDA/<ESPECIE>_<ADULTERANTE>/<Execução>/` para cada par (sem a repetição `par/par/Quantificacao`). Os espectros
 não são mais copiados para `_entradas/`: a cópia temporária é apagada no fim do par e a lista dos arquivos usados
 fica em `arquivos_de_entrada.txt`, dentro da pasta da execução. Figuras-resumo (em `SAIDA/Graficos/`):
-`fig_pares_r2cv_r2teste` (R²cv contra R² do teste externo, cor e marcador por adulterante; o R² do teste aparece com
+`fig_pares_r2cv_r2teste` (R²cv contra R² do teste, cor e marcador por adulterante; o R² do teste aparece com
 o valor real até −3 e, abaixo disso, como triângulo no limite; com mais de 12 pares, só os pares que divergem,
 |R²cv − R²teste| > 0,3 ou R²cv < 0,5, levam número, com a lista num quadro), `fig_pares_rmsecv` (RMSECV por par com o intervalo de 95 % e o RMSEP do teste), `fig_pares_sinal_ruido`
 (RMSECV contra razão sinal/ruído, escala log, com o ρ de Spearman; só com 4 pares ou mais), `fig_pares_vip_medio`
@@ -1851,7 +1851,7 @@ decisão é tomada uma vez, na partida, e vale para todos os pares; o console av
   réplicas por mistura, ruído e razão ficam vazios. A razão separa o quanto o erro vem da sensibilidade química
   (sinal) e o quanto vem da qualidade da medida (ruído).
 - `rmsecv_ic_baixo/alto` e `rmsep_holdout_ic_baixo/alto`: intervalo percentil de 95 % do RMSECV e do RMSEP do
-  **teste externo** (`rmsep_holdout`, não o `rmsep` da validação interna) por bootstrap (2.000 reamostragens,
+  **teste** (`rmsep_holdout`, não o `rmsep` da validação interna) por bootstrap (2.000 reamostragens,
   semente da configuração) que reamostra as **misturas**, não os espectros, porque as réplicas de uma mistura erram
   juntas; reamostrar espectros daria um intervalo estreito demais. Com menos de 4 misturas o intervalo fica vazio.
   Com poucas misturas ele é largo, e isso é informação, não defeito: não declare um modelo melhor que outro quando
@@ -2165,7 +2165,7 @@ Como vale para todas as figuras:
   estabilidade, ANOVA e ICP).
 
 Cores fixas do programa que `trocar_cores` aceita (além das cinzas, como `"0.5"`): `#2c6e9b` (azul das figuras de
-uma série só dos pares), `#c0392b` (vermelho do teste externo nos pares), `#4C72B0`, `#DD8452`, `#BBBBBB`,
+uma série só dos pares), `#c0392b` (vermelho do teste nos pares), `#4C72B0`, `#DD8452`, `#BBBBBB`,
 `#333333` e `#C44E52` (VIP com estabilidade), `#4C72B0` e `#999999` (ANOVA). As cores da paleta padrão estão em
 `paleta_cores.PALETA`.
 
@@ -2290,7 +2290,7 @@ re-executada nesta sessão).
   com 10 grupos em MSC/autoscaling; zero com SNV ou 30 grupos). Na Etapa 4 e no
   domínio de aplicabilidade ele ainda vem do treino completo. Além disso, a Etapa 4 escolhe o
   método pela mesma validação cruzada que o reporta (*winner's curse*): o
-  número do método escolhido é otimista. Só o holdout externo é livre disso.
+  número do método escolhido é otimista. Só o holdout é livre disso.
   Correção (pré-processar dentro de cada fold) está no backlog.
 - **A unidade independente precisa ser declarada.** Quando o delineamento tem sessões ou lotes além das réplicas (`mae_id`), agrupar só por `mae_id` pode deixar vazamento por sessão e produzir números otimistas. O padrão é `unidade_agrupamento: auto`: o GUARACI valida por sessão quando cada sessão tem uma classe só e isso é possível (pelo menos 3 sessões e toda classe em 2 ou mais); se alguma classe tem uma única sessão, fica em `mae_id` e o log diz o que falta coletar. O relatório diz qual unidade foi usada (`unidade_agrupamento`); compare com `unidade_agrupamento: sessao` antes de citar um número. A tela de Auditoria também mostra, por classe, quantas sessões independentes faltam para um resultado honesto (5) e para a garantia conformal (19).
 - **Coberturas medidas por revisão cega independente (2026-09-26, dados

@@ -123,7 +123,7 @@ _ETAPA_NOMES: Dict[int, str] = {
 _ETAPA_SUBSTEP: Dict[str, Tuple[int, str]] = {
     "[2b/7]": (2, "Nested CV for LV selection (honest metric)..."),
     "[6b/7]": (6, "Comparing preprocessing pipelines..."),
-    "[6c/7]": (6, "External holdout evaluation..."),
+    "[6c/7]": (6, "Holdout evaluation..."),
     "[7b/7]": (7, "Auto-Benchmark (SVM / RF / XGBoost vs PLS-DA)..."),
     "[7c/7]": (7, "Monte Carlo CV (95% CI by percentile)..."),
     "[7d/7]": (7, "Applicability domain of the saved model..."),
