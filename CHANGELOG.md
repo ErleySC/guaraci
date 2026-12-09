@@ -7,6 +7,13 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 `guaraci.__version__` (hoje `1.0.0`). A política de compatibilidade está em
 `docs/contribuir/compatibilidade_da_api.md`.
 
+## Não lançado
+
+- **Legenda das figuras dos pares.** `fig_pares_rmsecv` e as figuras `fig_pca_serie_*` chamavam de "teste externo" as
+  misturas separadas antes da calibração. Como elas vêm do mesmo frasco e da mesma sessão da calibração, a legenda agora
+  diz "teste (misturas não usadas na calibração)" (EN: "test (mixtures not used in calibration)"). Só texto de legenda;
+  nenhum número muda. Os nomes das colunas (`rmsep_holdout`) não mudam.
+
 ## v1.0.0 — revisão de 2026-12-07 (mesma versão)
 
 A etiqueta `v1.0.0` foi movida de novo para incluir o que segue. Uma cópia da `v1.0.0` baixada antes de 2026-12-07

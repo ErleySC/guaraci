@@ -1814,7 +1814,7 @@ RMSECV, RMSEP, nº de VLs). Cada corrida guarda `Tables/regressao_figuras_de_mer
 `SAIDA/<ESPECIE>_<ADULTERANTE>/<Execução>/` para cada par (sem a repetição `par/par/Quantificacao`). Os espectros
 não são mais copiados para `_entradas/`: a cópia temporária é apagada no fim do par e a lista dos arquivos usados
 fica em `arquivos_de_entrada.txt`, dentro da pasta da execução. Figuras-resumo (em `SAIDA/Graficos/`):
-`fig_pares_r2cv_r2teste` (R²cv contra R² do teste externo, cor e marcador por adulterante; o R² do teste aparece com
+`fig_pares_r2cv_r2teste` (R²cv contra R² do teste, as misturas não usadas na calibração, cor e marcador por adulterante; o R² do teste aparece com
 o valor real até −3 e, abaixo disso, como triângulo no limite; com mais de 12 pares, só os pares que divergem,
 |R²cv − R²teste| > 0,3 ou R²cv < 0,5, levam número, com a lista num quadro), `fig_pares_rmsecv` (RMSECV por par com o intervalo de 95 % e o RMSEP do teste), `fig_pares_sinal_ruido`
 (RMSECV contra razão sinal/ruído, escala log, com o ρ de Spearman; só com 4 pares ou mais), `fig_pares_vip_medio`
@@ -1851,7 +1851,7 @@ decisão é tomada uma vez, na partida, e vale para todos os pares; o console av
   réplicas por mistura, ruído e razão ficam vazios. A razão separa o quanto o erro vem da sensibilidade química
   (sinal) e o quanto vem da qualidade da medida (ruído).
 - `rmsecv_ic_baixo/alto` e `rmsep_holdout_ic_baixo/alto`: intervalo percentil de 95 % do RMSECV e do RMSEP do
-  **teste externo** (`rmsep_holdout`, não o `rmsep` da validação interna) por bootstrap (2.000 reamostragens,
+  **teste** (`rmsep_holdout`: misturas separadas antes da calibração, não o `rmsep` da validação interna; "externo" aqui não quer dizer outro frasco, outro lote nem outra sessão de medida) por bootstrap (2.000 reamostragens,
   semente da configuração) que reamostra as **misturas**, não os espectros, porque as réplicas de uma mistura erram
   juntas; reamostrar espectros daria um intervalo estreito demais. Com menos de 4 misturas o intervalo fica vazio.
   Com poucas misturas ele é largo, e isso é informação, não defeito: não declare um modelo melhor que outro quando

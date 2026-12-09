@@ -4,7 +4,7 @@ Antes, a pasta dos pares so' tinha a `tabela_pares.csv`, e as figuras de resumo 
 erro por par, sinal/ruido, VIP medio) eram feitas fora do programa. Aqui elas saem em `<saida>/Graficos/` (ou
 `Figures/`), no idioma da sessao, sem subpastas:
 
-- `fig_pares_r2cv_r2teste`: R2 da validacao cruzada contra R2 do teste externo, com a diagonal. Ponto bem abaixo da
+- `fig_pares_r2cv_r2teste`: R2 da validacao cruzada contra R2 do teste (misturas nao usadas na calibracao), com a diagonal. Ponto bem abaixo da
   diagonal = par que passa na validacao cruzada e falha no teste.
 - `fig_pares_rmsecv`: RMSECV de cada par com o intervalo de 95 % (bootstrap de misturas) e o RMSEP do teste.
 - `fig_pares_sinal_ruido`: RMSECV contra a razao sinal/ruido (Spearman no titulo).
@@ -241,8 +241,8 @@ def fig_rmsecv(linhas: Sequence[Dict[str, Any]], saida: str, cfg: Any = None,
         if tem_ho.any():   # IC do teste um pouco abaixo da linha do par, para nao cobrir o do RMSECV
             ax.hlines(ypos[tem_ho] - 0.22, hlo[tem_ho], hhi[tem_ho], color="#c0392b", lw=1)
         ax.plot(ho, ypos - 0.22, "D", color="#c0392b", ms=4, mfc="none",
-                label=t("RMSEP do teste externo (com IC 95 % se houver 4+ misturas)",
-                        "External test RMSEP (with 95 % CI if 4+ mixtures)"))
+                label=t("RMSEP do teste, misturas não usadas na calibração (com IC 95 % se houver 4+ misturas)",
+                        "Test RMSEP, mixtures not used in calibration (with 95 % CI if 4+ mixtures)"))
     ax.set_yticks(ypos)
     ax.set_yticklabels([_rotulo(r, nomes_adulterantes) for r in rs], fontsize=7)
     _eixo_log(ax, "x")
@@ -433,7 +433,7 @@ def fig_pca_serie(linha: Dict[str, Any], saida: str, cfg: Any = None,
     m = ~marca & teste
     if m.any():
         ax.scatter(teor[m], pc1[m], s=30, facecolor="none", edgecolor=cores[ad], marker=marc[ad], lw=1.1, zorder=3,
-                   label=t("teste externo", "external test"))
+                   label=t("teste (misturas não usadas na calibração)", "test (mixtures not used in calibration)"))
     if marca.any():
         ax.scatter(teor[marca], pc1[marca], s=46, color="black", marker="D", zorder=4,
                    label=t("mistura suspeita", "suspect mixture"))
