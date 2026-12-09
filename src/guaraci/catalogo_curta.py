@@ -78,7 +78,7 @@ CURTA: Dict[str, Tuple[str, str]] = {
     'selecao_ag': ('Seleciona variaveis por algoritmo genetico', 'Selects variables by genetic algorithm'),
     'selecao_cars': ('Seleciona variaveis por CARS', 'Selects variables by CARS'),
     'selecao_uve': ('Elimina variaveis sem informacao via UVE', 'Drops uninformative variables via UVE'),
-    'holdout_fracao': ('Define a fracao reservada ao teste externo', 'Sets the fraction kept for external test'),
+    'holdout_fracao': ('Define a fracao reservada ao teste', 'Sets the fraction kept for the test'),
     'holdout_estratificado': ('Garante todas as classes no treino e holdout', 'Ensures all classes in train and holdout'),
     'validacao_group_aware': ('Mantem replicas do grupo juntas na divisao', 'Keeps group replicates together in splits'),
     'misturas_suspeitas': ('Aponta misturas que o modelo preve mal', 'Flags mixtures the model predicts badly'),

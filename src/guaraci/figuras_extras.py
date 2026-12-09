@@ -231,7 +231,7 @@ def fig_predito_medido_faixa(y_cal, yhat_cal, y_val, yhat_val, rmsep: float,
                              rmsep_holdout: Optional[float] = None,
                              nome: str = "figS2b_predito_medido_faixa") -> str:
     """Predito x referencia com a faixa y = x +- RMSEP (validacao interna) e,
-    quando informados, os pontos do HOLDOUT externo com a sua faixa +-RMSEP."""
+    quando informados, os pontos do HOLDOUT com a sua faixa +-RMSEP."""
     cfg = _cfg_ou_padrao(cfg)
     yc, yhc = np.ravel(y_cal).astype(float), np.ravel(yhat_cal).astype(float)
     yv, yhv = np.ravel(y_val).astype(float), np.ravel(yhat_val).astype(float)
@@ -250,25 +250,25 @@ def fig_predito_medido_faixa(y_cal, yhat_cal, y_val, yhat_val, rmsep: float,
     gs = fig.add_gridspec(1, 2, width_ratios=[5.0, 1.6])
     ax, ax_leg = fig.add_subplot(gs[0]), fig.add_subplot(gs[1])
     ax.fill_between(xx, xx - rmsep, xx + rmsep, color="0.55", alpha=0.18, lw=0,
-                    label=f"y = x ± RMSEP ({rmsep:.3g})", zorder=1)
+                    label=f"y = x ± RMSEP of internal validation ({rmsep:.3g})", zorder=1)
     ax.plot(xx, xx, "k--", lw=0.8, label="y = x", zorder=2)
     ax.scatter(yc, yhc, color=color(0), s=30, edgecolors=get_edge_color(color(0)),
                linewidths=0.5, alpha=0.85, label=f"Calibration (n={len(yc)})", zorder=3)
     ax.scatter(yv, yhv, color=color(1), s=40, marker="^",
                edgecolors=get_edge_color(color(1)), linewidths=0.5, alpha=0.9,
-               label=f"Validation (n={len(yv)})", zorder=4)
+               label=f"Internal validation (n={len(yv)})", zorder=4)
     dentro = int(np.sum(np.abs(yhv - yv) <= rmsep))
-    subt = f"{dentro}/{len(yv)} validation points inside ±RMSEP"
+    subt = f"{dentro}/{len(yv)} internal validation points inside ±RMSEP"
     if tem_ho:
         ax.scatter(yh_, yhh_, color=color(2), s=42, marker="s",
                    edgecolors=get_edge_color(color(2)), linewidths=0.5, alpha=0.95,
-                   label=f"External holdout (n={len(yh_)})", zorder=5)
+                   label=f"Test, samples not used in calibration (n={len(yh_)})", zorder=5)
         if rmsep_holdout is not None and np.isfinite(rmsep_holdout):
             for sgn in (-1, 1):
                 ax.plot(xx, xx + sgn * rmsep_holdout, color=color(2), lw=0.8, ls=":",
-                        label=(f"± RMSEP holdout ({rmsep_holdout:.3g})" if sgn > 0 else None),
+                        label=(f"± RMSEP of test ({rmsep_holdout:.3g})" if sgn > 0 else None),
                         zorder=2)
-        subt += f"; {int(np.sum(np.abs(yhh_ - yh_) <= rmsep))}/{len(yh_)} holdout"
+        subt += f"; {int(np.sum(np.abs(yhh_ - yh_) <= rmsep))}/{len(yh_)} test"
     ax.set_xlim(lim); ax.set_ylim(lim)
     ax.set_aspect("equal", adjustable="box")
     ax.set_xlabel("Reference value")
@@ -349,14 +349,14 @@ def _williams_pagina(modelos, nomes, cfg, pasta: str, nome: str) -> str:
             hv, rv = np.ravel(d["h_val"]).astype(float), np.ravel(d["r_val"]).astype(float)
             ax.scatter(hv, rv, color=color(1), s=38, marker="^",
                        edgecolors=get_edge_color(color(1)), linewidths=0.5,
-                       alpha=0.9, label="Validation", zorder=4)
+                       alpha=0.9, label="Internal validation", zorder=4)
         hho = rho = None
         if d.get("h_holdout") is not None and d.get("r_holdout") is not None:
             hho = np.ravel(d["h_holdout"]).astype(float)
             rho = np.ravel(d["r_holdout"]).astype(float)
             ax.scatter(hho, rho, color=color(2), s=38, marker="s",
                        edgecolors=get_edge_color(color(2)), linewidths=0.5,
-                       alpha=0.95, label="External holdout", zorder=5)
+                       alpha=0.95, label="Test, samples not used in calibration", zorder=5)
         ax.axvline(hs, color=color(3), ls="--", lw=1.0, label="h* = 3(A+1)/n")
         for s_ in (-3, 3):
             ax.axhline(s_, color="0.35", ls=":", lw=0.9, label=("±3 s" if s_ > 0 else None))

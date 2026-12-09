@@ -38,7 +38,7 @@ _Repl = Union[str, Callable[["re.Match[str]"], str]]
 _OBJ: Dict[str, str] = {"Classificacao": "Classification", "Quantificacao": "Quantification", "Exploratorio": "Exploratory"}
 _FIGURAS: Dict[str, str] = {
     "Scores PLS-DA": "PLS-DA scores", "Matriz de confusao + metricas por classe": "Confusion matrix + per-class metrics",
-    "Curvas ROC/AUC multiclasse": "Multiclass ROC/AUC curves", "Avaliacao em holdout externo": "External holdout evaluation",
+    "Curvas ROC/AUC multiclasse": "Multiclass ROC/AUC curves", "Avaliacao em holdout": "Holdout evaluation",
     "DD-SIMCA (autenticacao de pureza)": "DD-SIMCA (purity authentication)",
     "Espectros medios por classe": "Mean spectra per class", "Scores PCA": "PCA scores", "Loadings PCA": "PCA loadings",
     "Biplot PCA (scores + loadings)": "PCA biplot (scores + loadings)",
@@ -317,9 +317,9 @@ _TABELA: List[Tuple[str, _Repl]] = [
      "[publishable number; the internal RMSEP below comes from a 70/30 split]"),
     (r"\[numero publicavel; o RMSEP interno vem de split 70/30\]",
      "[publishable number; the internal RMSEP comes from a 70/30 split]"),
-    (r"^(\s*)RMSEP \(HOLDOUT externo, ", r"\1RMSEP (external HOLDOUT, "),
-    (r"^(\s*)RPD \(HOLDOUT externo\): (\S+)  \|  RER: (\S+)  \[o RPD acima usa a validacao interna\]$",
-     r"\1RPD (external HOLDOUT): \2  |  RER: \3  [the RPD above uses the internal validation]"),
+    (r"^(\s*)RMSEP \(HOLDOUT, ", r"\1RMSEP (HOLDOUT, "),
+    (r"^(\s*)RPD \(HOLDOUT\): (\S+)  \|  RER: (\S+)  \[o RPD acima usa a validacao interna\]$",
+     r"\1RPD (HOLDOUT): \2  |  RER: \3  [the RPD above uses the internal validation]"),
     (r"^(\s*)RPD-CV : (\S+)  \(DP\(y calibracao\)/RMSECV; o RPD acima usa a validacao interna\)$",
      r"\1RPD-CV : \2  (SD(y calibration)/RMSECV; the RPD above uses the internal validation)"),
     (r"^\[INFO\] Eixo em (\d+) trechos contiguos \((.*?) variaveis\): o Savitzky-Golay roda em cada trecho, sem "
@@ -657,7 +657,7 @@ _TRECHOS: List[Tuple[str, str]] = [
     ("Selecao de variaveis (iPLS/sPLS-DA/SPA/AG)", "Variable selection (iPLS/sPLS-DA/SPA/GA)"),
     ("Comparacao de pipelines de pre-proc", "Preprocessing pipeline comparison"),
     ("Teste de permutacao (Wold)", "Permutation test (Wold)"),
-    ("Avaliacao em holdout externo", "External hold-out evaluation"),
+    ("Avaliacao em holdout", "Hold-out evaluation"),
     ("Teste de incerteza de Martens", "Martens uncertainty test"),
     ("Regressao PLS + figuras de merito analiticas", "PLS regression + analytical figures of merit"),
     ("Auto-Benchmark de regressao", "Regression auto-benchmark"),

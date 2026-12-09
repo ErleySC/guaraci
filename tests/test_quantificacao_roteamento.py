@@ -64,7 +64,7 @@ def _r2_val(resumo):
 
 
 def _r2_holdout(resumo):
-    return float(re.search(r"holdout externo\)\s*:.*?R2=(-?[\d.]+)", resumo).group(1))
+    return float(re.search(r"holdout\)\s*:.*?R2=(-?[\d.]+)", resumo).group(1))
 
 
 @pytest.fixture(scope="module")
@@ -85,7 +85,7 @@ def test_antes_r2_negativo_com_3_classes_e_aviso_depois_r2_alto_com_classe_verda
     assert r2_uma > 0.95                              # a mesma coisa com 1 classe (o contorno atual)
     assert r2_verd > 0.95                             # DEPOIS (opt-in): volta ao nivel do modelo unico
     assert r2_verd - r2_prev > 1.0
-    assert _r2_holdout(verd) > 0.95 > _r2_holdout(prev)    # o holdout externo tambem melhora
+    assert _r2_holdout(verd) > 0.95 > _r2_holdout(prev)    # o holdout tambem melhora
 
 
 def test_aviso_de_roteamento_fraco_no_resumo_no_model_card_e_nos_relatorios(execucoes):

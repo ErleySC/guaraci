@@ -514,7 +514,7 @@ def _validar_semantico(cfg: "Config") -> List[str]:
         if fh < 0.0 or fh > 0.5:
             erros.append(
                 f"Fracao de holdout invalida ({fh}): use um valor entre 0 e 0.5 "
-                "(0 = sem teste externo).")
+                "(0 = sem teste).")
     except (TypeError, ValueError):
         pass
 

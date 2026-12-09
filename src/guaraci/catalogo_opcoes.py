@@ -606,7 +606,7 @@ OPCOES: Dict[str, Dict[str, Any]] = {
         default=False, faixa='true | false'),
     'holdout_fracao': dict(tela='validacao', nivel='basico', risco='ANALITICO', canais=('cli', 'web'),
         nome=('Fracao do holdout', 'Holdout fraction'),
-        faz=('Define a fracao dos dados reservada para um teste externo, nunca usada no treino.', 'Sets the fraction of data reserved for an external test, never used in training.'),
+        faz=('Define a fracao dos dados reservada para um teste, nunca usada no treino.', 'Sets the fraction of data reserved for the test, never used in training.'),
         use=('quer uma estimativa de desempenho em dados que o modelo nao viu.', 'you want a performance estimate on data the model has not seen.'),
         nao_use=('ha poucas amostras fisicas: o holdout deixa pouco para treinar.', 'there are few physical samples: the holdout leaves little to train on.'),
         impacto=('ANALITICO — afeta a estimativa de generalizacao do modelo.', 'ANALYTICAL — affects the model generalization estimate.'),

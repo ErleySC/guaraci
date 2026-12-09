@@ -1611,11 +1611,11 @@ def fig7_pls_regression(Yc, Yc_hat, Yv, Yv_hat, erros_reg, n_opt_reg,
                linewidths=0.5, label="Calibration", zorder=3, alpha=0.9)
     ax.scatter(Yv_f, Yv_h, color=color(1), s=44, marker="^",
                edgecolors="white", linewidths=0.5,
-               label="Validation", zorder=3, alpha=0.9)
+               label="Internal validation", zorder=3, alpha=0.9)
     if tem_ho:
         ax.scatter(Yho_f, Yho_h, color=color(2), s=44, marker="s",
                    edgecolors="white", linewidths=0.5,
-                   label=f"External holdout (n={len(Yho_f)})", zorder=4,
+                   label=f"Test, samples not used in calibration (n={len(Yho_f)})", zorder=4,
                    alpha=0.95)
     ax.plot(lim, lim, "k--", lw=0.8, label="y = x")
     ax.set_xlabel("Reference value")
@@ -1630,7 +1630,8 @@ def fig7_pls_regression(Yc, Yc_hat, Yv, Yv_hat, erros_reg, n_opt_reg,
     # pred - ref: mesmo sinal do Bias = media(pred - ref) do titulo/resumo
     res = Yv_h - Yv_f
     ax = axes[2]
-    ax.scatter(Yv_h, res, color=color(2), s=44, edgecolors="white",
+    # mesma cor e marcador da validacao interna do painel (b): estes residuos sao dela, nao do teste
+    ax.scatter(Yv_h, res, color=color(1), s=44, marker="^", edgecolors="white",
                linewidths=0.5, zorder=3, alpha=0.9)
     ax.axhline(0, color="black", lw=0.8, ls="--")
     ax.axhline( rmsep, color=color(3), lw=0.8, ls=":",
@@ -1638,7 +1639,7 @@ def fig7_pls_regression(Yc, Yc_hat, Yv, Yv_hat, erros_reg, n_opt_reg,
     ax.axhline(-rmsep, color=color(3), lw=0.8, ls=":")
     ax.set_xlabel("Predicted value")
     ax.set_ylabel("Residual (predicted − reference)")
-    ax.set_title(f"(c) Residuals — Validation\nBias = mean(pred − ref) = {bias_v:.3f}",
+    ax.set_title(f"(c) Residuals — internal validation\nBias = mean(pred − ref) = {bias_v:.3f}",
                  loc="left")
     ax.legend(loc="best")
 

@@ -23,7 +23,7 @@ from guaraci import idioma_console as ic
 LINHAS_DO_DEMO = [
     "[MODO] Objetivo cientifico: Classificacao  (nivel N2, objetivo configurado: auto)",
     "[MODO] Figuras pertinentes a este objetivo (5): Scores PLS-DA; Matriz de confusao + metricas por classe; "
-    "Curvas ROC/AUC multiclasse; DD-SIMCA (autenticacao de pureza); Avaliacao em holdout externo",
+    "Curvas ROC/AUC multiclasse; DD-SIMCA (autenticacao de pureza); Avaliacao em holdout",
     "[INFO] Perfil de tecnica: generico (Matriz nao especificada -- nenhum padrao de matriz aplicado) | eixo "
     "[400, 4001] (unidade nao declarada) | pre-proc msc_sg_mc",
     "[INFO] Synthetic MODE — cenario 'nir': 216 espectros, 72 amostras fisicas, 3 lotes; variancia dentro das "

@@ -128,7 +128,7 @@ def pca_serie(X_pre: np.ndarray, y: Any, grupos: Any = None, conjunto: Any = Non
     """PC1 de cada espectro numa PCA so' desta serie (ver o docstring do modulo, item 3).
 
     `conjunto` (opcional, um rotulo por espectro, ex.: "modelo"/"teste") so' e' repassado, para a figura distinguir os
-    espectros do teste externo. Devolve `{"pc1": [...], "teor": [...], "grupo": [...], "conjunto": [...], "var_pc1":
+    espectros do teste. Devolve `{"pc1": [...], "teor": [...], "grupo": [...], "conjunto": [...], "var_pc1":
     fracao da variancia, "rho": Spearman PC1 x teor}`; listas vazias se faltar dado (menos de 3 espectros validos ou
     variancia nula)."""
     X = np.asarray(X_pre, dtype=float)
@@ -207,7 +207,7 @@ def diagnosticos(X_raw: np.ndarray, y: Any, grupos: Any, cfg: Any,
     """Chamada unica do pipeline: RPD-CV, sinal/ruido, PCA da serie e (se `cfg.misturas_suspeitas`) as misturas
     suspeitas.
 
-    `pca_extra` = (X, teor, grupos) do teste externo: entra SO' na PCA da serie (diagnostico sem rotulo de modelo; uma
+    `pca_extra` = (X, teor, grupos) do teste: entra SO' na PCA da serie (diagnostico sem rotulo de modelo; uma
     mistura mal rotulada que caiu no teste tambem precisa aparecer), transformado pelo pre-processador ajustado em
     `X_raw`. Sinal/ruido e misturas suspeitas continuam so' com o conjunto do modelo.
 

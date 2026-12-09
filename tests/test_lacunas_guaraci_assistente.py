@@ -30,9 +30,9 @@ def test_revisao_da_configuracao_marca_o_que_foge_do_recomendado(cli, monkeypatc
     import re
     saida = re.sub(r"[│\s]+", " ", cli.saida())          # o painel quebra linhas no meio dos nomes
     en = lang == "EN"
-    trechos = (("Monte Carlo", "SHAP", "benchmark", "range is inverted", "1/11", "No external holdout", "On:")
+    trechos = (("Monte Carlo", "SHAP", "benchmark", "range is inverted", "1/11", "No holdout", "On:")
                if en else
-               ("Monte Carlo", "SHAP", "Benchmark", "faixa espectral esta invertida", "1/11", "Sem holdout externo",
+               ("Monte Carlo", "SHAP", "Benchmark", "faixa espectral esta invertida", "1/11", "Sem holdout",
                 "Ligadas:"))
     for trecho in trechos:
         assert trecho in saida, trecho

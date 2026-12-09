@@ -55,7 +55,7 @@ Em computadores mais modestos, conte com o dobro.
   dados permitem afirmar. Não é erro.
 - Técnica opcional **"indisponível"** (por exemplo XGBoost ou SHAP bloqueados
   pelo sistema): o resto da análise continua; a mensagem diz o que fazer.
-- Os números do **holdout externo** são os que valem como desempenho fora da
+- Os números do **holdout** são os que valem como desempenho fora da
   amostra; os de validação cruzada podem ser otimistas.
 
 ## 5. O que reportar

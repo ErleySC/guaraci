@@ -105,7 +105,7 @@ def _criterios_qualidade() -> List[str]:
 def _criterios_quantificacao() -> List[str]:
     """Criterios de leitura de uma quantificacao PLS (PDF/Word/PPTX), no idioma dos relatorios."""
     return [
-        _T("O RMSEP do holdout externo (amostras que o modelo nunca viu) é o número publicável; RMSECV e "
+        _T("O RMSEP do holdout (amostras que o modelo nunca viu) é o número publicável; RMSECV e "
            "RMSEP interno (divisão 70/30 do treino) são otimistas, sobretudo com n pequeno.",
            "The external-holdout RMSEP (samples the model never saw) is the publishable number; RMSECV and "
            "the internal RMSEP (70/30 split of the training set) are optimistic, especially with small n."),
@@ -181,7 +181,7 @@ def _pi_texto(e: Mapping[str, Any]) -> str:
 def _sumario_executivo(resumo_raw: str, default: str = "-") -> Dict[str, Any]:
     """Conteudo do Resumo Executivo conforme o objetivo da execucao (fonte unica de PDF/Word/Excel/PPTX/LaTeX).
 
-    Quantificacao: RMSEP do holdout externo, R2 de predicao, vies, RMSECV, R2cv, RMSEC, R2cal, RMSEP interno,
+    Quantificacao: RMSEP do holdout, R2 de predicao, vies, RMSECV, R2cv, RMSEC, R2cal, RMSEP interno,
     R2val, SEP/RPD/RER, DModY, LOD/LOQ e a tabela por especie -- e nenhuma metrica de classificacao sem
     sentido (R2Y/Q2Y/R2X do PLS-DA, AUC, permutacao). A acuracia da identificacao de especie aparece num
     bloco proprio so' quando ha 2+ classes. Classificacao: as metricas de sempre; com 1 classe elas nao se
@@ -213,20 +213,20 @@ def _sumario_executivo(resumo_raw: str, default: str = "-") -> Dict[str, Any]:
         out["criterios"] = _criterios_quantificacao()
         out["titulo_criterios"] = _T("Como ler a quantificação (PLS-R — literatura):",
                                      "How to read the quantification (PLS-R — literature):")
-        b_ho = _T("holdout externo (número publicável)", "external holdout (publishable number)")
+        b_ho = _T("holdout (número publicável)", "holdout (publishable number)")
         b_cv = _T("validação cruzada interna", "internal cross-validation")
         b_cal = _T("calibração (no treino, otimista)", "calibration (on training data, optimistic)")
         b_int = _T("validação interna 70/30 (n pequeno)", "internal 70/30 validation (small n)")
         if ho:
-            L.append((_T(f"RMSEP (holdout externo, n={ho['n']})", f"RMSEP (external holdout, n={ho['n']})"),
+            L.append((_T(f"RMSEP (holdout, n={ho['n']})", f"RMSEP (holdout, n={ho['n']})"),
                       _fmt_num(ho["rmsep"]), b_ho))
-            L.append((_T("R2 de predição (holdout externo)", "Prediction R2 (external holdout)"),
+            L.append((_T("R2 de predição (holdout)", "Prediction R2 (holdout)"),
                       _fmt_num(ho["r2"]), b_ho))
-            L.append((_T("Viés (holdout externo)", "Bias (external holdout)"), _fmt_num(ho["bias"]), b_ho))
+            L.append((_T("Viés (holdout)", "Bias (holdout)"), _fmt_num(ho["bias"]), b_ho))
         else:
-            out["avisos"].append(_T("Não há holdout externo nesta execução: o RMSEP abaixo vem da validação "
+            out["avisos"].append(_T("Não há holdout nesta execução: o RMSEP abaixo vem da validação "
                                     "interna e não é o número publicável.",
-                                    "There is no external holdout in this run: the RMSEP below comes from the "
+                                    "There is no holdout in this run: the RMSEP below comes from the "
                                     "internal validation and is not the publishable number."))
         L.append(("RMSECV", _fmt_num(po.get("rmsecv")), b_cv))
         L.append(("R2cv (Q2)", _fmt_num(po.get("r2cv"), 4), b_cv))
@@ -2036,13 +2036,13 @@ def generate_latex_template(pasta: str, projeto: Dict) -> bytes:
         _reg = parse_regressao(resumo_raw)
         _ho, _po, _esps = _reg["holdout"], _reg["pooled"], _reg["especies"]
         _lvs_q = ", ".join(f"{_esc(str(e['especie']))}: {e['lvs']}" for e in _esps) or "-"
-        _rmsep_txt = (T(f"RMSEP de {_fmt_num(_ho['rmsep'])} no holdout externo (n = {_ho['n']}; "
+        _rmsep_txt = (T(f"RMSEP de {_fmt_num(_ho['rmsep'])} no holdout (n = {_ho['n']}; "
                         f"$R^2$ de predicao = {_fmt_num(_ho['r2'])})",
-                        f"RMSEP of {_fmt_num(_ho['rmsep'])} on the external holdout (n = {_ho['n']}; "
+                        f"RMSEP of {_fmt_num(_ho['rmsep'])} on the holdout (n = {_ho['n']}; "
                         f"prediction $R^2$ = {_fmt_num(_ho['r2'])})")
                        if _ho else
-                       T(f"RMSEP de {_fmt_num(_po.get('rmsep'))} na validacao interna (sem holdout externo)",
-                         f"RMSEP of {_fmt_num(_po.get('rmsep'))} in internal validation (no external holdout)"))
+                       T(f"RMSEP de {_fmt_num(_po.get('rmsep'))} na validacao interna (sem holdout)",
+                         f"RMSEP of {_fmt_num(_po.get('rmsep'))} in internal validation (no holdout)"))
         _cv_txt = (f"RMSECV = {_fmt_num(_po.get('rmsecv'))}; $R^2_{{cv}}$ = {_fmt_num(_po.get('r2cv'), 4)}")
         if en:
             corpo = f"""%% ── Abstract ─────────────────────────────────────────────────────────────
@@ -2077,7 +2077,7 @@ PLS regression models were calibrated per species (latent variables: {_lvs_q}), 
 \\subsection{{Validation and figures of merit}}
 Performance was assessed by:
 \\begin{{itemize}}
-    \\item \\textbf{{External holdout}}: samples never used in calibration or in choosing the number of latent variables (RMSEP, prediction $R^2$ and bias);
+    \\item \\textbf{{Holdout}}: samples never used in calibration or in choosing the number of latent variables (RMSEP, prediction $R^2$ and bias);
     \\item \\textbf{{Cross-validation}}: RMSECV and $R^2_{{cv}}$ \\citep{{wold1978}};
     \\item \\textbf{{Figures of merit}}: LOD, LOQ, sensitivity and selectivity \\citep{{valderrama2009}}, with confidence intervals for LOD/LOQ \\citep{{allegrini2014}}.
 \\end{{itemize}}
@@ -2143,7 +2143,7 @@ Os modelos de regressao PLS foram calibrados por especie (variaveis latentes: {_
 \\subsection{{Validacao e figuras de merito}}
 O desempenho foi avaliado por:
 \\begin{{itemize}}
-    \\item \\textbf{{Holdout externo}}: amostras nunca usadas na calibracao nem na escolha do numero de variaveis latentes (RMSEP, $R^2$ de predicao e vies);
+    \\item \\textbf{{Holdout}}: amostras nunca usadas na calibracao nem na escolha do numero de variaveis latentes (RMSEP, $R^2$ de predicao e vies);
     \\item \\textbf{{Validacao cruzada}}: RMSECV e $R^2_{{cv}}$ \\citep{{wold1978}};
     \\item \\textbf{{Figuras de merito}}: LOD, LOQ, sensibilidade e seletividade \\citep{{valderrama2009}}, com intervalos de confianca para LOD/LOQ \\citep{{allegrini2014}}.
 \\end{{itemize}}
@@ -2173,7 +2173,7 @@ As metricas de desempenho estao na Tabela~\\ref{{tab:metricas}}.
 %% ── Conclusao ────────────────────────────────────────────────────────────
 \\section{{Conclusao}}
 % TODO: resuma os resultados e as implicacoes em 1-2 paragrafos.
-% Relate o RMSEP do holdout externo como o desempenho do metodo; os numeros da validacao
+% Relate o RMSEP do holdout como o desempenho do metodo; os numeros da validacao
 % cruzada sao otimistas.
 """
     elif en:
@@ -2588,8 +2588,8 @@ def generate_pptx_report(pasta: str, projeto: Dict,
             (_T(f"Validação externa: holdout com n = {_ho['n']} (RMSEP do holdout é o número publicável)",
                 f"External validation: holdout with n = {_ho['n']} (the holdout RMSEP is the publishable number)")
              if _ho else
-             _T("Sem holdout externo nesta execução: o RMSEP vem da validação interna",
-                "No external holdout in this run: the RMSEP comes from the internal validation")),
+             _T("Sem holdout nesta execução: o RMSEP vem da validação interna",
+                "No holdout in this run: the RMSEP comes from the internal validation")),
             _T("Figuras de mérito: LOD/LOQ com IC, sensibilidade e seletividade (Valderrama et al., 2009)",
                "Figures of merit: LOD/LOQ with CI, sensitivity and selectivity (Valderrama et al., 2009)"),
             _T(f"Dados: {metricas['N samples']} amostras{_cls_pt}",
@@ -2761,11 +2761,11 @@ def generate_pptx_report(pasta: str, projeto: Dict,
         _ho_rot = next((k for k in _l if k.startswith("RMSEP (") and ("holdout" in k)), None)
         conc = [
             _T(f"• Pré-processamento {_pp}", f"• Preprocessing {_pp}"),
-            (_T(f"• {_ho_rot} = {_l[_ho_rot]}; R2 de predição = {_l.get(_T('R2 de predição (holdout externo)', 'Prediction R2 (external holdout)'), '—')}",
-                f"• {_ho_rot} = {_l[_ho_rot]}; prediction R2 = {_l.get(_T('R2 de predição (holdout externo)', 'Prediction R2 (external holdout)'), '—')}")
+            (_T(f"• {_ho_rot} = {_l[_ho_rot]}; R2 de predição = {_l.get(_T('R2 de predição (holdout)', 'Prediction R2 (holdout)'), '—')}",
+                f"• {_ho_rot} = {_l[_ho_rot]}; prediction R2 = {_l.get(_T('R2 de predição (holdout)', 'Prediction R2 (holdout)'), '—')}")
              if _ho_rot else
-             _T("• Sem holdout externo: o RMSEP interno não é o número publicável",
-                "• No external holdout: the internal RMSEP is not the publishable number")),
+             _T("• Sem holdout: o RMSEP interno não é o número publicável",
+                "• No holdout: the internal RMSEP is not the publishable number")),
             _T(f"• RMSECV = {_l.get('RMSECV', '—')}  |  R2cv = {_l.get('R2cv (Q2)', '—')}  |  RMSEC = {_l.get('RMSEC', '—')}",
                f"• RMSECV = {_l.get('RMSECV', '—')}  |  R2cv = {_l.get('R2cv (Q2)', '—')}  |  RMSEC = {_l.get('RMSEC', '—')}"),
             _T(f"• {metricas['N samples']} amostras" + ("" if _uma else f", {metricas['N classes']} classes"),
@@ -2784,9 +2784,9 @@ def generate_pptx_report(pasta: str, projeto: Dict,
             _T(f"• {metricas['N samples']} amostras, {metricas['N classes']} classes",
                f"• {metricas['N samples']} samples, {metricas['N classes']} classes"),
             _T(f"• Validação: permutação de Y (p = {metricas['p permutation']}), "
-               f"Wold, CV-ANOVA e holdout externo",
+               f"Wold, CV-ANOVA e holdout",
                f"• Validation: Y-permutation (p = {metricas['p permutation']}), "
-               f"Wold, CV-ANOVA and external holdout"),
+               f"Wold, CV-ANOVA and holdout"),
             _T("• O modelo fica salvo (.joblib) para prever amostras novas",
                "• The model is saved (.joblib) to predict new samples"),
         ]

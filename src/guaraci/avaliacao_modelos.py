@@ -760,7 +760,7 @@ def _fig_shap_benchmark(X_raw: np.ndarray, y_int: np.ndarray,
     explicacao (`shap_values`) roda em `X_holdout_raw`/`y_holdout_int`
     quando fornecidos -- nunca amostras que o modelo ja viu no ajuste, a
     mesma disciplina de honestidade ja aplicada ao resto do pipeline
-    (holdout externo p/ metricas, split-conformal p/ intervalo). Sem
+    (holdout p/ metricas, split-conformal p/ intervalo). Sem
     holdout (`None`, retrocompativel com chamadas antigas e com
     `frac_holdout=0`), cai no comportamento ANTERIOR -- explica uma
     subamostra do proprio TREINO, reconhecidamente otimista (a

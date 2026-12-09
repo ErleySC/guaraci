@@ -349,17 +349,17 @@ def itens(cfg: Any = None, dados: Optional[ResumoDados] = None, resultado: Optio
                          "number of latent variables chosen on the same validation that measures the error: the metric is optimistic.")
     out.append(Item("selecao_lvs", ("Escolha de variaveis latentes", "Latent variable choice")[L], e, d[L]))
 
-    # 5. holdout externo
+    # 5. holdout
     n_ho = _num(res.get("Holdout n"))
     frac = _num(g("frac_holdout", 0.0)) or 0.0
     if n_ho:
-        e, d = OK, (f"holdout externo com {int(n_ho)} leituras.", f"external holdout with {int(n_ho)} readings.")
+        e, d = OK, (f"holdout com {int(n_ho)} leituras.", f"holdout with {int(n_ho)} readings.")
     elif frac > 0:
-        e, d = OK, (f"holdout externo configurado ({frac:.0%} das unidades).", f"external holdout configured ({frac:.0%} of units).")
+        e, d = OK, (f"holdout configurado ({frac:.0%} das unidades).", f"holdout configured ({frac:.0%} of units).")
     else:
-        e, d = ATENCAO, ("sem holdout externo: o desempenho vem so' da validacao cruzada.",
-                         "no external holdout: performance comes from cross-validation only.")
-    out.append(Item("holdout_externo", ("Holdout externo", "External holdout")[L], e, d[L]))
+        e, d = ATENCAO, ("sem holdout: o desempenho vem so' da validacao cruzada.",
+                         "no holdout: performance comes from cross-validation only.")
+    out.append(Item("holdout_externo", ("Holdout", "Holdout")[L], e, d[L]))
 
     # 6. holdout tocado (o programa nao sabe)
     out.append(Item("holdout_intocado", ("Holdout sem uso nas escolhas", "Holdout unused in choices")[L], DECLARAR,

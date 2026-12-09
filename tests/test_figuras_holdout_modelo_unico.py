@@ -1,4 +1,4 @@
-"""Regressao PLS de modelo unico (pooled): pontos do HOLDOUT externo no
+"""Regressao PLS de modelo unico (pooled): pontos do HOLDOUT no
 predito x medido e figuras de coeficientes b / Williams do modelo final.
 
 So' figuras: os numeros devolvidos pela regressao nao mudam com o holdout
@@ -81,7 +81,9 @@ def captura(monkeypatch):
 def test_holdout_aparece_no_predito_medido_e_nas_figuras_extras(tmp_path, captura):
     r = _rodar(tmp_path, com_holdout=True)
     assert r["holdout"] is not None and r["holdout"]["n"] == 10
-    assert any("holdout" in t.lower() for t in captura["legendas"])
+    assert any("not used in calibration" in t.lower() for t in captura["legendas"])
+    assert any("internal validation" in t.lower() for t in captura["legendas"])
+    assert not any("external" in t.lower() for t in captura["legendas"])
     assert captura["marcadores"] == 3            # calibracao, validacao, holdout
     _a, k = captura["extras"]["fig_predito_medido_faixa"]
     assert len(np.ravel(k["y_holdout"])) == 10

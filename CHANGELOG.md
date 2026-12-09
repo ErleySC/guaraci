@@ -7,6 +7,17 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 `guaraci.__version__` (hoje `1.0.0`). A política de compatibilidade está em
 `docs/contribuir/compatibilidade_da_api.md`.
 
+## Não lançado — rótulos de figura e de relatório (2026-12-09)
+
+Só texto; nenhum número muda. Achado ao conferir as figuras de um trabalho acadêmico contra o programa.
+- **"Teste externo" / "holdout externo" viram "teste" / "holdout"** em figuras, relatórios, console, ajuda e README. O
+  holdout do Guaraci é sempre um corte dos dados que você entrega (misturas separadas antes da calibração), nunca um
+  conjunto de outro lote ou de outra sessão; "externo" prometia mais do que o programa faz. Nas figuras de regressão a
+  legenda diz "Teste, misturas não usadas na calibração". As chaves do `config.yaml` (`holdout_fracao` etc.) não mudam.
+- **Predito × medido**: os triângulos são a **validação interna** (divisão SPXY 70/30 da calibração) e a faixa cinza é o
+  RMSEP dessa validação; a legenda agora diz isso (antes: "Validation"). O painel (c) da figura `figS2_pls_regressao`
+  (resíduos da validação interna) passa a usar a cor e o marcador da validação interna, e não o verde do teste.
+
 ## v1.0.0 — revisão de 2026-12-07 (mesma versão)
 
 A etiqueta `v1.0.0` foi movida de novo para incluir o que segue. Uma cópia da `v1.0.0` baixada antes de 2026-12-07

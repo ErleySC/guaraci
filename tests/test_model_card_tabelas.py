@@ -55,7 +55,7 @@ def test_classe_unica_e_critica_so_nos_niveis_que_classificam():
 
 def test_model_card_traz_holdout_resumo_no_topo_e_acuracia_por_classe(card_de_uma_execucao_real):
     card = card_de_uma_execucao_real
-    assert "## Holdout externo" in card
+    assert "## Holdout" in card
     # R5-11: resumo no topo; ressalvas so' dos modulos que rodaram
     assert card.index(MARCADOR_LEIA_PRIMEIRO) < card.index("## 1. Detalhes do Modelo")
     assert "**SHAP:**" not in card and "benchmark:**" not in card

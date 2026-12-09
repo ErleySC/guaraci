@@ -133,7 +133,13 @@ _EN_PT: List[Tuple[str, str]] = [
     ("(b) Per-class metrics (one-vs-rest)", "(b) Métricas por classe (um contra todos)"),
     ("Value (cross-validation)", "Valor (validação cruzada)"),
     ("Metric (CV)", "Métrica (VC)"), ("CV (training)", "VC (treino)"), ("Holdout (test)", "Holdout (teste)"),
-    ("External holdout (n=", "Holdout externo (n="), ("External holdout", "Holdout externo"),
+    ("Test, samples not used in calibration (n=", "Teste, misturas não usadas na calibração (n="),
+    ("Test, samples not used in calibration", "Teste, misturas não usadas na calibração"),
+    ("Internal validation (n=", "Validação interna (n="), ("Internal validation", "Validação interna"),
+    ("y = x ± RMSEP of internal validation (", "y = x ± RMSEP da validação interna ("),
+    ("± RMSEP of test (", "± RMSEP do teste ("),
+    ("(c) Residuals — internal validation\nBias = mean(pred − ref) = ", "(c) Resíduos — validação interna\nViés = média(pred − ref) = "),
+    (" internal validation points inside ±RMSEP", " pontos da validação interna dentro de ±RMSEP"),
     ("Balanced Accuracy (CV fold)", "Acurácia balanceada (dobra da VC)"),
     ("Balanced accuracy (CV group-aware)\nvars: nos metodos com selecao aninhada, MEDIA de variaveis selecionadas "
      "entre as dobras de CV [faixa min-max]",
@@ -343,6 +349,8 @@ _REGEX: List[Tuple[str, str, str]] = [
     (r"\b(\d+) VL\)", r"\1 VL)", r"\1 LV)"),
     (r"limite de (T2|Q) \(alpha", r"limite de \1 (alpha", r"\1 limit (alpha"),
     (r"(\d+)/(\d+) pontos de validação", r"\1/\2 pontos de validação", r"\1/\2 validation points"),
+    (r"; (\d+)/(\d+) holdout\b|; (\d+)/(\d+) test\b", r"; \1\3/\2\4 teste", r"; \1\3/\2\4 test"),
+    (r"(\d+)/(\d+) pontos da validação interna|(\d+)/(\d+) internal validation points", r"\1\3/\2\4 pontos da validação interna", r"\1\3/\2\4 internal validation points"),
 ]
 
 

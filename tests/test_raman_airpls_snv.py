@@ -2,7 +2,7 @@
 """R7: preset `airpls_snv_sg_mc` (AirPLS -> SNV -> SG -> mean-centering), a tela [2.4] do Raman que o grava com
 `remover_raios_cosmicos: true`, e a exportacao portatil do modelo com AirPLS e com a etapa de raios cosmicos.
 
-Fase 1 (Raman sintetico de quantificacao, CV agrupada): R2 do teste externo 0,76 -> 0,96 e R2cv 0,879 -> 0,988 com
+Fase 1 (Raman sintetico de quantificacao, CV agrupada): R2 do teste 0,76 -> 0,96 e R2cv 0,879 -> 0,988 com
 faixa >= 200 + raios cosmicos + SNV (a normalizacao e' o que faltava: a intensidade Raman absoluta depende de
 potencia, foco e densidade da amostra)."""
 from __future__ import annotations

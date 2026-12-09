@@ -53,7 +53,7 @@ _REGRESSAO = """
     Bias ......: 0.1984
     (RMSEP acima = validacao INTERNA: split 70/30 dos dados de
      treino, n pequeno; nao e' o numero publicavel.)
-    RMSEP (holdout externo) : 0.829   n=12  R2=0.973  bias=-0.061   <- numero publicavel
+    RMSEP (holdout) : 0.829   n=12  R2=0.973  bias=-0.061   <- numero publicavel
     DModY critico (SIMCA): 2.145
     Amostras fora do DModY: 0
 

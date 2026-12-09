@@ -43,8 +43,8 @@ DUVIDAS: Dict[str, Dict[str, Any]] = {
                    "The model explains the calibration samples well and predicts new ones poorly: the gap between R2 and Q2 measures how much it memorised."),
         por_que=("Variaveis latentes demais para o numero de amostras independentes, replicas da mesma amostra em treino e teste, selecao de variaveis feita fora da validacao.",
                  "Too many latent variables for the number of independent samples, replicates of the same sample in training and test, variable selection done outside the validation."),
-        fazer=("Reduza o maximo de variaveis latentes, use o criterio de Wold, mantenha a validacao por grupo ligada e confira o erro num holdout externo.",
-               "Lower the maximum latent variables, use the Wold criterion, keep group validation on and check the error on an external holdout."),
+        fazer=("Reduza o maximo de variaveis latentes, use o criterio de Wold, mantenha a validacao por grupo ligada e confira o erro num holdout.",
+               "Lower the maximum latent variables, use the Wold criterion, keep group validation on and check the error on an holdout."),
         onde=(("tela", "modelo"), ("tela", "validacao"), ("grafico", "selecao_lvs"), ("manual", "2.2"))),
     "overfitting": dict(
         nome=("Sobreajuste (overfitting)", "Overfitting"),
@@ -264,8 +264,8 @@ DUVIDAS: Dict[str, Dict[str, Any]] = {
                    "A perfect hit rate with few independent units almost always means the test saw something of the training, not that the model is perfect."),
         por_que=("Replicas ou lotes da mesma amostra em treino e teste, selecao de variaveis feita com todos os dados, ou cada classe medida num dia diferente (o modelo separa sessoes, nao a quimica).",
                  "Replicates or batches of the same sample in training and test, variable selection done with all the data, or each class measured on a different day (the model separates sessions, not chemistry)."),
-        fazer=("Confira se a validacao por grupo esta ligada, rode a auditoria de delineamento e compare com o holdout externo antes de citar o numero.",
-               "Check that group validation is on, run the design audit and compare with the external holdout before citing the number."),
+        fazer=("Confira se a validacao por grupo esta ligada, rode a auditoria de delineamento e compare com o holdout antes de citar o numero.",
+               "Check that group validation is on, run the design audit and compare with the holdout before citing the number."),
         onde=(("tela", "auditoria"), ("tela", "validacao"), ("grafico", "holdout"))),
     "plsda_vs_simca": dict(
         nome=("PLS-DA ou DD-SIMCA", "PLS-DA or DD-SIMCA"),
@@ -386,8 +386,8 @@ DUVIDAS: Dict[str, Dict[str, Any]] = {
                    "Before publishing, the result must show that the test saw nothing of the training and carry the metric's uncertainty."),
         por_que=("Vazamento entre treino e teste e' o erro mais comum em estudos com aprendizado de maquina e invalida a metrica sem aparecer nela.",
                  "Leakage between training and test is the most common error in machine-learning studies and invalidates the metric without showing in it."),
-        fazer=("Confira: auditoria de delineamento sem item critico, validacao por grupo ligada, holdout externo com intervalo e teste de permutacao abaixo de 0,05; o resumo_modelo.txt da execucao traz esses pontos.",
-               "Check: design audit with no critical item, group validation on, external holdout with its interval and permutation test below 0.05; the run's resumo_modelo.txt has these points."),
+        fazer=("Confira: auditoria de delineamento sem item critico, validacao por grupo ligada, holdout com intervalo e teste de permutacao abaixo de 0,05; o resumo_modelo.txt da execucao traz esses pontos.",
+               "Check: design audit with no critical item, group validation on, holdout with its interval and permutation test below 0.05; the run's resumo_modelo.txt has these points."),
         onde=(("tela", "auditoria"), ("tela", "relatorios"), ("comando", "relatorio"))),
     "citar_guaraci": dict(
         nome=("Como citar o Guaraci", "How to cite Guaraci"),

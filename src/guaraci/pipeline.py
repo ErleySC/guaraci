@@ -235,7 +235,7 @@ def _concluir_execucao(pasta: str) -> None:
 NOME_MARCADOR_FALHA_ETAPA = "ETAPAS_COM_FALHA.txt"
 
 # Falhas de etapas que entregam o resultado principal (regressao em
-# Quantificacao, RMSEP do holdout externo, modelo de regressao no pacote
+# Quantificacao, RMSEP do holdout, modelo de regressao no pacote
 # exportado). Antes viravam uma linha "[AVISO]" no meio do log e a execucao
 # dizia "Pipeline concluido." e saia com 0. `_executar_impl` zera a lista no
 # inicio; o resumo final, o model card, o marcador e o codigo de saida de
@@ -1680,7 +1680,7 @@ def pls_regressao_pooled(
     r2cv   = float(r2_score(Yc, Yc_cv)) if len(np.unique(np.asarray(Yc))) > 1 else float("nan")
 
     if should_generate(cfg, "regressao"):
-        # Pontos do HOLDOUT externo so' para as figuras (o RMSEP publicavel
+        # Pontos do HOLDOUT so' para as figuras (o RMSEP publicavel
         # do holdout continua sendo calculado no bloco M-05b abaixo).
         _ho_fig = _predicoes_holdout_para_figura(pipe_final, X_holdout,
                                                  conc_holdout)
@@ -1757,7 +1757,7 @@ def pls_regressao_pooled(
               "estimar ruido instrumental)")
     log.info(f"  DModY critico (SIMCA): {_dmody_res_pooled['dmody_crit']:.3f}"
           f"  |  amostras fora: {_dmody_res_pooled['n_fora_do_modelo']}")
-    # M-05b: RMSEP no HOLDOUT externo (o rmsep acima vem do split interno).
+    # M-05b: RMSEP no HOLDOUT (o rmsep acima vem do split interno).
     _ho_pooled: Optional[Dict[str, Any]] = None
     _erro_ho: Optional[np.ndarray] = None
     _grupos_ho: Optional[np.ndarray] = None
@@ -1783,11 +1783,11 @@ def pls_regressao_pooled(
                     "bias": float(np.mean(_yh - _ch[_ok])),
                     "sep": _razoes_ho["sep"], "rpd": _razoes_ho["rpd"], "rer": _razoes_ho["rer"],
                     "tabela_especie": []}
-                log.info(f"  RMSEP (HOLDOUT externo, n={_ho_pooled['n']}): "
+                log.info(f"  RMSEP (HOLDOUT, n={_ho_pooled['n']}): "
                          f"{_ho_pooled['rmsep']:.3f}  [numero publicavel; o "
                          f"RMSEP interno vem de split 70/30]")
                 if np.isfinite(_razoes_ho["rpd"]):
-                    log.info(f"  RPD (HOLDOUT externo): {_razoes_ho['rpd']:.2f}  |  RER: "
+                    log.info(f"  RPD (HOLDOUT): {_razoes_ho['rpd']:.2f}  |  RER: "
                              f"{_razoes_ho['rer']:.1f}  [o RPD acima usa a validacao interna]")
                 _alerta_ho = alerta_holdout_regressao(_ho_pooled, rmsecv)
                 if _alerta_ho:
@@ -1800,7 +1800,7 @@ def pls_regressao_pooled(
                         f"o RMSEP do holdout inclui esses erros. Confira essas amostras antes de reportar.")
         except Exception as _e_hp:  # noqa: BLE001 -- o resto da regressao segue
             log.warning(f"  [AVISO] RMSEP do holdout nao calculado: {_e_hp}")
-            _registrar_falha_etapa(f"RMSEP do holdout externo (regressao): {_e_hp}")
+            _registrar_falha_etapa(f"RMSEP do holdout (regressao): {_e_hp}")
     _diag_pooled = diagnosticos_par(
         X_raw, Y_reg.ravel(), mae_id, cfg, np.asarray(Yc).ravel(), rmsecv, n_opt_reg,
         erro_cv=np.asarray(Yc_cv).ravel() - np.asarray(Yc).ravel(), grupos_cv=mae_id[ic] if mae_id is not None else None,
@@ -1880,7 +1880,7 @@ def _predicoes_holdout_para_figura(
         pipe_final: Pipeline, X_holdout: Optional[np.ndarray],
         conc_holdout: Optional[np.ndarray]
         ) -> Optional[Tuple[np.ndarray, np.ndarray]]:
-    """(y, y_hat) do holdout externo pelo modelo final, so' para desenhar.
+    """(y, y_hat) do holdout pelo modelo final, so' para desenhar.
 
     Mesmo filtro do RMSEP do holdout (resposta nao-NaN, n >= 2). Qualquer
     falha devolve None: a figura sai como antes, sem os pontos externos."""
@@ -2168,7 +2168,7 @@ def avaliar_quantificacao_holdout(
         pipelines_especie: Dict[str, Dict[str, Any]], X_holdout: np.ndarray,
         rotulos_usados: np.ndarray, conc_holdout: np.ndarray,
         ) -> Optional[Dict[str, Any]]:
-    """RMSEP no HOLDOUT externo.
+    """RMSEP no HOLDOUT.
 
     Antes, o holdout de 25% era reservado e NUNCA avaliado pela regressao: o
     "RMSEP" publicado vinha de um split interno 70/30 (n_val pequeno).
@@ -2527,7 +2527,7 @@ def _etapa_regressao_pls(*, X_holdout, X_raw, _G, _conc_holdout, cam_modelo, cfg
                         np.unique(rotulos if _treino_verd else _rot_quant), cfg, pasta, n_splits,
                         rotulos_treino=(rotulos if _treino_verd else None))
                     if reg_esp is not None:
-                        # M-05b: RMSEP do HOLDOUT externo (o "RMSEP" interno
+                        # M-05b: RMSEP do HOLDOUT (o "RMSEP" interno
                         # abaixo vem de um split 70/30 dos dados de treino).
                         reg_esp["holdout"] = None
                         if (X_holdout is not None and _conc_holdout is not None
@@ -2546,7 +2546,7 @@ def _etapa_regressao_pls(*, X_holdout, X_raw, _G, _conc_holdout, cam_modelo, cfg
                                 if reg_esp["holdout"] is not None:
                                     _h = reg_esp["holdout"]
                                     log.info(
-                                        f"  RMSEP (HOLDOUT externo, n={_h['n']}): "
+                                        f"  RMSEP (HOLDOUT, n={_h['n']}): "
                                         f"{_h['rmsep']:.3f}  R2={_h['r2']:.3f}  "
                                         f"bias={_h['bias']:.3f}  [numero publicavel; "
                                         f"o RMSEP interno abaixo vem de split 70/30]")
@@ -2558,7 +2558,7 @@ def _etapa_regressao_pls(*, X_holdout, X_raw, _G, _conc_holdout, cam_modelo, cfg
                                 # publicavel (holdout) faltou: registrado.
                                 log.warning(f"  [AVISO] RMSEP do holdout nao calculado: {_e_hq}")
                                 _registrar_falha_etapa(
-                                    f"RMSEP do holdout externo (regressao por especie): {_e_hq}")
+                                    f"RMSEP do holdout (regressao por especie): {_e_hq}")
                         log.info(f"  Especies modeladas: {reg_esp['n_especies']}")
                         log.info(f"  R2cal (pooled): {reg_esp['r2c']:.4f}  |  "
                               f"R2val (pooled): {reg_esp['r2v']:.4f}")
@@ -3409,7 +3409,7 @@ def _etapa_resumo_e_relatorios(*, Q, T2, T_pls, X_holdout, X_raw, _G, _achados_a
 
 
 def _etapa_avaliar_holdout(*, X_holdout, _mae_id_holdout, cfg, lb, metricas_finais, metricas_funcoes, n_holdout, pasta, pls_final, preproc_full, rotulos_holdout):
-    """Etapa 8b: avaliacao do modelo no holdout externo (metricas, BCa, conformal de classificacao, figura).
+    """Etapa 8b: avaliacao do modelo no holdout (metricas, BCa, conformal de classificacao, figura).
 
     Extraido de `_executar_impl` (P6, 2026-09-26) sem mudanca de logica:
     entradas e saidas explicitas; paridade bit a bit conferida."""
@@ -3824,7 +3824,7 @@ def _etapa_diagnosticos_e_figuras(*, P_pls, T_pls, X_processed, X_raw, Y_bin, Y_
 
 
 def _etapa_holdout_e_estrategia_cv(*, X_raw, _G, _eixo_orig, cfg, conc, mae_id, n_orig, relatorio_balanco, rotulos, usar_grupos):
-    """Etapa 1d: estrategia de CV (agrupada quando ha grupos) e reserva do holdout externo (agrupado e estratificado quando ha' grupos) ANTES de qualquer escolha de modelo.
+    """Etapa 1d: estrategia de CV (agrupada quando ha grupos) e reserva do holdout (agrupado e estratificado quando ha' grupos) ANTES de qualquer escolha de modelo.
 
     Extraido de `_executar_impl` (P6, 2026-09-26) sem mudanca de logica:
     entradas e saidas explicitas; paridade bit a bit conferida."""

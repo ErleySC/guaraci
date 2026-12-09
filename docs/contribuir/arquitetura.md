@@ -13,7 +13,7 @@ Config (config.py, _CONFIG_SPEC em config_io.py — fonte única dos campos)
   → pipeline.executar  (_executar_impl)
       truncamento espectral → holdout agrupado estratificado → pré-processamento
       → CV (StableStratifiedGroupKFold) → permutação → métricas/BCa → DD-SIMCA/AD
-      → regressão por espécie / pooled (holdout externo) → figuras → resultados_io
+      → regressão por espécie / pooled (holdout) → figuras → resultados_io
   → saída: <pasta>/<Amostra>/<Modo>/<execução>/{Graficos,Tabelas,Modelos,Relatorios}
 ```
 

@@ -160,7 +160,7 @@ def _float_ou_none(txt: Optional[str]) -> Optional[float]:
 
 
 class HoldoutRegressao(TypedDict):
-    """`RMSEP (holdout externo)` do resumo."""
+    """`RMSEP (holdout)` do resumo."""
     rmsep: Optional[float]
     n: int
     r2: Optional[float]
@@ -235,7 +235,7 @@ def parse_regressao(resumo: str) -> Regressao:
     if m:
         pooled["n_fora_dmody"] = float(m.group(1))
     saida["pooled"] = pooled
-    m = re.search(r"RMSEP \(holdout externo\)\s*:\s*(" + _NUM + r")\s+n=(\d+)\s+R2=(" + _NUM + r")\s+bias=(" + _NUM + ")", bloco)
+    m = re.search(r"RMSEP \(holdout\)\s*:\s*(" + _NUM + r")\s+n=(\d+)\s+R2=(" + _NUM + r")\s+bias=(" + _NUM + ")", bloco)
     if m:
         saida["holdout"] = {"rmsep": _float_ou_none(m.group(1)), "n": int(m.group(2)),
                             "r2": _float_ou_none(m.group(3)), "bias": _float_ou_none(m.group(4))}
