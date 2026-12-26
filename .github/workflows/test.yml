@@ -71,7 +71,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7
         with:
-          python-version: "3.11"
+          python-version: "3.12"   # scipy 1.18 (a do golden) exige 3.12+
       - name: Install nas versoes do golden
         run: pip install "numpy==2.4.6" "scipy==1.18.0" "scikit-learn==1.9.0" pytest hypothesis -e ".[reports]"
       - name: Golden numerico
