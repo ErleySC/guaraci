@@ -113,6 +113,21 @@ def _cli_em_portugues(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _web_abre_no_idioma_dos_testes_de_tela(request, monkeypatch):
+    """O app web passou a abrir no idioma de GUARACI_IDIOMA (antes abria sempre em ingles e o motor rodava no
+    idioma da variavel: tela em PT, resultado em EN). Os testes do web foram escritos sobre a tela em ingles,
+    entao nos modulos que usam o AppTest a variavel fica "en": tela, motor e relatorios no mesmo idioma.
+    Quem testa o portugues no web troca `session_state.lang` (e a variavel acompanha, como no app)."""
+    mod = getattr(request, "module", None)
+    try:
+        fonte = open(mod.__file__, encoding="utf-8").read() if mod is not None and getattr(mod, "__file__", None) else ""
+    except OSError:
+        fonte = ""
+    if "AppTest" in fonte and not getattr(mod, "IDIOMA_PT_NOS_TESTES_DE_CLI", False):
+        monkeypatch.setenv("GUARACI_IDIOMA", "en")
+
+
+@pytest.fixture(autouse=True)
 def _tecnica_selecionada_isolada():
     """A tela [2.4] (`_menu_technique`) grava a tecnica escolhida em `guaraci._TECNICA_SELECIONADA`, estado global do
     modulo que o cabecalho e o resumo leem. Teste que dirige a tela de verdade nao pode deixar a escolha para o teste

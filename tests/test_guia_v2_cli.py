@@ -74,7 +74,10 @@ def test_tela_inicial_nao_tem_caixa_de_execucao_nem_hardware():
 
 def test_status_tem_proximo_passo_e_aponta_o_exemplo_sem_dados():
     saida = _capturar(lambda: g._print_status(g.Config()))
-    assert "Proximo passo" in saida and "[2.3]" in saida and "[1.1]" in saida
+    # modo padrao (pasta de espectros): o campo `pasta_dados` mora em [2.2] Projeto, nao em [2.3] Dados
+    assert "Proximo passo" in saida and "[2.2] Projeto" in saida and "[1.1]" in saida
+    saida_csv = _capturar(lambda: g._print_status(g.Config(mode="csv")))
+    assert "[2.3] Dados" in saida_csv   # no modo csv o campo e' `arquivo_csv`, em [2.3]
 
 
 def test_status_com_dados_prontos_sugere_rodar(tmp_path):

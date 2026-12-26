@@ -352,6 +352,27 @@
       ],
       "tipo": "list"
     },
+    "excluir_amostras": {
+      "attr": "exclude_samples",
+      "max": null,
+      "min": null,
+      "opcoes": null,
+      "tipo": "list"
+    },
+    "excluir_amostras_motivo": {
+      "attr": "exclude_samples_reason",
+      "max": null,
+      "min": null,
+      "opcoes": null,
+      "tipo": "str"
+    },
+    "excluir_amostras_total": {
+      "attr": "exclude_samples_total",
+      "max": 10000000,
+      "min": 0,
+      "opcoes": null,
+      "tipo": "int"
+    },
     "excluir_classes": {
       "attr": "exclude_classes",
       "max": null,
@@ -2407,6 +2428,16 @@
         "forma": "funcao"
       }
     },
+    "cartao_resultado": {
+      "VEREDITOS": {
+        "forma": "constante",
+        "tipo": "dict"
+      },
+      "montar_cartao": {
+        "assinatura": "(resumo: str, achados: Union[None, list[dict[str, str]]] = None, lang: str = 'PT') -> dict[str, Any]",
+        "forma": "funcao"
+      }
+    },
     "catalogo": {
       "COMANDOS": {
         "forma": "constante",
@@ -3617,6 +3648,21 @@
             "tipo": "Tuple[str, ...]"
           },
           {
+            "nome": "exclude_samples",
+            "tem_default": true,
+            "tipo": "Tuple[str, ...]"
+          },
+          {
+            "nome": "exclude_samples_reason",
+            "tem_default": true,
+            "tipo": "str"
+          },
+          {
+            "nome": "exclude_samples_total",
+            "tem_default": true,
+            "tipo": "int"
+          },
+          {
             "nome": "executar_etapa4",
             "tem_default": true,
             "tipo": "bool"
@@ -4574,6 +4620,20 @@
       },
       "listar": {
         "assinatura": "() -> list[str]",
+        "forma": "funcao"
+      }
+    },
+    "exploracao": {
+      "carregar_para_explorar": {
+        "assinatura": "(cfg: Any) -> dict[str, Any]",
+        "forma": "funcao"
+      },
+      "ids_das_amostras": {
+        "assinatura": "(n: int) -> list[str]",
+        "forma": "funcao"
+      },
+      "pca_exploratoria": {
+        "assinatura": "(X: numpy.ndarray, n_comp: int = 5, incluir: Union[None, numpy.ndarray] = None, alpha: float = 0.05) -> dict[str, Any]",
         "forma": "funcao"
       }
     },
@@ -5849,6 +5909,21 @@
             "tipo": "Tuple[str, ...]"
           },
           {
+            "nome": "exclude_samples",
+            "tem_default": true,
+            "tipo": "Tuple[str, ...]"
+          },
+          {
+            "nome": "exclude_samples_reason",
+            "tem_default": true,
+            "tipo": "str"
+          },
+          {
+            "nome": "exclude_samples_total",
+            "tem_default": true,
+            "tipo": "int"
+          },
+          {
             "nome": "executar_etapa4",
             "tem_default": true,
             "tipo": "bool"
@@ -6995,6 +7070,10 @@
       },
       "idioma": {
         "assinatura": "(lang: Union[None, str] = None) -> str",
+        "forma": "funcao"
+      },
+      "idioma_do_sistema": {
+        "assinatura": "() -> Union[None, str]",
         "forma": "funcao"
       },
       "idioma_escolhido": {

@@ -579,8 +579,9 @@ def _set_lang(l: str) -> None:
 
 def _sincronizar_idioma() -> None:
     """Um idioma so' para menu, mensagens e relatorios: GUARACI_IDIOMA definida pelo usuario vence;
-    senao vale o idioma gravado com [I], e ele passa a valer para os relatorios. Sem escolha gravada
-    a variavel fica como esta' e tudo segue o padrao ingles (idioma_relatorio.idioma)."""
+    senao vale o idioma gravado com [I], e ele passa a valer para os relatorios. Sem escolha gravada,
+    um sistema em portugues abre em portugues; nos demais a variavel fica como esta' e tudo segue o
+    padrao ingles (idioma_relatorio.idioma)."""
     env = os.environ.get("GUARACI_IDIOMA", "").strip().lower()
     if env:
         _STATE["lang"] = "EN" if env.startswith("en") else "PT"
@@ -588,6 +589,12 @@ def _sincronizar_idioma() -> None:
     try:
         salvo = _LANG_FLAG.read_text(encoding="utf-8").strip()
     except OSError:
+        salvo = ""
+    if salvo not in ("EN", "PT"):
+        from guaraci.idioma_relatorio import idioma_do_sistema
+        if idioma_do_sistema() == "pt":
+            _STATE["lang"] = "PT"
+            os.environ["GUARACI_IDIOMA"] = "pt"
         return
     if salvo in ("EN", "PT"):
         _STATE["lang"] = salvo
@@ -1285,6 +1292,7 @@ _FRASE_PT = {
     "Column name or empty": "Nome de coluna ou vazio",
     "Existing column name in CSV": "Nome de uma coluna do CSV",
     "List of class names": "Lista de nomes de classe",
+    "List of #positions": "Lista de posicoes #k",
     "Escolha na lista / Choose from list": "Escolha na lista",
     "somente puras | todas as amostras  (EN: only pure | all samples)": "somente puras | todas as amostras",
     "Ver menu Codificacao": "Ver a tela Codificacao DX [2.9]",
@@ -2496,12 +2504,17 @@ def _print_status(cfg: Config) -> None:
         # M-17c: com modo csv valido nao ha' "Pasta invalida" -- a fonte e' o arquivo.
         if _csv and os.path.isfile(_csv):
             dados_str = f"[g]CSV: {escape(os.path.basename(_csv))}[/g]"
+        elif not _csv.strip():
+            dados_str = f"[{PM}]{'CSV ainda nao escolhido' if is_pt else 'CSV not chosen yet'}[/{PM}]"
         else:
             dados_str = (f"[err]{'CSV nao encontrado' if is_pt else 'CSV not found'}[/err]")
     elif pasta_ok and n_dx > 0:
         dados_str = f"[g]{_t('dados_ok', n=n_dx)}[/g]"
     elif pasta_ok:
         dados_str = f"[warn]{escape(str(pasta))}[/warn]"
+    elif str(pasta or "").strip() in ("", "dados"):
+        # Primeira abertura: a pasta e' o padrao e ainda nao existe. "Pasta invalida" assustava quem nem escolheu.
+        dados_str = f"[{PM}]{'pasta ainda nao escolhida' if is_pt else 'folder not chosen yet'}[/{PM}]"
     else:
         dados_str = f"[err]{_t('dados_err')}[/err]"
 
@@ -2525,13 +2538,28 @@ def _print_status(cfg: Config) -> None:
         f"  [{PM}]{rot}:[/{PM}] [{PA}][{escape(tecla)}][/{PA}] {escape(texto)}"))
 
 
+def _campo_da_fonte(cfg: Optional[Config]) -> str:
+    """Campo que aponta os dados no modo atual: o arquivo (csv, multielementar) ou a pasta (os demais)."""
+    modo = str(getattr(cfg, "mode", "") or "")
+    return "arquivo_csv" if modo in ("csv", "multielementar") else "pasta_dados"
+
+
+def _tela_do_campo_da_fonte(cfg: Optional[Config]) -> Tuple[str, str]:
+    """(tecla, nome) da tela onde fica o campo da fonte de dados. `pasta_dados` mora em [2.2] Projeto e
+    `arquivo_csv` em [2.3] Dados: o "Proximo passo" mandava sempre para [2.3], onde a pasta nao aparece."""
+    L = 1 if _lang() == "EN" else 0
+    t = _cat.tela(_cat.OPCOES[_campo_da_fonte(cfg)]["tela"])
+    return t["tecla"], t["nome"][L]
+
+
 def _proximo_passo(cfg: Config) -> Tuple[str, str]:
     """(tecla, texto) do proximo passo sugerido no menu principal. Sem dados:
     o exemplo guiado (primeiro contato) e a tela Dados; com dados: rodar."""
     is_pt = _lang() == "PT"
     if not _fonte_de_dados_ok(cfg):
-        return ("2.3", "Dados: aponte os seus dados (ou [1.1] Exemplo guiado)" if is_pt
-                else "Data: point to your data (or [1.1] Guided example)")
+        tecla, nome = _tela_do_campo_da_fonte(cfg)
+        return (tecla, f"{nome}: aponte os seus dados (ou [1.1] Exemplo guiado)" if is_pt
+                else f"{nome}: point to your data (or [1.1] Guided example)")
     return ("R", "Rodar analise com a configuracao atual" if is_pt
             else "Run the analysis with the current configuration")
 
@@ -2719,8 +2747,9 @@ def _print_acao_rodar(cfg: Config) -> None:
     if pronto:
         txt = "Rodar analise" if is_pt else "Run analysis"
     else:
-        txt = ("Rodar analise (falta apontar os dados em [2.3] Dados)" if is_pt
-               else "Run analysis (point to the data in [2.3] Data first)")
+        tecla, nome = _tela_do_campo_da_fonte(cfg)
+        txt = (f"Rodar analise (falta apontar os dados em [{tecla}] {nome})" if is_pt
+               else f"Run analysis (point to the data in [{tecla}] {nome} first)")
     console.print(Text.from_markup(f"  [bold {cor}][R][/bold {cor}] [{cor}]{escape(txt)}[/{cor}]"))
 
 
@@ -8816,6 +8845,8 @@ def _opcoes_streamlit_do_modo_local() -> List[str]:
         # o modo servidor esconde o erro; no modo local o pesquisador continua
         # vendo o detalhe completo, como antes
         "--client.showErrorDetails=full",
+        # sem o botao "Deploy" e o menu de desenvolvedor: no modo local eles so' confundem quem usa o app
+        "--client.toolbarMode=minimal",
         "--theme.base=light", f"--theme.primaryColor={claro['primary']}",
         f"--theme.backgroundColor={claro['bg']}",
         f"--theme.secondaryBackgroundColor={claro['surface']}",
@@ -9020,6 +9051,28 @@ def _doctor_instalar(sim: bool = False) -> None:
     console.print("  [g]✓ " + t("Tudo instalado. Rode 'guaraci doctor' para conferir.", "All installed. Run 'guaraci doctor' to check.") + "[/g]")
 
 
+def _aviso_config_do_menu(caminho: Path, caminho_config: Optional[str], lang: str) -> None:
+    """`guaraci run` sem caminho le ./config.yaml, mas o menu interativo grava em ~/.guaraci/config.yaml.
+    Quem montou a analise no menu e depois rodou `run` usava outro arquivo sem saber. Avisa quando os dois
+    existem e diferem, ou quando so' o do menu existe."""
+    if caminho_config:
+        return
+    try:
+        menu = _CFG_PATH
+        if not menu.is_file():
+            return
+        if caminho.is_file() and menu.read_bytes() == caminho.read_bytes():
+            return
+    except OSError:
+        return
+    if lang == "pt":
+        print(f"[AVISO] O menu interativo guarda a configuracao em {menu}; este comando usa {caminho}. "
+              f"Para rodar o que voce montou no menu: guaraci run \"{menu}\"", file=sys.stderr)
+    else:
+        print(f"[WARNING] The interactive menu keeps its configuration in {menu}; this command uses {caminho}. "
+              f"To run what you set up in the menu: guaraci run \"{menu}\"", file=sys.stderr)
+
+
 def _comando_run(caminho_config: Optional[str]) -> None:
     """Executa o pipeline uma vez a partir de um `config.yaml`, sem abrir
     o assistente interativo, e sai (0 sucesso, 1 erro de execução, 2 uso
@@ -9041,6 +9094,7 @@ def _comando_run(caminho_config: Optional[str]) -> None:
     lang = "en" if (_lang() != "PT" or _erros.idioma() == "en") else "pt"
     rotulo_erro = "Erro" if lang == "pt" else "Error"
     caminho = Path(caminho_config) if caminho_config else Path.cwd() / "config.yaml"
+    _aviso_config_do_menu(caminho, caminho_config, lang)
     if not caminho.is_file():
         print(f"{rotulo_erro}: " + (
             f"arquivo de config nao encontrado: {caminho}. Rode `guaraci exemplo classificar PASTA` para gerar um config.yaml pronto, "

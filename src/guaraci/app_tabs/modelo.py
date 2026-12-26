@@ -302,7 +302,9 @@ def render(pq, cfg_base, specs: Dict, valores: Dict, T: Callable[[str], str],
 
         # Use st.status() + single placeholder to avoid simultaneous DOM
         # mutations that cause React's removeChild error on Streamlit Cloud.
-        with st.status("⚙️ Running pipeline...", expanded=True) as _run_status:
+        _pt_run = st.session_state.get("lang") == "PT"
+        with st.status("⚙️ Executando o pipeline..." if _pt_run else "⚙️ Running pipeline...",
+                       expanded=True) as _run_status:
             ph = st.empty()
             while not estado["fim"]:
                 # Safety timeout
@@ -335,11 +337,13 @@ def render(pq, cfg_base, specs: Dict, valores: Dict, T: Callable[[str], str],
             ph.empty()
             if estado["erro"]:
                 _run_status.update(
-                    label=f"❌ Pipeline failed after {fmt_time(elapsed)}.",
+                    label=(f"❌ O pipeline falhou depois de {fmt_time(elapsed)}." if _pt_run else
+                           f"❌ Pipeline failed after {fmt_time(elapsed)}."),
                     state="error", expanded=True)
             else:
                 _run_status.update(
-                    label=f"✅ Completed in {fmt_time(elapsed)}!",
+                    label=(f"✅ Concluído em {fmt_time(elapsed)}." if _pt_run else
+                           f"✅ Completed in {fmt_time(elapsed)}!"),
                     state="complete", expanded=False)
 
         # Libera a trava só se o worker de fato terminou; se ficou órfão por

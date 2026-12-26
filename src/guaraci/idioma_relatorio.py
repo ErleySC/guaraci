@@ -6,7 +6,8 @@ com pedacos em portugues. Agora o texto fixo dos relatorios passa por aqui e sai
 da sessao:
 
 - `idioma()` -- "pt" ou "en": a variavel GUARACI_IDIOMA (que o menu grava ao trocar o idioma com
-  [I]); sem ela, portugues.
+  [I]); sem ela, o idioma escolhido com [I]; sem ele, portugues se o sistema estiver em portugues,
+  senao ingles.
 - `t(pt, en)` -- escolhe a frase.
 - `rotulo_resumo(chave)` -- rotulo das chaves do resumo_modelo.txt (que continuam as mesmas: sao
   lidas por regex por outros modulos e por execucoes antigas).
@@ -26,7 +27,7 @@ from pathlib import Path
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
-__all__ = ["idioma", "t", "rotulo_resumo", "valor", "achado", "contrair", "vocabulario", "preprocessamento",
+__all__ = ["idioma", "idioma_do_sistema", "t", "rotulo_resumo", "valor", "achado", "contrair", "vocabulario", "preprocessamento",
            "titulo_figura", "TITULOS_FIGURA",
            "ROTULOS_RESUMO", "PALAVRAS_SO_PT", "PALAVRAS_SO_EN", "vazamentos"]
 
@@ -40,15 +41,33 @@ def idioma_escolhido() -> Optional[str]:
     return {"EN": "en", "PT": "pt"}.get(bruto.upper())
 
 
+def idioma_do_sistema() -> Optional[str]:
+    """'pt' quando o sistema esta' em portugues (LC_ALL, LC_MESSAGES, LANG ou o locale do Python, que no Windows
+    vem como 'Portuguese_Brazil'); senao None. Usado so' quando ninguem escolheu idioma: antes o padrao era sempre
+    ingles, mesmo num Linux Mint ou Windows em portugues."""
+    import locale
+    candidatos = [os.environ.get(v, "") for v in ("LC_ALL", "LC_MESSAGES", "LANG")]
+    try:
+        candidatos.append(str(locale.getlocale()[0] or ""))
+    except (ValueError, TypeError):  # locale malformado no ambiente: ignora, cai no proximo criterio
+        pass
+    for c in candidatos:
+        c = c.strip().lower()
+        if not c or c in ("c", "posix") or c.startswith("c."):
+            continue
+        return "pt" if (c.startswith("pt") or c.startswith("portuguese")) else None
+    return None
+
+
 def idioma(lang: Optional[str] = None) -> str:
     """'pt' ou 'en', o mesmo para menu, mensagens, relatorios e figuras.
 
     `lang` explicito vence; senao GUARACI_IDIOMA; senao o idioma escolhido com [I] no menu; senao
-    ingles -- o mesmo padrao do menu, para quem nunca escolheu nao ver menu num idioma e relatorio
-    em outro."""
+    o idioma do sistema quando ele e' portugues; senao ingles -- o mesmo padrao do menu, para quem
+    nunca escolheu nao ver menu num idioma e relatorio em outro."""
     bruto = lang if lang is not None else os.environ.get("GUARACI_IDIOMA", "")
     if not str(bruto or "").strip():
-        bruto = idioma_escolhido() or "en"
+        bruto = idioma_escolhido() or idioma_do_sistema() or "en"
     return "en" if str(bruto).strip().lower().startswith("en") else "pt"
 
 

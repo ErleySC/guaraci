@@ -50,7 +50,7 @@ def test_web_chama_o_streamlit_com_o_app_do_pacote_e_opcoes_na_linha_de_comando(
     assert str(g._caminho_app_web()) in cmd
     for opcao in ("--server.address=127.0.0.1", "--server.maxUploadSize=500", "--server.headless=true",
                   "--server.enableXsrfProtection=true", "--browser.gatherUsageStats=false",
-                  "--client.showErrorDetails=full", "--theme.base=light",
+                  "--client.showErrorDetails=full", "--client.toolbarMode=minimal", "--theme.base=light",
                   f"--theme.primaryColor={tokens('light')['primary']}",
                   f"--theme.dark.backgroundColor={tokens('dark')['bg']}"):
         assert opcao in cmd, opcao

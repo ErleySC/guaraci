@@ -29,6 +29,7 @@ rich>=13.0,<16   # tema visual do assistente de terminal (guaraci.py/cli_assiste
 # Pinned to 1.x: st.status() requires >= 1.28; avoids Streamlit 2.x DOM changes.
 streamlit>=1.54,<2.0
 psutil>=5.9,<8.0   # live RAM readout; graceful fallback if absent
+plotly>=5.24,<8.0  # tela "Explorar amostras": graficos ligados com selecao (laco/caixa)
 
 # ── Reports (Tab 7) ──────────────────────────────────────────────────────────
 fpdf2>=2.8.8,<3.0       # PDF with tables and figures
