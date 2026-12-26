@@ -9441,8 +9441,8 @@ def _main(argv: Optional[List[str]] = None) -> None:
         if comando in ("help", "h"):
             print(_texto_ajuda_sessao())
             return
-        print(f"Erro: comando desconhecido '{sys.argv[1]}'.\n",
-              file=sys.stderr)
+        print((f"Erro: comando desconhecido '{sys.argv[1]}'.\n" if _idioma_sessao() == "pt" else
+               f"Error: unknown command '{sys.argv[1]}'.\n"), file=sys.stderr)
         print(_texto_ajuda_sessao(), file=sys.stderr)
         raise SystemExit(2)
 
