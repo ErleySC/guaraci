@@ -117,6 +117,7 @@ opção que você precisa saber ligar.
 - **Fusão multibloco** (prova de conceito, com guarda contra blocos desalinhados) e **análise de perfil de elementos** (censura, padrão interno, QC).
 - **Imagens e cubos hiperespectrais:** estatísticas de cor por foto e classificação HSI por pixel com agregação por objeto. Ambos declaram qual garantia de agrupamento os dados sustentam.
 - **Leitores de instrumento** (OPUS, SPC, PerkinElmer `.sp`, Thermo OMNIC `.spa`, espectros processados de RMN Bruker, cromatogramas Agilent/Waters, ANDI-MS, arquivos de excitação-emissão) convertem um arquivo de instrumento no mesmo par `(X, Y)` que o pipeline consome. A suíte pública usa só arquivos gerados a partir da especificação do formato; arquivo real de instrumento só foi lido para alguns formatos. Veja [O que já rodou com dado real](#o-que-já-rodou-com-dado-real).
+- **Exportação em JCAMP-DX** (`guaraci jcamp`): uma pasta de arquivos OPUS, SPC, `.sp` ou `.spa` vira arquivos JCAMP-DX 4.24, sem perda, para depósito em repositório de dados.
 - **Exportação portátil de modelo** (JSON, sem pickle) para os presets suportados.
 
 ## Instalação

@@ -1743,6 +1743,15 @@ a ele (`+` mostra todas).
 - `guaraci monitorar --referencia REF.csv --novos NOVOS.csv --lote COL`: monitoramento
   multivariado (T² e Q com limites por PCA calibrados na referência; julgamento por lote). Alarme
   diz que o processo mudou, não a causa. Tela `D`.
+- `guaraci jcamp ENTRADA SAIDA --modo {sp,spa,spc,opus} [--unidade-x 1/CM] [--unidade-y ABSORBANCE]
+  [--tipo "INFRARED SPECTRUM"] [--origem TEXTO] [--dono TEXTO] [--sobrescrever]`: converte cada arquivo de
+  instrumento da pasta (e das subpastas, mantendo a estrutura) em um `.jdx` JCAMP-DX 4.24, o formato aberto que
+  repositórios de dados de química aceitam. Os números saem sem arredondar (ler o `.jdx` de volta dá os mesmos
+  valores, bit a bit; conferido com o leitor do GUARACI e com o do `nmrglue`, e nos 83 espectros `.spa` reais da
+  seção 4). O leitor não informa a unidade: sem `--unidade-y` o arquivo diz `ARBITRARY UNITS` e o comando avisa.
+  Eixo uniforme sai em `##XYDATA=(X++(Y..Y))`, não uniforme em `##XYPOINTS`; NaN/Inf é recusado. Um arquivo que o
+  leitor recusa (por exemplo um interferograma) é listado e os outros seguem; código 1 se algum falhou. Não
+  sobrescreve sem `--sobrescrever`. Não escreve blocos, NTUPLES nem tabela de picos.
 - `guaraci transferir --mestre M.csv --escravo E.csv --novos N.csv [--metodo pds|ds]`: transfere
   espectros do instrumento escravo para o espaço do mestre (amostras de transferência medidas nos
   dois); mostra o erro antes e depois. O `--alpha` (regularização do ridge) é escolhido por

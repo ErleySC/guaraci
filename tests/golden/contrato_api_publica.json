@@ -7095,6 +7095,28 @@
         "forma": "funcao"
       }
     },
+    "jcamp_escrita": {
+      "LEITORES_CONVERSAO": {
+        "forma": "constante",
+        "tipo": "tuple"
+      },
+      "converter_pasta": {
+        "assinatura": "(entrada: str, saida: str, modo: str, kw:sobrescrever: bool = False, **kw) -> tuple[list[tuple[str, str]], list[tuple[str, str]]]",
+        "forma": "funcao"
+      },
+      "escrever_jcamp": {
+        "assinatura": "(caminho: str, x: Sequence[float], y: Sequence[float], **kw) -> str",
+        "forma": "funcao"
+      },
+      "executar": {
+        "assinatura": "(args: Sequence[str]) -> int",
+        "forma": "funcao"
+      },
+      "texto_jcamp": {
+        "assinatura": "(x: Sequence[float], y: Sequence[float], kw:titulo: str, kw:tipo_dado: str = 'INFRARED SPECTRUM', kw:unidade_x: str = '1/CM', kw:unidade_y: str = 'ARBITRARY UNITS', kw:origem: str = '', kw:dono: str = '', kw:extras: Union[None, dict[str, str]] = None) -> str",
+        "forma": "funcao"
+      }
+    },
     "leitores_avancados": {
       "load_generic_file_dataset": {
         "assinatura": "(pasta: str, parser: Callable[[<class 'str'>], tuple[numpy.ndarray, numpy.ndarray]], nome_formato: str, extensoes: Union[None, tuple[str, Ellipsis]] = None, arquivo_grupos: Union[None, str] = None, max_pontos: int = 2000) -> tuple[numpy.ndarray, numpy.ndarray, numpy.ndarray, Union[None, numpy.ndarray], Union[None, numpy.ndarray], Union[None, pandas.DataFrame]]",
