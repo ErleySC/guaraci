@@ -20,20 +20,17 @@ import conferir_release as cr  # noqa: E402
 
 
 def _setup(monkeypatch):
-    """Importa o setup.py sem rodar o setup() (so' roda como __main__). O setuptools nao vem num venv novo do
-    Python 3.12: no lugar dele entra um modulo falso so' com o que o setup.py importa."""
-    try:
-        import setuptools.command.build_py  # noqa: F401
-        import setuptools.command.sdist  # noqa: F401
-    except ImportError:
-        falso = types.ModuleType("setuptools")
-        falso.setup = lambda **kw: None
-        for sub, cls in (("build_py", "build_py"), ("sdist", "sdist")):
-            m = types.ModuleType(f"setuptools.command.{sub}")
-            setattr(m, cls, type(cls, (), {}))
-            monkeypatch.setitem(sys.modules, f"setuptools.command.{sub}", m)
-        monkeypatch.setitem(sys.modules, "setuptools", falso)
-        monkeypatch.setitem(sys.modules, "setuptools.command", types.ModuleType("setuptools.command"))
+    """Importa o setup.py sem rodar o setup() (so' roda como __main__). `setuptools` e' sempre um modulo falso: num
+    venv novo do 3.12 ele nao existe e, se outro teste ja' importou o `distutils` da biblioteca padrao, o setuptools
+    real levanta AssertionError ao ser importado (visto na CI, Python 3.11)."""
+    falso = types.ModuleType("setuptools")
+    falso.setup = lambda **kw: None
+    monkeypatch.setitem(sys.modules, "setuptools", falso)
+    monkeypatch.setitem(sys.modules, "setuptools.command", types.ModuleType("setuptools.command"))
+    for sub in ("build_py", "sdist"):
+        m = types.ModuleType(f"setuptools.command.{sub}")
+        setattr(m, sub, type(sub, (), {}))
+        monkeypatch.setitem(sys.modules, f"setuptools.command.{sub}", m)
     spec = importlib.util.spec_from_file_location("setup_guaraci", RAIZ / "setup.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
