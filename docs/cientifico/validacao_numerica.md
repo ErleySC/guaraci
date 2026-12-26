@@ -71,7 +71,7 @@ em vez de re-substituição — ver a seção "Limitações" abaixo.
 - **Comparação com pacotes de referência: parcial.** Desde 2026-12-26 há oráculos externos
   automatizados para DD-SIMCA, conformal, OPLS-DA, VIP, Selectivity Ratio e Kennard-Stone (seção
   "Oráculos externos" abaixo). O que segue sem referência externa: o agrupamento por réplica
-  (`mae_id`) do DD-SIMCA e do conformal, o DUPLEX (ver abaixo) e o SPXY.
+  (`mae_id`) do DD-SIMCA e do conformal, o DUPLEX (só conferido contra implementação independente, ver abaixo) e o SPXY.
 - **Conferências externas feitas uma vez, sem teste automatizado.** Em
   2026-11-10, em dado sintético de verdade conhecida, os números de ANOVA,
   Welch, Tukey, Games-Howell, Kruskal-Wallis e Dunn bateram com `pingouin`,
@@ -151,10 +151,10 @@ Diferenças achadas, todas registradas nos testes:
   e 0,2 porque calcula o posto com `int((1-confidence)*(n+1))` e trunca 1,9999999999999996 para 1; o
   posto do Guaraci bate com a conta em fração exata para todo n ≤ 2000 nos alphas usuais. Com alpha
   inalcançável (n = 9, alpha = 0,05) o crepes aceita tudo e o Guaraci não aceita nada e avisa, de propósito.
-- **DUPLEX (aberto).** `dados_io.duplex_split` atualiza a distância mínima de cada conjunto também com os
-  pontos que vão para o outro conjunto; a docstring (e o laço do `duplex` do `prospectr`) dizem
-  distância ao próprio conjunto. Em 4 conjuntos sintéticos, 30 % a 35 % do treino mudam. A correção
-  mexe no núcleo congelado e espera decisão do mantenedor. O `duplex` do `prospectr` não serve de
+- **DUPLEX (corrigido em 2026-12-26).** `dados_io.duplex_split` atualizava a distância mínima de cada
+  conjunto também com os pontos que iam para o outro; a docstring (e o laço do `duplex` do `prospectr`)
+  dizem distância ao próprio conjunto. Em 4 conjuntos sintéticos, 30 % a 35 % do treino mudavam. Agora
+  bate com uma implementação independente escrita no teste (`test_duplex_usa_a_distancia_ao_proprio_conjunto`). O `duplex` do `prospectr` não serve de
   oráculo: a segunda semente sai errada (índice convertido com dimensões trocadas; em um caso, um par a
   1,44 de distância em vez de 6,54).
 

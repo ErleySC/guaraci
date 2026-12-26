@@ -7,17 +7,22 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 `guaraci.__version__` (hoje `1.0.0`). A política de compatibilidade está em
 `docs/contribuir/compatibilidade_da_api.md`.
 
-## Não lançado — oráculos externos (2026-12-26)
+## Não lançado — oráculos externos e correção do DUPLEX (2026-12-26)
 
-Só testes e documentação; nenhum número do programa muda.
+Muda número só no DUPLEX (conjuntos de calibração e validação escolhidos por ele); o resto é teste e documentação.
 - **Oráculos externos automatizados** (`tests/test_oraculo_*.py`, saídas gravadas em `tests/oraculos_python/` e
   `tests/oraculos_r/`; a CI só lê os JSON): DD-SIMCA contra `ddsimca` e `mdatools`, conformal contra MAPIE e crepes,
   OPLS-DA e VIP contra `ropls`, Selectivity Ratio contra `mdatools`, Kennard-Stone contra `prospectr`. Tudo bate; as
   diferenças achadas estão em `docs/cientifico/validacao_numerica.md` (seção "Oráculos externos").
 - **DD-SIMCA**: o padrão do Guaraci (Q de calibração leave-one-out) muda a decisão em 0 a 12 de 30 objetos por caso
   frente às referências; com p ≫ n a referência rejeita 12 de 15 membros novos e o Guaraci 0 a 1. Registrado no teste.
-- **DUPLEX (achado, não corrigido)**: atualiza a distância de cada conjunto também com os pontos do outro, contra a
-  própria descrição. A correção mexe no núcleo congelado e espera decisão. `guaraci confianca` passa a dizer isso.
+- **DUPLEX corrigido** (`dados_io.duplex_split`, tela [2.8] Seleção de amostras): cada ponto novo passa a ser o mais
+  distante do **próprio** conjunto que o recebe, como diz a docstring e como faz o laço do `duplex` do prospectr. Antes a
+  distância de cada conjunto era atualizada também com os pontos que iam para o outro, o que tornava a escolha uma espécie
+  de Kennard-Stone alternado. Achado pelo oráculo do prospectr: em 4 conjuntos sintéticos, 30 % a 35 % do treino mudam.
+  Conjuntos escolhidos por DUPLEX antes desta versão não se reproduzem. Teste:
+  `tests/test_oraculo_prospectr.py::test_duplex_usa_a_distancia_ao_proprio_conjunto` (falha nos 8 casos sem a correção).
+  Manifesto do núcleo regenerado.
 
 ## Não lançado — rótulos de figura e de relatório (2026-12-09)
 
