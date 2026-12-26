@@ -198,7 +198,9 @@ def render(T: Callable[[str], str], tok: Callable[[], Dict[str, str]]) -> None:
         st.markdown(f"**T² × Q** · " + _tx("influência: fora das linhas = atípica", "influence: beyond the lines = atypical"))
         ev2 = _dispersao(T2, Q, "T² (Hotelling)", _tx("Q (resíduo)", "Q (residual)"), "explorar_t2q",
                          linhas=[("v", r["t2_lim"]), ("h", r["q_lim"])])
-    sel = sorted(set(_selecionados(ev1)) | set(_selecionados(ev2)))
+    # redesenhar o grafico com o anel das marcadas pode zerar o evento devolvido nesta passada; a selecao
+    # guardada na chave (sel_antes) continua valendo ate' a pessoa limpar o laco (duplo clique no grafico)
+    sel = sorted(set(sel_antes) | set(_selecionados(ev1)) | set(_selecionados(ev2)))
 
     # espectros: nao selecionados num traco so' (rapido), selecionados por cima em destaque
     wn = d["wn"]
