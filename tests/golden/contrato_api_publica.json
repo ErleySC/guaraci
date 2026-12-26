@@ -8100,6 +8100,144 @@
         "forma": "funcao"
       }
     },
+    "pre_interpretacao": {
+      "Leitura": {
+        "campos": [
+          {
+            "nome": "id",
+            "tem_default": false,
+            "tipo": "str"
+          },
+          {
+            "nome": "secao",
+            "tem_default": false,
+            "tipo": "str"
+          },
+          {
+            "nome": "nivel",
+            "tem_default": false,
+            "tipo": "str"
+          },
+          {
+            "nome": "titulo",
+            "tem_default": false,
+            "tipo": "str"
+          },
+          {
+            "nome": "numero",
+            "tem_default": false,
+            "tipo": "str"
+          },
+          {
+            "nome": "criterio",
+            "tem_default": false,
+            "tipo": "str"
+          },
+          {
+            "nome": "fonte",
+            "tem_default": false,
+            "tipo": "str"
+          },
+          {
+            "nome": "texto",
+            "tem_default": false,
+            "tipo": "str"
+          },
+          {
+            "nome": "figuras",
+            "tem_default": true,
+            "tipo": "List[str]"
+          },
+          {
+            "nome": "porque",
+            "tem_default": true,
+            "tipo": "str"
+          }
+        ],
+        "forma": "dataclass"
+      },
+      "NIVEIS": {
+        "forma": "constante",
+        "tipo": "dict"
+      },
+      "NOME_ARQUIVO": {
+        "forma": "constante",
+        "tipo": "str"
+      },
+      "NOME_RESUMO_PCA": {
+        "forma": "constante",
+        "tipo": "str"
+      },
+      "PreInterpretacao": {
+        "campos": [
+          {
+            "nome": "pasta",
+            "tem_default": false,
+            "tipo": "str"
+          },
+          {
+            "nome": "tipo",
+            "tem_default": false,
+            "tipo": "str"
+          },
+          {
+            "nome": "manchete",
+            "tem_default": false,
+            "tipo": "str"
+          },
+          {
+            "nome": "nivel_geral",
+            "tem_default": false,
+            "tipo": "str"
+          },
+          {
+            "nome": "leituras",
+            "tem_default": false,
+            "tipo": "List[Leitura]"
+          },
+          {
+            "nome": "conversas",
+            "tem_default": false,
+            "tipo": "List[str]"
+          },
+          {
+            "nome": "limites",
+            "tem_default": false,
+            "tipo": "List[str]"
+          },
+          {
+            "nome": "lang",
+            "tem_default": true,
+            "tipo": "str"
+          }
+        ],
+        "forma": "dataclass"
+      },
+      "formatar_markdown": {
+        "assinatura": "(pi: guaraci.PreInterpretacao) -> str",
+        "forma": "funcao"
+      },
+      "formatar_terminal": {
+        "assinatura": "(pi: guaraci.PreInterpretacao, maximo: int = 8) -> str",
+        "forma": "funcao"
+      },
+      "gravar_pre_interpretacao": {
+        "assinatura": "(pasta: str, lang: str = 'PT') -> tuple[str, guaraci.PreInterpretacao]",
+        "forma": "funcao"
+      },
+      "gravar_resumo_pca": {
+        "assinatura": "(scores: Any, var_pct: Any, rotulos: Any, cfg: Any) -> Union[None, str]",
+        "forma": "funcao"
+      },
+      "interpretar_execucao": {
+        "assinatura": "(pasta: str, lang: str = 'PT') -> guaraci.PreInterpretacao",
+        "forma": "funcao"
+      },
+      "resumo_pca": {
+        "assinatura": "(scores: Any, var_pct: Any, rotulos: Any) -> dict[str, Any]",
+        "forma": "funcao"
+      }
+    },
     "predicao": {
       "BlindPredictionResult": {
         "campos": [

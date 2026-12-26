@@ -488,7 +488,8 @@ conteúdo por categoria:
   onde estava). `false` mantém a árvore completa, útil para comparar pastas de execuções diferentes.
 - **`Tabelas/`** — dados tabulares em CSV (identificadores de amostra,
   metadados, teste de Martens, comparação de *pipelines*, benchmarks).
-- **`Relatorios/`** — `resumo_modelo.txt` e `model_card.md`.
+- **`Relatorios/`** — `resumo_modelo.txt`, `model_card.md`, `ficha_vazamento.md` e `pre_interpretacao.md`
+  (leitura preliminar que liga os gráficos aos números, §5.4b).
 - **`Modelos/`** — modelo final exportado (`modelo_plsda.joblib`, mais `.portatil.json` e manifesto). O nome
   vem do classificador PLS-DA, que está em todo pacote (na quantificação ele escolhe a espécie); na quantificação o
   mesmo arquivo leva também a regressão PLS-R: por espécie, ou o modelo único quando há uma espécie só (caso de
@@ -1273,6 +1274,60 @@ dados configurada, reporta o erro amigável e aponta para `[2] Dados` em
 vez de quebrar.
 
 **Fora do escopo desta versão (registrado, não implementado):** ordem de leitura correlacionada com o alvo (teor/classe). O método depende do timestamp de aquisição gravado no *audit trail* JCAMP-DX, que o parser deste pacote não lê de propósito (a proveniência não viaja com os resultados); portar isso exige mudança no parser, não só *wiring*.
+
+#### 5.4b Pré-interpretação dos resultados
+
+Ao fim de cada rodada (terminal, `guaraci run` e web), o programa grava `Relatorios/pre_interpretacao.md`: uma leitura
+preliminar que diz, item por item, o que cada gráfico mostra em números e se aquilo está **próximo do indicado** (✓),
+**intermediário** (~, nem bom nem ruim), **fora do indicado** (✗) ou se **não dá para concluir** (?). O terminal mostra
+um resumo dos itens; a tela Validação da web mostra o texto inteiro. Para uma rodada antiga:
+`guaraci checar CONFIG --resultado PASTA_DA_RODADA --interpretar`.
+
+**Idioma e explicações.** O texto segue o idioma em uso: o do menu ou de `GUARACI_IDIOMA` no terminal e no `guaraci run`,
+e o do seletor da tela na web. O nome do arquivo (`pre_interpretacao.md`) é o mesmo nos dois, como o dos outros
+relatórios; as pastas seguem a rodada (`Relatorios/` ou `Reports/`). Cada item diz **o que é** o termo (holdout, RPD,
+DModX...) e **por que recebeu aquela marca**: no arquivo, em linhas próprias; na web, o motivo fica à vista e a explicação
+abre no `?` do item; no terminal, o motivo aparece nos itens que não são ✓.
+
+Cada item traz quatro coisas: o **número** lido da rodada, o **critério** conferido, a **fonte** do critério e os
+**gráficos** onde aquilo se vê. Não existe corte universal de bom e ruim em quimiometria: um R² alto com validação sem
+grupos pode valer menos que um R² médio bem validado. Por isso o critério diz exatamente o que foi conferido, e o corte
+sem norma publicada aparece marcado como heurístico.
+
+| Item | Critério | Fonte |
+|---|---|---|
+| Acerto no teste × acaso (classificação) | limite de baixo do intervalo de Wilson de 95 % acima de 1/número de classes; o intervalo conta unidades independentes, não leituras | Westad & Marini (2015) |
+| Acerto por classe | diferença melhor − pior classe até 0,15 (heurístico); pior classe acima do acaso | heurístico |
+| Erro no teste × validação cruzada (quantificação) | o mesmo alerta do `resumo_modelo.txt`: RMSEP do teste até 2× o RMSECV e R² do teste ≥ 0 | Esbensen & Geladi (2010) |
+| R² | ≥ 0,5 (heurístico, o mesmo limiar do cartão de resultado); < 0 é pior que prever a média | heurístico |
+| RPD | a mesma faixa de `chemometric_stats.interpret_rpd` (< 2 não utilizável, 2 a 3 triagem, ≥ 3 controle de qualidade), com a ressalva de que os cortes não têm fonte única | Williams (2014); crítica: Esbensen, Geladi & Larsen (2014) |
+| LOQ × faixa validada | LOQ abaixo do menor teor validado | Olivieri et al. (2006) |
+| Intervalo de predição | ≥ 19 grupos independentes para α = 0,05 | Lei et al. (2018) |
+| Amostras fora de T², Q e DModX (classificação) | um limite de 95 % deixa ~5 % fora por acaso; excesso quando a binomial dá P < 0,01; lista os identificadores de `Tabelas/amostras_identificadores.csv` | Kourti & MacGregor (1995) |
+| Separação das classes na PCA | fração de amostras mais perto do centro da própria classe em PC1 × PC2: ≥ 90 % separadas, 60 a 90 % sobreposição parcial (heurístico; descritivo, não é acerto) | heurístico |
+
+Regras que mantêm o texto coerente com o resto do programa:
+
+- os achados de resultado são os mesmos das regras do assistente (a "Leitura do resultado" do terminal) e entram
+  com o texto delas; a faixa do RPD e o alerta de holdout são as mesmas funções que escrevem o `resumo_modelo.txt`;
+- um problema **crítico** da auditoria de delineamento (§5.4) põe teto na leitura: nenhum item sai como ✓ e a manchete
+  diz para não citar os números;
+- quando o cartão de resultado da interface existe, a manchete abre com o veredito dele, salvo quando há item ✗ que o
+  cartão não olha: aí vale o mais severo;
+- Q e DModX vêm do mesmo resíduo de cada amostra com limites calculados de formas diferentes; quando um acusa excesso
+  e o outro não, o item vira "não dá para concluir" em vez de escolher um dos dois;
+- no objetivo exploratório não há validação: a leitura fica na PCA e não cobra garantia de agrupamento; T², Q e DModX
+  do resumo, que são do espaço do PLS-DA, só são lidos no objetivo de classificação.
+
+A seção "O que os gráficos dizem juntos" cruza dois resultados: PCA que mistura as classes com PLS-DA que acerta alto
+(comum, mas pede o teste de permutação e a ficha anti-vazamento), PCA que separa com PLS-DA que erra (separação que
+pode vir de sessão ou lote), R² alto com RPD baixo, acerto de 100 % sem intervalo de confiança.
+
+O que a pré-interpretação **não** faz: não olha as imagens (lê os números que elas desenham), não usa inteligência
+artificial (o mesmo resultado sempre dá o mesmo texto) e não diz se o modelo serve ao seu uso. "Próximo do indicado"
+quer dizer que o critério citado foi cumprido; se o erro serve ao seu método, só o critério do seu método diz. Os
+números da PCA vêm de `Tabelas/pca_resumo.json`, que a rodada grava junto do gráfico de scores; rodadas anteriores a
+esta versão não o têm e o item da PCA sai como "não dá para concluir".
 
 ### 5.5 Sentinela de deriva do domínio de aplicabilidade
 
@@ -2273,6 +2328,7 @@ alteração, não importa em qual arquivo `X` esteja implementado de fato.
 | `pipeline.py` | Orquestrador `executar()`, menu de terminal legado e **fachada de reexport** de todos os módulos |
 | `modos_analise.py` | **Objetivo científico** (Exploratório/Classificação/Quantificação, seção 2.2): fonte única que decide quais figuras/relatórios cada execução gera (`resolve_objective`, `should_generate`, `describe_plan`). `describe_plan` filtra tanto pelo objetivo quanto pelos módulos opt-in ligados (DD-SIMCA, OPLS-DA, Benchmark...) — alimenta o painel ao vivo do terminal **e** a prévia "O que será gerado" da aba Model do app web, que atualiza em tempo real conforme os toggles mudam |
 | `config_io.py` | **Fonte única da configuração**: `_CONFIG_SPEC` (campo amigável ↔ atributo), ler/gravar/validar/coagir (`load_config`, `save_config`, `_coagir_valor`, `_validar_semantico`) |
+| `pre_interpretacao.py` | Pré-interpretação da rodada (§5.4b): lê o que a rodada gravou e escreve `Relatorios/pre_interpretacao.md`; não calcula métrica nova do modelo (fora do núcleo congelado) |
 | `resultados_io.py` | Escrita dos artefatos de uma corrida: `resumo_modelo.txt`, `model_card.md`, identificadores CSV, notas metodológicas, métricas PLS |
 | `config.py` | *dataclass* `Config`, fonte única de `__version__`/`_NIVEL_NOME` e das constantes de nome de pasta (`NOME_GRAFICOS`/`NOME_TABELAS`/`NOME_RELATORIOS`/`NOME_MODELOS`, seção 3) |
 | `chemometric_stats.py` | VIP, Selectivity Ratio, teste de incerteza de Martens, Hotelling T², Q-resíduos, variância explicada, figuras de mérito (LOD/LOQ/SEN/SEL), domínio de aplicabilidade |

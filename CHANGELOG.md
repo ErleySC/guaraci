@@ -13,6 +13,19 @@ Primeira versão com etiqueta nunca movida e a primeira pensada para Release com
 Muda número em dois casos, ambos descritos abaixo: conjuntos escolhidos por **DUPLEX** e execuções com CSV **sem**
 `coluna_grupo`, que agora são recusadas no pré-voo. O Python mínimo continua 3.11.
 
+### Pré-interpretação dos resultados (2026-12-26)
+
+Nenhum número do modelo muda; a rodada grava dois arquivos a mais.
+- **`Relatorios/pre_interpretacao.md`** (MANUAL §5.4b): ao fim da rodada (terminal, `guaraci run` e web), uma leitura
+  preliminar que liga cada gráfico aos números e diz se o resultado está próximo do indicado, intermediário, fora do
+  indicado ou se não dá para concluir, sempre com o número, o critério, a fonte e os gráficos onde se vê. Regras fixas,
+  sem IA; os achados de resultado são os mesmos das regras do assistente, e um problema crítico de delineamento põe teto
+  na leitura. O terminal mostra o resumo dos itens; a tela Validação da web, o texto inteiro.
+  Sai em português ou inglês conforme a interface em uso, e cada item explica o termo e o motivo da marca (na web, no `?`).
+- **`guaraci checar CONFIG --resultado PASTA --interpretar`** grava e mostra a pré-interpretação de uma rodada já pronta.
+- **`Tabelas/pca_resumo.json`**: variância explicada por componente e separação das classes no plano PC1 × PC2, os
+  números que o gráfico de scores e o scree desenham.
+
 ### Limite do DModX
 
 - "Amostras fora do DModX" contradizia os outliers Q (33 % contra 0 % no exemplo de classificação).

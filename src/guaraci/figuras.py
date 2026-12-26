@@ -823,6 +823,12 @@ def fig1_pca_scores(scores_pca, var_pca, rotulos, mapa_cores, cfg, pasta,
     # Scree (auditoria de figuras, secao D): variancia por componente das
     # n_pcs_pca componentes que a PCA ja calculou -- mesmo var_pca da fig1.
     _figura_extra("fig_pca_scree", np.asarray(var_pca, dtype=float), cfg, pasta)
+    # Numeros destes dois graficos para a pre-interpretacao (Tabelas/pca_resumo.json); falha so' nao grava.
+    try:
+        from guaraci.pre_interpretacao import gravar_resumo_pca
+        gravar_resumo_pca(scores_pca, var_pca, rotulos, cfg)
+    except Exception:  # noqa: BLE001 -- complemento de figura
+        pass
 
 
 def _figura_extra(nome_funcao: str, *args, **kwargs) -> None:

@@ -325,6 +325,33 @@ def _assistente_pos_execucao(cfg: Config, dados: Any = None, lang: str = "PT") -
         return None
 
 
+def _pre_interpretacao_pos_execucao(cfg: Config, lang: str = "PT") -> Optional[Tuple[str, Any]]:
+    """Depois de rodar: grava <execucao>/Relatorios/pre_interpretacao.md (leitura preliminar que liga
+    os graficos aos numeros, ver `pre_interpretacao`) e devolve (caminho, objeto). Falha so' avisa."""
+    pasta = str(getattr(cfg, "output_folder", "") or "")
+    if not pasta or not os.path.isdir(pasta):
+        return None
+    en = str(lang).upper() == "EN"
+    try:
+        from guaraci.config import NOME_RELATORIOS, pasta_execucao
+        if not os.path.isfile(os.path.join(pasta_execucao(pasta, NOME_RELATORIOS), "resumo_modelo.txt")):
+            return None   # nao e' uma rodada do pipeline (ex.: HSI, que grava hsi_relatorio.txt): nada a interpretar
+        from guaraci.pre_interpretacao import gravar_pre_interpretacao
+        return gravar_pre_interpretacao(pasta, "EN" if en else "PT")
+    except Exception as e:  # noqa: BLE001 -- complemento; a corrida ja terminou e gravou tudo
+        print(f"  [{'WARNING' if en else 'AVISO'}] "
+              + (f"preliminary interpretation not written: {e}" if en else f"pre-interpretacao nao gravada: {e}"))
+        return None
+
+
+def _texto_pre_interpretacao(pre: Optional[Tuple[str, Any]], lang: str = "PT") -> str:
+    if not pre:
+        return ""
+    from guaraci.pre_interpretacao import formatar_terminal
+    en = str(lang).upper() == "EN"
+    return formatar_terminal(pre[1]) + "\n" + (f"Preliminary interpretation: {pre[0]}" if en else f"Pré-interpretação: {pre[0]}")
+
+
 def _mostrar_achados(achados: List[Any], lang: str = "PT", titulo: str = "", dados: Any = "-",
                      vazio: bool = True) -> None:
     """Achados do assistente no terminal (cor e simbolo por severidade). `dados=None`
@@ -1654,8 +1681,12 @@ def _menu_checar(cfg: Config) -> None:
             if pos:
                 _mostrar_achados(pos[1], lang, titulo=("Result check" if en else "Leitura do resultado"))
                 console.print(f"  [{PM}]{'Leakage sheet' if en else 'Ficha anti-vazamento'}: {escape(pos[0])}[/{PM}]")
-    console.print(f"  [{PM}]" + escape("Same check without the screens: guaraci checar CONFIG [--dados] [--resultado FOLDER] [--ficha]" if en
-                                       else "O mesmo sem as telas: guaraci checar CONFIG [--dados] [--resultado PASTA] [--ficha]")
+            pre = _pre_interpretacao_pos_execucao(cfg_pasta, lang)
+            if pre:
+                for _ln in _texto_pre_interpretacao(pre, lang).splitlines():
+                    console.print(f"  [{PW}]{escape(_ln)}[/{PW}]")
+    console.print(f"  [{PM}]" + escape("Same check without the screens: guaraci checar CONFIG [--dados] [--resultado FOLDER] [--ficha] [--interpretar]" if en
+                                       else "O mesmo sem as telas: guaraci checar CONFIG [--dados] [--resultado PASTA] [--ficha] [--interpretar]")
                   + f"[/{PM}]")
     _pause()
 
@@ -8666,6 +8697,11 @@ def _rodar_pipeline_execucao(cfg: Config, lang: str, _dados_pv: Any) -> None:
             _mostrar_achados(_pos[1], lang, titulo=("Leitura do resultado (regras do assistente)" if lang == "PT"
                                                     else "Result check (assistant rules)"))
             console.print(f"  [{PM}]{'Ficha anti-vazamento' if lang == 'PT' else 'Leakage sheet'}: {escape(_pos[0])}[/{PM}]")
+        _pre = _pre_interpretacao_pos_execucao(cfg, lang)
+        if _pre:
+            console.print()
+            for _ln in _texto_pre_interpretacao(_pre, lang).splitlines():
+                console.print(f"  [{PW}]{escape(_ln)}[/{PW}]")
 
     _pause()
 
@@ -9218,6 +9254,9 @@ def _comando_run(caminho_config: Optional[str]) -> None:
     texto_pos = _texto_pos_execucao(_assistente_pos_execucao(cfg, dados_pv, lang_ass), lang_ass)
     if texto_pos:
         print("[GUARACI] " + texto_pos)
+    texto_pre = _texto_pre_interpretacao(_pre_interpretacao_pos_execucao(cfg, lang_ass), lang_ass)
+    if texto_pre:
+        print("[GUARACI] " + texto_pre)
     falhas_etapa = pq.obter_falhas_etapa()
     if falhas_etapa:
         # Etapa do resultado principal falhou (ex.: a regressao inteira numa
