@@ -583,28 +583,43 @@ def _leituras_quantificacao(resumo: str, csv_merito: List[Dict[str, str]], figs:
                           + {"ruim": "menos de 2.", "medio": "2 e vai até 3.", "ok": "3."}[nivel],
                       f"The spread of the contents is {_fmt(rpd, pt, 1)} times the model error; this mark is for "
                       + {"ruim": "less than 2.", "medio": "2 up to 3.", "ok": "3 or more."}[nivel])))
-    # 4) LOQ contra a faixa validada, por especie
+    # 4) LOQ contra a faixa validada e contra o erro observado, por especie
+    # O LOQ atual vem so' do ruido entre replicas (10 * delta_x * ||b||): nao ve o erro do modelo. Um LOQ menor que
+    # o erro tipico fora da amostra nao se sustenta, e nao pode sair como "proximo do indicado".
+    erro, nome_erro = (hold or {}).get("rmsep"), _t(pt, "erro no teste (RMSEP)", "test error (RMSEP)")
+    if erro is None:
+        erro, nome_erro = pooled.get("rmsecv"), _t(pt, "erro da validação cruzada (RMSECV)", "cross-validation error (RMSECV)")
     for esp in reg.get("especies") or []:
         faixa = str(esp.get("faixa_validacao") or "")
         m = re.match(r"\s*([-+]?\d+(?:\.\d+)?)\s*[,;]\s*([-+]?\d+(?:\.\d+)?)", faixa)
         loq = esp.get("loq")
         if m and loq is not None:
             baixo = float(m.group(1))
-            nivel = "medio" if loq > baixo else "ok"
+            abaixo_do_erro = erro is not None and erro >= loq
+            nivel = "medio" if loq > baixo else ("inconclusivo" if abaixo_do_erro else "ok")
+            numero = _t(pt, f"LOQ {_fmt(loq, pt)}; faixa validada {_fmt(baixo, pt)} a {_fmt(float(m.group(2)), pt)}",
+                        f"LOQ {_fmt(loq, pt)}; validated range {_fmt(baixo, pt)} to {_fmt(float(m.group(2)), pt)}")
+            if erro is not None:
+                numero += f"; {nome_erro} {_fmt(erro, pt, 3)}"
+            texto = {
+                "medio": _t(pt, "Os teores mais baixos da faixa estão abaixo do LOQ: ali o número previsto não deve ser reportado como quantificação.",
+                            "The lowest contents of the range are below the LOQ: there the predicted number should not be reported as quantification."),
+                "ok": _t(pt, "A faixa validada inteira fica acima do LOQ.", "The whole validated range lies above the LOQ."),
+                "inconclusivo": _t(pt, "O LOQ calculado está provavelmente baixo demais: ele considera só o ruído entre réplicas, não o erro do modelo. Não o reporte como limite do método.",
+                                   "The computed LOQ is probably too low: it accounts only for the noise between replicates, not for the model error. Do not report it as the method limit."),
+            }[nivel]
+            porque = _t(pt, f"O LOQ ({_fmt(loq, pt)}) é {'maior' if nivel == 'medio' else 'menor'} que o menor teor validado ({_fmt(baixo, pt)}).",
+                        f"The LOQ ({_fmt(loq, pt)}) is {'above' if nivel == 'medio' else 'below'} the lowest validated content ({_fmt(baixo, pt)}).")
+            if abaixo_do_erro:
+                porque += _t(pt, f" Mas o {nome_erro}, {_fmt(erro, pt, 3)}, não é menor que o próprio LOQ: um teor desse tamanho não seria medido com número confiável.",
+                             f" But the {nome_erro}, {_fmt(erro, pt, 3)}, is not smaller than the LOQ itself: a content of that size would not be measured with a trustworthy number.")
             out.append(Leitura(
                 f"loq_{esp.get('especie')}", "quantificacao", nivel,
                 _t(pt, f"Limite de quantificação frente à faixa ({esp.get('especie')})", f"Quantification limit against the range ({esp.get('especie')})"),
-                _t(pt, f"LOQ {_fmt(loq, pt)}; faixa validada {_fmt(baixo, pt)} a {_fmt(float(m.group(2)), pt)}",
-                   f"LOQ {_fmt(loq, pt)}; validated range {_fmt(baixo, pt)} to {_fmt(float(m.group(2)), pt)}"),
-                _t(pt, "o LOQ fica abaixo do menor teor validado", "the LOQ lies below the lowest validated content"),
-                _ref("olivieri2006"),
-                (_t(pt, "Os teores mais baixos da faixa estão abaixo do LOQ: ali o número previsto não deve ser reportado como quantificação.",
-                    "The lowest contents of the range are below the LOQ: there the predicted number should not be reported as quantification.")
-                 if nivel == "medio" else
-                 _t(pt, "A faixa validada inteira fica acima do LOQ.", "The whole validated range lies above the LOQ.")),
-                f_merito,
-                porque=_t(pt, f"O LOQ ({_fmt(loq, pt)}) é {'maior' if nivel == 'medio' else 'menor'} que o menor teor validado ({_fmt(baixo, pt)}).",
-                          f"The LOQ ({_fmt(loq, pt)}) is {'above' if nivel == 'medio' else 'below'} the lowest validated content ({_fmt(baixo, pt)}).")))
+                numero,
+                _t(pt, "o LOQ fica abaixo do menor teor validado e acima do erro típico fora da amostra (conferência de coerência do Guaraci, sem norma publicada)",
+                   "the LOQ lies below the lowest validated content and above the typical out-of-sample error (Guaraci consistency check, no published standard)"),
+                _ref("olivieri2006"), texto, f_merito, porque=porque))
         if esp.get("pi_validado") is False:
             out.append(Leitura(
                 f"intervalo_predicao_{esp.get('especie')}", "quantificacao", "inconclusivo",

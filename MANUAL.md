@@ -1300,6 +1300,10 @@ Cada item traz quatro coisas: o **número** lido da rodada, o **critério** conf
 grupos pode valer menos que um R² médio bem validado. Por isso o critério diz exatamente o que foi conferido, e o corte
 sem norma publicada aparece marcado como heurístico.
 
+**LOQ e erro do modelo.** O LOQ do Guaraci é calculado só com o ruído entre réplicas. Quando o erro no teste (RMSEP; sem
+teste, o RMSECV) não é menor que o próprio LOQ, a pré-interpretação marca **não dá para concluir** e avisa que o LOQ está
+provavelmente baixo demais. É uma conferência de coerência, não a correção do cálculo do LOD/LOQ.
+
 | Item | Critério | Fonte |
 |---|---|---|
 | Acerto no teste × acaso (classificação) | limite de baixo do intervalo de Wilson de 95 % acima de 1/número de classes; o intervalo conta unidades independentes, não leituras | Westad & Marini (2015) |

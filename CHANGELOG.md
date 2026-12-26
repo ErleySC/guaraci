@@ -16,6 +16,9 @@ Muda número em dois casos, ambos descritos abaixo: conjuntos escolhidos por **D
 ### Pré-interpretação dos resultados (2026-12-26)
 
 Nenhum número do modelo muda; a rodada grava dois arquivos a mais.
+
+- Correção: um LOQ menor ou igual ao erro fora da amostra (RMSEP do teste ou, sem teste, RMSECV) deixou de
+  sair como "próximo do indicado"; passa a "não dá para concluir". O cálculo do LOD/LOQ não mudou.
 - **`Relatorios/pre_interpretacao.md`** (MANUAL §5.4b): ao fim da rodada (terminal, `guaraci run` e web), uma leitura
   preliminar que liga cada gráfico aos números e diz se o resultado está próximo do indicado, intermediário, fora do
   indicado ou se não dá para concluir, sempre com o número, o critério, a fonte e os gráficos onde se vê. Regras fixas,

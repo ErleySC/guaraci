@@ -201,6 +201,17 @@ def test_loq_acima_do_menor_teor_validado(tmp_path):
     assert _item(res, "intervalo_predicao").nivel == "inconclusivo"
 
 
+@pytest.mark.parametrize("rmsep,loq,nivel", [("0.829", "0.17", "inconclusivo"), ("0.170", "0.17", "inconclusivo"),
+                                             ("0.100", "0.17", "ok")])
+def test_loq_menor_que_o_erro_do_teste_nao_sai_como_bom(tmp_path, rmsep, loq, nivel):
+    resumo = QUANT.format(rmsecv="0.400", rmsep=rmsep, r2="0.97", loq=loq)
+    res = pi.interpretar_execucao(_rodada(tmp_path, resumo))
+    x = _item(res, "loq")
+    assert x.nivel == nivel and "RMSEP" in x.numero
+    if nivel == "inconclusivo":
+        assert "baixo demais" in x.texto
+
+
 def test_r2_alto_com_rpd_baixo_conversa(tmp_path):
     resumo = QUANT.format(rmsecv="0.400", rmsep="0.500", r2="0.97", loq="0.17")
     res = pi.interpretar_execucao(_rodada(tmp_path, resumo, csv_merito=CSV.format(rpd_cv="1.5")))
