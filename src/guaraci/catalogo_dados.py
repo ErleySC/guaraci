@@ -385,8 +385,6 @@ MODULOS_FORA_DO_CLI: Dict[str, Tuple[str, str]] = {
     "app_tabs.dados": ("interface web", "aba Dados do Streamlit (CLI: tela de dados)"),
     "app_tabs.cartao": ("interface web", "cartao de resultado do Streamlit (CLI: guaraci checar --resultado e o resumo)"),
     "app_tabs.explorar": ("interface web", "tela Explorar amostras do Streamlit (graficos ligados; sem equivalente no CLI)"),
-    "cartao_resultado": ("interface web", "monta o cartao de resultado mostrado pelas abas web"),
-    "exploracao": ("interface web", "carga e PCA exploratoria da tela Explorar amostras"),
     "app_tabs.inicio": ("interface web", "aba Inicio do Streamlit (CLI: menu principal)"),
     "app_tabs.modelo": ("interface web", "aba Modelo do Streamlit (CLI: telas de modelo, validacao e rodar)"),
     "app_tabs.predicao": ("interface web", "aba Predicao do Streamlit (CLI: tela de predicao em lote)"),
