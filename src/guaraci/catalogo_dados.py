@@ -267,8 +267,6 @@ SECOES_TELA: Dict[str, Tuple[Tuple[str, str, str, Tuple[str, ...], str, str], ..
     'dados': (
         ('grupos', 'Grupos e correcoes', 'Groups and corrections', ('unidade_agrupamento', 'aplicar_correcoes_locais'),
          'Unidade independente e correcoes locais', 'Independent unit and local corrections'),
-        ('exclusao', 'Amostras excluidas', 'Excluded samples', ('excluir_amostras', 'excluir_amostras_motivo', 'excluir_amostras_total'),
-         'Espectros tirados a mao, com motivo (tela Explorar)', 'Spectra removed by hand, with reason (Explore screen)'),
         ('leitura_dx', 'Leitura dos .dx', 'Reading .dx files', ('dx_ler_titulo', 'dx_parte_classe', 'dx_teor_no_nome'),
          'Classe e teor lidos do nome ou titulo', 'Class and content read from name or title'),
         ('eixo', 'Eixo e tecnica', 'Axis and technique', ('eixo_unidade', 'tecnica_analitica', 'saturacao', 'sinal_entrada', 'sinal_referencia'),

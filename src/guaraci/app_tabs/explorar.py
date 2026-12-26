@@ -5,9 +5,9 @@ destaca as mesmas amostras em todos os graficos e lista-as numa tabela com o ide
 obrigatorio aqui: um espectro com pico estreito anomalo pode nao aparecer em PC1 x PC2 e so' sair no Q
 (achado do prototipo da pesquisa de interface, 2026-12-26).
 
-A exclusao de amostras desta tela NAO apaga nada: grava `excluir_amostras` (ids + motivo obrigatorio) na
-configuracao da sessao. O pipeline aplica a lista antes da particao e o model card e a ficha anti-vazamento a
-registram, inclusive quando a exclusao veio depois de ver um resultado (risco de vies de selecao).
+A exclusao de amostras por esta tela depende da chave `excluir_amostras` no nucleo (config + pipeline), que ainda
+espera decisao do autor (nucleo congelado). Enquanto a Config nao tiver `exclude_samples`, a tela so' mostra e marca;
+a secao de exclusao some e um aviso diz como tirar uma amostra hoje. A secao volta sozinha quando a chave existir.
 
 Calculo em `guaraci.exploracao` (testado sem Streamlit).
 """
@@ -20,6 +20,12 @@ import numpy as np
 import streamlit as st
 
 from guaraci import web_seguranca as _ws
+
+#: A exclusao pela tela so' aparece quando o nucleo aceita a chave (`excluir_amostras` -> `Config.exclude_samples`).
+def _exclusao_disponivel() -> bool:
+    from guaraci.config import Config
+    return hasattr(Config(), "exclude_samples")
+
 
 _COR_SEL = "#C24A00"     # laranja da marca (design_tokens: primary)
 _MAX_PONTOS_EIXO = 800   # espectros desenhados com no maximo isto de pontos (so' desenho; o calculo usa o eixo todo)
@@ -257,7 +263,13 @@ def render(T: Callable[[str], str], tok: Callable[[], Dict[str, str]]) -> None:
     else:
         st.caption(_tx("Nenhuma amostra fora dos limites.", "No sample beyond the limits."))
 
-    _render_exclusao(cfg, ids, sel, excl_cfg, d["n_total"])
+    if _exclusao_disponivel():
+        _render_exclusao(cfg, ids, sel, excl_cfg, d["n_total"])
+    else:
+        st.caption(_tx("Esta tela só mostra e marca: excluir amostras por aqui ainda não está disponível. Para tirar uma "
+                       "amostra hoje, retire-a do arquivo de dados e anote o motivo no seu caderno.",
+                       "This screen only shows and marks: excluding samples from here is not available yet. To leave a "
+                       "sample out today, remove it from the data file and write down the reason in your notebook."))
 
 
 def _render_exclusao(cfg, ids: List[str], sel: List[int], excl_cfg: set, n_total: int) -> None:
