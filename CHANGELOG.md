@@ -26,6 +26,17 @@ Nenhum número do modelo muda; a rodada grava dois arquivos a mais.
 - **`Tabelas/pca_resumo.json`**: variância explicada por componente e separação das classes no plano PC1 × PC2, os
   números que o gráfico de scores e o scree desenham.
 
+### Nomes, títulos e escolha de gráficos (2026-12-26)
+
+Só figura e tela; nenhum número muda. Sem as chaves novas, as figuras saem byte a byte iguais.
+- **Seção `estilo:` ganha 5 chaves** (MANUAL 6.3): `nomes_classes` (código da classe ou do adulterante vira o nome por
+  extenso nas legendas, títulos e rótulos de categoria; as tabelas mantêm o código), `titulos` (título de uma figura pelo
+  nome do arquivo; `""` tira), `sem_titulos` (tira todos, para figura de artigo), `cores_classes` (cor fixa de uma
+  classe pelo nome, estável entre corridas) e `estilos_linha` (traço das linhas por classe). Também na tela de estilo do
+  terminal (tecla `E` em 5.1).
+- **Escolha de gráficos na interface web**: Modelo > Figuras > Gráficos a gravar (essenciais, todos ou só os marcados).
+  A chave `graficos:` já existia; antes ela só aparecia como texto livre em "Parâmetros avançados".
+
 ### Limite do DModX
 
 - "Amostras fora do DModX" contradizia os outliers Q (33 % contra 0 % no exemplo de classificação).

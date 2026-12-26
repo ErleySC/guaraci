@@ -4589,6 +4589,10 @@
         "assinatura": "(fig: Any, estilo: Union[None, dict[str, Any]] = None) -> None",
         "forma": "funcao"
       },
+      "aplicar_textos": {
+        "assinatura": "(fig: Any, nome: Union[None, str] = None, estilo: Union[None, dict[str, Any]] = None) -> None",
+        "forma": "funcao"
+      },
       "ativar": {
         "assinatura": "(estilo: Union[None, dict[str, Any]]) -> None",
         "forma": "funcao"
@@ -7050,7 +7054,7 @@
         "forma": "funcao"
       },
       "traduzir_figura": {
-        "assinatura": "(fig: Any, lang: Union[None, str] = None) -> None",
+        "assinatura": "(fig: Any, lang: Union[None, str] = None, nome: Union[None, str] = None) -> None",
         "forma": "funcao"
       },
       "traduzir_texto": {
@@ -7464,6 +7468,10 @@
       },
       "figure_plan": {
         "assinatura": "(cfg: Config) -> list[str]",
+        "forma": "funcao"
+      },
+      "graficos_do_objetivo": {
+        "assinatura": "(objetivo: str) -> list[str]",
         "forma": "funcao"
       },
       "resolve_objective": {

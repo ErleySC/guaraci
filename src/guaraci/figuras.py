@@ -365,7 +365,7 @@ def save(fig, nome: str, pasta: str, cfg: Config,
     from guaraci.estilo_figuras import aplicar as _aplicar_estilo
     _aplicar_estilo(fig, getattr(cfg, "estilo", None))
     from guaraci.idioma_figuras import traduzir_figura
-    traduzir_figura(fig)
+    traduzir_figura(fig, nome=nome)
     _nomes_de_variaveis_no_eixo(fig, cfg)
     paineis = _eixos_de_dados(fig)
     if len(paineis) > MAX_PAINEIS_POR_FIGURA:
