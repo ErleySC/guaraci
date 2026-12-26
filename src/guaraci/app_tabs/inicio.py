@@ -133,6 +133,22 @@ def render(pq, T: Callable[[str], str], ir_para: Callable[[str], None],
                           use_container_width=True):
             ir_para(acao.destino)
 
+    # Manchete da ultima execucao (W3): metrica do teste, intervalo e veredito; o detalhe fica em Validacao.
+    if tem_execucao:
+        from guaraci.app_tabs import cartao as _cartao_resultado
+        _cartao_resultado.render(str(pasta_run), tok, compacto=True)
+    elif not previa:
+        # W6: sem dados, o atalho e' a demonstracao sintetica (roda em ~30 s), nao "Ir para Modelo" no escuro.
+        if st.button("▶ Rodar a demonstração com dados sintéticos" if pt else
+                     "▶ Run the demo with synthetic data", key="btn_inicio_demo", type="primary"):
+            import copy as _copy
+            cfg_demo = _copy.deepcopy(st.session_state.get("cfg_base"))
+            if cfg_demo is not None:
+                cfg_demo.mode = "sintetico"
+                st.session_state.cfg_base = cfg_demo
+                st.session_state["w_modo_entrada"] = "sintetico"
+            ir_para("modelo")
+
     esq, dir_ = st.columns(2)
 
     # ── Cartão 1: dados carregados ───────────────────────────────────────
@@ -246,8 +262,16 @@ def _tecnica(pq, tk: Dict[str, str]) -> str:
     del pq, tk
     try:
         from guaraci.perfil_matriz import cfg_profile
-        perfil = cfg_profile(st.session_state.get("cfg_base"))
-        return str(perfil.vocabulario.matriz)
+        cfg = st.session_state.get("cfg_base")
+        perfil = cfg_profile(cfg)
+        matriz = str(perfil.vocabulario.matriz)
+        tecnica = str(getattr(cfg, "technique", "") or "")
+        if matriz.strip().lower() in ("a matriz analisada", "the analysed matrix", "the analyzed matrix"):
+            # W11: o texto-padrao do perfil generico ("a matriz analisada") vazava como se fosse um valor
+            matriz = ""
+        partes = [p for p in (tecnica, matriz) if p]
+        return " · ".join(partes) if partes else ("não declarada" if st.session_state.get("lang") != "EN"
+                                                  else "not declared")
     except Exception:  # noqa: BLE001 -- linha informativa do painel; sem
         # perfil resolvido nao ha' o que exibir, e o cartao segue.
         return "—"
