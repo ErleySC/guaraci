@@ -1,0 +1,114 @@
+name: Publicar no PyPI
+
+# So' roda a mao: Actions > "Publicar no PyPI" > Run workflow, escolhendo a tag e o destino.
+# Nenhum push, tag ou Release dispara este workflow (de proposito: publicar e' decisao do mantenedor, e
+# uma versao enviada ao PyPI nunca pode ser trocada, so' "yanked").
+#
+# Publicacao por Trusted Publishing (OIDC): nao ha' token do PyPI guardado no repositorio. O PyPI so' aceita
+# o envio se o publicador confiavel cadastrado la' bater com: dono ErleySC, repositorio guaraci, workflow
+# publicar-pypi.yml e ambiente `pypi` (ou `testpypi`). Passo a passo em docs/projeto/PUBLICAR_RELEASE.md.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag ja' publicada no GitHub, ex.: v1.0.1"
+        required: true
+        type: string
+      destino:
+        description: "testpypi primeiro; pypi so' depois de conferir a pagina e instalar do TestPyPI"
+        required: true
+        default: testpypi
+        type: choice
+        options: [testpypi, pypi]
+
+permissions: {}
+
+jobs:
+  construir:
+    name: Construir e conferir o pacote
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Conferir o formato da tag
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          if ! printf '%s' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::tag '$TAG' fora do formato vX.Y.Z"; exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          fetch-depth: 0              # para conferir que a tag esta' no master
+          persist-credentials: false
+
+      - name: A tag aponta para um commit do master
+        run: |
+          git fetch --no-tags origin master
+          git merge-base --is-ancestor HEAD FETCH_HEAD || { echo "::error::a tag nao esta' no master"; exit 1; }
+
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7
+        with:
+          python-version: "3.12"
+
+      - name: Ferramentas de build
+        run: python -m pip install "build>=1.2,<2" "twine>=6,<7"
+
+      - name: Versao da tag = versao do pacote, do CITATION.cff e do CHANGELOG
+        env:
+          TAG: ${{ inputs.tag }}
+        run: python scripts/conferir_release.py --tag "$TAG"
+
+      - name: Construir sdist e wheel (o wheel sai do sdist, como no PyPI)
+        run: python -m build
+
+      - name: twine check --strict (o README renderiza no PyPI)
+        run: python -m twine check --strict dist/*
+
+      - name: Conteudo do pacote e commit gravado
+        run: python scripts/conferir_release.py --dist dist --commit "$(git rev-parse HEAD)"
+
+      - name: Instalar o wheel num ambiente limpo e rodar os dois comandos
+        run: |
+          python -m venv /tmp/limpo
+          /tmp/limpo/bin/python -m pip install --quiet dist/*.whl
+          cd /tmp
+          /tmp/limpo/bin/guaraci --version
+          /tmp/limpo/bin/guaraci-chemometrics --version
+          /tmp/limpo/bin/python -I -c "import guaraci, guaraci.config as c; print('import guaraci ok', c.__version__)"
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7
+        with:
+          name: distribuicoes
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
+
+  publicar:
+    name: Enviar para ${{ inputs.destino }}
+    needs: construir
+    runs-on: ubuntu-latest
+    # O ambiente precisa existir em Settings > Environments, com o mantenedor como revisor obrigatorio:
+    # o envio so' sai depois de ele aprovar na tela do Actions.
+    environment:
+      name: ${{ inputs.destino }}
+      url: ${{ inputs.destino == 'pypi' && 'https://pypi.org/p/guaraci-chemometrics' || 'https://test.pypi.org/p/guaraci-chemometrics' }}
+    permissions:
+      id-token: write                 # so' isto: o token OIDC que o PyPI troca por uma credencial de 15 minutos
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: distribuicoes
+          path: dist/
+
+      - name: Enviar (TestPyPI)
+        if: inputs.destino == 'testpypi'
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
+        with:
+          repository-url: https://test.pypi.org/legacy/
+
+      - name: Enviar (PyPI)
+        if: inputs.destino == 'pypi'
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3

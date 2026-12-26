@@ -21,7 +21,7 @@ repository-code: "https://github.com/ErleySC/guaraci"
 url: "https://github.com/ErleySC/guaraci"
 license: GPL-3.0-or-later
 version: "1.0.0"
-date-released: "2026-11-10"
+date-released: "2026-12-09"
 keywords:
   - chemometrics
   - spectroscopy

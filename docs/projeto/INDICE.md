@@ -55,6 +55,7 @@ Todo documento versionado aparece uma vez, no destino a que pertence (menos os `
 | [`docs/api/validacao_estatistica.md`](../api/validacao_estatistica.md) | Referência da API: validação estatística. |
 | [`docs/contribuir/arquitetura.md`](../contribuir/arquitetura.md) | Mapa dos módulos do pacote e de como se encaixam. |
 | [`docs/contribuir/compatibilidade_da_api.md`](../contribuir/compatibilidade_da_api.md) | Contrato da API pública e política de compatibilidade entre versões. |
+| [`docs/contribuir/publicar_release.md`](../contribuir/publicar_release.md) | Como sai uma versão: etiqueta, Release com DOI, TestPyPI/PyPI (guaraci-chemometrics) e Software Heritage. |
 
 ## Projeto
 
