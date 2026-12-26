@@ -413,8 +413,12 @@ REGRAS: Tuple[Regra, ...] = (
           ("O p-valor so' anda em passos de 1/{n1}.", "The p-value only moves in steps of 1/{n1}."),
           ("Para publicar, use 200 ou mais.", "To publish, use 200 or more."),
           valores=lambda c: dict(n1=_n_perm(c) + 1), campo="n_permutacoes", valor=lambda c: 200),
-    Regra("grupo_nao_declarado", "config", "aviso",
-          lambda c: str(c.c("mode", "") or "") in ("csv", "multielementar") and not _tem_grupo(c),
+    # Critico (bloqueia `guaraci run` e `guaraci checar` sai com 1) quando o objetivo valida modelo:
+    # sem a unidade independente o resultado contradiz a promessa de validacao agrupada por padrao.
+    # No objetivo exploratorio (so' PCA/HCA) nao ha' divisao treino/teste, entao a regra nao dispara.
+    Regra("grupo_nao_declarado", "config", "critico",
+          lambda c: (str(c.c("mode", "") or "") in ("csv", "multielementar") and not _tem_grupo(c)
+                     and _valida_modelo(c)),
           ("Declare a unidade independente em `coluna_grupo` (amostra fisica, lote ou sessao): "
            "sem ela a validacao pode tratar replicas como amostras independentes.",
            "Declare the independent unit in `coluna_grupo` (physical sample, batch or session): "

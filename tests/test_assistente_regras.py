@@ -83,6 +83,8 @@ def test_config_padrao_nao_tem_achado_critico():
     (dict(n_permutations=200), "permutacoes_poucas", False),
     (dict(mode="csv", group_column=""), "grupo_nao_declarado", True),
     (dict(mode="csv", group_column="lote"), "grupo_nao_declarado", False),
+    (dict(mode="csv", group_column="", objective="quantificacao"), "grupo_nao_declarado", True),
+    (dict(mode="csv", group_column="", objective="exploratorio"), "grupo_nao_declarado", False),  # sem treino/teste
     (dict(mode="multielementar", default_preprocessing="msc_sg_mc"), "preproc_espectral_em_tabela", True),
     (dict(mode="multielementar", default_preprocessing="autoscaling"), "preproc_espectral_em_tabela", False),
     (dict(default_preprocessing="autoscaling"), "autoescala_em_espectro", True),
@@ -257,3 +259,10 @@ def test_metricas_de_classe_nao_avisam_numa_quantificacao(res, regra):
     """Auditoria A-08: numa quantificacao essas metricas vem do modelo auxiliar; o aviso confundia o usuario."""
     assert regra in ids(cfg=cfg(objective="classificacao"), resultado=res)
     assert regra not in ids(cfg=cfg(objective="quantificacao"), resultado=res)
+
+
+def test_grupo_nao_declarado_e_critico_ao_validar_modelo():
+    """CSV sem `coluna_grupo` num objetivo que valida modelo bloqueia o `run` (achado critico):
+    o caminho do README nao pode terminar com metrica sem agrupamento e exit 0."""
+    achados = [a for a in R.avaliar(cfg(mode="csv", group_column=""), None) if a.id == "grupo_nao_declarado"]
+    assert achados and achados[0].severidade == "critico"
