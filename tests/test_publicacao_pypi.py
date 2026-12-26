@@ -60,9 +60,9 @@ def test_readme_real_fica_sem_link_relativo(monkeypatch):
 
 def test_pyproject_nome_modulo_e_dois_comandos():
     t = (RAIZ / "pyproject.toml").read_text(encoding="utf-8")
-    assert re.search(r'^name = "guaraci-chemometrics"$', t, re.M)
+    assert re.search(r'^name = "guaraci-lab"$', t, re.M)
     assert re.search(r'^guaraci = "guaraci\.guaraci:main"$', t, re.M)
-    assert re.search(r'^guaraci-chemometrics = "guaraci\.guaraci:main"$', t, re.M)
+    assert re.search(r'^guaraci-lab = "guaraci\.guaraci:main"$', t, re.M)
     assert 'dynamic = ["readme"]' in t and not re.search(r"^readme\s*=", t, re.M)
 
 
@@ -132,7 +132,7 @@ def test_pacote_construido_leva_commit_e_readme_absoluto(tmp_path):
     with zipfile.ZipFile(whl) as z:
         linha = z.read("guaraci/_commit_build.txt").decode()
         entrada = next(n for n in z.namelist() if n.endswith("entry_points.txt"))
-        assert "guaraci-chemometrics = guaraci.guaraci:main" in z.read(entrada).decode()
+        assert "guaraci-lab = guaraci.guaraci:main" in z.read(entrada).decode()
     assert linha.split()[0] == commit
     with tarfile.open(next(tmp_path.glob("*.tar.gz"))) as t:
         nome = next(n for n in t.getnames() if n.endswith("/src/guaraci/_commit_arquivo.txt"))

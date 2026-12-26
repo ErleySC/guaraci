@@ -76,7 +76,7 @@ jobs:
           /tmp/limpo/bin/python -m pip install --quiet dist/*.whl
           cd /tmp
           /tmp/limpo/bin/guaraci --version
-          /tmp/limpo/bin/guaraci-chemometrics --version
+          /tmp/limpo/bin/guaraci-lab --version
           /tmp/limpo/bin/python -I -c "import guaraci, guaraci.config as c; print('import guaraci ok', c.__version__)"
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7
@@ -94,7 +94,7 @@ jobs:
     # o envio so' sai depois de ele aprovar na tela do Actions.
     environment:
       name: ${{ inputs.destino }}
-      url: ${{ inputs.destino == 'pypi' && 'https://pypi.org/p/guaraci-chemometrics' || 'https://test.pypi.org/p/guaraci-chemometrics' }}
+      url: ${{ inputs.destino == 'pypi' && 'https://pypi.org/p/guaraci-lab' || 'https://test.pypi.org/p/guaraci-lab' }}
     permissions:
       id-token: write                 # so' isto: o token OIDC que o PyPI troca por uma credencial de 15 minutos
     steps:

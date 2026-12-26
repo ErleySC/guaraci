@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Nenhum texto do produto manda instalar por nome pelo PyPI (o pacote nao esta no PyPI e o nome `guaraci` e' de outro
-projeto: quem registrasse `guaraci-chemometrics` depois faria o usuario rodar codigo de terceiro). A instalacao e'
+projeto: quem registrasse `guaraci-lab` depois faria o usuario rodar codigo de terceiro). A instalacao e'
 sempre a partir do clone (`pip install ".[extra]"`)."""
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import re
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
-PADRAO = re.compile(r"pip install\s+[\"'`]?guaraci(-chemometrics)?(\[|\b)", re.I)
+PADRAO = re.compile(r"pip install\s+[\"'`]?guaraci(-lab|-chemometrics)?(\[|\b)", re.I)
 PERMITIDO = ("Do not run `pip install guaraci`", "Não rode `pip install guaraci`", "pip install guaraci")
 
 

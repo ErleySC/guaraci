@@ -13,10 +13,13 @@ publica; nada aqui roda sozinho. O workflow de envio ao PyPI só é disparado à
 - **Uma versão enviada ao PyPI não pode ser trocada.** Dá para marcá-la como *yanked*, não para reenviar o mesmo
   número com outro conteúdo. Por isso o envio passa antes pelo TestPyPI.
 - Commits e etiquetas assinados, como o resto do `master`.
-- Nomes: a distribuição no PyPI é `guaraci-chemometrics` (o nome `guaraci` pertence a outro projeto). O módulo
-  continua `guaraci` e o comando continua `guaraci`; o pacote traz também o comando `guaraci-chemometrics` (o mesmo
-  programa) para `uvx guaraci-chemometrics` e `pipx run guaraci-chemometrics` funcionarem. Renomear o módulo
+- Nomes: a distribuição no PyPI é `guaraci-lab` (o nome `guaraci` pertence a outro projeto). O módulo
+  continua `guaraci` e o comando continua `guaraci`; o pacote traz também o comando `guaraci-lab` (o mesmo
+  programa) para `uvx guaraci-lab` e `pipx run guaraci-lab` funcionarem. Renomear o módulo
   quebraria todo modelo `.joblib` salvo, que guarda o caminho `guaraci.<módulo>` de cada classe.
+- Consequência: o pacote `guaraci` do PyPI (outro projeto, 0.3.2) também instala o módulo `guaraci/` e o comando
+  `guaraci` (conferido no wheel em 2026-12-26). Os dois não convivem no mesmo ambiente; os READMEs e
+  `docs/usuario/instalacao.md` dizem isso. O comando `guaraci-lab` é o único nome sem colisão.
 
 ## Configuração feita uma vez
 
@@ -24,7 +27,7 @@ publica; nada aqui roda sozinho. O workflow de envio ao PyPI só é disparado à
    Tem de ser feito **antes** de publicar a Release: o Zenodo só arquiva Releases publicadas depois de ligado. Os
    metadados vêm do `CITATION.cff` (não há `.zenodo.json`; se um dia houver, ele passa a valer sozinho).
 2. **PyPI e TestPyPI, publicador confiável pendente** (em cada um, *Publishing* > *Add a new pending publisher*):
-   projeto `guaraci-chemometrics`, dono `ErleySC`, repositório `guaraci`, workflow `publicar-pypi.yml`, ambiente
+   projeto `guaraci-lab`, dono `ErleySC`, repositório `guaraci`, workflow `publicar-pypi.yml`, ambiente
    `pypi` no PyPI e `testpypi` no TestPyPI. Um publicador pendente não reserva o nome: ele só passa a existir no
    primeiro envio.
 3. **Ambientes no GitHub** (*Settings* > *Environments*): criar `testpypi` e `pypi`, cada um com o mantenedor em
@@ -45,8 +48,8 @@ publica; nada aqui roda sozinho. O workflow de envio ao PyPI só é disparado à
    página no TestPyPI e instalar de lá num ambiente limpo.
 6. O mesmo com destino `pypi`.
 7. Num commit seguinte: o DOI de conceito do Zenodo (o que sempre leva à versão mais nova) no `CITATION.cff`
-   (`identifiers`) e na seção de citação dos READMEs, e a instalação por `pip install guaraci-chemometrics` /
-   `uv tool install guaraci-chemometrics` nos READMEs e em `docs/usuario/instalacao.md`.
+   (`identifiers`) e na seção de citação dos READMEs, e a instalação por `pip install guaraci-lab` /
+   `uv tool install guaraci-lab` nos READMEs e em `docs/usuario/instalacao.md`.
 8. Pedir o arquivamento no Software Heritage (archive.softwareheritage.org, *Save code now*, URL do repositório).
 
 ## O que o workflow confere antes de enviar
@@ -59,7 +62,7 @@ publica; nada aqui roda sozinho. O workflow de envio ao PyPI só é disparado à
 - o conteúdo passa pelas regras de `scripts/auditar_pacote_construido.py`, o commit gravado no pacote é o da
   etiqueta, sem mudança local, e o README do pacote não tem link relativo (o `setup.py` troca cada um pelo arquivo
   no GitHub naquele commit; no PyPI um link relativo vira página 404);
-- instala o wheel num ambiente limpo e roda `guaraci --version`, `guaraci-chemometrics --version` e `import guaraci`.
+- instala o wheel num ambiente limpo e roda `guaraci --version`, `guaraci-lab --version` e `import guaraci`.
 
 O envio usa *Trusted Publishing*: não há token do PyPI guardado no repositório, e o job de envio só tem a
 permissão `id-token: write`. O PyPI gera as atestações de procedência (PEP 740) de cada arquivo.

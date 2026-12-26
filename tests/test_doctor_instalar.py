@@ -15,7 +15,7 @@ REQUIRES = [
     'brukeropus<2.0,>=1.4; extra == "opus"',
     'rainbow-api<2.0,>=1.5; (python_version < "3.14") and extra == "hplc"',
     'xgboost<5.0,>=1.7; extra == "benchmark"',
-    'guaraci-chemometrics[web,opus]; extra == "all"',
+    'guaraci-lab[web,opus]; extra == "all"',
 ]
 
 

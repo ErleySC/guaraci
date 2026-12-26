@@ -172,7 +172,7 @@ EXTRAS_DE_CONFORTO: Dict[str, Tuple[str, ...]] = {
     "reports": ("fpdf", "docx", "openpyxl", "pptx"),
 }
 
-_NOME_DISTRIBUICAO = "guaraci-chemometrics"
+_NOME_DISTRIBUICAO = "guaraci-lab"
 
 
 def requisitos_do_extra(extra: str) -> List[str]:
