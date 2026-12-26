@@ -23,6 +23,7 @@ Muda número em dois casos, ambos descritos abaixo: conjuntos escolhidos por **D
 
 ### Interface web e dependências
 
+- O menu abre sem carregar scipy/sklearn mesmo quando o config salvo tem `faixas_excluir`.
 - `guaraci web` passa a abrir o navegador (a ajuda já dizia que abria).
 - `requirements-lock.txt` ganhou `glasbey`, `colorcet` e `colorspacious` (extra `cores`), e o
   `guaraci doctor` passa a listar esse extra.

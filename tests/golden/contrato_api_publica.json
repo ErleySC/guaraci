@@ -4745,6 +4745,24 @@
         "forma": "funcao"
       }
     },
+    "faixas": {
+      "NORMALIZACOES": {
+        "forma": "constante",
+        "tipo": "tuple"
+      },
+      "formatar_faixas": {
+        "assinatura": "(faixas) -> tuple[str, Ellipsis]",
+        "forma": "funcao"
+      },
+      "interpretar_faixas": {
+        "assinatura": "(itens) -> list[tuple[float, float]]",
+        "forma": "funcao"
+      },
+      "interpretar_janela": {
+        "assinatura": "(valor) -> Union[None, tuple[float, float]]",
+        "forma": "funcao"
+      }
+    },
     "figuras": {
       "MAX_PAINEIS_POR_FIGURA": {
         "forma": "constante",
