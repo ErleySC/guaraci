@@ -32,8 +32,8 @@ também o RMSECV do PLS global com as mesmas dobras, para comparação.
 
 - M. Lesnoff, M. Metz, J.-M. Roger. *Comparison of locally weighted PLS strategies for regression and
   discrimination on agronomic NIR data.* J. Chemometrics 34 (2020) e3209.
-  <https://doi.org/10.1002/cem.3209>. Título, autores e DOI foram copiados de `man/lwplsr.Rd` do pacote
-  `rchemo`. O artigo não foi lido aqui e o DOI não foi conferido no Crossref (bloqueado nesta rede).
+  Título e autores foram copiados de `man/lwplsr.Rd` do pacote
+  `rchemo`. O artigo não foi lido aqui e o DOI fica fora do repositório até ser conferido no Crossref (bloqueado nesta rede).
 - Implementação de referência: `lwplsr` do pacote R `rchemo` 0.1-4 (dos mesmos autores; espelho
   <https://github.com/cran/rchemo>).
 

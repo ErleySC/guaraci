@@ -1,5 +1,7 @@
 # Predicao conformal adaptativa agrupada (`conformal_adaptativo`)
 
+**Público:** quem avalia os métodos e os números · **Estado:** manual · **Atualizado em:** ver `docs/qualidade/estado_do_projeto.md`
+
 Modulo de biblioteca: `src/guaraci/conformal_adaptativo.py`. Nao esta ligado ao pipeline nem ao CLI e nao muda
 nenhum resultado existente. Testes: `tests/test_conformal_adaptativo.py`; fixture:
 `tests/oraculos_metodos/oraculo_conformal_adaptativo.json` (gerador `gen_oraculo_conformal_adaptativo.py`).

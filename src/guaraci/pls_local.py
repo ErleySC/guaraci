@@ -2,9 +2,9 @@
 
 Referencias:
   * M. Lesnoff, M. Metz, J.-M. Roger, "Comparison of locally weighted PLS strategies for regression and
-    discrimination on agronomic NIR data", J. Chemometrics 34 (2020) e3209, https://doi.org/10.1002/cem.3209
-    (titulo, autores e DOI copiados de `man/lwplsr.Rd` do pacote R `rchemo`; o artigo nao foi lido aqui e o
-    DOI nao foi conferido no Crossref, que esta' bloqueado nesta rede).
+    discrimination on agronomic NIR data", J. Chemometrics 34 (2020) e3209
+    (titulo e autores copiados de `man/lwplsr.Rd` do pacote R `rchemo`; o artigo nao foi lido aqui e o
+    DOI fica fora do repositorio ate ser conferido no Crossref, que esta' bloqueado nesta rede).
   * Implementacao de referencia: funcao `lwplsr` do pacote R `rchemo` 0.1-4 (espelho github.com/cran/rchemo),
     dos mesmos autores; arquivos `R/lwplsr.R`, `getknn.R`, `wdist.R`, `locw.R`, `plskern.R`.
 
@@ -206,7 +206,7 @@ class PLSLocal(BaseEstimator, RegressorMixin):
             try:
                 L = np.linalg.cholesky(sigma)
             except np.linalg.LinAlgError:
-                L = np.linalg.cholesky(sigma + 1e-5 * np.eye(pz))
+                L = np.asarray(np.linalg.cholesky(sigma + 1e-5 * np.eye(pz)), dtype=float)
             # R: U = chol(sigma) (triangular superior, sigma = U'U) e Z %*% solve(U); aqui U = L'
             self.U_inv_ = solve_triangular(L.T, np.eye(pz), lower=False)
             Z = Z @ self.U_inv_

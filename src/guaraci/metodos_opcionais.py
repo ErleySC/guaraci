@@ -7,7 +7,7 @@ pacote falta, levanta ImportError dizendo qual pacote, para que serve e como ins
   * `LinhaDeBasePybaselines` -- correcao de linha de base pelo pybaselines (D. Erb; licenca BSD-3), como
     transformador sklearn aplicado espectro a espectro. Sem estado: `fit` nao aprende nada.
   * `cv_pls_rapida` -- validacao cruzada exata e rapida de PLS por numero de VLs com dobras AGRUPADAS, pelo
-    ikpls (O.-C. G. Engstrom et al., J. Open Source Softw., doi 10.21105/joss.06533 -- referencia copiada dos
+    ikpls (O.-C. G. Engstrom et al., J. Open Source Softw., 2024 -- referencia copiada dos
     metadados do pacote, nao conferida no Crossref; licenca Apache-2.0).
   * `transferir_sem_padroes` -- transferencia de calibracao SEM amostras-padrao (di-PLS) pelo diPLSlib
     (R. Nikzad-Langerodi et al., "Domain-Invariant Partial Least Squares Regression", Anal. Chem. 90(11),

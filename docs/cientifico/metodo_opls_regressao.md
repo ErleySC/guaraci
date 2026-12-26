@@ -23,7 +23,7 @@ Não feito: O2PLS (Y multivariado), escolha automática de `n_ortogonais`, S-plo
 ## RPD e RPIQ (`metricas_rpd_rpiq`)
 
 - `RMSEP = sqrt(média((y - ŷ)²))`, `RPD = DP(y_ref, ddof=1) / RMSEP`, `RPIQ = (Q3 - Q1)(y_ref) / RMSEP`
-  (Bellon-Maurel et al. 2010, *TrAC* 29:1073-1081, DOI 10.1016/j.trac.2010.05.006).
+  (Bellon-Maurel et al. 2010, *TrAC* 29:1073-1081).
 - Quartis pela regra linear do numpy, que é a regra padrão do R (`quantile(type = 7)`).
 - Alguns autores usam SEP (desvio-padrão dos resíduos, corrigido do viés) no lugar do RMSEP. Aqui é o RMSEP;
   `vies` e `sep` também saem no resultado.

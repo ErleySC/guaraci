@@ -21,7 +21,7 @@ Conferido contra o pacote pyopls (filtro ortogonal) e contra `sklearn.cross_deco
 RPD e RPIQ
 ----------
 `RMSEP = sqrt(media((y - yhat)^2))`; `RPD = DP(y_ref, ddof=1) / RMSEP`; `RPIQ = (Q3 - Q1)(y_ref) / RMSEP`
-(Bellon-Maurel et al. 2010, TrAC 29:1073-1081, DOI 10.1016/j.trac.2010.05.006), com quartis pela regra
+(Bellon-Maurel et al. 2010, TrAC 29:1073-1081), com quartis pela regra
 linear do numpy, que e' a regra padrao do R (`quantile(type = 7)`). Alguns autores usam SEP (desvio-padrao dos
 residuos, corrigido do vies) no lugar do RMSEP; aqui e' o RMSEP. Limiares de RPD/RPIQ ("RPD > 3 e' bom")
 NAO sao universais: dependem da faixa de y e do uso. O modulo devolve os numeros, sem veredito.

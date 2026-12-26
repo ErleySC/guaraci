@@ -89,7 +89,7 @@
 | Nadeau (2003), inference for the generalization error | `10.1023/a:1024068626366` | 2026-09-26 contra Crossref | `docs/qualidade/anova_blindagem.md`, `scripts/gerar_blindagem_anova.py`, `src/guaraci/anova_grupos.py`, `src/guaraci/avaliacao_modelos.py` e mais 1 |
 | Naes (1990), locally weighted regression and scatter correction | `10.1021/ac00206a003` | 2026-09-25 contra Crossref | - |
 | Nielsen (1998), aligning of single and multiple wavelength | `10.1016/s0021-9673(98)00021-1` | 2026-09-25 contra Crossref | `src/guaraci/alinhamento_retencao.py`, `src/guaraci/catalogo_referencias.py`, `tests/test_alinhamento_retencao.py` |
-| Nikzad-Langerodi (2018), domain invariant partial least squares regression | `10.1021/acs.analchem.8b00498` | 2026-09-25 contra Crossref | `docs/projeto/roteiro_v1_1.md` |
+| Nikzad-Langerodi (2018), domain invariant partial least squares regression | `10.1021/acs.analchem.8b00498` | 2026-09-25 contra Crossref | `docs/cientifico/metodos_opcionais.md`, `docs/projeto/roteiro_v1_1.md`, `src/guaraci/metodos_opcionais.py` |
 | Nørgaard (2000), interval partial least squares regression | `10.1366/0003702001949500` | 2026-10-06 contra Crossref | `docs/projeto/roteiro_v1_1.md`, `src/guaraci/catalogo_referencias.py` |
 | Olivieri (2006), uncertainty estimation and figures of merit | `10.1351/pac200678030633` | 2026-09-25 contra Crossref | `src/guaraci/catalogo_referencias.py` |
 | Olivieri (2015), practical guidelines for reporting results in | `10.1016/j.aca.2015.01.017` | 2026-10-15 contra Crossref via api.crossref.org | `src/guaraci/catalogo_referencias.py` |
@@ -123,7 +123,7 @@
 | Thiel (2017), asca and apca extensions of asca | `10.1002/cem.2895` | 2026-09-25 contra Crossref | `src/guaraci/asca.py`, `src/guaraci/catalogo_referencias.py`, `tests/test_asca.py` |
 | Tomic (2019), hoggorm a python library for explorative | `10.21105/joss.00980` | 2026-09-25 contra Crossref | `paper/paper.bib` |
 | Tracy (1992), multivariate control charts for individual observations | `10.1080/00224065.1992.12015232` | 2026-09-25 contra Crossref | `src/guaraci/catalogo_referencias.py`, `src/guaraci/chemometric_stats.py`, `src/guaraci/reports.py`, `tests/test_verificar_citacoes.py` |
-| Trygg (2002), orthogonal projections to latent structures o | `10.1002/cem.695` | 2026-09-25 contra Crossref | `paper/paper.bib`, `src/guaraci/catalogo_referencias.py`, `src/guaraci/cli_assistente.py` |
+| Trygg (2002), orthogonal projections to latent structures o | `10.1002/cem.695` | 2026-09-25 contra Crossref | `docs/cientifico/metodo_opls_regressao.md`, `paper/paper.bib`, `src/guaraci/catalogo_referencias.py`, `src/guaraci/cli_assistente.py` e mais 1 |
 | Tukey (1949), comparing individual means in the analysis | `10.2307/3001913` | 2026-10-03 contra Crossref | `docs/qualidade/anova_blindagem.md`, `scripts/gerar_blindagem_anova.py`, `src/guaraci/anova_grupos.py`, `src/guaraci/catalogo_referencias.py` |
 | Tumoine (2026), a new framework for spectral data | `10.1016/j.chemolab.2026.105769` | 2026-09-25 contra Crossref | `src/guaraci/aumento_dados.py`, `src/guaraci/config.py` |
 | Vander Heyden (2001), guidance for robustness/ruggedness tests in method | `10.1016/s0731-7085(00)00529-x` | 2026-10-15 contra Crossref via api.crossref.org | `src/guaraci/catalogo_referencias.py` |

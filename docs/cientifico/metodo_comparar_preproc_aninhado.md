@@ -1,5 +1,7 @@
 # Comparacao de pre-processamentos com validacao cruzada aninhada e agrupada
 
+**Público:** quem avalia os métodos e os números · **Estado:** manual · **Atualizado em:** ver `docs/qualidade/estado_do_projeto.md`
+
 Modulo: `src/guaraci/comparar_preproc_aninhado.py`, funcao `comparar_pre_processamentos_aninhado`.
 Teste: `tests/test_comparar_preproc_aninhado.py`. Opcao de biblioteca: nao esta ligada ao pipeline nem ao CLI,
 e nao muda nenhum resultado padrao.

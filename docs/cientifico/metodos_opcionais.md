@@ -1,5 +1,7 @@
 # Metodos opcionais: pybaselines, ikpls e diPLSlib
 
+**Público:** quem avalia os métodos e os números · **Estado:** manual · **Atualizado em:** ver `docs/qualidade/estado_do_projeto.md`
+
 Modulo: `src/guaraci/metodos_opcionais.py`. Testes: `tests/test_metodos_opcionais.py`.
 Medicao de tempo: `tests/oraculos_metodos/medir_tempo_cv_pls_rapida.py`.
 
@@ -59,9 +61,9 @@ O `guaraci.preprocessamento.AirPLS` NAO foi alterado. As diferencas:
 ## 2. `cv_pls_rapida` (ikpls)
 
 O que e': RMSECV de PLS para 1..`n_vl` VLs, exato, pelo algoritmo de validacao cruzada rapida do ikpls
-(O.-C. G. Engstrom et al., J. Open Source Softw., doi 10.21105/joss.06533; IKPLS de Dayal & MacGregor,
-J. Chemometrics 11(1):73-85, 1997; CV rapida de Engstrom & Jensen, J. Chemometrics 39(3), 2025, doi
-10.1002/cem.70008). Referencias copiadas dos metadados do ikpls/cvmatrix; nao conferidas no Crossref.
+(O.-C. G. Engstrom et al., J. Open Source Softw., 2024; IKPLS de Dayal & MacGregor,
+J. Chemometrics 11(1):73-85, 1997; CV rapida de Engstrom & Jensen, J. Chemometrics 39(3), 2025).
+Referencias copiadas dos metadados do ikpls/cvmatrix; DOIs fora do repositorio ate serem conferidos no Crossref.
 Devolve `rmsecv` (n_vl,) ou (n_vl, m), `predicoes` de validacao por VL, `dobras` e `agrupado`.
 
 Dobras AGRUPADAS: `GroupKFold(n_dobras)` sobre `grupos` (replicas da mesma amostra fisica sempre na
