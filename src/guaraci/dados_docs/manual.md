@@ -1256,7 +1256,7 @@ vez de quebrar.
 
 **Fora do escopo desta versão (registrado, não implementado):** ordem de leitura correlacionada com o alvo (teor/classe). O método depende do timestamp de aquisição gravado no *audit trail* JCAMP-DX, que o parser deste pacote não lê de propósito (a proveniência não viaja com os resultados); portar isso exige mudança no parser, não só *wiring*.
 
-### 5.4b Pré-interpretação dos resultados
+#### 5.4b Pré-interpretação dos resultados
 
 Ao fim de cada rodada (terminal, `guaraci run` e web), o programa grava `Relatorios/pre_interpretacao.md`: uma leitura
 preliminar que diz, item por item, o que cada gráfico mostra em números e se aquilo está **próximo do indicado** (✓),
