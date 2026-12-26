@@ -499,7 +499,7 @@ def _ticks_x_inteiros(ax, valores, limiar: int = 15, nbins: int = 10):
 # com a unidade declarada (a tela [2.4] a grava), a orientacao vem DELA, e "csv" em nm,
 # min ou ms sai crescente. Cromatograma (gcms/hplc), EEM achatada, imagem, HSI (nm) e ICP
 # ficam crescentes.
-_MODOS_EIXO_DECRESCENTE = frozenset({"dx", "csv", "sintetico", "opus", "spc", "sp", "rmn"})
+_MODOS_EIXO_DECRESCENTE = frozenset({"dx", "csv", "sintetico", "opus", "spc", "sp", "spa", "rmn"})
 
 
 def eixo_x_decrescente(cfg) -> bool:

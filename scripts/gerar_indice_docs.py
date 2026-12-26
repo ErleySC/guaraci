@@ -98,6 +98,7 @@ for _arq in sorted(Path(__file__).resolve().parents[1].joinpath("docs", "qualida
 
 DESCRICOES["docs/qualidade/rodada_local_formatos_reais.json"] = "Registro (sem arquivos) da rodada local dos leitores contra arquivos reais de fabricante: contagens e hash."
 DESCRICOES["docs/qualidade/leitores_publicos.json"] = "Leitores de .mat e GC-FID conferidos com arquivos reais públicos (MATLAB, Agilent): contagens e SHA-256, sem os arquivos."
+DESCRICOES["docs/qualidade/leitores_publicos_spa.json"] = "Leitor Thermo OMNIC .spa conferido com 85 arquivos reais de dois projetos abertos e com um leitor independente: contagens e SHA-256, sem os arquivos."
 DESCRICOES["docs/qualidade/escala.json"] = "Tempo e memória de pico do pipeline com cada vez mais espectros (scripts/medir_escala.py), com a máquina da medida."
 DESCRICOES["docs/qualidade/cobertura/mutacao_cobertura_excecoes.json"] = "Teste de mutação da guarda de exclusões de cobertura (`scripts/cobertura_excecoes.py`), primeira rodada."
 DESCRICOES["docs/qualidade/cobertura/mutacao_cobertura_excecoes_2.json"] = "Teste de mutação da guarda de exclusões de cobertura, nova rodada só dos sobreviventes."

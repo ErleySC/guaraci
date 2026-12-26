@@ -687,7 +687,8 @@
         "gcms",
         "eem",
         "multielementar",
-        "sintetico"
+        "sintetico",
+        "spa"
       ],
       "tipo": "choice"
     },
@@ -7060,6 +7061,10 @@
         "forma": "funcao"
       },
       "parse_sp": {
+        "assinatura": "(filepath: str) -> tuple[numpy.ndarray, numpy.ndarray]",
+        "forma": "funcao"
+      },
+      "parse_spa": {
         "assinatura": "(filepath: str) -> tuple[numpy.ndarray, numpy.ndarray]",
         "forma": "funcao"
       },

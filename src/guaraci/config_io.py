@@ -53,7 +53,9 @@ _PRE_PROC_INV: Dict[str, str] = {v: k for k, v in _PRE_PROC_FRIENDLY.items()}
 _CONFIG_SPEC: List[Dict[str, Any]] = [
     {"key": "modo_entrada", "attr": "mode", "tipo": "choice",
      "opcoes": ["dx", "csv", "imagem", "hsi", "opus", "spc", "sp", "rmn",
-                "hplc", "gcms", "eem", "multielementar", "sintetico"]},
+                "hplc", "gcms", "eem", "multielementar", "sintetico",
+                # novos modos no FIM: os numeros das opcoes no menu nao mudam
+                "spa"]},
     {"key": "perfil_matriz", "attr": "matrix_profile", "tipo": "choice",
      "opcoes": perfis_disponiveis(apenas="matriz")},
     # Dimensao INDEPENDENTE de perfil_matriz (Agente 5B, 2026-09-01): so'
@@ -734,11 +736,11 @@ def _validar_pasta_dados(cfg: Config) -> Tuple[bool, str]:
         if n_img == 0:
             return False, f"nenhuma imagem em '{p_img}' (nem nas subpastas)"
         return True, f"OK — {n_img} imagens encontradas"
-    if mode in ("spc", "sp", "gcms"):
+    if mode in ("spc", "sp", "spa", "gcms"):
         p = cfg.input_folder
         if not p or not os.path.isdir(p):
             return False, f"pasta nao encontrada: '{p}' (confira o caminho)"
-        ext = {"spc": ".spc", "sp": ".sp", "gcms": ".cdf"}[mode]
+        ext = {"spc": ".spc", "sp": ".sp", "spa": ".spa", "gcms": ".cdf"}[mode]
         # em sistema de arquivos que ignora maiuscula (Windows/macOS) os dois padroes acham os MESMOS arquivos: conta distintos
         n = len({os.path.normcase(f) for e in (ext, ext.upper())
                  for f in glob.glob(os.path.join(p, "**", f"*{e}"), recursive=True)})

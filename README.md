@@ -114,7 +114,7 @@ here it is the default, not an option you have to know to turn on.
 - **Multi-way and chromatography tools:** PARAFAC for excitation-emission matrices, MCR-ALS, retention alignment (COW).
 - **Multiblock fusion** (proof of concept, with a guard against misaligned blocks), **element-profile analysis** (censoring, internal standard, QC).
 - **Images and hyperspectral cubes:** per-photo colour statistics, and per-pixel HSI classification with object aggregation. Both state which grouping guarantee the data supports.
-- **Instrument readers** (OPUS, SPC, PerkinElmer `.sp`, Bruker NMR processed spectra, Agilent/Waters chromatograms, ANDI-MS, excitation-emission files) convert one instrument file to the same `(X, Y)` pair the pipeline consumes. The public test suite uses only files generated from the format specification; real instrument files were read for a few formats only. See [What has been run on real data](#what-has-been-run-on-real-data).
+- **Instrument readers** (OPUS, SPC, PerkinElmer `.sp`, Thermo OMNIC `.spa`, Bruker NMR processed spectra, Agilent/Waters chromatograms, ANDI-MS, excitation-emission files) convert one instrument file to the same `(X, Y)` pair the pipeline consumes. The public test suite uses only files generated from the format specification; real instrument files were read for a few formats only. See [What has been run on real data](#what-has-been-run-on-real-data).
 - **Portable model export** (JSON, no pickle) for the supported presets.
 
 ## Install
@@ -264,7 +264,8 @@ chromatograms, NMR, IMS, ICP, XRF, digital image and the full hyperspectral pipe
 their readers follow the format specification; treat them as unvalidated until you check a sample you know.
 
 **Readers checked with real public files** (reading only, no comparison with the vendor software): JCAMP-DX (official
-test suite and public reference spectra), MATLAB `.mat` (126 files, v4 to v7.3), OPUS (4 files), ANDI-MS (8), Agilent/Waters (12
+test suite and public reference spectra), MATLAB `.mat` (126 files, v4 to v7.3), OPUS (4 files), Thermo OMNIC `.spa` (85 FT-IR
+files, intensities identical to an independent reader; one interferogram refused), ANDI-MS (8), Agilent/Waters (12
 folders), one Agilent GC-FID `.D` folder. SPC, PerkinElmer `.sp`, Bruker NMR, Horiba EEM and an HPLC folder were read
 from real instrument files only on the maintainer's machine (files not public; outcome in
 [`docs/qualidade/rodada_local_formatos_reais.json`](docs/qualidade/rodada_local_formatos_reais.json)). CSV, Excel, `.mat` and JCAMP were also fed malformed files (decimal comma,

@@ -116,7 +116,7 @@ opção que você precisa saber ligar.
 - **Multivias e cromatografia:** PARAFAC para matrizes de excitação-emissão, MCR-ALS, alinhamento de retenção (COW).
 - **Fusão multibloco** (prova de conceito, com guarda contra blocos desalinhados) e **análise de perfil de elementos** (censura, padrão interno, QC).
 - **Imagens e cubos hiperespectrais:** estatísticas de cor por foto e classificação HSI por pixel com agregação por objeto. Ambos declaram qual garantia de agrupamento os dados sustentam.
-- **Leitores de instrumento** (OPUS, SPC, PerkinElmer `.sp`, espectros processados de RMN Bruker, cromatogramas Agilent/Waters, ANDI-MS, arquivos de excitação-emissão) convertem um arquivo de instrumento no mesmo par `(X, Y)` que o pipeline consome. A suíte pública usa só arquivos gerados a partir da especificação do formato; arquivo real de instrumento só foi lido para alguns formatos. Veja [O que já rodou com dado real](#o-que-já-rodou-com-dado-real).
+- **Leitores de instrumento** (OPUS, SPC, PerkinElmer `.sp`, Thermo OMNIC `.spa`, espectros processados de RMN Bruker, cromatogramas Agilent/Waters, ANDI-MS, arquivos de excitação-emissão) convertem um arquivo de instrumento no mesmo par `(X, Y)` que o pipeline consome. A suíte pública usa só arquivos gerados a partir da especificação do formato; arquivo real de instrumento só foi lido para alguns formatos. Veja [O que já rodou com dado real](#o-que-já-rodou-com-dado-real).
 - **Exportação portátil de modelo** (JSON, sem pickle) para os presets suportados.
 
 ## Instalação
@@ -268,7 +268,8 @@ que você conhece.
 
 **Leitores conferidos com arquivos reais públicos** (só a leitura, sem comparar com o software do fabricante):
 JCAMP-DX (suíte oficial de teste e espectros de referência públicos), `.mat` do MATLAB (126 arquivos, v4 a v7.3), OPUS (4 arquivos),
-ANDI-MS (8), Agilent/Waters (12 pastas), uma pasta `.D` de GC-FID da Agilent. SPC, `.sp` da PerkinElmer, RMN Bruker,
+`.spa` do Thermo OMNIC (85 arquivos de FT-IR, intensidades idênticas às de um leitor independente; um interferograma
+recusado), ANDI-MS (8), Agilent/Waters (12 pastas), uma pasta `.D` de GC-FID da Agilent. SPC, `.sp` da PerkinElmer, RMN Bruker,
 EEM Horiba e uma pasta de HPLC foram lidos com arquivos reais de instrumento só na máquina do mantenedor (arquivos não
 públicos; desfecho em [`docs/qualidade/rodada_local_formatos_reais.json`](docs/qualidade/rodada_local_formatos_reais.json)).
 CSV, Excel, `.mat` e JCAMP também receberam arquivos malformados (vírgula decimal, separador `;`/TAB, latin-1, UTF-16,

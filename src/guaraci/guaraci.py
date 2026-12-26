@@ -6205,7 +6205,7 @@ def _menu_tec_fusao_multibloco(cfg: Config, is_pt: bool) -> None:
     import numpy as np
     from guaraci.tecnicas_avancadas import rodar_fusao_multibloco
     from guaraci import tela_formulario as tf
-    modos = ("dx", "csv", "spc", "sp", "opus", "rmn", "hplc", "gcms")
+    modos = ("dx", "csv", "spc", "sp", "spa", "opus", "rmn", "hplc", "gcms")
     esc_modo = tuple((m, m, m) for m in modos)
     campos: List[Any] = []
     for i in (1, 2):

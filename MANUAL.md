@@ -521,6 +521,7 @@ Configuráveis via `modo_entrada` (aplicativo, CLI ou `config.yaml`):
 | `opus` | OPUS binário (Bruker FT-IR/FT-NIR) | Requer `pip install -e ".[opus]"`; sem extensão fixa (tenta cada arquivo) |
 | `spc` | SPC (Galactic/Thermo GRAMS), `.spc` | Requer `[spc]` (instalado de um commit git fixado: precisa do `git`); multi-subarquivo usa só o 1º |
 | `sp` | PerkinElmer `.sp` | Sem dependência extra |
+| `spa` | Thermo OMNIC `.spa` (um espectro por arquivo; `.SPA` também) | Sem dependência extra; interferograma, `.spg` e `.srs` são recusados com mensagem |
 | `rmn` | RMN Bruker, espectro já processado (`pdata/<N>`) | Requer `[rmn]`; 1 pasta de experimento = 1 amostra |
 | `hplc` | Cromatograma Agilent (`.D`)/Waters (`.raw`) | Requer `[hplc]` (Python ≤ 3.13: a dependência não tem wheel para 3.14); ver `hplc_detector` (`UV`/`FID`) e `cromatografia_canal` (abaixo) |
 | `gcms` | GC-MS ANDI-MS/netCDF (`.CDF`) | Sem dependência extra (via `scipy`); TIC por padrão, espectro de massas por scan com `cromatografia_canal` (abaixo) |
@@ -680,8 +681,8 @@ sessão) em qualquer um dos formatos — cubo, matriz colunas × bandas ou só o
 espectro. As mesmas checagens do ENVI valem (branco maior que o escuro,
 branco saturado, mesmo número de bandas).
 
-Limites: cubo de `.mat` é carregado inteiro na memória; o objeto `DataSet` do PLS_Toolbox, `.spa` (OMNIC) e `.unsb`
-(Unscrambler) não são lidos — exporte a matriz como variável numérica.
+Limites: cubo de `.mat` é carregado inteiro na memória; o objeto `DataSet` do PLS_Toolbox e o `.unsb`
+(Unscrambler) não são lidos (o `.spa` do OMNIC tem modo próprio, `spa`) — exporte a matriz como variável numérica.
 
 `run_hsi_pipeline` usa o caminho genérico para qualquer pasta de cubos; a explicabilidade cruzada por tabela de atribuição química e a partição por dia de medição exigem metadados que uma pasta genérica não tem.
 
@@ -719,6 +720,7 @@ tela **[3.5] Técnicas especiais** (item 5), sobre a mesma pasta (ver a seção
 5.7.1, que também trata do espalhamento Rayleigh/Raman). Testado ponta a ponta contra arquivo/pasta REAL de fabricante (SPC, `.sp`, RMN Bruker, HPLC Agilent com o 1º canal UV, EEM Horiba)
 na máquina do mantenedor; os arquivos não vão no repositório e o desfecho está em `docs/qualidade/rodada_local_formatos_reais.json` (só na cópia do repositório).
 `opus`, `gcms`, `hplc` (Agilent e Waters) foram conferidos também com arquivos reais **públicos** de outros projetos (cópias fora do repositório): 4 arquivos OPUS de FT-IR do repositório de dados do spectrochempy, mais um de background e um de série (uma absorbância bate com o valor que a suíte do spectrochempy espera, 2,72740 em 2303,87 cm⁻¹); 8 arquivos ANDI-MS de GC-MS do PyMassSpec (o TIC do arquivo e a soma das intensidades de cada scan batem, e a matriz tempo × m/z bate com um laço independente); e 12 pastas do repositório de testes do `rainbow-api` (Agilent `.D` com `.uv` DAD, `.ch`, FID, CAD, ELSD e MS; Waters `.raw`), onde o GUARACI devolve exatamente o que o `rainbow` lê. A decodificação do binário de Agilent e Waters é do `rainbow`: ela **não** foi comparada com o software do fabricante. Não são lidos: arquivo OPUS de série ("assembled", vários espectros num arquivo) e arquivo só de background, recusados com erro explícito (antes o background entrava como amostra); pasta Agilent MassHunter de alta resolução ou ICP-MS; e o arquivo `.dx` zipado do OpenLab (extraia a pasta `.D`). O leitor JCAMP-DX foi conferido com 124 arquivos públicos (a suíte oficial do JCAMP-DX e espectros de gás do NIST), e SPC, `.sp` e RMN Bruker com arquivos públicos de outros projetos.
+`spa` (Thermo OMNIC) foi conferido com 85 arquivos `.spa` reais de FT-IR das suítes de teste do orange-spectroscopy e do SpectroChemPy (cópias fora do repositório): nos 84 espectros, a intensidade é idêntica, valor a valor, à do leitor do SpectroChemPy, e o eixo difere em menos de 0,001 cm⁻¹; o 85º arquivo é um interferograma e é recusado. Nenhum `.spa` real em nm, de Raman, de reflectância ou de %T foi encontrado: esses casos seguem só o layout e não foram conferidos. Registro em `docs/qualidade/leitores_publicos_spa.json` (só na cópia do repositório); para refazer, `scripts/conferir_spa_publicos.py` (só na cópia do repositório).
 Antes de confiar num formato com o seu instrumento, confira a leitura de uma amostra conhecida.
 
 ### 4.1 Como organizar os seus dados (o que o GUARACI espera, modo a modo)
