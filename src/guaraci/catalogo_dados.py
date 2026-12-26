@@ -397,6 +397,7 @@ MODULOS_FORA_DO_CLI: Dict[str, Tuple[str, str]] = {
     "app_tabs.visualizacao": ("interface web", "aba Visualizacao do Streamlit (CLI: tela de visualizacao)"),
     "web_seguranca": ("interface web", "sessoes e caminhos do servidor web; nao se aplica ao CLI local"),
     "spectra_preview": ("interface web", "previa interativa de espectros; no CLI a execucao grava o grafico de espectros medios"),
+    "exploracao": ("interface web", "carga e PCA exploratoria da tela Explorar amostras"),
     "aumento_dados": ("biblioteca nao exposta", "aumento de dados VRM com efeito pequeno medido e que muda o numero de linhas do treino; "
                       "integrar exige mexer na validacao cruzada (decisao do autor)"),
     "deriva_qc": ("biblioteca nao exposta", "correcao de deriva por QC exige a ordem real de aquisicao; nenhum formato lido hoje "
