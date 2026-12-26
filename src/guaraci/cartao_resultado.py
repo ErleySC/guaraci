@@ -107,7 +107,7 @@ def montar_cartao(resumo: str, achados: Optional[List[Dict[str, str]]] = None, l
                           ic=f"R²cv = {_fmt(pooled.get('r2cv'), pt)}")
             ressalvas.append(_ressalva(pt, "sem conjunto de teste: o número é da validação cruzada, que é otimista",
                                        "no test set: the number comes from cross-validation, which is optimistic"))
-        r2 = (hold or {}).get("r2") if hold else pooled.get("r2cv")
+        r2 = hold.get("r2") if hold else pooled.get("r2cv")
         if r2 is not None and r2 < 0.5:
             ressalvas.append(_ressalva(pt, f"R² de {_fmt(r2, pt)}: o modelo explica pouco do teor",
                                        f"R² of {_fmt(r2, pt)}: the model explains little of the content"))
