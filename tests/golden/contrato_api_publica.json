@@ -9017,6 +9017,48 @@
         "forma": "funcao"
       }
     },
+    "servidor_mcp": {
+      "Raiz": {
+        "bases": [],
+        "forma": "classe",
+        "init": "(self, pasta: str)",
+        "metodos_publicos": [
+          "resolver"
+        ]
+      },
+      "criar_servidor": {
+        "assinatura": "(raiz: guaraci.Raiz)",
+        "forma": "funcao"
+      },
+      "executar": {
+        "assinatura": "(args: Sequence[str]) -> int",
+        "forma": "funcao"
+      },
+      "ferramenta_checar_config": {
+        "assinatura": "(raiz: guaraci.Raiz, config: str, carregar_dados: bool = False) -> dict[str, Any]",
+        "forma": "funcao"
+      },
+      "ferramenta_descrever_modelo": {
+        "assinatura": "(raiz: guaraci.Raiz, modelo: str) -> dict[str, Any]",
+        "forma": "funcao"
+      },
+      "ferramenta_ler_arquivo": {
+        "assinatura": "(raiz: guaraci.Raiz, caminho: str) -> dict[str, Any]",
+        "forma": "funcao"
+      },
+      "ferramenta_listar": {
+        "assinatura": "(raiz: guaraci.Raiz, pasta: str = '.', padrao: str = '*', max_itens: int = 300) -> dict[str, Any]",
+        "forma": "funcao"
+      },
+      "ferramenta_prever": {
+        "assinatura": "(raiz: guaraci.Raiz, modelo: str, espectros: str, max_linhas: int = 500) -> dict[str, Any]",
+        "forma": "funcao"
+      },
+      "ferramenta_rodar_analise": {
+        "assinatura": "(raiz: guaraci.Raiz, config: str, tempo_maximo_s: int = 3600) -> dict[str, Any]",
+        "forma": "funcao"
+      }
+    },
     "simulador_espectral": {
       "CENARIOS": {
         "forma": "constante",

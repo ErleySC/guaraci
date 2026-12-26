@@ -7,6 +7,18 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 `guaraci.__version__` (hoje `1.0.0`). A política de compatibilidade está em
 `docs/contribuir/compatibilidade_da_api.md`.
 
+## Não lançado — servidor MCP por stdio (2026-12-26)
+
+- **`guaraci mcp [--raiz PASTA]`** (extra `pip install ".[mcp]"`, SDK oficial `mcp`, MIT): servidor MCP só por stdio
+  para um assistente de IA conferir (`checar_config`) e rodar (`rodar_analise`) um `config.yaml`, listar e ler os
+  relatórios (`listar`, `ler_arquivo`) e predizer com o modelo portátil (`descrever_modelo`, `prever`).
+- **Limites**: sem porta de rede; caminhos fora da raiz recusados (inclusive por link); `.joblib`/pickle nunca é
+  aberto; a análise vem só do `config.yaml`, rodada em processo separado; leitura só de texto até 256 KB; nada do
+  GUARACI vai para o stdout do protocolo. Ver `SECURITY.md`.
+- **Testado** com o cliente oficial do SDK numa sessão stdio real (lista das ferramentas, predição igual à do
+  `predict_portable`, recusa fora da raiz) e de ponta a ponta no exemplo sintético de classificação (teste lento).
+  Nenhum cliente de terceiros foi testado. Módulo novo `servidor_mcp.py`, fora do núcleo congelado.
+
 ## Não lançado — rótulos de figura e de relatório (2026-12-09)
 
 Só texto; nenhum número muda. Achado ao conferir as figuras de um trabalho acadêmico contra o programa.

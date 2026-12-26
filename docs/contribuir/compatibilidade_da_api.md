@@ -128,6 +128,8 @@ por `tests/test_fachada_reexport.py`.
   funções públicas novas (leitor de espectro RMN Bruker processado e de
   cromatograma HPLC/GC Agilent/Waters), mesmo padrão aditivo acima.
   Golden regravado — mesmo precedente, aditivo puro, sem bump de versão.
+- **`servidor_mcp`** (módulo novo, 2026-12-26): subcomando `guaraci mcp` e extra opcional `[mcp]`.
+  Aditivo puro; entra na v1.1.
 - **Teste R2 do sentinela de deriva** (Passo 220, 2026-09-19): (a)
   `chemometric_stats.ad_rejection_rate_cv` -- funcao publica nova; (b)
   `SentinelState` ganha `ref_rejeitadas`/`ref_n` e `DriftAlert` ganha
