@@ -7,6 +7,28 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 `guaraci.__version__` (hoje `1.0.0`). A política de compatibilidade está em
 `docs/contribuir/compatibilidade_da_api.md`.
 
+## Não lançado — métodos novos como opção de biblioteca (v1.1, 2026-12-26)
+
+Seis módulos novos, **fora do pipeline, do CLI e da interface**: nenhum resultado padrão muda e o núcleo congelado não foi
+tocado. Cada um foi conferido contra uma implementação de referência independente; onde não há, o texto diz. Detalhes,
+números e limites em `docs/cientifico/metodo_*.md` e em `limitacoes.md` §9.
+- **`conformal_adaptativo`**: predição conformal com escore normalizado (intervalo por amostra `ŷ ± q·(σ+β)`), Mondrian
+  por faixa de `ŷ` e por classe (LAC) e CV+/jackknife+ com dobras agrupadas. O escore do grupo é o máximo das réplicas e o
+  `n` da garantia é o número de grupos. Sem grupos, idêntico ao crepes 0.9.1 e ao MAPIE 1.6.0; com grupos, só simulação.
+- **`comparar_preproc_aninhado`**: compara os 8 pré-processamentos para PLS (regressão) e PLS-DA com validação cruzada
+  aninhada e agrupada; a tabela não aninhada sai à parte, rotulada como otimista. Mesmas escolhas e predições
+  (< 1e-10) que `GridSearchCV` + `cross_validate` do scikit-learn.
+- **`pls_local`**: PLS local kNN-LWPLSR (Lesnoff, Metz & Roger 2020) com escolha de (k, n_VL) por CV agrupada.
+  Igual ao `rchemo::lwplsr` 0.1-4 (diferença máxima ~1e-12 em 9 conjuntos).
+- **`opls_regressao`**: OPLS para regressão (Trygg & Wold 2002), RPD e RPIQ, e número de VL por parcimônia (regra de um
+  desvio, aleatorização de van der Voet, critério de Wold). Conferido contra pyopls e contra o pacote R pls 2.8.3
+  (`plsr`, `selectNcomp`).
+- **`metodos_opcionais`**: envoltórios de pybaselines (linha de base), ikpls (CV exata de PLS ~40x mais rápida, conferida
+  contra o scikit-learn) e diPLSlib (transferência de calibração sem amostras-padrão; sem referência independente).
+  Os pacotes não entram em nenhum extra do `pyproject.toml` ainda.
+- **`sopls`**: SO-PLS para dois ou mais blocos, com CV agrupada sobre a grade de VLs e tabela do gráfico de Måge.
+  Igual ao pacote R multiblock 0.8.11 (diferença máxima 6e-14).
+
 ## Não lançado — rótulos de figura e de relatório (2026-12-09)
 
 Só texto; nenhum número muda. Achado ao conferir as figuras de um trabalho acadêmico contra o programa.
