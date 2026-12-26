@@ -39,3 +39,18 @@ def test_demo_roda_no_idioma_padrao(tmp_path):
     r = _guaraci(tmp_path, "demo")
     assert r.returncode == 0, (r.stdout + r.stderr)[-1500:]
     assert "Traceback" not in r.stderr
+
+
+def test_perfil_desconhecido_em_ingles_e_aponta_tecnica_analitica(tmp_path):
+    """`--perfil=raman` (raman e' tecnica do catalogo, nao perfil de matriz): erro no idioma da sessao e a chave certa."""
+    r = _guaraci(tmp_path, "--perfil=raman", "--version", timeout=120)
+    assert r.returncode == 2
+    assert "no technique profile named 'raman'" in r.stderr and "Nenhum perfil" not in r.stderr
+    assert "tecnica_analitica: raman" in r.stderr
+
+
+def test_assistente_reconhece_pergunta_de_como_usar_o_csv(tmp_path):
+    """Antes, "how do I use my CSV file?" recebia a resposta de arquivo que nao abre (auditoria de uso de 2026-12-26)."""
+    r = _guaraci(tmp_path, "assistente", "how do I use my CSV file?", timeout=120)
+    assert r.returncode == 0
+    assert r.stdout.splitlines()[0].strip() == "How to use my CSV file"

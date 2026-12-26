@@ -9396,8 +9396,30 @@ def _validar_opcoes(opcoes: Dict[str, str]) -> None:
         try:
             load_profile(opcoes["perfil"])
         except UnknownProfileError as e:
-            print(f"Erro: {e}", file=sys.stderr)
+            print(_msg_perfil_desconhecido(str(opcoes["perfil"]), str(e)), file=sys.stderr)
             raise SystemExit(2) from None
+
+
+def _msg_perfil_desconhecido(nome: str, texto_pt: str) -> str:
+    """Erro de `--perfil=` no idioma da sessao. Se o nome e' de uma tecnica do catalogo (raman, mir...), diz que tecnica
+    e perfil de matriz sao coisas diferentes e mostra a chave certa (`tecnica_analitica`) -- confusao vista na auditoria
+    de uso de 2026-12-26, quando o README ainda dizia que toda tecnica tinha perfil."""
+    from guaraci.catalogo import INSTRUMENTOS
+    from guaraci.perfil_matriz import DIR_PERFIS
+    pt = _idioma_sessao() == "pt"
+    disponiveis = ", ".join(sorted(p.stem for p in DIR_PERFIS.glob("*.yaml")))
+    if pt:
+        msg = "Erro: " + texto_pt
+    else:
+        msg = (f"Error: no technique profile named '{nome}'. Available profiles: {disponiveis}. For a new matrix, write a "
+               f"YAML in the same format (see {DIR_PERFIS}/generico.yaml) and pass the file path. Running with another "
+               f"matrix's profile would give the wrong spectral range and vocabulary.")
+    if nome.strip().lower() in INSTRUMENTOS:
+        msg += ("\n'" + nome + "' e' uma tecnica, nao um perfil de matriz: no config.yaml use `tecnica_analitica: "
+                + nome + "` (ou a tela [2.4])." if pt else
+                "\n'" + nome + "' is a technique, not a matrix profile: in config.yaml use `tecnica_analitica: "
+                + nome + "` (or screen [2.4]).")
+    return msg
 
 
 def _listar_perfis() -> None:

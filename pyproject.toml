@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "guaraci-lab"
-version = "1.0.0"
+version = "1.0.1"
 description = "GUARACI — chemometrics (quimiometria) for NIR, MIR, Raman and other spectra, with leakage-safe validation by default"
 # O README do PyPI e' o README.md com os links relativos trocados por links do GitHub fixos no commit do build
 # (setup.py, `readme_para_o_pypi`): no PyPI um link relativo como `SECURITY.md` vira pagina 404.
@@ -150,14 +150,19 @@ Changelog     = "https://github.com/ErleySC/guaraci/blob/master/CHANGELOG.md"
 # real revela. Ao criar um subpacote novo, adicionar aqui.
 [tool.setuptools]
 package-dir = { "" = "src" }
-packages = ["guaraci", "guaraci.app_tabs"]
+# assets, dados_docs e perfis_matriz sao pastas de DADOS (sem __init__.py), mas o setuptools as ve como pacotes de
+# namespace e avisava "Package would be ignored" a cada instalacao: listadas aqui, com os dados por subpacote abaixo.
+packages = ["guaraci", "guaraci.app_tabs", "guaraci.assets", "guaraci.dados_docs", "guaraci.perfis_matriz"]
 
 # Os perfis de matriz sao DADOS do pacote, nao codigo: sem esta linha eles
 # ficam de fora da wheel e `guaraci perfis` lista zero perfis num ambiente
 # instalado por pip -- exatamente o cenario de quem nunca viu o projeto.
 # Achado testando instalacao limpa em 2026-08-18.
 [tool.setuptools.package-data]
-guaraci = ["perfis_matriz/*.yaml", "dados_docs/*.md", "assets/*.png", "_commit_arquivo.txt"]
+guaraci = ["_commit_arquivo.txt"]
+"guaraci.perfis_matriz" = ["*.yaml"]
+"guaraci.dados_docs" = ["*.md"]
+"guaraci.assets" = ["*.png"]
 
 # Type-checking APENAS nos módulos de cálculo puro (item de
 # qualidade de codigo). Escopo deliberadamente estreito: são os módulos sem I/O, sem UI e

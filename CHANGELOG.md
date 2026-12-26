@@ -4,7 +4,7 @@
 
 Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). A versão atual vive em
-`guaraci.__version__` (hoje `1.0.0`). A política de compatibilidade está em
+`guaraci.__version__` (hoje `1.0.1`). A política de compatibilidade está em
 `docs/contribuir/compatibilidade_da_api.md`.
 
 ## Não lançado — o caminho do README cumpre o que o README promete (2026-12-26)

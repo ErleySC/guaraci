@@ -15,7 +15,7 @@
 
 | campo | conteúdo |
 |---|---|
-| objetivo | um hash da linha de desenvolvimento com `resultado_<hash>.json` e 0 falhas em Windows (3.12) e Linux (3.10, 3.11, 3.13) |
+| objetivo | um hash da linha de desenvolvimento com `resultado_<hash>.json` e 0 falhas em Windows (3.12) e Linux (3.11, 3.13) |
 | entra | correções de defeito e de teste frágil achadas pela verificação; documentação limpa (um documento vivo por assunto, números gerados por script); este roteiro |
 | não entra | funcionalidade nova, dependência nova, técnica nova em código, publicação |
 | critério de pronto | `scripts/verificar_hash_final.py` com 0 falhas no hash final; branch publicável reconstruída uma vez a partir dele, com árvore idêntica (a ferramenta de reescrita do histórico fica fora do repositório, no ferramental privado do mantenedor) |
