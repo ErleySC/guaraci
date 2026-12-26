@@ -39,6 +39,7 @@ def _escolher_graficos(pq, T: Callable[[str], str], specs: Dict, cfg_base, objet
                        nivel: Optional[str]) -> str:
     """`graficos` como escolha: essenciais do objetivo, todos, ou so' os marcados. Devolve o texto do config.yaml
     ("padrao", "todos" ou "pca_scores, loadings"), o mesmo que a CLI e o arquivo aceitam."""
+    from guaraci import catalogo as _cat
     from guaraci import modos_analise as _ma
     from guaraci.catalogo_tecnicas import GRAFICOS
     from guaraci.config import Config
@@ -50,8 +51,11 @@ def _escolher_graficos(pq, T: Callable[[str], str], specs: Dict, cfg_base, objet
     ids = _ma.graficos_do_objetivo(obj)
     modos = ["padrao", "todos", "lista"]
     rot = {"padrao": T("Essentials of the objective"), "todos": T("All that apply"), "lista": T("Only the ones I tick")}
-    modo = st.radio(T("Plots to write"), modos, index=modos.index(atual if atual in ("padrao", "todos") else "lista"),
-                    format_func=lambda m: rot[m], horizontal=True, key="w_graficos_modo")
+    # Nome e ajuda ("?") vem do catalogo, como nos demais campos da tela.
+    modo = st.radio(_cat.opcao("graficos")["nome"][_L], modos,
+                    index=modos.index(atual if atual in ("padrao", "todos") else "lista"),
+                    format_func=lambda m: rot[m], horizontal=True, key="w_graficos_modo",
+                    help=_cat.ajuda_texto("graficos", "EN" if _L else "PT"))
     if modo != "lista":
         return modo
     marcados = [c.strip() for c in atual.split(",") if c.strip() in ids] if atual not in ("padrao", "todos") else []

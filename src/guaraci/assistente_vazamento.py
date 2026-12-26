@@ -291,12 +291,24 @@ def itens_hsi(cfg: Any = None, resultado: Optional[Dict[str, Any]] = None, lang:
     return out
 
 
+def _so_exploratorio(cfg: Any, resultado: Dict[str, Any]) -> bool:
+    """A execucao (ou a configuracao) e' so' de PCA, sem modelo a validar."""
+    if resultado.get("Method") == "PCA":
+        return True
+    if cfg is None or resultado.get("Method"):
+        return False
+    from guaraci.modos_analise import EXPLORATORIO, resolve_objective
+    return resolve_objective(cfg) == EXPLORATORIO
+
+
 def itens(cfg: Any = None, dados: Optional[ResumoDados] = None, resultado: Optional[Dict[str, Any]] = None,
           lang: str = "PT") -> List[Item]:
     L = 1 if str(lang).upper() == "EN" else 0
     res = resultado or {}
     g = lambda a, p=None: getattr(cfg, a, p) if cfg is not None else p   # noqa: E731
     out: List[Item] = []
+    if _so_exploratorio(cfg, res):
+        return out
     if str(g("mode", "") or "").lower() == "hsi":
         return itens_hsi(cfg, resultado, lang)
 
@@ -406,8 +418,13 @@ def ficha(cfg: Any = None, dados: Optional[ResumoDados] = None, resultado: Optio
           lang: str = "PT") -> str:
     """Ficha em Markdown, pronta para gravar ao lado do resumo_modelo.txt."""
     L = 1 if str(lang).upper() == "EN" else 0
-    its = itens(cfg, dados, resultado, lang)
     tit = ("# Ficha anti-vazamento", "# Leakage sheet")[L]
+    if _so_exploratorio(cfg, resultado or {}):
+        return (tit + "\n\n" + ("Nao se aplica: execucao exploratoria (so' PCA). Nenhum modelo foi treinado nem "
+                                "validado, entao nao ha' treino e teste que possam vazar.",
+                                "Not applicable: exploratory run (PCA only). No model was trained or validated, so "
+                                "there is no training and test data that could leak.")[L] + "\n")
+    its = itens(cfg, dados, resultado, lang)
     intro = ("Descreve o que esta execucao fez em cada fonte de vazamento conhecida (Kapoor & Narayanan 2023, "
              "https://doi.org/10.1016/j.patter.2023.100804). `[?]` e' pergunta ao autor: o programa nao tem como saber.",
              "Describes what this run did for each known leakage source (Kapoor & Narayanan 2023, "

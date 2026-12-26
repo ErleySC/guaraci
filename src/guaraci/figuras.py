@@ -928,7 +928,7 @@ def fig2_plsda_scores(T_pls, var_lv_pls, rotulos, mapa_cores, cfg, pasta,
 
 def fig3_outliers(T_scores, P_loadings, X_processed, rotulos, mapa_cores,
                    n_lv, cfg, pasta, gerar_figura: bool = True,
-                   q_treino=None, x_mean=None):
+                   q_treino=None, x_mean=None, componentes: str = "LVs"):
     """T2/Q por amostra (sempre calculados: o resumo e o dominio usam) e, se
     `gerar_figura`, o grafico. A selecao de graficos (`graficos`) decide.
 
@@ -980,7 +980,7 @@ def fig3_outliers(T_scores, P_loadings, X_processed, rotulos, mapa_cores,
         ax1.set_yscale("log")
     ax1.set_xlabel("Sample index")
     ax1.set_ylabel("Hotelling T$^2$" + (" (log)" if _log_t2 else ""))
-    ax1.set_title(f"(a) Hotelling T$^2$ ({n_lv} LVs) — 95% limit",
+    ax1.set_title(f"(a) Hotelling T$^2$ ({n_lv} {componentes}) — 95% limit",
                    loc="left")
     ax1.grid(axis="y", color="0.94", lw=0.5); ax1.set_axisbelow(True)
 

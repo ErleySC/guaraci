@@ -26,6 +26,16 @@ Nenhum número do modelo muda; a rodada grava dois arquivos a mais.
 - **`Tabelas/pca_resumo.json`**: variância explicada por componente e separação das classes no plano PC1 × PC2, os
   números que o gráfico de scores e o scree desenham.
 
+### O modo exploratório roda só PCA (2026-12-26)
+
+Muda o que o objetivo `exploratorio` grava. Classificação e quantificação não mudam.
+- Antes ele ajustava um PLS-DA interno e gravava resumo "PLS-DA Model Summary", métricas sem valor de validação e um
+  modelo exportado. Agora não há PLS-DA, validação cruzada nem modelo: resumo, *model card*, tabela por amostra (scores
+  em PCs) e relatórios são da PCA.
+- T² e Q passam a ser calculados no espaço da PCA (PCs até 95 % da variância), então os valores e as amostras acima do
+  limite diferem dos que saíam antes (espaço do PLS).
+- Pastas exploratórias antigas continuam abrindo como estavam.
+
 ### Nomes, títulos e escolha de gráficos (2026-12-26)
 
 Só figura e tela; nenhum número muda. Sem as chaves novas, as figuras saem byte a byte iguais.
@@ -34,7 +44,7 @@ Só figura e tela; nenhum número muda. Sem as chaves novas, as figuras saem byt
   nome do arquivo; `""` tira), `sem_titulos` (tira todos, para figura de artigo), `cores_classes` (cor fixa de uma
   classe pelo nome, estável entre corridas) e `estilos_linha` (traço das linhas por classe). Também na tela de estilo do
   terminal (tecla `E` em 5.1).
-- **Escolha de gráficos na interface web**: Modelo > Figuras > Gráficos a gravar (essenciais, todos ou só os marcados).
+- **Escolha de gráficos na interface web**: Modelo > Figuras > Gráficos gerados (essenciais, todos ou só os marcados).
   A chave `graficos:` já existia; antes ela só aparecia como texto livre em "Parâmetros avançados".
 
 ### Limite do DModX
