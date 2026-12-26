@@ -90,6 +90,9 @@ def _figura_previa(T: Callable[[str], str]):
 def render(T: Callable[[str], str], tok: Callable[[], Dict[str, str]]) -> None:
     pt = st.session_state.get("lang") != "EN"
     atual = _paleta_escolhida()
+    # Tema claro/escuro: o Streamlit nao deixa trocar por codigo; o caminho fica aqui, nao no topo de toda tela.
+    st.caption("🌗 Tema claro/escuro: menu ⋮ (canto superior direito) → Settings → Theme." if pt else
+               "🌗 Light/dark theme: ⋮ menu (top right) → Settings → Theme.")
 
     esq, dir_ = st.columns([1, 2])
 

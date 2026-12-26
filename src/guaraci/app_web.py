@@ -204,7 +204,14 @@ _MODOS_ENTRADA_SERVIDOR = _ws.MODOS_ENTRADA_SERVIDOR   # fonte unica: web_segura
 # lido via _active_theme(). Não há mais estado paralelo `dark_mode` nem CSS
 # `!important` pintando widgets à mão (origem do bug de cor ao trocar tema).
 if "lang" not in st.session_state:
-    st.session_state.lang = "EN"
+    # Mesmo idioma do menu e dos relatorios (GUARACI_IDIOMA > escolha com [I] > sistema em portugues > ingles).
+    # Antes o web abria sempre em ingles, mesmo num sistema em portugues.
+    from guaraci.idioma_relatorio import idioma as _idioma_padrao
+    st.session_state.lang = "EN" if _idioma_padrao() == "en" else "PT"
+# O motor (resumo, model card, nomes de pasta, mensagens) le GUARACI_IDIOMA, nao o seletor do web: sem isto a
+# tela em portugues produzia resultado em ingles. A variavel e' do processo: no modo servidor, duas sessoes com
+# idiomas diferentes rodando ao mesmo tempo podem trocar o idioma do relatorio uma da outra.
+os.environ["GUARACI_IDIOMA"] = "en" if st.session_state.lang == "EN" else "pt"
 
 _TR: Dict[str, Dict[str, str]] = {
     # Tabs
@@ -720,7 +727,7 @@ def _widget_para_campo(s: Dict, valor_atual, prefixo: str = "w_"):
             max_value=float(_fhi) if _fhi is not None else None)
     if t in ("list", "recorte"):
         txt = ", ".join(str(x) for x in (valor_atual or ()))
-        return st.text_input(rotulo + " (comma-separated)", value=txt,
+        return st.text_input(rotulo + (" (separado por vírgula)" if _lang == "PT" else " (comma-separated)"), value=txt,
                              help=ajuda, key=chave)
     return st.text_input(rotulo, value=str(valor_atual), help=ajuda, key=chave)
 
@@ -1036,23 +1043,14 @@ _pag_obj = app_nav.pagina_por_chave(_pagina_atual)
 _titulo = _pag_obj.rotulo(_pt) if _pag_obj else ""
 _subtitulo = app_nav.subtitulo(_pagina_atual, _pt)
 
-_c_tit, _c_tema, _c_rel, _c_mod = st.columns([6, 2, 1.6, 1.6])
+# A instrucao "Tema: claro / Trocar em ⋮ → Settings → Theme" saiu do topo de toda tela (W7, pesquisa de
+# 2026-12-26): era instrucao de menu do framework, nao conteudo. O caminho para trocar o tema fica na tela
+# Visualizacao, onde se escolhe cor.
+_c_tit, _c_rel, _c_mod = st.columns([8, 1.6, 1.6])
 with _c_tit:
     st.markdown(
         f'<div class="gua-topo"><h1>{_titulo}</h1>'
         f'<div class="sub">{_subtitulo}</div></div>', unsafe_allow_html=True)
-with _c_tema:
-    # O mockup traz um interruptor Claro/Escuro. O Streamlit NÃO expõe API
-    # para trocar o tema por código (`st.context.theme` é somente leitura) —
-    # forçar por CSS foi exatamente o que quebrou antes. Então aqui fica o
-    # estado real do tema e o caminho para trocá-lo, sem fingir um botão que
-    # não funcionaria.
-    _tema_ativo = _active_theme()
-    st.caption(
-        ("🌗 Tema: **claro**" if _tema_ativo == "light" else "🌗 Tema: **escuro**")
-        if _pt else
-        ("🌗 Theme: **light**" if _tema_ativo == "light" else "🌗 Theme: **dark**"))
-    st.caption(_T("Switch in ⋮ → Settings → Theme"))
 with _c_rel:
     if st.button(_T("Export report"), use_container_width=True,
                  key="btn_topo_relatorio"):

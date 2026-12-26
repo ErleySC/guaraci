@@ -8,6 +8,8 @@ enableXsrfProtection = true  # CORS fica implicitamente true (exigido pelo XSRF)
 # Modo servidor (A1-03): o visitante nunca ve traceback nem tipo de excecao;
 # o detalhe fica so' no log do servidor. `guaraci web` (local) passa "full".
 showErrorDetails = "none"
+# Sem o botao "Deploy" e o menu de desenvolvedor (W8 da pesquisa de interface, 2026-12-26).
+toolbarMode = "minimal"
 
 [browser]
 gatherUsageStats = false     # privacidade: não envia telemetria para a Streamlit
