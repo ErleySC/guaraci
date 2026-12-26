@@ -2052,6 +2052,16 @@ def _novo_pls_classificador(cfg: "Config", n_componentes: int) -> PLSRegression:
     return PLSRegression(n_components=n_componentes, scale=False)
 
 
+def _resposta_pls(pipe: Pipeline, X: np.ndarray) -> np.ndarray:
+    """Resposta linear do PLS de um pipeline ajustado. No PLS-LDA o `predict` devolve a
+    probabilidade da LDA, que satura em 0 e 1: R2Y/Q2 calculados sobre ela chegam a 1,0 sem a
+    regressao ajustar Y. Essas metricas usam sempre a regressao."""
+    modelo = pipe.steps[-1][1]
+    if hasattr(modelo, "predict_pls"):
+        return modelo.predict_pls(pipe[:-1].transform(X))
+    return pipe.predict(X)
+
+
 def _predicoes_pls_ate_k(pls: PLSRegression, Xp_tr: np.ndarray,
                          Y_tr: np.ndarray, Xp_va: np.ndarray
                          ) -> List[np.ndarray]:
@@ -4049,6 +4059,12 @@ def _etapa_selecao_lvs(*, X_raw, Y_bin, _G, cfg, classes_unicas, cv, cv_label, l
             ("pls", _novo_pls_classificador(cfg, n_lv)),
         ])
 
+    def fabrica_regressao(n_lv: int):
+        return Pipeline([
+            ("preproc", build_preprocessor(cfg)),
+            ("pls", PLSRegression(n_components=n_lv, scale=False)),
+        ])
+
     erros_rmsecv: List[float] = []
     metricas_por_lv: List[Dict[str, float]] = []
     preds_por_lv: Dict[int, np.ndarray] = {}
@@ -4124,6 +4140,7 @@ def _etapa_selecao_lvs(*, X_raw, Y_bin, _G, cfg, classes_unicas, cv, cv_label, l
                  "aceitando a metrica otimista.")
         t0_aninhada = time.time()
         Y_cv_aninhado = np.zeros_like(Y_bin)
+        Y_reg_aninhado = np.zeros_like(Y_bin, dtype=float)
         n_opts_aninhado = []
         n_folds_aninhado = len(cv_indices)
         for _i_fold_aninhado, (tr, va) in enumerate(cv_indices):
@@ -4157,6 +4174,7 @@ def _etapa_selecao_lvs(*, X_raw, Y_bin, _G, cfg, classes_unicas, cv, cv_label, l
             pipe_i = fabrica_pipeline(n_opt_i)
             pipe_i.fit(X_raw[tr], Y_bin[tr])
             Y_cv_aninhado[va] = pipe_i.predict(X_raw[va])
+            Y_reg_aninhado[va] = _resposta_pls(pipe_i, X_raw[va])
             # Indicacao de progresso (Grupo 3 do MAPA_COMPLETUDE_V1.md,
             # 2026-09-11): sem isto, esta etapa fica ate' ~16min em
             # silencio total entre o log de "ativada" e o de resultado
@@ -4180,12 +4198,19 @@ def _etapa_selecao_lvs(*, X_raw, Y_bin, _G, cfg, classes_unicas, cv, cv_label, l
                  f"reportada a partir da v1.0) = "
                  f"{metricas_cv_aninhada['balanced_accuracy']:.4f}")
         Y_cv = Y_cv_aninhado
+        Y_cv_reg = Y_reg_aninhado
     else:
         log.info(f"  [AVISO] CV aninhada DESATIVADA (selecao_lv_cv_aninhada="
                  f"False) -- a metrica de CV reportada abaixo pode estar "
                  f"otimisticamente enviesada (a escolha de LVs reusou o mesmo dado, "
                  f"da avaliacao). Balanced accuracy "
                  f"naive = {metricas_cv_naive['balanced_accuracy']:.4f}.")
+
+    if not cfg.selecao_lv_cv_aninhada:
+        Y_cv_reg = Y_cv
+        if isinstance(_novo_pls_classificador(cfg, n_opt), PLSLDAClassifier):
+            Y_cv_reg = _predicoes_cv_por_lv(fabrica_regressao, X_raw, Y_bin,
+                                            cv_indices, n_opt)[n_opt]
 
     pred_lab = lb.classes_[np.argmax(Y_cv, axis=1)]
     lvs_no_teto = (n_opt >= lv_cap)
@@ -4197,10 +4222,10 @@ def _etapa_selecao_lvs(*, X_raw, Y_bin, _G, cfg, classes_unicas, cv, cv_label, l
         log.info(f"  [ATENCAO] LVs otimas ({n_opt}) == max_lvs ({cfg.max_lvs}): "
               f"RMSECV ainda nao atingiu plateau. Aumente max_lvs "
               f"(ex: {cfg.max_lvs + 10}) e rode novamente.")
-    return (Y_cv, cv_indices, erros_rmsecv, fabrica_pipeline, grupos_cv, lv_cap, lvs_no_teto, metricas_por_lv, n_opt, pred_lab,)
+    return (Y_cv, Y_cv_reg, cv_indices, erros_rmsecv, fabrica_pipeline, grupos_cv, lv_cap, lvs_no_teto, metricas_por_lv, n_opt, pred_lab,)
 
 
-def _etapa_testes_estatisticos(*, X_raw, Y_bin, Y_cv, _G, cfg, fabrica_pipeline, grupos_cv, lb, mae_id, n_opt, n_splits, objetivo, pred_lab, rotulos, usar_grupos, y_int):
+def _etapa_testes_estatisticos(*, X_raw, Y_bin, Y_cv_reg, _G, cfg, fabrica_pipeline, grupos_cv, lb, mae_id, n_opt, n_splits, objetivo, pred_lab, rotulos, usar_grupos, y_int):
     """Etapas [4/7]-[5/7]: teste de permutacao, Wold, CV-ANOVA, metricas finais de CV e IC BCa.
 
     Extraido de `_executar_impl` (P6, 2026-09-26) sem mudanca de logica:
@@ -4261,8 +4286,9 @@ def _etapa_testes_estatisticos(*, X_raw, Y_bin, Y_cv, _G, cfg, fabrica_pipeline,
     if cfg.run_wold and objetivo == CLASSIFICACAO:
         log.info(f"\n[4b/7] Teste de Wold (R2Y/Q2Y intercept, "
               f"n={cfg.n_permutations_wold})")
-        wold_res = wold_test(
-            lambda: fabrica_pipeline(n_opt),
+        wold_res = wold_test(                       # R2Y/Q2Y: regressao, nao a LDA
+            lambda: Pipeline([("preproc", build_preprocessor(cfg)),
+                              ("pls", PLSRegression(n_components=n_opt, scale=False))]),
             X_raw, Y_bin, y_int, cv_perm, cfg.n_permutations_wold, cfg.seed,
             groups=grupos_cv, n_jobs=cfg.n_jobs_permutation)
         _wr2 = cast(float, wold_res['intercept_r2'])
@@ -4288,7 +4314,7 @@ def _etapa_testes_estatisticos(*, X_raw, Y_bin, Y_cv, _G, cfg, fabrica_pipeline,
     # Classificacao -- Y_bin/Y_cv sao rotulos de classe.
     cv_anova_res: Optional[Dict[str, float]] = None
     if cfg.run_cv_anova and objetivo == CLASSIFICACAO:
-        cv_anova_res = cv_anova_eriksson(Y_bin, Y_cv, n_opt)
+        cv_anova_res = cv_anova_eriksson(Y_bin, Y_cv_reg, n_opt)
         log.info(f"\n[4c/7] CV-ANOVA (Eriksson): F = {cv_anova_res['F']:.3f}  "
               f"p = {cv_anova_res['p_value']:.4g}  "
               f"(df = {cv_anova_res['df_model']}, {cv_anova_res['df_resid']})")
@@ -4931,7 +4957,7 @@ def _executar_impl(cfg: Config):
                  "reexecutar; compare Q2 antes de adotar.")
 
     # --- 3. LV selection by CV (no leakage, group-aware if possible) -------
-    Y_cv, cv_indices, erros_rmsecv, fabrica_pipeline, grupos_cv, lv_cap, lvs_no_teto, metricas_por_lv, n_opt, pred_lab = _etapa_selecao_lvs(X_raw=X_raw, Y_bin=Y_bin, _G=_G, cfg=cfg, classes_unicas=classes_unicas, cv=cv, cv_label=cv_label, lb=lb, mae_id=mae_id, n_splits=n_splits, usar_grupos=usar_grupos, y_int=y_int)
+    Y_cv, Y_cv_reg, cv_indices, erros_rmsecv, fabrica_pipeline, grupos_cv, lv_cap, lvs_no_teto, metricas_por_lv, n_opt, pred_lab = _etapa_selecao_lvs(X_raw=X_raw, Y_bin=Y_bin, _G=_G, cfg=cfg, classes_unicas=classes_unicas, cv=cv, cv_label=cv_label, lb=lb, mae_id=mae_id, n_splits=n_splits, usar_grupos=usar_grupos, y_int=y_int)
 
     # --- 4. Modelo final (para VIP, scores, T2/Q) --------------------------
     pls_final = _novo_pls_classificador(cfg, n_opt)
@@ -4954,10 +4980,10 @@ def _executar_impl(cfg: Config):
     # cv_perm e' construido sempre (barato, so' um objeto de split) pois o
     # teste de Wold (bloco 6b, opt-in) o reaproveita mesmo quando o teste de
     # permutacao abaixo e' pulado.
-    bca, cm_mat, cv_anova_res, metricas_finais, metricas_funcoes, perm_p, perm_res, wold_res = _etapa_testes_estatisticos(X_raw=X_raw, Y_bin=Y_bin, Y_cv=Y_cv, _G=_G, cfg=cfg, fabrica_pipeline=fabrica_pipeline, grupos_cv=grupos_cv, lb=lb, mae_id=mae_id, n_opt=n_opt, n_splits=n_splits, objetivo=objetivo, pred_lab=pred_lab, rotulos=rotulos, usar_grupos=usar_grupos, y_int=y_int)
+    bca, cm_mat, cv_anova_res, metricas_finais, metricas_funcoes, perm_p, perm_res, wold_res = _etapa_testes_estatisticos(X_raw=X_raw, Y_bin=Y_bin, Y_cv_reg=Y_cv_reg, _G=_G, cfg=cfg, fabrica_pipeline=fabrica_pipeline, grupos_cv=grupos_cv, lb=lb, mae_id=mae_id, n_opt=n_opt, n_splits=n_splits, objetivo=objetivo, pred_lab=pred_lab, rotulos=rotulos, usar_grupos=usar_grupos, y_int=y_int)
 
     # --- 7b. R²X, R²Y, Q² ---------------------------------------------------
-    r2x, r2y, q2 = pls_model_metrics(pls_final, X_processed, Y_bin, Y_cv)
+    r2x, r2y, q2 = pls_model_metrics(pls_final, X_processed, Y_bin, Y_cv_reg)
     log.info(f"\n[5b/7] R2X = {r2x:.4f}  |  R2Y = {r2y:.4f}  |  Q2 = {q2:.4f}")
 
     # --- 8. Figuras --------------------------------------------------------

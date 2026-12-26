@@ -8859,6 +8859,36 @@ def _opcoes_streamlit_do_modo_local() -> List[str]:
     ]
 
 
+def _porta_livre(inicio: int = 8501) -> int:
+    """Primeira porta local livre a partir de `inicio` (a mesma faixa que o Streamlit usa)."""
+    import socket
+    for porta in range(inicio, inicio + 100):
+        with socket.socket() as s:
+            try:
+                s.bind(("127.0.0.1", porta))
+                return porta
+            except OSError:
+                continue
+    return inicio
+
+
+def _abrir_navegador_quando_subir(porta: int, parar: Any, espera: float = 60.0) -> None:
+    """Abre o navegador quando o servidor responde. O Streamlit roda `headless` (senao pede um
+    e-mail na primeira vez e a interface nao sobe), e nesse modo ele nao abre o navegador."""
+    import socket
+    import webbrowser
+    fim = time.time() + espera
+    while time.time() < fim and not parar.is_set():
+        try:
+            with socket.create_connection(("127.0.0.1", porta), timeout=1):
+                pass
+        except OSError:
+            parar.wait(0.3)
+            continue
+        webbrowser.open(f"http://127.0.0.1:{porta}")
+        return
+
+
 def _comando_web() -> None:
     """`guaraci web`: interface web em MODO LOCAL (GUARACI_LOCAL_MODE=1),
     presa a 127.0.0.1. Sem esta flag o app web roda em modo servidor (so'
@@ -8880,9 +8910,17 @@ def _comando_web() -> None:
     env["GUARACI_LOCAL_MODE"] = "1"
     cmd = [sys.executable, "-m", "streamlit", "run", str(app),
            *_opcoes_streamlit_do_modo_local()]
-    print("Abrindo a interface web local (o endereco aparece abaixo; "
-          "Ctrl+C para encerrar)...")
-    raise SystemExit(subprocess.call(cmd, env=env))  # nosec B603 -- lista fixa, sem shell
+    porta = _porta_livre()
+    cmd.append(f"--server.port={porta}")
+    print(f"Abrindo a interface web local em http://127.0.0.1:{porta} "
+          "(Ctrl+C para encerrar)...")
+    parar = threading.Event()
+    threading.Thread(target=_abrir_navegador_quando_subir, args=(porta, parar), daemon=True).start()
+    try:
+        codigo = subprocess.call(cmd, env=env)  # nosec B603 -- lista fixa, sem shell
+    finally:
+        parar.set()
+    raise SystemExit(codigo)
 
 
 def _comando_doctor() -> None:

@@ -13,6 +13,22 @@ Primeira versão com etiqueta nunca movida e a primeira pensada para Release com
 Muda número em dois casos, ambos descritos abaixo: conjuntos escolhidos por **DUPLEX** e execuções com CSV **sem**
 `coluna_grupo`, que agora são recusadas no pré-voo. O Python mínimo continua 3.11.
 
+### Interface web e dependências
+
+- `guaraci web` passa a abrir o navegador (a ajuda já dizia que abria).
+- `requirements-lock.txt` ganhou `glasbey`, `colorcet` e `colorspacious` (extra `cores`), e o
+  `guaraci doctor` passa a listar esse extra.
+
+### R2Y, Q2, CV-ANOVA e Wold no PLS-LDA
+
+- Com `classificador: plslda` (o que `auto` escolhe abaixo de 100 unidades) essas quatro medidas
+  eram calculadas sobre a probabilidade da LDA, não sobre a regressão PLS, e chegavam a 1,0 em
+  dado bem separado. Agora usam a regressão. Classificação, matriz de confusão e AUC não mudam.
+  Quem rodou o programa do ramo principal depois da v1.0.0 deve refazer esses quatro números.
+- O golden numérico foi regravado: o padrão passou a PLS-LDA (5 para 4 variáveis latentes no
+  conjunto sintético) e o golden antigo era de PLS-DA. A CI agora roda essa comparação com as
+  versões fixadas; antes ela era sempre pulada porque a CI instala versões mais novas.
+
 ### O caminho do README cumpre o que o README promete (2026-12-26)
 
 Achados de uma auditoria de uso que seguiu o README literalmente, como quem acabou de instalar.

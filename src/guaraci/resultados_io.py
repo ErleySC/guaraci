@@ -155,7 +155,8 @@ def pls_model_metrics(modelo: PLSRegression, X: np.ndarray, Y: np.ndarray,
 
     Y = np.asarray(Y, dtype=float)
     Y_cv = np.asarray(Y_cv, dtype=float)
-    Y_hat = np.asarray(modelo.predict(X), dtype=float)
+    predizer = getattr(modelo, "predict_pls", modelo.predict)   # PLS-LDA: a regressao, nao a LDA
+    Y_hat = np.asarray(predizer(X), dtype=float)
     ss_total = float(np.sum((Y - Y.mean(axis=0)) ** 2))
     if ss_total <= 0:
         return r2x, 0.0, 0.0

@@ -65,6 +65,7 @@ Todo uso de memória livre, CPU, relógio, caminho de máquina, variável de amb
 | `tests/test_verificar_hash_final.py` | ambiente | legitimo | não era necessário | GUARACI_WSL_DISTRO escolhe a distro do WSL, como no verificador de producao; o padrao e' Ubuntu |
 | `tests/test_verificar_hash_final.py` | caminho | legitimo | não era necessário | conversao Windows->WSL de um caminho ficticio (usuario `alguem`) |
 | `tests/test_verificar_hash_final.py` | cpu | injetado | não era necessário | os.cpu_count e' substituido por valores fixos para provar a regra 'metade dos nucleos, no maximo 4' |
+| `tests/test_web_do_pacote.py` | rede | isolado | não era necessário | socket local em porta livre escolhida pelo sistema, so em 127.0.0.1 |
 | `tests/test_web_fluxo_completo.py` | ambiente | isolado | não era necessário | herda o ambiente e sobrescreve o que importa (HOME, PYTHONPATH, MPLBACKEND...) ou le uma chave opt-in |
 | `tests/test_web_fluxo_completo.py` | caminho | legitimo | não era necessário | valor de campo de formulario; o arquivo nunca e' aberto |
 | `tests/test_web_seguranca.py` | caminho | legitimo | não era necessário | afirma que a mensagem de erro NAO traz caminho de unidade |

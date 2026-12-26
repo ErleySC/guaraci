@@ -46,6 +46,7 @@ DECISOES: Dict[Tuple[str, str], Tuple[str, str]] = {
     ("tests/test_guaraci_cli.py", "caminho"): ("legitimo", "texto de entrada de um teste de truncamento de saida (caminho ficticio)"),
     ("tests/test_web_fluxo_completo.py", "caminho"): ("legitimo", "valor de campo de formulario; o arquivo nunca e' aberto"),
     ("tests/test_verificar_hash_final.py", "caminho"): ("legitimo", "conversao Windows->WSL de um caminho ficticio (usuario `alguem`)"),
+    ("tests/test_web_do_pacote.py", "rede"): ("isolado", "socket local em porta livre escolhida pelo sistema, so em 127.0.0.1"),
     ("tests/test_assistente_duvidas.py", "rede"): ("bloqueado", "o socket e' substituido por uma funcao que falha: prova que o assistente nao usa rede"),
     ("tests/test_hsi_offline_prova.py", "rede"): ("bloqueado", "o socket e' bloqueado durante o pipeline HSI: prova de operacao offline"),
     ("tests/test_app_logic.py", "caminho"): ("legitimo", "confere que o upload usa a pasta temporaria do sistema, qualquer que seja ela"),

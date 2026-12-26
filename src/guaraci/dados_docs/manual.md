@@ -359,6 +359,10 @@ de 2 amostras por classe (a LDA não estima a covariância). Limite de 100: esco
 poucos conjuntos, não um teorema; se o seu caso é de fronteira, fixe o método e compare. Quem tem
 resultados publicados com o programa anterior deve escrever `classificador: plsda` para reproduzi-los.
 
+No PLS-LDA a decisão de classe (acurácia, matriz de confusão, AUC) vem da LDA, mas **R2Y, Q2,
+CV-ANOVA e o teste de Wold vêm da regressão PLS**: a probabilidade da LDA satura em 0 e 1 e daria
+Q2 = 1,0 em qualquer conjunto bem separado.
+
 ### 2.2 Objetivo científico: Exploratório, Classificação, Quantificação
 
 Além do nível N1/N2/N3, cada execução resolve um **objetivo científico** —

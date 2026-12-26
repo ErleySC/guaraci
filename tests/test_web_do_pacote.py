@@ -93,3 +93,17 @@ def test_o_app_tira_a_pasta_do_pacote_do_caminho_antes_dos_imports():
     sem_poda = subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, sys.argv[1]); from guaraci import config_io",
                                pasta], capture_output=True, text=True, timeout=120)
     assert sem_poda.returncode != 0
+
+
+def test_web_abre_o_navegador_quando_o_servidor_responde(monkeypatch):
+    import socket
+    import threading
+    import webbrowser
+    abertos = []
+    monkeypatch.setattr(webbrowser, "open", abertos.append)
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        s.listen(1)
+        porta = s.getsockname()[1]
+        g._abrir_navegador_quando_subir(porta, threading.Event(), espera=5)
+    assert abertos == [f"http://127.0.0.1:{porta}"]
