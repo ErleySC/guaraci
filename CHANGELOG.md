@@ -7,6 +7,31 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 `guaraci.__version__` (hoje `1.0.0`). A política de compatibilidade está em
 `docs/contribuir/compatibilidade_da_api.md`.
 
+## Não lançado — o caminho do README cumpre o que o README promete (2026-12-26)
+
+Achados de uma auditoria de uso que seguiu o README literalmente, como quem acabou de instalar.
+- **CSV sem `coluna_grupo` não roda mais classificação nem quantificação em silêncio.** Antes, quem copiava o
+  `config.example.yaml` (que não tinha o campo) e apontava para um CSV recebia métricas sem validação agrupada, 100 %
+  de acerto e saída 0; o pré-voo dizia "aviso" e a auditoria dizia "crítico". Agora a regra `grupo_nao_declarado` é
+  **crítica** quando o objetivo valida modelo: `guaraci run` não começa e `guaraci checar` sai com 1, como o MANUAL já
+  dizia; `--sem-preflight` roda assim mesmo, com o aviso. No objetivo exploratório (só PCA/HCA) a regra não dispara.
+  O `config.example.yaml` ganhou o campo `coluna_grupo`, com a explicação.
+- **Notebook do Colab** volta a funcionar: procurava a pasta `Relatorios/`, mas a sessão em inglês (o padrão no Colab)
+  grava `Reports/`; agora usa `pasta_execucao()` e mostra as figuras que existem (inclusive em subpastas). O teste do
+  notebook passa a rodar sem `GUARACI_IDIOMA`, que a suíte fixava em português e escondia o defeito. Novo
+  `tests/test_padrao_sem_idioma.py`: comando desconhecido e `guaraci demo` no idioma padrão de quem acabou de instalar.
+- "Comando desconhecido" sai no idioma da sessão (antes, sempre em português).
+- **`.[all]` não inclui mais o `benchmark`** (xgboost e shap): no Linux ele puxava cerca de 400 MB, com uma biblioteca
+  CUDA, para uma comparação que vem desligada. `pip install ".[all,benchmark]"` traz tudo.
+- **Linux Mint, Ubuntu e Debian**: README e guia de instalação explicam o erro `externally-managed-environment`
+  (PEP 668) e a instalação por `pipx`; novo `iniciar_guaraci.sh` abre o menu sem ativar o ambiente. `guaraci doctor
+  --instalar` num ambiente sem `pip` (pipx, uv tool) diz o comando que funciona, em vez de culpar a conexão.
+- **README**: a frase "toda técnica da lista tem perfil" estava errada (`guaraci perfis` lista 8, de NIR, Vis-NIR e
+  imagem). Agora diz o que cada técnica tem: entrada no catálogo (`tecnica_analitica`) e testes.
+- **Segurança (CI)**: piso do `pypdf` (extra `[dev]`, só testes) sobe para 7.2, correção do CVE-2026-150312. O
+  CVE-2026-137940 do Pillow 13.0.0 (sem versão corrigida, em `ImageMath`, que o GUARACI não usa) fica ignorado no
+  `pip-audit` com o motivo registrado em `SECURITY.md`.
+
 ## Não lançado — rótulos de figura e de relatório (2026-12-09)
 
 Só texto; nenhum número muda. Achado ao conferir as figuras de um trabalho acadêmico contra o programa.
