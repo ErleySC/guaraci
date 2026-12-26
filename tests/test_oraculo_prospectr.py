@@ -11,8 +11,8 @@ Referencias gravadas por `tests/oraculos_r/gen_oraculo_prospectr.R` (versao e co
   amostras que sobraram, que vai para o teste) sai errada: ele procura o maximo em `D[, -id]`, uma matriz
   n x (n-2), mas converte o indice com dimensoes (n-2) x (n-2). Em n31_p3 ele escolhe um par a 1,44 de
   distancia quando o maior par restante esta' a 6,54. O teste abaixo registra isso com o JSON gravado e
-  confere que a semente do Guaraci e' a correta. A comparacao do resto do DUPLEX do Guaraci com o
-  algoritmo de Snee (1977) esta' em docs/cientifico/validacao_numerica.md (secao de oraculos externos).
+  confere que a semente do Guaraci e' a correta. O resto do DUPLEX do Guaraci e' conferido contra uma
+  implementacao independente escrita aqui (distancia ao PROPRIO conjunto; corrigido em 2026-12-26).
 """
 from __future__ import annotations
 
@@ -59,3 +59,33 @@ def test_duplex_do_prospectr_erra_a_segunda_semente_e_o_guaraci_nao(c):
 def test_versoes_registradas():
     v = ORACULO["versoes"]
     assert v["prospectr"] == "0.2.11" and len(v["prospectr_commit"]) == 40 and len(CASOS) == 4
+
+
+def _duplex_snee(X: np.ndarray, frac: float):
+    """DUPLEX escrito a partir da descricao do proprio `duplex_split` (e do laco do `prospectr`): cada ponto
+    novo e' o mais distante do PROPRIO conjunto que o recebe; sementes = par mais distante (treino) e par
+    mais distante entre os que sobraram (validacao)."""
+    D = cdist(X, X)
+    n = len(X)
+    a, b = _par_mais_distante(X)
+    treino = [a, b]
+    resto = np.array(sorted(set(range(n)) - set(treino)))
+    a, b = _par_mais_distante(X[resto])
+    val = [int(resto[a]), int(resto[b])]
+    restantes = set(range(n)) - set(treino) - set(val)
+    while restantes:
+        cand = np.array(sorted(restantes))
+        alvo = treino if len(treino) / (len(treino) + len(val)) < frac else val
+        e = int(cand[np.argmax(D[np.ix_(alvo, cand)].min(axis=0))])
+        alvo.append(e)
+        restantes.discard(e)
+    return sorted(treino), sorted(val)
+
+
+@pytest.mark.parametrize("frac", [0.5, 0.7])
+@pytest.mark.parametrize("c", CASOS, ids=[c["id"] for c in CASOS])
+def test_duplex_usa_a_distancia_ao_proprio_conjunto(c, frac):
+    X = np.asarray(c["X"], float)
+    treino, val = duplex_split(X, frac)
+    ref_t, ref_v = _duplex_snee(X, frac)
+    assert treino.tolist() == ref_t and val.tolist() == ref_v
