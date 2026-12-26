@@ -128,3 +128,69 @@ def test_cartao_de_quantificacao_le_o_rmsep_do_holdout():
     c = montar_cartao(resumo, [], "PT")
     assert c["tipo"] == "quantificacao" and c["fonte"] == "holdout" and c["valor"] == "0,510"
     assert "R² = 0,88" in c["ic"]
+
+
+# ---- explorar amostras e excluir_amostras ----------------------------------------------------------------------------
+
+def test_pca_exploratoria_acha_o_pico_estreito_pelo_q_e_respeita_as_excluidas():
+    import numpy as np
+    from guaraci.exploracao import ids_das_amostras, pca_exploratoria
+    rng = np.random.default_rng(0)
+    x = np.linspace(0, 1, 200)
+    X = np.array([np.exp(-((x - 0.3 - 0.1 * (i % 3)) / 0.1) ** 2) + rng.normal(0, 0.003, x.size) for i in range(60)])
+    X[7] += 0.3 * np.exp(-((x - 0.8) / 0.01) ** 2)     # pico estreito: nao aparece em PC1 x PC2, aparece no Q
+    r = pca_exploratoria(X, n_comp=2)
+    assert int(np.argmax(r["Q"])) == 7 and r["Q"][7] > r["q_lim"]
+    incl = np.ones(60, dtype=bool); incl[7] = False
+    r2 = pca_exploratoria(X, n_comp=2, incluir=incl)
+    assert r2["T"].shape == (60, 2) and r2["Q"][7] > r2["q_lim"]   # a excluida continua projetada
+    assert ids_das_amostras(3) == ["#1", "#2", "#3"]
+
+
+def test_carregar_para_explorar_usa_o_leitor_do_pipeline():
+    from guaraci.config import Config
+    from guaraci.exploracao import carregar_para_explorar
+    d = carregar_para_explorar(Config(mode="sintetico"))
+    assert d["X"].shape == d["X_bruto"].shape and len(d["ids"]) == d["n_total"] and d["grupos"] is not None
+
+
+def _dados(n=10):
+    import numpy as np
+    return (np.arange(n * 4, dtype=float).reshape(n, 4), np.array(["a", "b"] * (n // 2)), None,
+            np.array([f"g{i // 2}" for i in range(n)]), None)
+
+
+def test_excluir_amostras_tira_as_posicoes_e_registra():
+    from guaraci import pipeline as pq
+    from guaraci.config import Config
+    cfg = Config(exclude_samples=("#2", "#10"), exclude_samples_reason="bolha", exclude_samples_total=10)
+    X, rot, conc, mae, meta = pq._excluir_amostras_marcadas(cfg, *_dados())
+    assert X.shape[0] == 8 and list(mae[:2]) == ["g0", "g1"] and X[1, 0] == 8.0
+    assert cfg.exclusao_amostras_info == {"ids": ["#2", "#10"], "n_total": 10, "motivo": "bolha"}
+    vazio = Config()
+    assert pq._excluir_amostras_marcadas(vazio, *_dados())[0].shape[0] == 10 and vazio.exclusao_amostras_info is None
+
+
+@pytest.mark.parametrize("kw, trecho", [
+    (dict(exclude_samples=("#2",), exclude_samples_reason=""), "sem motivo"),
+    (dict(exclude_samples=("#2",), exclude_samples_reason="x", exclude_samples_total=11), "mudaram"),
+    (dict(exclude_samples=("#11",), exclude_samples_reason="x"), "fora da faixa"),
+    (dict(exclude_samples=("doze",), exclude_samples_reason="x"), "nao e' um id"),
+])
+def test_excluir_amostras_recusa_lista_sem_motivo_total_diferente_ou_id_invalido(kw, trecho):
+    from guaraci import pipeline as pq
+    from guaraci.config import Config
+    with pytest.raises(ValueError, match=trecho):
+        pq._excluir_amostras_marcadas(Config(**kw), *_dados())
+
+
+def test_model_card_e_ficha_registram_a_exclusao():
+    from types import SimpleNamespace
+    from guaraci.assistente_vazamento import ficha
+    from guaraci.resultados_io import _bloco_amostras_excluidas
+    cfg = SimpleNamespace(exclusao_amostras_info={"ids": ["#3"], "n_total": 40, "motivo": "cubeta suja"},
+                          exclude_samples=("#3",), exclude_samples_reason="cubeta suja")
+    bloco = "\n".join(_bloco_amostras_excluidas(cfg, lambda pt, en: pt))
+    assert "1 de 40" in bloco and "cubeta suja" in bloco and "vies de selecao" in bloco
+    assert _bloco_amostras_excluidas(SimpleNamespace(), lambda pt, en: pt) == []
+    assert "Amostras excluidas a mao" in ficha(cfg, None, None, "PT")

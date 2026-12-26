@@ -192,6 +192,9 @@ arquivo diferente:
 Edições feitas nos menus do assistente só valem para a sessão até você
 rodar ou salvar; sair sem rodar **não** grava.
 
+`guaraci run` sem argumento avisa (`[AVISO] O menu interativo guarda a configuracao em ...`) quando existe um
+`~/.guaraci/config.yaml` diferente do `./config.yaml`: para rodar o que você montou no menu, passe o caminho dele.
+
 > **Idioma das figuras:** todos os textos das figuras (eixos, títulos, legendas) ficam em **inglês**, o idioma de publicação; a interface e os relatórios seguem o idioma escolhido. Nas figuras de linha (ROC, espectros médios) cada classe tem, além da cor, um **estilo de linha** próprio, legível em daltonismo e em impressão P&B.
 
 > **Leitor de tela?** Rode a CLI com `GUARACI_MODO_LINEAR=1`: a tela não é limpa a cada ação e as caixas perdem os caracteres de desenho, então o leitor lê só o conteúdo novo. `NO_COLOR=1` tira também cores e negrito.
@@ -1980,7 +1983,8 @@ horizontais). Ela tem duas telas fixas no topo e quatro grupos numerados
 que refletem a ordem do trabalho:
 
 - **◆ Início** — painel de status (seção 6.1).
-- **🎨 Visualização** — cores das figuras (seção 6.2).
+- **🔎 Explorar amostras** — PCA com scores, T² × Q, espectros e loadings ligados (seção 6.1c).
+- **🎨 Visualização** — cores das figuras e o caminho para trocar o tema claro/escuro (seção 6.2).
 - **① Preparar** — Projeto · Dados · Pré-processamento
 - **② Executar** — Modelo
 - **③ Analisar** — Validação · Predição · Técnicas Avançadas · Relatórios
@@ -1993,26 +1997,35 @@ prévia), `cego` em *Predição* (quando existe uma predição na sessão) e `�
 em *Relatórios* (quando existe uma execução). Nenhum selo é exibido sem
 dado — a mesma regra dos números do painel.
 
-Acima da tela há uma barra com o título e o subtítulo da tela atual, o
-**tema ativo** (somente leitura: o Streamlit não expõe API para trocar o
-tema por código, então ali fica o estado real e o caminho ⋮ → *Settings* →
-*Theme*) e dois atalhos: **Exportar relatório** e **Ir para Modelo →**.
+Acima da tela há uma barra com o título e o subtítulo da tela atual e dois atalhos: **Exportar relatório** e
+**Ir para Modelo →**. O tema claro/escuro se troca no menu ⋮ → *Settings* → *Theme* (o Streamlit não deixa
+trocar por código); essa instrução fica na tela Visualização, não mais no topo de toda tela. No modo local
+(`guaraci web`) o botão *Deploy* e o menu de desenvolvedor do Streamlit não aparecem.
+
+**Idioma.** O web abre no mesmo idioma do menu e dos relatórios: `GUARACI_IDIOMA`, senão o escolhido com `[I]`
+no menu, senão português se o sistema estiver em português, senão inglês. Trocar o idioma na barra lateral
+troca também o idioma do motor: resumo, model card, nomes de pasta e mensagens saem no idioma da tela. No modo
+servidor a variável é do processo, então duas sessões com idiomas diferentes rodando ao mesmo tempo podem
+trocar o idioma do relatório uma da outra.
 
 Ordem de trabalho:
 
 1. **Projeto** — preencha nome, autor, instituição e objetivo (campos
    descritivos, entram na capa dos relatórios).
-2. **Dados** — faça *upload* de um CSV ou aponte a pasta de espectros `.dx`
-   (uma subpasta por classe).
+2. **Dados** — escolha o **modo de entrada** primeiro; a tela mostra só os campos que valem para ele (o mesmo
+   filtro da CLI; uma linha diz quantos ficaram ocultos), em blocos: *Arquivo* → *Classes, grupos e teor* →
+   *Eixo, faixa e técnica*. As opções próprias do modo (HSI, ICP, EEM, cromatografia) e as de saída ficam
+   recolhidas. Faça *upload* de um CSV ou aponte a pasta de espectros `.dx` (uma subpasta por classe). Sem coluna
+   de grupo nem arquivo de grupos, a tela avisa que a validação não será agrupada.
 3. **Pré-processamento** — escolha o preset e confira a visualização de
    antes/depois.
 4. **Modelo** — escolha o nível de análise e, se necessário, o objetivo
    científico explícito (seção 2.2), ajuste os parâmetros (variáveis
    latentes, *holdout*, validação, módulos extras, figuras) e clique em
    **▶️ Run pipeline**.
-5. **Validação / Predição / Relatórios** — inspecione as métricas por
-   classe e as figuras geradas, e baixe os relatórios e o ZIP de
-   resultados.
+5. **Validação / Predição / Relatórios** — a Validação abre com o **cartão de resultado** (seção 6.1d); abaixo
+   ficam o resumo completo (recolhido), as métricas por classe e as figuras. Baixe os relatórios e o ZIP de
+   resultados em Relatórios.
 6. **Sobre** — identidade do projeto, versão com o commit que está rodando,
    comparativo com softwares comerciais, licença (GPL-3.0-or-later) e como
    citar (APA/ABNT/BibTeX).
@@ -2051,6 +2064,57 @@ detectado · zona cinza · confiável) com o marcador na posição do teor
 estimado, e só a desenha quando LOD e LOQ existem de fato naquele
 resultado (seção 5, figuras de mérito). Sem LOD/LOQ finitos ele diz isso,
 em vez de desenhar uma faixa sem escala.
+
+### 6.1c Tela Explorar amostras
+
+PCA exploratória de **todos** os espectros (calibração e teste juntos), lidos com o mesmo leitor do pipeline e
+com a faixa espectral, as faixas excluídas, as classes excluídas e o pré-processamento da configuração atual. Serve
+para achar amostras estranhas **antes** de modelar. Não é o modelo nem a validação: nenhum número desta tela vale
+como desempenho, e a tela diz isso no topo.
+
+Quatro gráficos ligados por uma seleção só:
+
+- **Scores** (escolha os componentes de cada eixo; cor por classe ou por grupo);
+- **T² × Q** (influência), com os limites de 95 % (T² pela distribuição F, Q pelo ajuste de Jackson–Mudholkar
+  com recuo ao percentil empírico; as mesmas funções do pipeline). Um espectro com pico estreito anômalo pode não
+  aparecer em PC1 × PC2 e só sair no Q: por isso os dois gráficos ficam lado a lado;
+- **Espectros** (pré-processados ou brutos), com os marcados em destaque;
+- **Loadings** do componente escolhido.
+
+Marque pontos com **laço** ou **caixa** em Scores ou em T² × Q: as mesmas amostras ficam destacadas nos outros
+gráficos e aparecem numa tabela (ID, arquivo, classe, grupo, T², Q). Sem nada marcado, a tabela mostra as que passam
+dos limites. O **ID** é a posição na ordem de leitura (`#1`, `#2`, ...). O nome do arquivo aparece só na tela (e não
+no modo servidor): ele não vai para o model card, que viaja com os resultados.
+
+**Excluir amostras.** Com amostras marcadas e um **motivo** escrito (obrigatório), *Excluir N marcada(s)* grava na
+configuração da sessão as chaves `excluir_amostras` (os IDs), `excluir_amostras_motivo` e `excluir_amostras_total`
+(quantos espectros havia). Nada é apagado do arquivo de dados. Na execução seguinte, o pipeline tira essas amostras
+**logo depois de ler os dados, antes de qualquer partição**, e registra a exclusão:
+
+- no **model card**, num quadro "Amostras excluídas à mão" com os IDs, o total e o motivo;
+- na **ficha anti-vazamento**, como item de atenção (excluir depois de ver o resultado é risco de viés de seleção);
+- no log, como `[AVISO] excluir_amostras`.
+
+A execução **recusa** a lista sem motivo, com ID fora da faixa ou quando o total lido agora difere de
+`excluir_amostras_total` (a pasta mudou e as posições também). *Reincluir todas* esvazia a lista. Se já existe um
+resultado na sessão, a tela avisa do risco de viés antes de excluir. As mesmas chaves funcionam no `config.yaml`
+(`guaraci run`).
+
+### 6.1d Cartão de resultado
+
+No topo da Validação (e, resumido, no Início) fica a manchete da última execução, lida do que o pipeline já grava
+(`resumo_modelo.txt` e `auditoria_delineamento.json`; o cartão não calcula nada):
+
+- **a métrica do teste (holdout)**: acurácia balanceada na classificação, RMSEP (com R² e bias) na quantificação.
+  Sem holdout, a da validação cruzada, marcada como otimista;
+- **o intervalo BCa de 95 %**, ou "IC não estimável" com o motivo;
+- **um veredito de uma linha**, do pior para o melhor: *Não cite estas métricas* (crítico na auditoria),
+  *Só exploratório* (validação sem grupo), *Utilizável com ressalvas* (permutação no acaso, acerto perfeito com
+  menos de 30 unidades independentes, intervalo com poucos grupos, grupos declarados que o programa não verifica,
+  R² < 0,5, sem holdout) ou *Sem ressalva crítica* (que ainda pede validação externa antes de publicar).
+
+As regras são conservadoras de propósito: na dúvida o cartão rebaixa, nunca promove. Os problemas críticos da
+auditoria aparecem listados no cartão, e a ficha anti-vazamento abre num quadro logo abaixo.
 
 ### 6.1b Telas de formulário
 
