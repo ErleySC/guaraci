@@ -18,7 +18,8 @@ Muda número em dois casos, ambos descritos abaixo: conjuntos escolhidos por **D
 - "Amostras fora do DModX" contradizia os outliers Q (33 % contra 0 % no exemplo de classificação).
   O limite F do SIMCA supõe resíduos independentes por variável; em espectro rejeitava muito mais que
   os 5 % nominais. Agora o DModX crítico é o próprio limite Q na escala DModX, e as duas contagens
-  coincidem. Quem citou o número de amostras fora do DModX deve refazê-lo.
+  coincidem. **A v1.0.0 publicada tem esse defeito**, em classificação e quantificação: quem citou
+  o número de amostras fora do DModX deve refazê-lo.
 
 ### Interface web e dependências
 
@@ -31,7 +32,8 @@ Muda número em dois casos, ambos descritos abaixo: conjuntos escolhidos por **D
 - Com `classificador: plslda` (o que `auto` escolhe abaixo de 100 unidades) essas quatro medidas
   eram calculadas sobre a probabilidade da LDA, não sobre a regressão PLS, e chegavam a 1,0 em
   dado bem separado. Agora usam a regressão. Classificação, matriz de confusão e AUC não mudam.
-  Quem rodou o programa do ramo principal depois da v1.0.0 deve refazer esses quatro números.
+  **A v1.0.0 publicada tem esse defeito**: quem usou Q2, R2Y, CV-ANOVA ou Wold de uma classificação
+  com PLS-LDA deve refazê-los. A regressão (quantificação) não é afetada.
 - O golden numérico foi regravado: o padrão passou a PLS-LDA (5 para 4 variáveis latentes no
   conjunto sintético) e o golden antigo era de PLS-DA. A CI agora roda essa comparação com as
   versões fixadas; antes ela era sempre pulada porque a CI instala versões mais novas.
