@@ -1292,6 +1292,7 @@ _FRASE_PT = {
     "Column name or empty": "Nome de coluna ou vazio",
     "Existing column name in CSV": "Nome de uma coluna do CSV",
     "List of class names": "Lista de nomes de classe",
+    "List of #positions": "Lista de posicoes #k",
     "Escolha na lista / Choose from list": "Escolha na lista",
     "somente puras | todas as amostras  (EN: only pure | all samples)": "somente puras | todas as amostras",
     "Ver menu Codificacao": "Ver a tela Codificacao DX [2.9]",

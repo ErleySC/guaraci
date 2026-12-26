@@ -195,7 +195,7 @@ def render(T: Callable[[str], str], tok: Callable[[], Dict[str, str]]) -> None:
         st.markdown(f"**{_tx('Scores', 'Scores')}** · " + _tx("arraste para marcar", "drag to select"))
         ev1 = _dispersao(r["T"][:, ix], r["T"][:, iy], pcs[ix], pcs[iy], "explorar_scores")
     with g2:
-        st.markdown(f"**T² × Q** · " + _tx("influência: fora das linhas = atípica", "influence: beyond the lines = atypical"))
+        st.markdown("**T² × Q** · " + _tx("influência: fora das linhas = atípica", "influence: beyond the lines = atypical"))
         ev2 = _dispersao(T2, Q, "T² (Hotelling)", _tx("Q (resíduo)", "Q (residual)"), "explorar_t2q",
                          linhas=[("v", r["t2_lim"]), ("h", r["q_lim"])])
     # redesenhar o grafico com o anel das marcadas pode zerar o evento devolvido nesta passada; a selecao
