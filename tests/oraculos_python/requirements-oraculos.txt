@@ -1,0 +1,7 @@
+# Dependencias SO' para REGERAR os oraculos em Python (tests/oraculos_python/gen_*.py).
+# Nao entram no pacote, no requirements.txt nem na CI: a CI so' le os JSON gravados.
+#   pip install -r tests/oraculos_python/requirements-oraculos.txt
+# Versoes exatas com que os JSON foram gerados (tambem gravadas em cada JSON).
+ddsimca==1.1.0     # MIT, Kucheryavskiy (autor do metodo DD-SIMCA)
+crepes==0.9.1      # BSD-3-Clause, Bostrom
+mapie==1.6.0       # BSD-3-Clause, scikit-learn-contrib

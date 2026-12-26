@@ -56,8 +56,9 @@ the Streamlit web app speaks English and Portuguese.
 | Reproducible run (fixed seeds, versioned output folder) | Up to you | Possible through scripting | **Default** |
 
 **When another tool is the better choice.** If you write R, `mdatools` is the mature, published
-reference for PCA, PLS and DD-SIMCA; GUARACI's DD-SIMCA is only partially verified
-(`guaraci confianca`). If you write Python and only need preprocessing or a single estimator,
+reference for PCA, PLS and DD-SIMCA; GUARACI's DD-SIMCA matches the `ddsimca` and `mdatools` reference implementations when it uses
+their conventions, but its default (leave-one-out Q in calibration) differs on purpose and the per-group
+sensitivity is only partially verified (`guaraci confianca`). If you write Python and only need preprocessing or a single estimator,
 `chemotools` and scikit-learn are smaller and better established. GUARACI is for running the
 whole study (design audit, grouped validation, holdout, report) without writing code.
 

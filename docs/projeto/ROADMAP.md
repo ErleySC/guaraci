@@ -109,7 +109,7 @@ Só a lista; o detalhe (quem, onde, contato) fica fora do repositório.
 | segundo conjunto público de ICP | P | conjunto com licença aberta e unidades independentes declaradas |
 | teste de mutação dos módulos ainda não mutados | M | tempo de máquina; só linhas alteradas por rodada |
 | suporte a macOS | M | máquina com macOS para rodar a suíte |
-| testes de regressão com oráculos externos (PLS-DA, VIP, DD-SIMCA e OPLS-DA contra mdatools e ropls; ANOVA e post-hoc contra pingouin, statsmodels e scikit-posthocs) | M | R e as bibliotecas de referência fora das dependências do projeto, com saídas gravadas em arquivo |
+| testes de regressão com oráculos externos (PLS-DA, VIP, DD-SIMCA e OPLS-DA contra mdatools e ropls; ANOVA e post-hoc contra pingouin, statsmodels e scikit-posthocs). Feito em 2026-12-26 para DD-SIMCA, conformal, OPLS-DA, VIP, SR e Kennard-Stone (`docs/cientifico/validacao_numerica.md`); faltam ANOVA/post-hoc e DUPLEX | M | R e as bibliotecas de referência fora das dependências do projeto, com saídas gravadas em arquivo |
 | nome do pacote e do comando, que colidem com o projeto `guaraci` já publicado no PyPI | M | decisão do autor antes de publicar no PyPI |
 | nomes da API em inglês | G | decisão da F2 (muda a API pública) |
 
