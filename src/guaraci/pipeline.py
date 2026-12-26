@@ -3470,7 +3470,7 @@ def _figuras_nao_supervisionadas(*, X_processed, X_raw, cfg, rotulos, pca, score
         fig_hca_comparacao_pipelines(X_raw, rotulos, mapa_cores, cfg, pasta)
 
 
-def _campos_do_eixo(cfg: Config, n_variaveis: int) -> Dict[str, Any]:
+def _campos_do_eixo(cfg: Any, n_variaveis: int) -> Dict[str, Any]:
     """Linhas do resumo sobre as variaveis lidas (nomes, reamostragem, canais); vazio quando nao se aplicam."""
     return {
         **({"Variaveis (nomes, na ordem do arquivo)": ", ".join(cfg.nomes_variaveis)}
@@ -3489,7 +3489,7 @@ def _campos_do_eixo(cfg: Config, n_variaveis: int) -> Dict[str, Any]:
     }
 
 
-def _campos_do_tratamento(cfg: Config) -> Dict[str, Any]:
+def _campos_do_tratamento(cfg: Any) -> Dict[str, Any]:
     """Linhas do resumo que so' aparecem quando ligadas (faixas excluidas, normalizacao, saturacao)."""
     return {
         # So' aparecem quando ligadas: o resumo de quem nao usa nao muda.
