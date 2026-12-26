@@ -86,7 +86,7 @@ def test_descrever_modelo(raiz_com_modelo):
 
 def test_ler_arquivo_so_texto_e_com_limite(tmp_path):
     raiz = sm.Raiz(str(tmp_path))
-    (tmp_path / "a.md").write_text("# resumo\n", encoding="utf-8")
+    (tmp_path / "a.md").write_bytes(b"# resumo\n")                  # bytes: no Windows write_text grava \r\n
     (tmp_path / "b.bin").write_bytes(b"\x00\x01")
     (tmp_path / "grande.txt").write_text("x" * (sm.LIMITE_LEITURA + 10), encoding="utf-8")
     assert sm.ferramenta_ler_arquivo(raiz, "a.md")["texto"] == "# resumo\n"
