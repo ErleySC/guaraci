@@ -3973,15 +3973,16 @@ _FAZ_VISUAL: Dict[str, Tuple[str, str]] = {
           "Turns the major and minor grid on or off, and sets its line style and transparency."),
     "T": ("Ajusta a transparencia dos pontos nos graficos de dispersao (opaco, automatico ou translucido).",
           "Sets the point transparency in scatter plots (opaque, automatic or translucent)."),
-    "E": ("Abre o estilo completo das figuras: cores e simbolos de cada classe, fonte, espessura das linhas, tamanho dos "
-          "simbolos, transparencia e grade. Vale para toda figura de toda tela e fica no config.yaml.",
-          "Opens the full figure style: colours and symbols of each class, font, line width, symbol size, transparency "
-          "and grid. It applies to every figure of every screen and is kept in config.yaml."),
+    "E": ("Abre o estilo completo das figuras: cores, simbolos e tracos de cada classe, nome por extenso das classes, "
+          "titulos, fonte, espessura das linhas, tamanho dos simbolos, transparencia e grade. Vale para toda figura de "
+          "toda tela e fica no config.yaml.",
+          "Opens the full figure style: colours, symbols and dashes of each class, full class names, titles, font, line "
+          "width, symbol size, transparency and grid. It applies to every figure of every screen and is kept in config.yaml."),
 }
 
 
 def _campos_estilo() -> List[Any]:
-    """Os 11 ajustes da secao `estilo:` do config.yaml como campos de formulario (a validacao final e' de
+    """Os 16 ajustes da secao `estilo:` do config.yaml como campos de formulario (a validacao final e' de
     `estilo_figuras.validar_estilo`; os de numero ja' checam a faixa na digitacao)."""
     from guaraci import tela_formulario as tf
     from guaraci.estilo_figuras import _FAIXAS
@@ -4025,6 +4026,33 @@ def _campos_estilo() -> List[Any]:
         tf.Campo("grade_opacidade", ("Opacidade da grade", "Grid opacity"), "numero", exemplo="0.4",
                  minimo=_FAIXAS["grade_opacidade"][0], maximo=_FAIXAS["grade_opacidade"][1],
                  ajuda=("Opacidade da grade, de 0.05 a 1.", "Grid opacity, from 0.05 to 1.")),
+        tf.Campo("estilos_linha", ("Tracos das linhas das classes", "Class line dashes"), "texto", exemplo="-, --, :, -.",
+                 ajuda=("Traco da linha de cada classe, na ordem (- continua, -- tracejada, : pontilhada, -. traco e ponto). "
+                        "Ajuda a separar as classes em impressao preto e branco.",
+                        "Dash of each class line, in order (- solid, -- dashed, : dotted, -. dash-dot). "
+                        "Helps tell the classes apart in black-and-white print.")),
+        tf.Campo("cores_classes", ("Cor de cada classe pelo nome", "Colour of each class by name"), "texto",
+                 exemplo="ESA=#1b9e77, ESB=black",
+                 ajuda=("Fixa a cor de uma classe pelo nome (classe=cor, separados por virgula); a mesma classe fica com a "
+                        "mesma cor em toda corrida. As outras seguem as cores das classes.",
+                        "Fixes the colour of a class by name (class=colour, comma-separated); the same class keeps the same "
+                        "colour in every run. The others follow the class colours.")),
+        tf.Campo("nomes_classes", ("Nome por extenso nas figuras", "Full name in the figures"), "texto",
+                 exemplo="ESA=Especie A, ESB=Especie B",
+                 ajuda=("Troca o codigo da classe (ou do adulterante) pelo nome por extenso nas legendas, eixos e titulos "
+                        "das figuras (codigo=nome, separados por virgula). As tabelas .csv continuam com o codigo.",
+                        "Replaces the class (or adulterant) code with the full name in figure legends, axes and titles "
+                        "(code=name, comma-separated). The .csv tables keep the code.")),
+        tf.Campo("titulos", ("Titulo de uma figura", "Title of a figure"), "texto",
+                 exemplo="fig1_pca_scores=PCA das amostras",
+                 ajuda=("Troca o titulo de uma figura pelo nome do arquivo (arquivo=titulo, separados por virgula; "
+                        "arquivo= sem texto tira o titulo dela).",
+                        "Replaces the title of a figure by its file name (file=title, comma-separated; "
+                        "file= with no text removes its title).")),
+        tf.Campo("sem_titulos", ("Titulos das figuras", "Figure titles"), "escolha",
+                 escolhas=(("", "Como o programa faz", "As the program does"), ("true", "Sem titulo em nenhuma", "No title in any")),
+                 ajuda=("Sem titulo serve para figura de artigo ou tese, em que a legenda vai no texto.",
+                        "No title suits a paper or thesis figure, where the caption goes in the text.")),
     ]
 
 
@@ -4032,11 +4060,11 @@ def _estilo_para_valores(estilo: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     """`cfg.estilo` -> valores dos campos do formulario (listas e trocas viram texto)."""
     v: Dict[str, Any] = {}
     for k, x in (estilo or {}).items():
-        if k in ("paleta", "marcadores"):
+        if k in ("paleta", "marcadores", "estilos_linha"):
             v[k] = ", ".join(str(i) for i in x)
-        elif k == "trocar_cores":
+        elif k in ("trocar_cores", "cores_classes", "nomes_classes", "titulos"):
             v[k] = ", ".join(f"{a}={b}" for a, b in x.items())
-        elif k == "grade":
+        elif k in ("grade", "sem_titulos"):
             v[k] = "true" if x else "false"
         else:
             v[k] = x
@@ -4049,10 +4077,10 @@ def _valores_para_estilo(valores: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     for k, x in valores.items():
         if x in ("", None):
             continue
-        if k == "trocar_cores":
+        if k in ("trocar_cores", "cores_classes", "nomes_classes", "titulos"):
             pares = [p for p in str(x).split(",") if p.strip()]
             if any("=" not in p for p in pares):
-                raise ValueError("estilo.trocar_cores: use antiga=nova, separados por virgula (ex.: #2c6e9b=black)")
+                raise ValueError(f"estilo.{k}: use chave=valor, separados por virgula (ex.: #2c6e9b=black, ESA=Especie A)")
             bruto[k] = {p.split("=", 1)[0].strip(): p.split("=", 1)[1].strip() for p in pares}
         else:
             bruto[k] = x

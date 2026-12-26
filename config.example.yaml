@@ -191,3 +191,8 @@ abrir_figuras_na_tela: false
 #   grade: true
 #   grade_estilo: ":"
 #   grade_opacidade: 0.4
+#   estilos_linha: ["-", "--", ":"]
+#   cores_classes: {ESA: "#1b9e77"}
+#   nomes_classes: {ESA: "Especie A", ESB: "Especie B"}
+#   titulos: {fig1_pca_scores: "PCA das amostras"}
+#   sem_titulos: false

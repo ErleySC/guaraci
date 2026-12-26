@@ -65,8 +65,9 @@ ESTILOS_LINHA = ["-", "--", "-.", ":", (0, (5, 1)), (0, (3, 1, 1, 1, 1, 1)),
 
 
 def estilo_linha(i: int):
-    """Estilo de linha da i-esima classe (cicla depois de 8)."""
-    return ESTILOS_LINHA[i % len(ESTILOS_LINHA)]
+    """Estilo de linha da i-esima classe (cicla depois de 8; `estilos_linha` do `estilo:` vence)."""
+    estilos = _do_estilo("estilos_linha") or ESTILOS_LINHA
+    return estilos[i % len(estilos)]
 
 
 MARCADORES = ["o", "s", "^", "D", "v", "P", "X", "*",
@@ -103,6 +104,12 @@ def _do_estilo(chave: str) -> Optional[List[str]]:
     from guaraci.estilo_figuras import estilo_ativo
     est = estilo_ativo()
     return list(est[chave]) if est and est.get(chave) else None
+
+
+def _cores_por_classe() -> Dict[str, str]:
+    from guaraci.estilo_figuras import estilo_ativo
+    est = estilo_ativo()
+    return dict(est.get("cores_classes") or {}) if est else {}
 
 
 def _paleta_efetiva() -> Optional[List[str]]:
@@ -206,6 +213,15 @@ def map_class_colors(classes) -> Dict[str, str]:
             "padrao de maxima distintividade para nao repetir cor entre "
             "classes", len(ativa), n)
         ativa = None
+    fixas = _cores_por_classe()
+    if fixas:
+        # `cores_classes` do estilo: a classe nomeada tem a sua cor em qualquer corrida; as outras seguem a paleta,
+        # pulando as cores ja' dadas (duas classes nunca ficam com a mesma cor)
+        base = list(ativa) if ativa is not None else [PALETA[i] if i < len(PALETA) else color(i) for i in range(n + len(fixas))]
+        usadas = {mcolors.to_hex(c).lower() for c in fixas.values()}
+        livres = iter([c for c in base if mcolors.to_hex(c).lower() not in usadas]
+                      + [color(len(PALETA) + j) for j in range(n)])
+        return {cls: (fixas[cls] if cls in fixas else next(livres)) for cls in classes_sorted}
     if ativa is not None:
         return {cls: ativa[idx] for idx, cls in enumerate(classes_sorted)}
     externa = _paleta_externa(n) if n > len(PALETA) else None

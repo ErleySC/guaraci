@@ -1770,7 +1770,11 @@ a ele (`+` mostra todas).
 **Gráficos**: `graficos: padrao` (padrão) gera só as figuras essenciais do objetivo (explorar 4,
 classificar 4, quantificar 3); `graficos: todos` ou `--mais-graficos` gera todas; uma lista de ids
 gera só essas (`guaraci buscar grafico` mostra cada id entre parênteses). Os gráficos de
-etapas que você liga (benchmark, OPLS-DA, SHAP, Monte Carlo...) saem em qualquer seleção.
+etapas que você liga (benchmark, OPLS-DA, SHAP, Monte Carlo...) saem em qualquer seleção. Na interface web a
+escolha fica em **Modelo > Figuras > Gráficos a gravar** (essenciais, todos, ou só os que você marcar, com a lista dos
+gráficos que o objetivo pode gerar); no terminal, no campo `graficos` da tela **[5.1] Visualização**.
+Exemplo, só o gráfico de scores da PCA: `objetivo: exploratorio` e `graficos: pca_scores`. A seleção decide os
+**arquivos de gráfico**; o cálculo da corrida continua o mesmo do objetivo.
 
 **Ajuste automático por contexto** (`ajuste_automatico`, ligado por padrão;
 `--sem-ajuste-automatico` desliga): só compatibilidade, com linha `Ajustado: X → Y. Motivo: Z.
@@ -2098,7 +2102,7 @@ rota que desenha figura (`guaraci pares`, `--comparar`, `--iodo-sobre`, monitora
 rodada principal. Só as preferências que você gravou entram: quem nunca mexeu na tela tem as figuras de sempre, e a
 API em Python (`import guaraci`) nunca lê preferência nenhuma do computador.
 
-A tecla `E` da tela **[5.1] Visualização** abre **Estilo das figuras**: os mesmos 11 ajustes da seção `estilo:` do
+A tecla `E` da tela **[5.1] Visualização** abre **Estilo das figuras**: os mesmos 16 ajustes da seção `estilo:` do
 `config.yaml` (6.3), como campos de formulário, validados na digitação. As ações são **Aplicar**, **Aplicar e gerar figura
 de teste** (grava `Graficos/previa_estilo.png` com 4 classes, sem rodar análise) e **Voltar ao padrão do programa**.
 O estilo vai junto com a configuração quando ela é salva (1.4).
@@ -2131,7 +2135,7 @@ deploy público em `guaraci.streamlit.app`, que não tem acesso aos dados
 reais de pesquisa), aparece um aviso de **modo demonstração** explicando
 que os espectros são sintéticos.
 
-### 6.3 Estilo das figuras no `config.yaml` (cores, símbolos, fonte, linhas, grade)
+### 6.3 Estilo das figuras no `config.yaml` (cores, símbolos, nomes, títulos, fonte, linhas, grade)
 
 Para mudar o visual de **todas** as figuras de uma vez, acrescente a seção opcional `estilo:` ao `config.yaml`.
 **Sem a seção, nada muda:** as figuras saem byte a byte iguais às do programa sem estilo
@@ -2150,6 +2154,11 @@ estilo:
   grade: true                              # liga ou desliga a grade
   grade_estilo: ":"                        # - -- : -.
   grade_opacidade: 0.4                     # 0,05 a 1
+  estilos_linha: ["-", "--", ":"]          # traço da linha de cada classe, na ordem (- -- : -.)
+  cores_classes: {ESA: "#1b9e77", ESB: black}   # cor de uma classe pelo nome; as outras seguem a paleta
+  nomes_classes: {ESA: "Espécie A", ESB: "Espécie B", S: "Adulterante S"}   # código -> nome por extenso nas figuras
+  titulos: {fig1_pca_scores: "PCA das amostras", fig0_espectros_medios_classe: ""}   # "" tira o título
+  sem_titulos: false                       # true tira o título de todas as figuras
 ```
 
 Todas as chaves são opcionais; use só as que quiser mudar. Chave desconhecida ou valor fora da faixa é **erro** ao
@@ -2169,8 +2178,30 @@ uma série só dos pares), `#c0392b` (vermelho do teste nos pares), `#4C72B0`, `
 `#333333` e `#C44E52` (VIP com estabilidade), `#4C72B0` e `#999999` (ANOVA). As cores da paleta padrão estão em
 `paleta_cores.PALETA`.
 
-O que o estilo **não** muda: os mapas de cor contínuos (mapas de calor, imagens, barras de cor), o tracejado das
-linhas e as figuras gravadas antes; é preciso rodar de novo para a figura mudar. Os comandos `guaraci vip` e
+**Nomes por extenso e títulos** (`nomes_classes`, `titulos`, `sem_titulos`) mexem só no texto da figura, por último
+(depois da tradução e da vírgula decimal, para o nome sair como você escreveu):
+
+- `nomes_classes` troca o código da classe, espécie ou adulterante (o nome da pasta ou o valor da coluna de classe)
+  pelo nome nas **legendas, títulos, caixas de texto e rótulos de categoria** (eixo de uma matriz de confusão, por
+  exemplo). **Não** troca nos rótulos dos eixos (`PC1 (74,7 %)`), onde um código curto costuma ser outra coisa. Um
+  código de 2 ou mais caracteres troca como palavra inteira (`ESA (n=8)` vira `Espécie A (n=8)`; `ESAB` e `ESA_2`
+  ficam como estão); um código de **1 caractere** (a letra do adulterante) só troca quando é o texto inteiro, para não
+  mexer em `S-plot` ou `PC1 (S)`. As tabelas `.csv`, os relatórios e os nomes de arquivo continuam com o código. Para os
+  pares, `--nomes-adulterantes` continua valendo e faz o mesmo nas figuras deles.
+- `titulos` usa o **nome do arquivo** da figura, sem extensão (`fig1_pca_scores`; colar `fig1_pca_scores.png` também
+  serve). O título vale para todas as páginas que a figura gerar (`nome_01`, `nome_02`). Em figura de vários painéis
+  o título novo vira o título geral e os títulos dos painéis saem. `""` tira o título daquela figura.
+- `sem_titulos: true` tira todos os títulos: é o formato de figura de artigo ou tese, em que a legenda vai no texto.
+- Na tela de estilo (tecla `E` em 5.1) os pares são escritos como `ESA=Espécie A, ESB=Espécie B`; nome ou título com
+  vírgula só pelo `config.yaml`.
+
+`cores_classes` fixa a cor de uma classe pelo **nome**, e a mesma classe sai com a mesma cor em toda corrida, mesmo
+quando outra classe entra ou sai (a `paleta` vai pela ordem alfabética, então a cor de uma classe muda quando a lista
+muda). As classes não listadas seguem a paleta, pulando as cores já usadas. `estilos_linha` troca o traço das linhas
+de cada classe (espectros médios, ROC, pares), útil para impressão em preto e branco.
+
+O que o estilo **não** muda: os mapas de cor contínuos (mapas de calor, imagens, barras de cor), os dados e os
+números, e as figuras gravadas antes; é preciso rodar de novo para a figura mudar. Os comandos `guaraci vip` e
 `guaraci anova` sem `--config` não leem estilo.
 
 ---

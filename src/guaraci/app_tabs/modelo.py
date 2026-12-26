@@ -34,6 +34,34 @@ def _ram_mb() -> Optional[float]:
         return None
 
 
+def _escolher_graficos(pq, T: Callable[[str], str], specs: Dict, cfg_base, objetivo: Optional[str],
+                       nivel: Optional[str]) -> str:
+    """`graficos` como escolha: essenciais do objetivo, todos, ou so' os marcados. Devolve o texto do config.yaml
+    ("padrao", "todos" ou "pca_scores, loadings"), o mesmo que a CLI e o arquivo aceitam."""
+    from guaraci import modos_analise as _ma
+    from guaraci.catalogo_tecnicas import GRAFICOS
+    from guaraci.config import Config
+    _L = 1 if st.session_state.get("lang") == "EN" else 0
+    atual = str(pq.attr_para_yaml(specs["graficos"], cfg_base) or "padrao").strip().lower()
+    obj = str(objetivo or "auto").strip().lower()
+    if obj not in ("exploratorio", "classificacao", "quantificacao"):
+        obj = _ma.resolve_objective(Config(level=str(nivel or "N1")))
+    ids = _ma.graficos_do_objetivo(obj)
+    modos = ["padrao", "todos", "lista"]
+    rot = {"padrao": T("Essentials of the objective"), "todos": T("All that apply"), "lista": T("Only the ones I tick")}
+    modo = st.radio(T("Plots to write"), modos, index=modos.index(atual if atual in ("padrao", "todos") else "lista"),
+                    format_func=lambda m: rot[m], horizontal=True, key="w_graficos_modo")
+    if modo != "lista":
+        return modo
+    marcados = [c.strip() for c in atual.split(",") if c.strip() in ids] if atual not in ("padrao", "todos") else []
+    if not marcados:
+        marcados = [k for k in ids if obj in (GRAFICOS.get(k) or {}).get("padrao", ())]
+    escolha = st.multiselect(T("Plots"), ids, default=marcados, key="w_graficos_lista",
+                             format_func=lambda k: (GRAFICOS[k]["mostra"][_L] if k in GRAFICOS else k))
+    st.caption(T("Plots of steps you switch on (benchmark, OPLS-DA, SHAP...) are written anyway."))
+    return ", ".join(escolha) if escolha else "padrao"
+
+
 def _paleta_escolhida() -> str:
     """Paleta ativa do usuario, vinda do MESMO arquivo de preferencias que a
     CLI grava (`~/.guaraci/visual_config.json`) — sem estado de cor paralelo
@@ -179,6 +207,7 @@ def render(pq, cfg_base, specs: Dict, valores: Dict, T: Callable[[str], str],
                 valores[k] = widget_para_campo(s, pq.attr_para_yaml(s, cfg_base))
 
     with st.expander(T("🖼️ Figures"), expanded=False):
+        valores["graficos"] = _escolher_graficos(pq, T, specs, cfg_base, valores.get("objetivo"), valores.get("nivel"))
         cols_f = st.columns(2)
         for i, k in enumerate(_MODELO_KEYS_FIGURAS):
             s = specs[k]
@@ -196,7 +225,7 @@ def render(pq, cfg_base, specs: Dict, valores: Dict, T: Callable[[str], str],
     from guaraci.app_tabs.dados import _DADOS_KEYS
     from guaraci.app_tabs.preprocessamento import _PREPROC_KEYS
     _explicitas = (_DADOS_KEYS + _PREPROC_KEYS + _MODELO_KEYS_ANALISE + _MODELO_KEYS_VALID
-                   + _MODELO_KEYS_EXTRAS + _MODELO_KEYS_FIGURAS)
+                   + _MODELO_KEYS_EXTRAS + _MODELO_KEYS_FIGURAS + ["graficos"])
     _restantes = _cat.campos_restantes_web(_explicitas, specs)
     if _restantes:
         _L = 1 if st.session_state.get("lang") == "EN" else 0

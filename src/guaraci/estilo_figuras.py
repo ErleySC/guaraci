@@ -27,6 +27,15 @@ Exemplo (config.yaml):
       grade: true
       grade_estilo: ":"
       grade_opacidade: 0.4
+      estilos_linha: ["-", "--", ":"]
+      cores_classes: {ESA: "#1b9e77", ESB: "#d95f02"}
+      nomes_classes: {ESA: "Especie A", ESB: "Especie B"}
+      titulos: {fig1_pca_scores: "PCA das amostras", fig0_espectros_medios_classe: ""}
+      sem_titulos: false
+
+`nomes_classes`, `titulos` e `sem_titulos` mexem no TEXTO e entram por `aplicar_textos(fig, nome)`, no fim de
+`idioma_figuras.traduzir_figura` (depois da traducao e da virgula decimal, para o nome sair como foi escrito).
+As tabelas (.csv) continuam com o codigo original: so' a figura muda.
 
 Chave desconhecida ou valor invalido e' ERRO ao ler o config (mesma regra do resto do config.yaml):
 estilo errado em silencio daria uma figura diferente da pedida sem ninguem perceber.
@@ -36,7 +45,7 @@ from __future__ import annotations
 from difflib import get_close_matches
 from typing import Any, Dict, List, Optional
 
-__all__ = ["CHAVES_ESTILO", "validar_estilo", "ativar", "estilo_ativo", "aplicar", "texto_yaml"]
+__all__ = ["CHAVES_ESTILO", "validar_estilo", "ativar", "estilo_ativo", "aplicar", "aplicar_textos", "texto_yaml"]
 
 #: chave -> explicacao curta (vai para o config.yaml gravado e para a mensagem de erro)
 CHAVES_ESTILO: Dict[str, str] = {
@@ -51,6 +60,11 @@ CHAVES_ESTILO: Dict[str, str] = {
     "grade": "liga (true) ou desliga (false) a grade em todos os graficos",
     "grade_estilo": "estilo da linha da grade: - -- : -.",
     "grade_opacidade": "opacidade da grade (0.05 a 1)",
+    "estilos_linha": "tracos das linhas das classes, na ordem (- -- : -.)",
+    "cores_classes": "cor de cada classe pelo nome ({ESA: \"#1b9e77\"}); as outras seguem a paleta",
+    "nomes_classes": "nome por extenso de cada classe ou codigo nas figuras ({ESA: Especie A})",
+    "titulos": "titulo de cada figura pelo nome do arquivo ({fig1_pca_scores: \"PCA\"}; \"\" tira o titulo)",
+    "sem_titulos": "true tira o titulo de todas as figuras (para legenda no texto)",
 }
 
 _FAIXAS = {"escala_fonte": (0.5, 3.0), "escala_linhas": (0.2, 5.0), "escala_marcadores": (0.2, 5.0),
@@ -110,6 +124,31 @@ def validar_estilo(valor: Any) -> Optional[Dict[str, Any]]:
                 if not lista:
                     raise ValueError("estilo.marcadores: lista vazia")
                 out[k] = lista
+            elif k == "estilos_linha":
+                lista = [str(m).strip().lower() for m in (v if isinstance(v, (list, tuple)) else str(v).split(","))]
+                ruins = [m for m in lista if m not in _ESTILOS_GRADE]
+                if ruins or not lista:
+                    raise ValueError(f"estilo.estilos_linha: {ruins or 'lista vazia'} -- use - -- : ou -.")
+                out[k] = [_ESTILOS_GRADE[m] for m in lista]
+            elif k in ("cores_classes", "nomes_classes", "titulos"):
+                if not isinstance(v, dict) or not v:
+                    raise ValueError(f"estilo.{k}: use pares 'chave: valor' (ex.: {{ESA: ...}})")
+                pares = {str(a).strip(): ("" if b is None else str(b)) for a, b in v.items()}
+                if any(not a for a in pares):
+                    raise ValueError(f"estilo.{k}: chave vazia")
+                if k == "cores_classes":
+                    pares = {a: _cor(b, k) for a, b in pares.items()}
+                    if len({_hex(c) for c in pares.values()}) != len(pares):
+                        raise ValueError("estilo.cores_classes: cor repetida -- duas classes ficariam com a mesma cor")
+                elif k == "nomes_classes":
+                    vazios = [a for a, b in pares.items() if not b.strip()]
+                    if vazios:
+                        raise ValueError(f"estilo.nomes_classes: nome vazio para {vazios}")
+                    if len(set(pares.values())) != len(pares):
+                        raise ValueError("estilo.nomes_classes: nome repetido -- duas classes ficariam iguais na legenda")
+                else:
+                    pares = {_nome_base(a): b for a, b in pares.items()}
+                out[k] = pares
             elif k == "trocar_cores":
                 if not isinstance(v, dict):
                     raise ValueError("estilo.trocar_cores: use pares 'cor_antiga: cor_nova'")
@@ -122,7 +161,7 @@ def validar_estilo(valor: Any) -> Optional[Dict[str, Any]]:
                 except ValueError:
                     raise ValueError(f"estilo.fonte: fonte '{nome}' nao encontrada neste computador") from None
                 out[k] = nome
-            elif k == "grade":
+            elif k in ("grade", "sem_titulos"):
                 if isinstance(v, bool):
                     out[k] = v
                 elif str(v).strip().lower() in ("true", "sim", "s", "yes", "1"):
@@ -130,7 +169,7 @@ def validar_estilo(valor: Any) -> Optional[Dict[str, Any]]:
                 elif str(v).strip().lower() in ("false", "nao", "não", "n", "no", "0"):
                     out[k] = False
                 else:
-                    raise ValueError(f"estilo.grade: '{v}' -- use true ou false")
+                    raise ValueError(f"estilo.{k}: '{v}' -- use true ou false")
             elif k == "grade_estilo":
                 s = str(v).strip().lower()
                 if s not in _ESTILOS_GRADE:
@@ -147,6 +186,14 @@ def validar_estilo(valor: Any) -> Optional[Dict[str, Any]]:
     if erros:
         raise ValueError("; ".join(erros))
     return out or None
+
+
+def _nome_base(nome: str) -> str:
+    """Nome da figura sem extensao e sem pasta (o usuario pode copiar 'fig1_pca_scores.png' do disco)."""
+    import os
+    base = os.path.basename(str(nome).strip())
+    raiz, ext = os.path.splitext(base)
+    return raiz if ext.lower() in (".png", ".svg", ".pdf", ".jpg", ".jpeg", ".tif", ".tiff", ".eps") else base
 
 
 def ativar(estilo: Optional[Dict[str, Any]]) -> None:
@@ -280,6 +327,73 @@ def aplicar(fig: Any, estilo: Optional[Dict[str, Any]] = None) -> None:
                 ax.set_axisbelow(True)
             else:
                 ax.grid(False)
+
+
+def _trocador_de_nomes(nomes: Dict[str, str]):
+    """Funcao texto -> texto que troca cada codigo pelo nome. Codigo de 2+ caracteres troca como palavra inteira
+    ('ESA (n=8)' -> 'Especie A (n=8)', 'ESA vs ESB'); codigo de 1 caractere (letra de adulterante) so' troca quando
+    e' o texto inteiro, para nao mexer em 'S-plot' ou 'PC1 (S)'. Mais longos primeiro: 'ESB' antes de 'B'."""
+    import re
+    longos = sorted((c for c in nomes if len(c) > 1), key=len, reverse=True)
+    padrao = re.compile(r"(?<![\w])(" + "|".join(re.escape(c) for c in longos) + r")(?![\w])") if longos else None
+
+    def trocar(s: str) -> str:
+        if s.strip() in nomes:
+            return s.replace(s.strip(), nomes[s.strip()])
+        return padrao.sub(lambda m: nomes[m.group(1)], s) if padrao is not None else s
+    return trocar
+
+
+def aplicar_textos(fig: Any, nome: Optional[str] = None, estilo: Optional[Dict[str, Any]] = None) -> None:
+    """Nomes por extenso (`nomes_classes`) e titulos (`titulos`, `sem_titulos`) na figura pronta.
+
+    Os rotulos dos eixos (xlabel/ylabel) nao recebem nomes de classe: neles um codigo curto costuma ser outra
+    coisa (unidade, componente). `titulos` usa o nome do arquivo: o da figura inteira vale para as paginas
+    (`nome_01`, `nome_02`) que `figuras.save` corta dela. Sem nenhuma dessas chaves: nao toca na figura."""
+    est = estilo if estilo else _ATIVO
+    if not est or not any(k in est for k in ("nomes_classes", "titulos", "sem_titulos")):
+        return
+    from matplotlib.text import Text
+    titulos_eixo = {id(ax.title) for ax in fig.get_axes()} | {id(getattr(ax, "_left_title", None)) for ax in fig.get_axes()} \
+        | {id(getattr(ax, "_right_title", None)) for ax in fig.get_axes()}
+    sup = getattr(fig, "_suptitle", None)
+    if sup is not None:
+        titulos_eixo.add(id(sup))
+    titulo_novo = None
+    if nome is not None and est.get("titulos"):
+        titulo_novo = est["titulos"].get(_nome_base(nome))
+    if est.get("sem_titulos") or titulo_novo is not None:
+        for t in fig.findobj(Text):
+            if id(t) in titulos_eixo and t.get_text():
+                t.set_text("")
+        if titulo_novo:
+            if sup is not None or len([a for a in fig.get_axes() if not _e_colorbar(a)]) != 1:
+                fig.suptitle(titulo_novo)
+            else:
+                [a for a in fig.get_axes() if not _e_colorbar(a)][0].set_title(titulo_novo)
+    nomes = est.get("nomes_classes")
+    if not nomes:
+        return
+    trocar = _trocador_de_nomes(nomes)
+    rotulos_eixo = {id(ax.xaxis.label) for ax in fig.get_axes()} | {id(ax.yaxis.label) for ax in fig.get_axes()}
+    for t in fig.findobj(Text):
+        s = t.get_text()
+        if not s or id(t) in rotulos_eixo:
+            continue
+        novo = trocar(s)
+        if novo != s:
+            t.set_text(novo)
+    from guaraci.idioma_figuras import _rotulos_fixos
+    for ax in fig.get_axes():
+        for eixo in (ax.xaxis, ax.yaxis):
+            fmt = eixo.get_major_formatter()
+            if isinstance(getattr(fmt, "seq", None), list) and fmt.seq:
+                fmt.seq = [trocar(str(x)) for x in fmt.seq]
+                continue
+            rot = _rotulos_fixos(eixo)
+            if rot:
+                for k in list(rot):
+                    rot[k] = trocar(str(rot[k]))
 
 
 def texto_yaml(estilo: Optional[Dict[str, Any]]) -> str:

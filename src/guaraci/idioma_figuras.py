@@ -426,7 +426,7 @@ def textos_da_figura(fig: Any) -> List[str]:
     return saida
 
 
-def traduzir_figura(fig: Any, lang: Optional[str] = None) -> None:
+def traduzir_figura(fig: Any, lang: Optional[str] = None, nome: Optional[str] = None) -> None:
     """Troca, no lugar, cada texto da figura pelo do idioma (padrao: o da sessao).
 
     Tambem aplica o estilo ativo do config.yaml (estilo_figuras): os `savefig` diretos fora de `figuras.save`
@@ -462,3 +462,6 @@ def traduzir_figura(fig: Any, lang: Optional[str] = None) -> None:
                 if _rotulos_fixos(eixo) is not None or type(fmt).__name__ in ("NullFormatter", "_FormatadorVirgula"):
                     continue
                 eixo.set_major_formatter(_formatador_com_virgula(fmt))
+    # por ultimo os textos escolhidos no `estilo:` (nomes por extenso, titulos): saem como o usuario escreveu
+    from guaraci.estilo_figuras import aplicar_textos as _aplicar_textos
+    _aplicar_textos(fig, nome)

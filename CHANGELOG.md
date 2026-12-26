@@ -7,6 +7,17 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 `guaraci.__version__` (hoje `1.0.0`). A política de compatibilidade está em
 `docs/contribuir/compatibilidade_da_api.md`.
 
+## Não lançado — nomes, títulos e escolha de gráficos (2026-12-26)
+
+Só figura e tela; nenhum número muda. Sem as chaves novas, as figuras saem byte a byte iguais.
+- **Seção `estilo:` ganha 5 chaves** (MANUAL 6.3): `nomes_classes` (código da classe ou do adulterante vira o nome por
+  extenso nas legendas, títulos e rótulos de categoria; as tabelas mantêm o código), `titulos` (título de uma figura pelo
+  nome do arquivo; `""` tira), `sem_titulos` (tira todos, para figura de artigo), `cores_classes` (cor fixa de uma
+  classe pelo nome, estável entre corridas) e `estilos_linha` (traço das linhas por classe). Também na tela de estilo do
+  terminal (tecla `E` em 5.1).
+- **Escolha de gráficos na interface web**: Modelo > Figuras > Gráficos a gravar (essenciais, todos ou só os marcados).
+  A chave `graficos:` já existia; antes ela só aparecia como texto livre em "Parâmetros avançados".
+
 ## Não lançado — rótulos de figura e de relatório (2026-12-09)
 
 Só texto; nenhum número muda. Achado ao conferir as figuras de um trabalho acadêmico contra o programa.
