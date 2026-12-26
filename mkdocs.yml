@@ -57,6 +57,13 @@ nav:
       - Validação numérica: cientifico/validacao_numerica.md
       - Limitações conhecidas: cientifico/limitacoes.md
       - Referências no código: cientifico/glossario_referencias_no_codigo.md
+      - "Métodos da v1.1 (biblioteca)":
+          - Conformal adaptativo: cientifico/metodo_conformal_adaptativo.md
+          - Pré-processamento com CV aninhada: cientifico/metodo_comparar_preproc_aninhado.md
+          - PLS local: cientifico/metodo_pls_local.md
+          - OPLS para regressão, RPIQ e parcimônia: cientifico/metodo_opls_regressao.md
+          - Extras opcionais: cientifico/metodos_opcionais.md
+          - SO-PLS: cientifico/metodo_sopls.md
   - Contribuir:
       - Arquitetura: contribuir/arquitetura.md
       - Compatibilidade da API: contribuir/compatibilidade_da_api.md

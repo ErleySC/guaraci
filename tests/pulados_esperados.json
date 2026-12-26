@@ -47,6 +47,26 @@
         "leitor .D sem rainbow-api no Python 3.14 (pacote sem versao para 3.14)": {
           "padrao": "^could not import 'rainbow'",
           "max": 6
+        },
+        "pacote opcional de metodo nao instalado: crepes (referencia ou envoltorio da v1.1)": {
+          "padrao": "^could not import 'crepes'",
+          "max": 7
+        },
+        "pacote opcional de metodo nao instalado: mapie (referencia ou envoltorio da v1.1)": {
+          "padrao": "^could not import 'mapie'",
+          "max": 3
+        },
+        "pacote opcional de metodo nao instalado: pybaselines (referencia ou envoltorio da v1.1)": {
+          "padrao": "^could not import 'pybaselines'",
+          "max": 6
+        },
+        "pacote opcional de metodo nao instalado: ikpls (referencia ou envoltorio da v1.1)": {
+          "padrao": "^could not import 'ikpls'",
+          "max": 4
+        },
+        "pacote opcional de metodo nao instalado: diPLSlib (referencia ou envoltorio da v1.1)": {
+          "padrao": "^could not import 'diPLSlib'",
+          "max": 7
         }
       }
     },
@@ -92,6 +112,26 @@
         "sem python3.11 separado para compilar de verdade (job 3.11 ou runner sem ele)": {
           "padrao": "^sem interpretador 3\\.11 separado$",
           "max": 1
+        },
+        "pacote opcional de metodo nao instalado: crepes (referencia ou envoltorio da v1.1)": {
+          "padrao": "^could not import 'crepes'",
+          "max": 7
+        },
+        "pacote opcional de metodo nao instalado: mapie (referencia ou envoltorio da v1.1)": {
+          "padrao": "^could not import 'mapie'",
+          "max": 3
+        },
+        "pacote opcional de metodo nao instalado: pybaselines (referencia ou envoltorio da v1.1)": {
+          "padrao": "^could not import 'pybaselines'",
+          "max": 6
+        },
+        "pacote opcional de metodo nao instalado: ikpls (referencia ou envoltorio da v1.1)": {
+          "padrao": "^could not import 'ikpls'",
+          "max": 4
+        },
+        "pacote opcional de metodo nao instalado: diPLSlib (referencia ou envoltorio da v1.1)": {
+          "padrao": "^could not import 'diPLSlib'",
+          "max": 7
         }
       }
     },
@@ -169,6 +209,26 @@
         "extra [hdf5] nao instalado: h5py": {
           "padrao": "^h5py \\(extra \\[hdf5\\]\\) nao instalado$",
           "max": 8
+        },
+        "pacote opcional de metodo nao instalado: crepes (referencia ou envoltorio da v1.1)": {
+          "padrao": "^could not import 'crepes'",
+          "max": 7
+        },
+        "pacote opcional de metodo nao instalado: mapie (referencia ou envoltorio da v1.1)": {
+          "padrao": "^could not import 'mapie'",
+          "max": 3
+        },
+        "pacote opcional de metodo nao instalado: pybaselines (referencia ou envoltorio da v1.1)": {
+          "padrao": "^could not import 'pybaselines'",
+          "max": 6
+        },
+        "pacote opcional de metodo nao instalado: ikpls (referencia ou envoltorio da v1.1)": {
+          "padrao": "^could not import 'ikpls'",
+          "max": 4
+        },
+        "pacote opcional de metodo nao instalado: diPLSlib (referencia ou envoltorio da v1.1)": {
+          "padrao": "^could not import 'diPLSlib'",
+          "max": 7
         }
       }
     },
@@ -190,6 +250,26 @@
         "sem python3.11 separado para compilar de verdade (job 3.11 ou runner sem ele)": {
           "padrao": "^sem interpretador 3\\.11 separado$",
           "max": 1
+        },
+        "pacote opcional de metodo nao instalado: crepes (referencia ou envoltorio da v1.1)": {
+          "padrao": "^could not import 'crepes'",
+          "max": 7
+        },
+        "pacote opcional de metodo nao instalado: mapie (referencia ou envoltorio da v1.1)": {
+          "padrao": "^could not import 'mapie'",
+          "max": 3
+        },
+        "pacote opcional de metodo nao instalado: pybaselines (referencia ou envoltorio da v1.1)": {
+          "padrao": "^could not import 'pybaselines'",
+          "max": 6
+        },
+        "pacote opcional de metodo nao instalado: ikpls (referencia ou envoltorio da v1.1)": {
+          "padrao": "^could not import 'ikpls'",
+          "max": 4
+        },
+        "pacote opcional de metodo nao instalado: diPLSlib (referencia ou envoltorio da v1.1)": {
+          "padrao": "^could not import 'diPLSlib'",
+          "max": 7
         }
       }
     }

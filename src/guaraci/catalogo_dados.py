@@ -401,6 +401,20 @@ MODULOS_FORA_DO_CLI: Dict[str, Tuple[str, str]] = {
                "ligar ao pipeline e' decisao do autor depois de ver os resultados em dados reais"),
     "pcv_regressao": ("biblioteca nao exposta", "PCV para PLS reimplementado e conferido contra o pacote R pcv, mas ainda sem "
                       "tela nem opcao: escolher componentes por ele e' decisao do autor (mede um cenario, nao ha vantagem provada)"),
+    # Metodos da v1.1 (2026-12-26): opcoes de biblioteca conferidas contra referencia independente, sem tela nem
+    # opcao no config. Ligar cada um ao pipeline e' decisao do autor (mexe no nucleo congelado).
+    "conformal_adaptativo": ("biblioteca nao exposta", "conformal adaptativo agrupado (escore normalizado, Mondrian, CV+) conferido "
+                             "contra crepes e MAPIE sem grupos; ligar ao pipeline e' decisao do autor"),
+    "comparar_preproc_aninhado": ("biblioteca nao exposta", "CV aninhada e agrupada para escolher pre-processamento e n de VL sem "
+                                  "vies de selecao; conferida contra GridSearchCV do sklearn, fora do pipeline"),
+    "pls_local": ("biblioteca nao exposta", "PLS local kNN-LWPLSR conferido contra rchemo::lwplsr; opcao de biblioteca, fora do "
+                  "pipeline e do CLI"),
+    "opls_regressao": ("biblioteca nao exposta", "OPLS para regressao, RPD/RPIQ e VL por parcimonia conferidos contra pyopls e o "
+                       "pacote R pls; trocar o criterio de VL do pipeline e' decisao do autor"),
+    "metodos_opcionais": ("biblioteca nao exposta", "envoltorios opcionais de pybaselines, ikpls e diPLSlib conferidos contra a "
+                          "chamada direta e o sklearn; sem extra no pyproject ainda"),
+    "sopls": ("biblioteca nao exposta", "SO-PLS multibloco conferido contra o pacote R multiblock; ordem dos blocos e escolha de VLs "
+              "sao decisao do autor (um cenario medido, sem vantagem geral provada)"),
 }
 
 

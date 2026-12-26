@@ -2890,6 +2890,75 @@
         "forma": "funcao"
       }
     },
+    "comparar_preproc_aninhado": {
+      "ResultadoComparacaoAninhada": {
+        "campos": [
+          {
+            "nome": "tarefa",
+            "tem_default": false,
+            "tipo": "str"
+          },
+          {
+            "nome": "metricas_aninhadas",
+            "tem_default": false,
+            "tipo": "Dict[str, float]"
+          },
+          {
+            "nome": "y_pred_externo",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          },
+          {
+            "nome": "escolhas",
+            "tem_default": false,
+            "tipo": "List[Dict[str, Any]]"
+          },
+          {
+            "nome": "frequencia_presets",
+            "tem_default": false,
+            "tipo": "Dict[str, float]"
+          },
+          {
+            "nome": "tabela_otimista_nao_aninhada",
+            "tem_default": false,
+            "tipo": "Dict[str, Dict[str, float]]"
+          },
+          {
+            "nome": "melhor_otimista",
+            "tem_default": false,
+            "tipo": "Dict[str, Any]"
+          },
+          {
+            "nome": "dobras_externas",
+            "tem_default": false,
+            "tipo": "List[Tuple[np.ndarray, np.ndarray]]"
+          },
+          {
+            "nome": "max_vl",
+            "tem_default": false,
+            "tipo": "int"
+          },
+          {
+            "nome": "avisos",
+            "tem_default": true,
+            "tipo": "List[str]"
+          }
+        ],
+        "forma": "dataclass"
+      },
+      "codificar_classes": {
+        "assinatura": "(y, classes) -> numpy.ndarray",
+        "forma": "funcao"
+      },
+      "comparar_pre_processamentos_aninhado": {
+        "assinatura": "(X, y, grupos = None, tarefa: str = 'regressao', presets: Union[None, dict[str, Callable[[], list[tuple[str, Any]]]]] = None, max_vl: int = 10, n_dobras_externas: int = 5, n_dobras_internas: int = 4, seed: int = 42, sg_janela: int = 25, sg_ordem: int = 2, sg_derivada: int = 1, divisor_externo: Any = None, divisor_interno: Any = None) -> guaraci.ResultadoComparacaoAninhada",
+        "forma": "funcao"
+      },
+      "presets_padrao": {
+        "assinatura": "(sg_janela: int = 25, sg_ordem: int = 2, sg_derivada: int = 1) -> dict[str, Callable[[], list[tuple[str, Any]]]]",
+        "forma": "funcao"
+      }
+    },
     "confianca": {
       "buscar_entrada": {
         "assinatura": "(termo: str) -> Union[None, tuple[str, str]]",
@@ -3811,6 +3880,43 @@
       },
       "n_minimum_for_alpha": {
         "assinatura": "(alpha: float) -> int",
+        "forma": "funcao"
+      }
+    },
+    "conformal_adaptativo": {
+      "ConformalMondrianClasse": {
+        "bases": [],
+        "forma": "classe",
+        "init": "(self, alpha: float = 0.05)",
+        "metodos_publicos": [
+          "fit",
+          "predict_set"
+        ]
+      },
+      "ConformalRegressaoNormalizada": {
+        "bases": [],
+        "forma": "classe",
+        "init": "(self, alpha: float = 0.05, beta: float = 0.0, limites_bins: Union[None, Sequence[float]] = None)",
+        "metodos_publicos": [
+          "fit",
+          "predict_int"
+        ]
+      },
+      "DificuldadeKnnResiduos": {
+        "bases": [],
+        "forma": "classe",
+        "init": "(self, fabrica: Any, n_vizinhos: int = 5, n_dobras: int = 5)",
+        "metodos_publicos": [
+          "fit",
+          "predict"
+        ]
+      },
+      "cv_plus_agrupado": {
+        "assinatura": "(fabrica: Any, X: numpy.ndarray, y: numpy.ndarray, grupos: Union[None, Sequence[Any]], alpha: float, X_novo: numpy.ndarray, n_dobras: int = 5, cv: Any = None) -> dict[str, Any]",
+        "forma": "funcao"
+      },
+      "limites_bins_por_quantis": {
+        "assinatura": "(yhat_treino: numpy.ndarray, n_bins: int) -> numpy.ndarray",
         "forma": "funcao"
       }
     },
@@ -7291,6 +7397,105 @@
         "forma": "funcao"
       }
     },
+    "metodos_opcionais": {
+      "LinhaDeBasePybaselines": {
+        "bases": [
+          "BaseEstimator",
+          "TransformerMixin"
+        ],
+        "forma": "classe",
+        "init": "(self, metodo: str = 'asls', eixo: Union[Any, None] = None, **parametros: Any)",
+        "metodos_publicos": [
+          "fit",
+          "get_params",
+          "linha_de_base",
+          "set_params",
+          "transform"
+        ]
+      },
+      "PACOTES_METODOS": {
+        "forma": "constante",
+        "tipo": "dict"
+      },
+      "ResultadoCVPLS": {
+        "campos": [
+          {
+            "nome": "rmsecv",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          },
+          {
+            "nome": "predicoes",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          },
+          {
+            "nome": "dobras",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          },
+          {
+            "nome": "n_vl",
+            "tem_default": false,
+            "tipo": "int"
+          },
+          {
+            "nome": "agrupado",
+            "tem_default": false,
+            "tipo": "bool"
+          }
+        ],
+        "forma": "dataclass"
+      },
+      "ResultadoDiPLS": {
+        "campos": [
+          {
+            "nome": "b",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          },
+          {
+            "nome": "b0",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "media_alvo",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          },
+          {
+            "nome": "n_vl",
+            "tem_default": false,
+            "tipo": "int"
+          },
+          {
+            "nome": "l",
+            "tem_default": false,
+            "tipo": "Union[float, Tuple[float, ...]]"
+          },
+          {
+            "nome": "predicoes_alvo",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          },
+          {
+            "nome": "discrepancia",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          }
+        ],
+        "forma": "dataclass"
+      },
+      "cv_pls_rapida": {
+        "assinatura": "(X: Any, y: Any, n_vl: int, grupos: Union[None, Sequence[Any]] = None, n_dobras: int = 5, algoritmo: int = 1, n_jobs: int = 1) -> guaraci.ResultadoCVPLS",
+        "forma": "funcao"
+      },
+      "transferir_sem_padroes": {
+        "assinatura": "(Xs: Any, ys: Any, Xt: Any, n_vl: int, l: Union[Sequence[float], float]) -> guaraci.ResultadoDiPLS",
+        "forma": "funcao"
+      }
+    },
     "model_export": {
       "UnsupportedModelError": {
         "bases": [
@@ -7388,6 +7593,64 @@
       },
       "executar": {
         "assinatura": "(argv: Union[None, Sequence[str]] = None) -> int",
+        "forma": "funcao"
+      }
+    },
+    "opls_regressao": {
+      "OPLSRegressao": {
+        "bases": [
+          "BaseEstimator",
+          "RegressorMixin"
+        ],
+        "forma": "classe",
+        "init": "(self, n_ortogonais: int = 1, escala: bool = False)",
+        "metodos_publicos": [
+          "filtrar",
+          "fit",
+          "predict",
+          "transform"
+        ]
+      },
+      "ResultadoParcimonia": {
+        "campos": [
+          {
+            "nome": "regra",
+            "tem_default": false,
+            "tipo": "str"
+          },
+          {
+            "nome": "n_vl",
+            "tem_default": false,
+            "tipo": "int"
+          },
+          {
+            "nome": "n_vl_minimo",
+            "tem_default": false,
+            "tipo": "int"
+          },
+          {
+            "nome": "rmsecv",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          },
+          {
+            "nome": "detalhe",
+            "tem_default": true,
+            "tipo": "Dict[str, Any]"
+          }
+        ],
+        "forma": "dataclass"
+      },
+      "escolher_vl_parcimonia": {
+        "assinatura": "(y: Any, pred_cv: Any, regra: str = 'um_sigma', grupos: Union[Any, None] = None, alpha: float = 0.01, n_perm: int = 999, limiar_wold: float = 0.95, seed: int = 0) -> guaraci.ResultadoParcimonia",
+        "forma": "funcao"
+      },
+      "metricas_rpd_rpiq": {
+        "assinatura": "(y_ref: Any, y_prev: Any) -> dict[str, float]",
+        "forma": "funcao"
+      },
+      "predicoes_cv_por_vl": {
+        "assinatura": "(X: Any, y: Any, max_vl: int, grupos: Union[Any, None] = None, n_dobras: int = 5, dobras: Union[None, Sequence[numpy.ndarray]] = None, seed: int = 0) -> numpy.ndarray",
         "forma": "funcao"
       }
     },
@@ -7860,6 +8123,84 @@
       },
       "texto_lacunas": {
         "assinatura": "(lac: dict[str, Any], lang: str = 'PT') -> list[str]",
+        "forma": "funcao"
+      }
+    },
+    "pls_local": {
+      "PLSLocal": {
+        "bases": [
+          "BaseEstimator",
+          "RegressorMixin"
+        ],
+        "forma": "classe",
+        "init": "(self, n_vizinhos: int = 50, n_vl: int = 5, n_vl_global: int = 5, distancia: str = 'mahalanobis', h: float = 2.0, cri: float = 4.0, peso_minimo: float = 1e-05)",
+        "metodos_publicos": [
+          "fit",
+          "predict",
+          "predizer_por_vl",
+          "vizinhos"
+        ]
+      },
+      "ResultadoSelecaoPLSLocal": {
+        "campos": [
+          {
+            "nome": "n_vizinhos",
+            "tem_default": false,
+            "tipo": "int"
+          },
+          {
+            "nome": "n_vl",
+            "tem_default": false,
+            "tipo": "int"
+          },
+          {
+            "nome": "rmsecv",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          },
+          {
+            "nome": "grade_k",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          },
+          {
+            "nome": "grade_vl",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          },
+          {
+            "nome": "rmsecv_global",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          },
+          {
+            "nome": "dobras",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          },
+          {
+            "nome": "agrupada",
+            "tem_default": false,
+            "tipo": "bool"
+          },
+          {
+            "nome": "predicoes",
+            "tem_default": true,
+            "tipo": "Dict[Tuple[int, int], np.ndarray]"
+          }
+        ],
+        "forma": "dataclass"
+      },
+      "pesos_wdist": {
+        "assinatura": "(d: numpy.ndarray, h: float, cri: float = 4.0) -> numpy.ndarray",
+        "forma": "funcao"
+      },
+      "pls_kernel_ponderado": {
+        "assinatura": "(X: numpy.ndarray, Y: numpy.ndarray, pesos: Union[None, numpy.ndarray], n_vl: int) -> tuple[numpy.ndarray, numpy.ndarray, numpy.ndarray, numpy.ndarray]",
+        "forma": "funcao"
+      },
+      "selecionar_pls_local": {
+        "assinatura": "(X, y, grupos: Union[None, Sequence, numpy.ndarray] = None, grade_k: Sequence[int] = (20, 40, 80), grade_vl: Sequence[int] = (1, 2, 3, 4, 5, 6), n_dobras: int = 5, n_vl_global: int = 5, distancia: str = 'mahalanobis', h: float = 2.0, cri: float = 4.0, semente: int = 0) -> guaraci.ResultadoSelecaoPLSLocal",
         "forma": "funcao"
       }
     },
@@ -9153,6 +9494,72 @@
       },
       "gerar_cenario": {
         "assinatura": "(cen: guaraci.CenarioSintetico, kw:n_pontos: int, kw:n_por_classe: int, kw:n_replicas: int, kw:adulterantes: Sequence[str] = (), kw:seed: int = 42, kw:classes: Sequence[str] = ('Esp_A', 'Esp_B', 'Esp_C'), kw:codigos: Union[None, dict[str, str]] = None) -> tuple[numpy.ndarray, numpy.ndarray, numpy.ndarray, numpy.ndarray, numpy.ndarray, numpy.ndarray]",
+        "forma": "funcao"
+      }
+    },
+    "sopls": {
+      "ResultadoCVSOPLS": {
+        "campos": [
+          {
+            "nome": "combinacoes",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          },
+          {
+            "nome": "rmsecv",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          },
+          {
+            "nome": "rmsecv_por_resposta",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          },
+          {
+            "nome": "predicoes_cv",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          },
+          {
+            "nome": "segmento",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          },
+          {
+            "nome": "agrupada",
+            "tem_default": false,
+            "tipo": "bool"
+          },
+          {
+            "nome": "melhor",
+            "tem_default": false,
+            "tipo": "Tuple[int, ...]"
+          }
+        ],
+        "forma": "dataclass"
+      },
+      "SOPLS": {
+        "bases": [
+          "BaseEstimator",
+          "RegressorMixin"
+        ],
+        "forma": "classe",
+        "init": "(self, n_vl_por_bloco: Sequence[int] = (2, 2), escala: Union[None, str] = None) -> None",
+        "metodos_publicos": [
+          "fit",
+          "predict"
+        ]
+      },
+      "combinacoes_vl": {
+        "assinatura": "(max_vl_por_bloco: Sequence[int], max_total: Union[None, int] = None) -> numpy.ndarray",
+        "forma": "funcao"
+      },
+      "sopls_cv_agrupada": {
+        "assinatura": "(blocos: Sequence[Any], y: Any, max_vl_por_bloco: Sequence[int], grupos: Union[Any, None] = None, n_segmentos: int = 5, max_total: Union[None, int] = None, escala: Union[None, str] = None, random_state: Union[None, int] = 0) -> guaraci.ResultadoCVSOPLS",
+        "forma": "funcao"
+      },
+      "tabela_mage": {
+        "assinatura": "(resultado: guaraci.ResultadoCVSOPLS) -> Any",
         "forma": "funcao"
       }
     },
