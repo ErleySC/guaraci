@@ -73,7 +73,7 @@ _FAIXAS = {"escala_fonte": (0.5, 3.0), "escala_linhas": (0.2, 5.0), "escala_marc
 _ESTILOS_GRADE = {"-": "-", "--": "--", ":": ":", "-.": "-.", "solid": "-", "dashed": "--", "dotted": ":",
                   "dashdot": "-.", "continua": "-", "tracejada": "--", "pontilhada": ":"}
 
-_LARGURA_ROTULO = 22       # caracteres por linha num rotulo de categoria trocado por `nomes_classes`
+_LARGURA_ROTULO = 24       # caracteres por linha num rotulo de categoria trocado por `nomes_classes`
 _ATIVO: Optional[Dict[str, Any]] = None
 _MARCA = "_guaraci_estilo_aplicado"
 

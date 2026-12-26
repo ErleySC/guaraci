@@ -2186,7 +2186,7 @@ uma série só dos pares), `#c0392b` (vermelho do teste nos pares), `#4C72B0`, `
   exemplo). **Não** troca nos rótulos dos eixos (`PC1 (74,7 %)`), onde um código curto costuma ser outra coisa. Um
   código de 2 ou mais caracteres troca como palavra inteira (`ESA (n=8)` vira `Espécie A (n=8)`; `ESAB` e `ESA_2`
   ficam como estão); um código de **1 caractere** (a letra do adulterante) só troca quando é o texto inteiro, para não
-  mexer em `S-plot` ou `PC1 (S)`. Num rótulo de categoria, um nome com mais de 22 caracteres quebra em linhas, para não
+  mexer em `S-plot` ou `PC1 (S)`. Num rótulo de categoria, um nome com mais de 24 caracteres quebra em linhas, para não
   espremer o gráfico. As tabelas `.csv`, os relatórios e os nomes de arquivo continuam com o código. Para os
   pares, `--nomes-adulterantes` continua valendo e faz o mesmo nas figuras deles.
 - `titulos` usa o **nome do arquivo** da figura, sem extensão (`fig1_pca_scores`; colar `fig1_pca_scores.png` também
