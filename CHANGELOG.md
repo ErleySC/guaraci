@@ -15,6 +15,7 @@ Nenhum número do modelo muda; a rodada grava dois arquivos a mais.
   indicado ou se não dá para concluir, sempre com o número, o critério, a fonte e os gráficos onde se vê. Regras fixas,
   sem IA; os achados de resultado são os mesmos das regras do assistente, e um problema crítico de delineamento põe teto
   na leitura. O terminal mostra o resumo dos itens; a tela Validação da web, o texto inteiro.
+  Sai em português ou inglês conforme a interface em uso, e cada item explica o termo e o motivo da marca (na web, no `?`).
 - **`guaraci checar CONFIG --resultado PASTA --interpretar`** grava e mostra a pré-interpretação de uma rodada já pronta.
 - **`Tabelas/pca_resumo.json`**: variância explicada por componente e separação das classes no plano PC1 × PC2, os
   números que o gráfico de scores e o scree desenham.

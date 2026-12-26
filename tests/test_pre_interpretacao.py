@@ -298,3 +298,67 @@ def test_execucao_pela_web_grava_a_pre_interpretacao(tmp_path):
                          LogThreadSafe(), estado)
     assert estado["erro"] is None
     assert os.path.isfile(os.path.join(pasta, "Relatorios", pi.NOME_ARQUIVO))
+
+
+# ------------------------------------------------------------------ idioma e explicacoes (sem o portugues forcado do conftest)
+def _todas_as_situacoes(tmp_path):
+    ids = "ID;indice;T2_outlier;Q_outlier\n" + "".join(f"S{i};{i};{'True' if i < 12 else 'False'};False\n" for i in range(54))
+    yield _rodada(tmp_path / "c", _classif(t2="12", dmodx="18", acc=("1.0000", "0.6000", "0.9500")), auditoria=AUD_CRIT, ids=ids,
+                  figuras=("06_validacao/fig_extra_holdout.png",))
+    yield _rodada(tmp_path / "q", QUANT.format(rmsecv="0.4", rmsep="0.9", r2="0.3", loq="2.5"), csv_merito=CSV.format(rpd_cv="1.5"))
+    yield _rodada(tmp_path / "p", _classif(), pca={"var_pct": [60.0, 20.0], "fracao_centro_proprio": 0.5,
+                                                    "fracao_por_classe": {"a": 0.4, "b": 0.6}})
+
+
+@pytest.mark.parametrize("lang", ["PT", "EN"])
+def test_todo_item_explica_o_termo_e_a_marca(tmp_path, monkeypatch, lang):
+    monkeypatch.setenv("GUARACI_IDIOMA", lang.lower())
+    for pasta in _todas_as_situacoes(tmp_path):
+        res = pi.interpretar_execucao(pasta, lang)
+        for x in res.leituras:
+            assert pi.explicar(x.id, lang == "PT"), x.id
+            assert x.porque or x.secao == "exploracao" and x.nivel == "info", x.id
+        md = pi.formatar_markdown(res)
+        assert ("O que é isso?" if lang == "PT" else "What is this?") in md
+        assert ("O que significam as marcas" if lang == "PT" else "What the marks mean") in md
+
+
+def test_ingles_nao_tem_portugues_e_portugues_nao_tem_ingles(tmp_path, monkeypatch):
+    from guaraci.idioma_relatorio import vazamentos
+    monkeypatch.setenv("GUARACI_IDIOMA", "en")
+    for pasta in _todas_as_situacoes(tmp_path):
+        md = pi.formatar_markdown(pi.interpretar_execucao(pasta, "EN"))
+        termos = pi.formatar_terminal(pi.interpretar_execucao(pasta, "EN"))
+        # nomes de arquivo e de pasta da rodada de teste (criada com nomes em portugues) nao contam
+        limpo = "\n".join(l for l in (md + termos).splitlines() if "Graficos" not in l and "Tabelas" not in l)
+        limpo = limpo.replace("PLS-DA", "").replace("pre_interpretacao.md", "").replace("resumo_modelo.txt", "").replace("Cada sessao tem UMA classe so'.", "")
+        assert vazamentos(limpo, "en") == [], vazamentos(limpo, "en")
+    monkeypatch.setenv("GUARACI_IDIOMA", "pt")
+    for pasta in _todas_as_situacoes(tmp_path / "pt"):
+        md = pi.formatar_markdown(pi.interpretar_execucao(pasta, "PT"))
+        assert "medium" not in md and "Why" not in md and vazamentos(md, "pt") == [], vazamentos(md, "pt")
+
+
+def test_web_grava_no_idioma_da_tela_mesmo_com_o_ambiente_no_outro(tmp_path, monkeypatch):
+    pytest.importorskip("streamlit")
+    from types import SimpleNamespace
+
+    from guaraci.app_logic import LogThreadSafe
+    from guaraci.app_tabs import modelo
+
+    monkeypatch.setenv("GUARACI_IDIOMA", "en")
+    pasta = _rodada(tmp_path, _classif())
+    modelo._rodar_worker(SimpleNamespace(executar=lambda cfg: None), SimpleNamespace(output_folder=pasta),
+                         LogThreadSafe(), {}, "PT")
+    with open(os.path.join(pasta, "Relatorios", pi.NOME_ARQUIVO), encoding="utf-8") as fh:
+        assert fh.read().startswith("# Pré-interpretação")
+
+
+def test_texto_das_regras_sai_acentuado_em_portugues():
+    from guaraci.assistente_regras import REGRAS
+    for r in REGRAS:
+        if r.momento == "resultado":
+            texto = pi._acentos(f"{r.causa[0]} {r.fazer[0]}")
+            sobras = [w for w in ("nao", "Nao", "selecao", "sessao", "validacao", "metricas", "metrica", "numero", "quimica")
+                      if f" {w} " in f" {texto} "]
+            assert not sobras, (r.id, sobras)

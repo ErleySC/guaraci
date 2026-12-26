@@ -42,17 +42,16 @@ def _paleta_escolhida() -> str:
     return str(load_visual_config().get("paleta", "qualitativo"))
 
 
-def _rodar_worker(pq, cfg, logger: _LogThreadSafe, estado: Dict):
+def _rodar_worker(pq, cfg, logger: _LogThreadSafe, estado: Dict, lang: str = "EN"):
     try:
         with contextlib.redirect_stdout(logger), \
              contextlib.redirect_stderr(logger):
             pq.executar(cfg)
             try:   # leitura preliminar ao lado do resumo (a tela Validacao mostra); falha so' nao grava
                 from guaraci.pre_interpretacao import gravar_pre_interpretacao
-                from guaraci.idioma_relatorio import idioma
                 _pasta = str(getattr(cfg, "output_folder", "") or "")
                 if _pasta and os.path.isdir(_pasta):
-                    gravar_pre_interpretacao(_pasta, "EN" if idioma() == "en" else "PT")
+                    gravar_pre_interpretacao(_pasta, lang)
             except Exception:  # noqa: BLE001 -- complemento
                 pass
         estado["pasta"] = getattr(cfg, "output_folder", None)
@@ -302,7 +301,7 @@ def render(pq, cfg_base, specs: Dict, valores: Dict, T: Callable[[str], str],
         logger = _LogThreadSafe(tee=sys.__stdout__)
         estado: Dict = {"fim": False, "erro": None, "pasta": None}
         worker = threading.Thread(
-            target=_rodar_worker, args=(pq, cfg_run, logger, estado), daemon=True)
+            target=_rodar_worker, args=(pq, cfg_run, logger, estado, "PT" if st.session_state.get("lang") == "PT" else "EN"), daemon=True)
         st.session_state["_worker_ativo"] = worker
 
         t0 = time.monotonic()

@@ -1264,6 +1264,12 @@ preliminar que diz, item por item, o que cada gráfico mostra em números e se a
 um resumo dos itens; a tela Validação da web mostra o texto inteiro. Para uma rodada antiga:
 `guaraci checar CONFIG --resultado PASTA_DA_RODADA --interpretar`.
 
+**Idioma e explicações.** O texto segue o idioma em uso: o do menu ou de `GUARACI_IDIOMA` no terminal e no `guaraci run`,
+e o do seletor da tela na web. O nome do arquivo (`pre_interpretacao.md`) é o mesmo nos dois, como o dos outros
+relatórios; as pastas seguem a rodada (`Relatorios/` ou `Reports/`). Cada item diz **o que é** o termo (holdout, RPD,
+DModX...) e **por que recebeu aquela marca**: no arquivo, em linhas próprias; na web, o motivo fica à vista e a explicação
+abre no `?` do item; no terminal, o motivo aparece nos itens que não são ✓.
+
 Cada item traz quatro coisas: o **número** lido da rodada, o **critério** conferido, a **fonte** do critério e os
 **gráficos** onde aquilo se vê. Não existe corte universal de bom e ruim em quimiometria: um R² alto com validação sem
 grupos pode valer menos que um R² médio bem validado. Por isso o critério diz exatamente o que foi conferido, e o corte

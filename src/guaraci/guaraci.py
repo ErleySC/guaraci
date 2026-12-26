@@ -349,7 +349,7 @@ def _texto_pre_interpretacao(pre: Optional[Tuple[str, Any]], lang: str = "PT") -
         return ""
     from guaraci.pre_interpretacao import formatar_terminal
     en = str(lang).upper() == "EN"
-    return formatar_terminal(pre[1]) + "\n" + (f"Preliminary interpretation: {pre[0]}" if en else f"Pre-interpretacao: {pre[0]}")
+    return formatar_terminal(pre[1]) + "\n" + (f"Preliminary interpretation: {pre[0]}" if en else f"Pré-interpretação: {pre[0]}")
 
 
 def _mostrar_achados(achados: List[Any], lang: str = "PT", titulo: str = "", dados: Any = "-",

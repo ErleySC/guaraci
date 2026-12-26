@@ -84,6 +84,10 @@ def _num(v: Any) -> Optional[float]:
     return f if math.isfinite(f) else None
 
 
+def _p(p: float, pt: bool) -> str:
+    return ("p < " + _fmt(0.001, pt, 3)) if p < 0.001 else f"p = {_fmt(p, pt, 3)}"
+
+
 def _ref(chave: str) -> str:
     """Citacao curta + DOI do catalogo de referencias conferidas (catalogo_referencias)."""
     from guaraci.catalogo_referencias import REFS as REFERENCIAS
@@ -96,6 +100,121 @@ def _ref(chave: str) -> str:
     else:
         autor = " & ".join(nomes)
     return f"{autor} ({r.ano}), https://doi.org/{r.doi}"
+
+
+#: "O que e' isso?" de cada item, em linguagem de quem nao conhece o termo. Chave = id do item (ou o seu comeco).
+EXPLICACOES: Dict[str, Tuple[str, str]] = {
+    "holdout_vs_acaso": (
+        "Teste (holdout) são amostras separadas antes de montar o modelo. Acurácia balanceada é a média dos acertos de cada classe. Acaso é o que se acertaria no chute (1 em 3, com 3 classes). O intervalo de 95 % é a faixa em que o acerto verdadeiro provavelmente está.",
+        "The test (holdout) set is samples set aside before building the model. Balanced accuracy is the mean hit rate over the classes. Chance is what guessing would give (1 in 3 with 3 classes). The 95 % interval is the range where the true hit rate probably lies."),
+    "sem_holdout": (
+        "Validação cruzada é separar os dados em partes e prever cada parte com um modelo feito com as outras. Teste (holdout) são amostras que não entram em nada disso.",
+        "Cross-validation splits the data into parts and predicts each part with a model built on the others. A test (holdout) set is samples that take no part in any of this."),
+    "acerto_por_classe": (
+        "É a porcentagem de amostras de cada classe que o modelo identificou certo, uma classe por vez.",
+        "The share of samples of each class that the model identified correctly, one class at a time."),
+    "ic_nao_estimavel": (
+        "Intervalo de confiança BCa é a margem de incerteza do acerto, calculada repetindo a conta com sorteios dos próprios dados.",
+        "The BCa confidence interval is the uncertainty margin of the hit rate, computed by redoing the calculation on resamples of the data."),
+    "holdout_vs_cv": (
+        "RMSEP é o erro típico nas amostras de teste; RMSECV é o erro típico na validação cruzada. Os dois estão na unidade do teor.",
+        "RMSEP is the typical error on the test samples; RMSECV is the typical error in cross-validation. Both are in the unit of the content."),
+    "r2": (
+        "R² diz quanto da diferença de teor entre as amostras o modelo consegue explicar: 1 é tudo, 0 é o mesmo que usar a média.",
+        "R² says how much of the content difference between samples the model explains: 1 is all of it, 0 is the same as using the mean."),
+    "rpd": (
+        "RPD é quantas vezes a variação dos teores é maior que o erro do modelo. Quanto maior, mais o modelo consegue distinguir teores diferentes.",
+        "RPD is how many times the spread of the contents is larger than the model error. The larger, the better the model tells contents apart."),
+    "loq": (
+        "LOQ (limite de quantificação) é o menor teor que o método consegue medir com um número confiável.",
+        "LOQ (limit of quantification) is the lowest content the method can measure with a trustworthy number."),
+    "intervalo_predicao": (
+        "É a margem de erro (mais ou menos quanto) do teor previsto para uma amostra nova.",
+        "The error margin (plus or minus how much) of the predicted content of a new sample."),
+    "fora_T²": (
+        "T² mede o quanto uma amostra está longe do centro das outras, dentro do que o modelo descreve. Valor alto = amostra extrema.",
+        "T² measures how far a sample is from the centre of the others, within what the model describes. High = an extreme sample."),
+    "fora_Q": (
+        "Q é a parte do espectro da amostra que o modelo não consegue reconstruir. Valor alto = o espectro tem algo que o modelo não conhece.",
+        "Q is the part of a sample's spectrum that the model cannot reconstruct. High = the spectrum has something the model does not know."),
+    "fora_DModX": (
+        "DModX é a distância da amostra ao modelo: a mesma sobra do espectro medida pelo Q, numa escala usada por outros programas (SIMCA).",
+        "DModX is the distance of a sample to the model: the same leftover of the spectrum that Q measures, on a scale used by other software (SIMCA)."),
+    "pca_sem_numeros": (
+        "PCA é um resumo dos espectros em poucos eixos (componentes), sem usar as classes.",
+        "PCA summarises the spectra into a few axes (components), without using the classes."),
+    "pca_variancia": (
+        "PC1 e PC2 são os dois eixos principais da PCA. Variância explicada é quanto da variação entre os espectros cada eixo mostra.",
+        "PC1 and PC2 are the two main PCA axes. Explained variance is how much of the variation between spectra each axis shows."),
+    "pca_separacao": (
+        "O gráfico de scores é o mapa das amostras nos eixos da PCA. Amostras próximas têm espectros parecidos.",
+        "The score plot is the map of the samples on the PCA axes. Samples that are close have similar spectra."),
+    "sem_auditoria": (
+        "A auditoria de delineamento confere se o jeito de coletar e separar as amostras permite confiar nos números.",
+        "The design audit checks whether the way samples were collected and split allows the numbers to be trusted."),
+    "auditoria:": (
+        "A auditoria de delineamento confere se o jeito de coletar e separar as amostras permite confiar nos números. Crítico = o problema pode invalidar o resultado.",
+        "The design audit checks whether the way samples were collected and split allows the numbers to be trusted. Critical = the problem may invalidate the result."),
+    "garantia_agrupamento": (
+        "Réplicas e medidas da mesma sessão ou lote precisam ficar juntas, do mesmo lado da validação. Se ficam divididas, o modelo acerta por reconhecer a sessão, não a amostra.",
+        "Replicates and readings from the same session or batch must stay together, on the same side of the validation. If split, the model scores by recognising the session, not the sample."),
+    "avisos_auditoria": (
+        "São pontos que a auditoria pede para você conferir; sozinhos não invalidam o resultado.",
+        "Points the audit asks you to check; on their own they do not invalidate the result."),
+    "regra:": (
+        "É um alerta do assistente do Guaraci sobre um padrão que costuma indicar problema no resultado.",
+        "A warning from the Guaraci assistant about a pattern that usually points to a problem in the result."),
+    "sem_resumo": (
+        "O resumo do modelo é o arquivo onde a rodada grava os números.",
+        "The model summary is the file where the run writes its numbers."),
+}
+
+#: o que cada marca quer dizer (abre o relatorio)
+SIGNIFICADO_NIVEL: Dict[str, Tuple[str, str]] = {
+    "ok": ("o critério conferido foi cumprido.", "the checked criterion was met."),
+    "medio": ("há uma ressalva: dá para usar com cuidado, depois de olhar o motivo.", "there is a caveat: usable with care, after looking at the reason."),
+    "ruim": ("o critério não foi cumprido: não conte com este resultado.", "the criterion was not met: do not rely on this result."),
+    "inconclusivo": ("faltam dados para dizer se está bom ou ruim.", "there is not enough data to say whether it is good or bad."),
+    "info": ("número para conhecimento, sem julgamento.", "a number to know about, with no judgement."),
+}
+
+_GARANTIA = {"high": ("alta", "high"), "medium": ("média", "medium"), "none": ("nenhuma", "none")}
+
+_CHECAGENS = {
+    "agrupamento": ("proteção das réplicas na validação", "replicate protection in validation"),
+    "unidade_independente": ("unidade realmente independente", "truly independent unit"),
+    "confundimento_classe_sessao": ("classe misturada com a sessão de coleta", "class confounded with collection session"),
+    "grupo_em_varias_classes": ("grupo presente em mais de uma classe", "group present in more than one class"),
+    "classe_unica": ("uma classe só", "single class"),
+    "duplicatas": ("espectros duplicados", "duplicate spectra"),
+    "n_insuficiente": ("poucas unidades independentes", "too few independent units"),
+    "faixa_validacao_uso": ("faixa calibrada comparada com a faixa de uso", "calibrated range against the working range"),
+    "validacao_externa": ("falta de validação externa sua", "your own external validation is missing"),
+}
+
+
+def _checagem(nome: Any, pt: bool) -> str:
+    par = _CHECAGENS.get(str(nome))
+    return par[0 if pt else 1] if par else str(nome)
+
+
+def explicar(ident: str, pt: bool) -> str:
+    """"O que e' isso?" do item `ident`."""
+    for chave, par in EXPLICACOES.items():
+        if ident == chave or ident.startswith(chave + "_") or (chave.endswith(":") and ident.startswith(chave)):
+            return par[0 if pt else 1]
+    return ""
+
+
+#: acentos que faltam na tabela de `reports._ACENTOS_PT` e aparecem nas regras de resultado.
+_ACENTOS_EXTRA = {"critico": "crítico", "metrica": "métrica", "Nao": "Não", "selecao": "seleção", "sessao": "sessão",
+                  "calibracao": "calibração", "preve": "prevê", "heuristico": "heurístico", "grafico": "gráfico"}
+
+
+def _acentos(texto: str) -> str:
+    from guaraci.reports import _acentuar
+    texto = _acentuar(texto)
+    return re.sub(r"(?<![:/\\\w])(" + "|".join(_ACENTOS_EXTRA) + r")(?!\w)", lambda m: _ACENTOS_EXTRA[m.group(1)], texto)
 
 
 # ------------------------------------------------------------------ estruturas
@@ -111,6 +230,7 @@ class Leitura:
     fonte: str                     # de onde vem o criterio ("" = descritivo)
     texto: str                     # leitura em uma ou duas frases
     figuras: List[str] = field(default_factory=list)   # caminhos relativos a pasta da rodada
+    porque: str = ""               # por que este item recebeu esta marca, em uma frase
 
 
 @dataclass
@@ -252,10 +372,13 @@ def _wilson(p: float, n: int) -> Tuple[float, float]:
 def _de_achado(a: Any, pt: bool, secao: str, figuras: List[str]) -> Leitura:
     from guaraci.assistente_regras import citar
     nivel = {"critico": "ruim", "aviso": "medio"}.get(a.severidade, "info")
+    mensagem, texto = a.mensagem, f"{a.causa} {a.fazer}"
+    if pt:   # o registro de regras escreve sem acentos (console); no relatorio sai acentuado, como nos demais
+        mensagem, texto = _acentos(mensagem), _acentos(texto)
     crit = _t(pt, f"regra `{a.id}` do assistente (a mesma da Leitura do resultado no terminal)",
               f"assistant rule `{a.id}` (the same as the Result check in the terminal)")
-    return Leitura(f"regra:{a.id}", secao, nivel, a.mensagem, "", crit,
-                   "; ".join(citar(r) for r in a.refs), f"{a.causa} {a.fazer}", figuras)
+    return Leitura(f"regra:{a.id}", secao, nivel, mensagem, "", crit,
+                   "; ".join(citar(r) for r in a.refs), texto, figuras, porque=mensagem)
 
 
 def _leituras_classificacao(r: Dict[str, Any], resumo: str, figs: List[str], pt: bool) -> List[Leitura]:
@@ -287,7 +410,13 @@ def _leituras_classificacao(r: Dict[str, Any], resumo: str, figs: List[str], pt:
                f"balanced accuracy {_fmt(ba_h, pt)} (Wilson 95 % CI {_fmt(lo, pt)} to {_fmt(hi, pt)}, ~{n_ef} units in {n_h} readings); chance = {_fmt(acaso, pt)}"),
             _t(pt, "o limite de baixo do intervalo passa do acaso (1/número de classes). O intervalo conta unidades (leituras do teste × unidades/leituras), porque réplicas da mesma unidade não são independentes.",
                "the lower end of the interval is above chance (1/number of classes). The interval counts units (test readings × units/readings), because replicates of the same unit are not independent."),
-            _ref("westad2015"), txt, f_hold + f_conf))
+            _ref("westad2015"), txt, f_hold + f_conf,
+            porque=_t(pt, f"O pior caso do intervalo é {_fmt(lo, pt)} e o acaso é {_fmt(acaso, pt)}: "
+                          + ("o pior caso ainda ganha do chute." if nivel == "ok" else
+                             ("o acerto ganha do chute, mas o pior caso não." if nivel == "medio" else "o acerto não ganha do chute.")),
+                      f"The low end of the interval is {_fmt(lo, pt)} and chance is {_fmt(acaso, pt)}: "
+                      + ("even the worst case beats guessing." if nivel == "ok" else
+                         ("the hit rate beats guessing, but the worst case does not." if nivel == "medio" else "the hit rate does not beat guessing.")))))
     elif ba_cv is not None:
         out.append(Leitura(
             "sem_holdout", "classificacao", "inconclusivo",
@@ -296,7 +425,8 @@ def _leituras_classificacao(r: Dict[str, Any], resumo: str, figs: List[str], pt:
             _t(pt, "o número que vale como desempenho fora da amostra é o do teste (holdout)", "the number that counts as out-of-sample performance is the test (holdout) one"),
             _ref("esbensen2010"),
             _t(pt, "Só há a validação cruzada, que sai otimista quando participa das escolhas do modelo.",
-               "Only cross-validation is available, and it comes out optimistic when it takes part in model choices."), f_conf))
+               "Only cross-validation is available, and it comes out optimistic when it takes part in model choices."), f_conf,
+            porque=_t(pt, "Nenhuma amostra foi separada para teste.", "No sample was set aside for testing.")))
     por_classe = parse_accuracy_by_class(resumo)
     if len(por_classe) >= 2:
         pior = min(por_classe, key=por_classe.get)
@@ -321,7 +451,9 @@ def _leituras_classificacao(r: Dict[str, Any], resumo: str, figs: List[str], pt:
              if nivel == "ok" else
              _t(pt, f"A classe {pior} é a que mais erra: veja na matriz de confusão com qual classe ela se confunde.",
                 f"Class {pior} is the one missed most: see in the confusion matrix which class it is confused with.")),
-            _figs(figs, "fig4_confusao")))
+            _figs(figs, "fig4_confusao"),
+            porque=_t(pt, f"A melhor classe acerta {_fmt(melhor, pt)} e a pior {_fmt(vp, pt)}.",
+                      f"The best class scores {_fmt(melhor, pt)} and the worst {_fmt(vp, pt)}.")))
     ci = str(r.get("BCa Holdout Bal.acc") or r.get("BCa Balanced acc.") or "")
     if "estimavel" in ci or "estimable" in ci:
         out.append(Leitura(
@@ -332,7 +464,9 @@ def _leituras_classificacao(r: Dict[str, Any], resumo: str, figs: List[str], pt:
             _ref("efron1987"),
             _t(pt, "Todas as reamostragens deram o mesmo valor (acerto perfeito ou poucos grupos por classe): não há como dizer a incerteza do número.",
                "Every resample gave the same value (perfect hit rate or too few groups per class): the uncertainty of the number cannot be stated."),
-            f_hold))
+            f_hold,
+            porque=_t(pt, "A conta da margem de incerteza não saiu, então não se sabe o quanto o número pode variar.",
+                      "The uncertainty margin could not be computed, so it is unknown how much the number can vary.")))
     return out
 
 
@@ -385,7 +519,10 @@ def _leituras_quantificacao(resumo: str, csv_merito: List[Dict[str, str]], figs:
             _ref("esbensen2010"),
             alerta or _t(pt, "O teste confirma a validação cruzada: o erro fora da amostra é da mesma ordem.",
                          "The test confirms cross-validation: the out-of-sample error is of the same order."),
-            f_pred))
+            f_pred,
+            porque={"ok": _t(pt, "O erro no teste não passa do dobro do erro da validação cruzada.", "The test error is at most twice the cross-validation error."),
+                    "medio": _t(pt, "O erro no teste passa do dobro do erro da validação cruzada.", "The test error is more than twice the cross-validation error."),
+                    "ruim": _t(pt, "No teste o modelo erra mais do que se usasse a média dos teores.", "On the test set the model errs more than using the mean content.")}[nivel]))
     else:
         out.append(Leitura(
             "sem_holdout_reg", "quantificacao", "inconclusivo",
@@ -394,7 +531,8 @@ def _leituras_quantificacao(resumo: str, csv_merito: List[Dict[str, str]], figs:
             _t(pt, "o número que vale como desempenho fora da amostra é o do teste (holdout)", "the number that counts as out-of-sample performance is the test (holdout) one"),
             _ref("esbensen2010"),
             _t(pt, "Só há a validação cruzada; ela não substitui amostras independentes.", "Only cross-validation is available; it does not replace independent samples."),
-            f_pred))
+            f_pred,
+            porque=_t(pt, "Nenhuma amostra foi separada para teste.", "No sample was set aside for testing.")))
     # 2) R2 (mesmo limiar do cartao de resultado)
     r2 = hold.get("r2") if hold else pooled.get("r2cv")
     if r2 is not None:
@@ -412,7 +550,9 @@ def _leituras_quantificacao(resumo: str, csv_merito: List[Dict[str, str]], figs:
                          "The model explains little of the content variation; the points of the predicted × reference plot spread far from the diagonal."),
              "ok": _t(pt, "Os pontos do gráfico predito × referência acompanham a diagonal. R² alto não diz se o erro serve ao seu uso: veja o RMSEP e o RPD.",
                       "The points of the predicted × reference plot follow the diagonal. A high R² does not say whether the error suits your use: see RMSEP and RPD.")}[nivel],
-            f_pred))
+            f_pred,
+            porque=_t(pt, f"R² de {_fmt(r2, pt)}, comparado com o mínimo de {_fmt(_R2_POUCO, pt)}.",
+                      f"R² of {_fmt(r2, pt)}, compared with the minimum of {_fmt(_R2_POUCO, pt)}.")))
     # 3) RPD (faixa de chemometric_stats.interpret_rpd, com a ressalva dela)
     rpd, de_onde = None, ""
     for chave, rot in (("rpd_holdout", _t(pt, "teste", "test")), ("rpd", _t(pt, "validação interna", "internal validation")),
@@ -438,7 +578,11 @@ def _leituras_quantificacao(resumo: str, csv_merito: List[Dict[str, str]], figs:
                                       " (definition); critique of fixed cuts: Esbensen, Geladi & Larsen (2014), NIR news 25(5):24-28"),
             _t(pt, "Compare também o RMSEP com o erro aceito pelo seu método oficial: a faixa do RPD é só orientação.",
                "Also compare the RMSEP with the error your official method accepts: the RPD band is guidance only."),
-            f_merito))
+            f_merito,
+            porque=_t(pt, f"A variação dos teores é {_fmt(rpd, pt, 1)} vezes o erro do modelo; essa marca começa em "
+                          + {"ruim": "menos de 2.", "medio": "2 e vai até 3.", "ok": "3."}[nivel],
+                      f"The spread of the contents is {_fmt(rpd, pt, 1)} times the model error; this mark is for "
+                      + {"ruim": "less than 2.", "medio": "2 up to 3.", "ok": "3 or more."}[nivel])))
     # 4) LOQ contra a faixa validada, por especie
     for esp in reg.get("especies") or []:
         faixa = str(esp.get("faixa_validacao") or "")
@@ -450,14 +594,17 @@ def _leituras_quantificacao(resumo: str, csv_merito: List[Dict[str, str]], figs:
             out.append(Leitura(
                 f"loq_{esp.get('especie')}", "quantificacao", nivel,
                 _t(pt, f"Limite de quantificação frente à faixa ({esp.get('especie')})", f"Quantification limit against the range ({esp.get('especie')})"),
-                _t(pt, f"LOQ {_fmt(loq, pt)}; faixa validada {faixa}", f"LOQ {_fmt(loq, pt)}; validated range {faixa}"),
+                _t(pt, f"LOQ {_fmt(loq, pt)}; faixa validada {_fmt(baixo, pt)} a {_fmt(float(m.group(2)), pt)}",
+                   f"LOQ {_fmt(loq, pt)}; validated range {_fmt(baixo, pt)} to {_fmt(float(m.group(2)), pt)}"),
                 _t(pt, "o LOQ fica abaixo do menor teor validado", "the LOQ lies below the lowest validated content"),
                 _ref("olivieri2006"),
                 (_t(pt, "Os teores mais baixos da faixa estão abaixo do LOQ: ali o número previsto não deve ser reportado como quantificação.",
                     "The lowest contents of the range are below the LOQ: there the predicted number should not be reported as quantification.")
                  if nivel == "medio" else
                  _t(pt, "A faixa validada inteira fica acima do LOQ.", "The whole validated range lies above the LOQ.")),
-                f_merito))
+                f_merito,
+                porque=_t(pt, f"O LOQ ({_fmt(loq, pt)}) é {'maior' if nivel == 'medio' else 'menor'} que o menor teor validado ({_fmt(baixo, pt)}).",
+                          f"The LOQ ({_fmt(loq, pt)}) is {'above' if nivel == 'medio' else 'below'} the lowest validated content ({_fmt(baixo, pt)}).")))
         if esp.get("pi_validado") is False:
             out.append(Leitura(
                 f"intervalo_predicao_{esp.get('especie')}", "quantificacao", "inconclusivo",
@@ -467,7 +614,9 @@ def _leituras_quantificacao(resumo: str, csv_merito: List[Dict[str, str]], figs:
                 _ref("lei2018"),
                 _t(pt, "Com poucos grupos, a margem de erro de uma amostra nova não tem garantia.",
                    "With few groups, the error margin of a new sample has no guarantee."),
-                f_pred))
+                f_pred,
+                porque=_t(pt, f"Há {esp.get('pi_n_grupos')} grupos de validação e são precisos pelo menos 19.",
+                          f"There are {esp.get('pi_n_grupos')} validation groups and at least 19 are needed.")))
     return out
 
 
@@ -485,6 +634,11 @@ def _ids_fora(pasta: str) -> Dict[str, List[str]]:
     except OSError:
         pass
     return out
+
+
+def _pasta_tabelas(pasta: str) -> str:
+    from guaraci.config import NOME_TABELAS
+    return os.path.basename(_subpasta(pasta, NOME_TABELAS))
 
 
 def _lista_ids(ids: List[str], maximo: int = 8) -> str:
@@ -510,8 +664,8 @@ def _leituras_outliers(r: Dict[str, Any], figs: List[str], pt: bool, pasta: str 
         out.append(Leitura(
             f"fora_{nome}", "outliers", nivel,
             _t(pt, f"Amostras acima do limite de {nome} (95 %, modelo PLS-DA)", f"Samples above the {nome} limit (95 %, PLS-DA model)"),
-            _t(pt, f"{k} de {n} ({_pct(k / n, pt)}); esperado por acaso ~{_fmt(esperado, pt, 1)}; p = {_fmt(p, pt, 3)}",
-               f"{k} of {n} ({_pct(k / n, pt)}); expected by chance ~{_fmt(esperado, pt, 1)}; p = {_fmt(p, pt, 3)}"),
+            _t(pt, f"{k} de {n} ({_pct(k / n, pt)}); esperado por acaso ~{_fmt(esperado, pt, 1)}; {_p(p, pt)}",
+               f"{k} of {n} ({_pct(k / n, pt)}); expected by chance ~{_fmt(esperado, pt, 1)}; {_p(p, pt)}"),
             _t(pt, f"um limite de 95 % deixa ~5 % das amostras fora por acaso; excesso quando P(≥ {k}) < {_fmt(_P_EXCESSO, pt)} (binomial)",
                f"a 95 % limit leaves ~5 % of samples out by chance; excess when P(≥ {k}) < {_P_EXCESSO} (binomial)"),
             _ref("kourti1995"),
@@ -520,11 +674,13 @@ def _leituras_outliers(r: Dict[str, Any], figs: List[str], pt: bool, pasta: str 
              if nivel == "medio" else
              _t(pt, f"O número de amostras fora do limite de {nome} é compatível com o acaso.",
                 f"The number of samples outside the {nome} limit is compatible with chance."))
-            + (_t(pt, f" Amostras: {_lista_ids(ids[nome])} (Tabelas/amostras_identificadores.csv).",
-                  f" Samples: {_lista_ids(ids[nome])} (Tables/amostras_identificadores.csv).") if ids.get(nome) else "")
+            + (_t(pt, f" Amostras: {_lista_ids(ids[nome])} ({_pasta_tabelas(pasta)}/amostras_identificadores.csv).",
+                  f" Samples: {_lista_ids(ids[nome])} ({_pasta_tabelas(pasta)}/amostras_identificadores.csv).") if ids.get(nome) else "")
             + (_t(pt, " O DModX não tem gráfico próprio: o número está no resumo_modelo.txt.",
                   " DModX has no plot of its own: the number is in resumo_modelo.txt.") if nome == "DModX" else ""),
-            _figs(figs, pref) if nome != "DModX" else []))
+            _figs(figs, pref) if nome != "DModX" else [],
+            porque=(_t(pt, f"Há {k} amostras fora, e o acaso explicaria cerca de {_fmt(esperado, pt, 1)}.",
+                       f"{k} samples are outside, and chance would explain about {_fmt(esperado, pt, 1)}."))))
     return out
 
 
@@ -537,6 +693,8 @@ def _conciliar_q_dmodx(leituras: List[Leitura], pt: bool) -> None:
         return
     d.id += "_discorda"
     d.nivel = "inconclusivo"
+    d.porque = _t(pt, "Duas medidas da mesma coisa (Q e DModX) deram respostas opostas.",
+                  "Two measures of the same thing (Q and DModX) gave opposite answers.")
     d.texto = _t(pt, f"O DModX e o Q vêm do mesmo resíduo de cada amostra, mas com limites calculados de formas diferentes, e aqui discordam "
                      f"(Q: {q.numero.split(';')[0]}; DModX: {d.numero.split(';')[0]}). Não conclua sobre amostras fora do modelo por um só deles: "
                      "olhe o gráfico de T² e Q.",
@@ -556,7 +714,8 @@ def _leituras_pca(pca: Optional[Dict[str, Any]], figs: List[str], pt: bool) -> L
                 _t(pt, "a rodada não gravou o resumo da PCA (rodada anterior a esta versão)",
                    "the run did not save the PCA summary (run older than this version)"),
                 "", _t(pt, "Rode de novo para ter a leitura dos gráficos da PCA.", "Run again to get the reading of the PCA plots."),
-                f_scores + f_scree))
+                f_scores + f_scree,
+                porque=_t(pt, "Os números da PCA não foram gravados nesta rodada.", "The PCA numbers were not saved for this run.")))
         return out
     v = [float(x) for x in pca.get("var_pct") or []]
     if len(v) >= 2:
@@ -590,7 +749,9 @@ def _leituras_pca(pca: Optional[Dict[str, Any]], figs: List[str], pt: bool) -> L
                f"{_pct(frac, pt)} of samples lie closest to their own class centre"),
             _t(pt, f"≥ {_pct(_PCA_SEPARADO, pt)} separadas, {_pct(_PCA_PARCIAL, pt)} a {_pct(_PCA_SEPARADO, pt)} sobreposição parcial ({_HEURISTICO[0]}); descritivo, não é acerto de classificação",
                f"≥ {_pct(_PCA_SEPARADO, pt)} separated, {_pct(_PCA_PARCIAL, pt)} to {_pct(_PCA_SEPARADO, pt)} partial overlap ({_HEURISTICO[1]}); descriptive, not a classification hit rate"),
-            "", txt, f_scores))
+            "", txt, f_scores,
+            porque=_t(pt, f"{_pct(frac, pt)} das amostras caem perto do centro da própria classe; separadas é a partir de {_pct(_PCA_SEPARADO, pt)}.",
+                      f"{_pct(frac, pt)} of samples fall near their own class centre; separated starts at {_pct(_PCA_SEPARADO, pt)}.")))
     return out
 
 
@@ -603,7 +764,8 @@ def _leituras_delineamento(achados: List[Dict[str, str]], r: Dict[str, Any], pt:
             _t(pt, "a rodada não gravou auditoria_delineamento.json", "the run did not save auditoria_delineamento.json"),
             _ref("kapoor2023"),
             _t(pt, "Sem a auditoria não dá para dizer se a validação mede o que parece medir.",
-               "Without the audit it cannot be said whether validation measures what it seems to."), []))
+               "Without the audit it cannot be said whether validation measures what it seems to."), [],
+            porque=_t(pt, "O arquivo da auditoria não existe nesta rodada.", "The audit file does not exist for this run.")))
         return out
     from guaraci.idioma_relatorio import achado as traduz
     crit = [a for a in achados if str(a.get("severidade", "")).lower() in ("critico", "critical")]
@@ -612,20 +774,25 @@ def _leituras_delineamento(achados: List[Dict[str, str]], r: Dict[str, Any], pt:
     for a in crit:
         out.append(Leitura(
             f"auditoria:{a.get('nome')}", "delineamento", "ruim",
-            _t(pt, f"Problema crítico de delineamento: {a.get('nome')}", f"Critical design problem: {a.get('nome')}"),
+            _t(pt, f"Problema crítico de delineamento: {_checagem(a.get('nome'), pt)}", f"Critical design problem: {_checagem(a.get('nome'), pt)}"),
             "", _t(pt, "auditoria de delineamento (resumo_modelo.txt)", "design audit (resumo_modelo.txt)"),
-            _ref("kapoor2023"), traduz(str(a.get("mensagem", "")), lang), []))
+            _ref("kapoor2023"), traduz(str(a.get("mensagem", "")), lang), [],
+            porque=_t(pt, "A auditoria classificou este problema como crítico.", "The audit classed this problem as critical.")))
     garantia = str(r.get("Grouping guarantee") or "").split()[0:1]
     g = garantia[0].lower() if garantia else ""
     if valida and g in ("medium", "none"):   # no exploratorio nao ha validacao a proteger
         out.append(Leitura(
             "garantia_agrupamento", "delineamento", "medio" if g == "medium" else "ruim",
             _t(pt, "Garantia de que os grupos da validação são independentes", "Guarantee that validation groups are independent"),
-            g, _t(pt, "garantia alta = grupos pela estrutura de pastas/sessão; média = grupos declarados por você, não conferíveis",
+            _GARANTIA[g][0 if pt else 1], _t(pt, "garantia alta = grupos pela estrutura de pastas/sessão; média = grupos declarados por você, não conferíveis",
                   "high guarantee = groups from folder/session structure; medium = groups you declared, not checkable"),
             _ref("kapoor2023"),
             _t(pt, "Os números da validação valem se os grupos que você declarou forem de fato independentes (sessão, lote, dia).",
-               "The validation numbers hold if the groups you declared are really independent (session, batch, day)."), []))
+               "The validation numbers hold if the groups you declared are really independent (session, batch, day)."), [],
+            porque=(_t(pt, "Os grupos foram declarados por você, e o programa não consegue conferir se são independentes.",
+                       "You declared the groups, and the program cannot check that they are independent.") if g == "medium" else
+                    _t(pt, "Não há grupo: réplicas podem ter ido para os dois lados da validação.",
+                       "There is no group: replicates may have gone to both sides of the validation."))))
     n_aviso = len(avisos)
     if n_aviso:
         out.append(Leitura(
@@ -633,7 +800,8 @@ def _leituras_delineamento(achados: List[Dict[str, str]], r: Dict[str, Any], pt:
             _t(pt, "Avisos da auditoria de delineamento", "Design audit warnings"),
             str(n_aviso), _t(pt, "lista completa no bloco 'Auditoria de delineamento' do resumo_modelo.txt",
                              "full list in the 'Design audit' block of resumo_modelo.txt"),
-            "", "; ".join(str(a.get("nome")) for a in avisos), []))
+            "", "; ".join(_checagem(a.get("nome"), pt) for a in avisos), [],
+            porque=_t(pt, "A auditoria deixou avisos, nenhum deles crítico por si.", "The audit left warnings, none of them critical on its own.")))
     return out
 
 
@@ -681,6 +849,8 @@ def _teto_critico(leituras: List[Leitura], pt: bool) -> None:
     for x in leituras:
         if x.nivel == "ok" and x.secao != "delineamento":
             x.nivel = "inconclusivo"
+            x.porque = _t(pt, "Há um problema crítico de delineamento, então este número não pode ser julgado.",
+                          "There is a critical design problem, so this number cannot be judged.")
             x.texto += _t(pt, " (Rebaixado: a auditoria marcou problema crítico, então este número pode não medir o que parece.)",
                           " (Downgraded: the audit flagged a critical problem, so this number may not measure what it seems to.)")
 
@@ -754,7 +924,8 @@ def interpretar_execucao(pasta: str, lang: str = "PT") -> PreInterpretacao:
         leituras.append(Leitura(
             "sem_resumo", "geral", "inconclusivo", _t(pt, "Resumo da rodada", "Run summary"), "-",
             _t(pt, "a pasta não tem Relatorios/resumo_modelo.txt", "the folder has no Reports/resumo_modelo.txt"), "",
-            _t(pt, "Sem o resumo não há números para interpretar.", "Without the summary there are no numbers to interpret."), []))
+            _t(pt, "Sem o resumo não há números para interpretar.", "Without the summary there are no numbers to interpret."), [],
+            porque=_t(pt, "Falta o arquivo com os números.", "The file with the numbers is missing.")))
     _teto_critico(leituras, pt)
     leituras.sort(key=lambda x: _ORDEM.get(x.nivel, 9))
     manchete, pior = _manchete(resumo, achados_aud, leituras, pt, tipo)
@@ -787,10 +958,12 @@ _ROT_SECAO = {
 def formatar_markdown(pi: PreInterpretacao) -> str:
     pt = pi.lang != "EN"
     L = 1 if pt else 2
-    rot = (("Número", "Critério", "Fonte", "Gráficos", "O que indica"), ("Number", "Criterion", "Source", "Plots", "What it indicates"))[0 if pt else 1]
+    rot = (("Número", "Critério", "Fonte", "Gráficos", "O que indica", "O que é isso?", "Por que esta marca"),
+           ("Number", "Criterion", "Source", "Plots", "What it indicates", "What is this?", "Why this mark"))[0 if pt else 1]
     linhas = [_t(pt, "# Pré-interpretação dos resultados", "# Preliminary interpretation of the results"), "",
               f"**{pi.manchete}**", "",
-              _t(pt, "Legenda: ", "Key: ") + " · ".join(f"{s} {NIVEIS[k][L]}" for k, (s, _a, _b) in NIVEIS.items()), ""]
+              _t(pt, "## O que significam as marcas", "## What the marks mean"), ""]
+    linhas += [f"- **{s} {NIVEIS[k][L]}:** {SIGNIFICADO_NIVEL[k][0 if pt else 1]}" for k, (s, _a, _b) in NIVEIS.items()] + [""]
     if pi.conversas:
         linhas += [_t(pt, "## O que os gráficos dizem juntos", "## What the plots say together"), ""]
         linhas += [f"- {c}" for c in pi.conversas] + [""]
@@ -805,6 +978,11 @@ def formatar_markdown(pi: PreInterpretacao) -> str:
             linhas.append(f"### {simb} {x.titulo}")
             linhas.append(f"*{rp if pt else re_}*")
             linhas.append("")
+            oque = explicar(x.id, pt)
+            if oque:
+                linhas.append(f"- **{rot[5]}** {oque}")
+            if x.porque:
+                linhas.append(f"- **{rot[6]}:** {x.porque}")
             if x.numero:
                 linhas.append(f"- **{rot[0]}:** {x.numero}")
             if x.criterio:
@@ -826,8 +1004,12 @@ def formatar_terminal(pi: PreInterpretacao, maximo: int = 8) -> str:
     linhas = [_t(pt, "Pré-interpretação:", "Preliminary interpretation:") + f" {pi.manchete}"]
     for x in [y for y in pi.leituras if y.nivel != "info"][:maximo]:
         linhas.append(f"  {NIVEIS[x.nivel][0]} {x.titulo}" + (f": {x.numero}" if x.numero else ""))
+        if x.nivel != "ok" and x.porque and x.porque != x.titulo:
+            linhas.append(f"      {_t(pt, 'por quê', 'why')}: {x.porque}")
     for c in pi.conversas[:2]:
         linhas.append(f"  » {c}")
+    linhas.append(_t(pt, "  O que é cada termo e o significado das marcas estão no arquivo abaixo.",
+                     "  What each term is and what the marks mean are in the file below."))
     return "\n".join(linhas)
 
 

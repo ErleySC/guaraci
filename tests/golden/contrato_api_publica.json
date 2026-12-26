@@ -8045,6 +8045,11 @@
             "nome": "figuras",
             "tem_default": true,
             "tipo": "List[str]"
+          },
+          {
+            "nome": "porque",
+            "tem_default": true,
+            "tipo": "str"
           }
         ],
         "forma": "dataclass"

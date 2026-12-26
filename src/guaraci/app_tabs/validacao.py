@@ -71,6 +71,36 @@ def legenda_figura(nome_arquivo: str, pt: bool) -> str:
     return nome_arquivo
 
 
+def _mostrar_pre_interpretacao(T: Callable[[str], str], pasta: str) -> None:
+    pt = st.session_state.get("lang") == "PT"
+    try:
+        from guaraci import pre_interpretacao as pi
+        res = pi.interpretar_execucao(pasta, "PT" if pt else "EN")
+    except Exception:  # noqa: BLE001 -- complemento de leitura; a tela continua sem ele
+        return
+    with st.expander(T("🧭 Preliminary interpretation (pre_interpretacao.md)"), expanded=True):
+        st.markdown(f"**{res.manchete}**")
+        for frase in res.conversas:
+            st.markdown(f"- {frase}")
+        for x in res.leituras:
+            simbolo, rot_pt, rot_en = pi.NIVEIS[x.nivel]
+            detalhe = [pi.explicar(x.id, pt), f"**{'Marca' if pt else 'Mark'} {simbolo}:** {pi.SIGNIFICADO_NIVEL[x.nivel][0 if pt else 1]}"]
+            if x.numero:
+                detalhe.append(f"**{'Número' if pt else 'Number'}:** {x.numero}")
+            if x.criterio:
+                detalhe.append(f"**{'Critério' if pt else 'Criterion'}:** {x.criterio}")
+            if x.fonte:
+                detalhe.append(f"**{'Fonte' if pt else 'Source'}:** {x.fonte}")
+            linhas = [f"{simbolo} **{x.titulo}** · *{rot_pt if pt else rot_en}*"]
+            if x.porque and x.porque != x.titulo:
+                linhas.append(f"{'Por que' if pt else 'Why'}: {x.porque}")
+            if x.texto:
+                linhas.append(x.texto)
+            st.markdown("  \n".join(linhas), help="\n\n".join(d for d in detalhe if d))
+        for limite in res.limites:
+            st.caption(limite)
+
+
 def render(T: Callable[[str], str], tok: Callable[[], Dict[str, str]],
            load_summary: Callable[[str], str], list_figures: Callable[[str], list]) -> None:
     """Renderiza a aba Validation. `load_summary`/`list_figures` são as
@@ -86,16 +116,8 @@ def render(T: Callable[[str], str], tok: Callable[[], Dict[str, str]],
 
     st.caption(f"Folder: `{os.path.abspath(pasta_v)}`")
 
-    # Pre-interpretacao (Relatorios/pre_interpretacao.md): gerada aqui se a rodada nao a gravou
-    _pre_md = ""
-    try:
-        from guaraci.pre_interpretacao import formatar_markdown, interpretar_execucao
-        _pre_md = formatar_markdown(interpretar_execucao(pasta_v, "PT" if st.session_state.get("lang") == "PT" else "EN"))
-    except Exception:  # noqa: BLE001 -- complemento de leitura
-        _pre_md = ""
-    if _pre_md:
-        with st.expander(T("🧭 Preliminary interpretation (pre_interpretacao.md)"), expanded=True):
-            st.markdown(_pre_md.split("\n", 1)[1] if _pre_md.startswith("# ") else _pre_md)
+    # Pre-interpretacao: a mesma do arquivo pre_interpretacao.md, no idioma da tela; o "?" de cada item explica o termo
+    _mostrar_pre_interpretacao(T, pasta_v)
 
     # Numeric summary
     resumo_txt = load_summary(pasta_v)          # chaves fixas: so' para extrair numeros
