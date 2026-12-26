@@ -182,6 +182,11 @@ no topo, ex. `app_tabs/dados.py`: *"📂 Step 2: Upload or select spectra
 folder..."*) — a proposta é tornar isso **obrigatório e no mesmo formato**
 em todas, não decisão caso a caso. Não implementado aqui.
 
+**Regra para tela nova da web (2026-12-26, pedido do autor).** Mesmo modelo das demais telas: `st.subheader` + uma
+linha `st.caption` de contexto; componentes nativos do Streamlit (`st.container(border=True)`, `st.metric`,
+`st.info/warning/error`, `st.expander`), sem HTML próprio para o que eles já fazem; cores só do tema ativo. Onde o
+usuário pode ficar em dúvida (termo, opção, veredito), uma explicação curta com o porquê no `help=` (o "?"), em PT e EN.
+
 ## 4. Proposta de agrupamento de navegação
 
 **Correção à lista original**: a instrução original listava 6 grupos

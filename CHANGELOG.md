@@ -17,6 +17,8 @@ Da pesquisa de interface de 2026-12-26 (nível 2). MANUAL §6, §6.1c e §6.1d.
   em inglês). Sem escolha gravada, um sistema em português abre em português (antes, sempre inglês), no menu também.
 - **Cartão de resultado** no topo da Validação e do Início: métrica do teste com o intervalo BCa e um veredito de uma
   linha com as ressalvas. Só lê o que o pipeline já grava.
+- Telas novas no mesmo modelo das demais, com explicação "?" (PT/EN) nos termos, opções e vereditos; botões do topo
+  deixam de ser cortados abaixo de ~1366 px.
 - **Explorar amostras** (tela nova, Plotly): scores, T² × Q, espectros e loadings ligados por seleção com laço ou caixa,
   com a tabela das marcadas. Dependência nova no extra `web`: `plotly`.
 - **`excluir_amostras`** (+ `excluir_amostras_motivo`, `excluir_amostras_total`): exclusão de espectros citados como
