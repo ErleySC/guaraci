@@ -114,7 +114,7 @@ dev = [
     "mypy>=2.3.1,<2.5",
     "bandit>=1.9.4,<2",
     "build>=1.2,<2",            # testes que constroem o wheel/sdist de verdade (auditoria do pacote)
-    "pypdf>=6.21.4,<7",  # testes que leem o texto dos PDFs gerados (idioma dos relatorios); piso 6.21.4 = ultima correcao de seguranca apontada pelo pip-audit (2026-11-11)
+    "pypdf>=7.2,<8",  # testes que leem o texto dos PDFs gerados (idioma dos relatorios); piso 7.2 = correcao do CVE-2026-150312 apontado pelo pip-audit (2026-12-26)
 ]
 
 [project.scripts]
