@@ -5,9 +5,9 @@ espectral, as faixas excluidas e o pre-processamento escolhido, e calcula uma PC
 (funcoes de `chemometric_stats`, as mesmas do pipeline). Serve para ACHAR amostras estranhas antes de modelar.
 
 O que esta tela NAO e': o modelo PLS-DA nem a validacao. A PCA usa todas as amostras juntas (treino e teste), entao
-nenhum numero daqui vale como desempenho. Por isso a tela diz isso no topo. A exclusao de amostras que nasceria
-aqui so' vale gravada na configuracao (`excluir_amostras`, com motivo, registrada no model card e na ficha
-anti-vazamento); essa chave do nucleo ainda espera decisao do autor, entao hoje a tela so' mostra e marca.
+nenhum numero daqui vale como desempenho. Por isso a tela diz isso no topo, e a exclusao de amostras que nasce
+aqui so' vale gravada na configuracao (`excluir_amostras`, com motivo), onde o model card e a ficha anti-vazamento
+a registram.
 
 Identificador da amostra: a posicao na ordem de leitura ("#1", "#2", ...), a mesma que o pipeline usa para
 aplicar `excluir_amostras`. O nome do arquivo (quando o leitor o informa) aparece so' na tela, como ajuda: ele

@@ -2094,10 +2094,19 @@ gráficos e aparecem numa tabela (ID, arquivo, classe, grupo, T², Q). Sem nada 
 dos limites. O **ID** é a posição na ordem de leitura (`#1`, `#2`, ...). O nome do arquivo aparece só na tela (e não
 no modo servidor): ele não vai para o model card, que viaja com os resultados.
 
-**Excluir amostras: ainda não.** A tela só mostra e marca. Gravar a exclusão (com motivo obrigatório, aplicada antes
-de qualquer partição e registrada no model card e na ficha anti-vazamento) depende de uma chave nova no núcleo do
-programa, que espera a decisão do autor. Até lá, para tirar uma amostra, retire-a do arquivo de dados e registre o
-motivo: refazer o modelo sem amostras escolhidas olhando o resultado é risco de viés de seleção.
+**Excluir amostras.** Com amostras marcadas e um **motivo** escrito (obrigatório), *Excluir N marcada(s)* grava na
+configuração da sessão as chaves `excluir_amostras` (os IDs), `excluir_amostras_motivo` e `excluir_amostras_total`
+(quantos espectros havia). Nada é apagado do arquivo de dados. Na execução seguinte, o pipeline tira essas amostras
+**logo depois de ler os dados, antes de qualquer partição**, e registra a exclusão:
+
+- no **model card**, num quadro "Amostras excluídas à mão" com os IDs, o total e o motivo;
+- na **ficha anti-vazamento**, como item de atenção (excluir depois de ver o resultado é risco de viés de seleção);
+- no log, como `[AVISO] excluir_amostras`.
+
+A execução **recusa** a lista sem motivo, com ID fora da faixa ou quando o total lido agora difere de
+`excluir_amostras_total` (a pasta mudou e as posições também). *Reincluir todas* esvazia a lista. Se já existe um
+resultado na sessão, a tela avisa do risco de viés antes de excluir. As mesmas chaves funcionam no `config.yaml`
+(`guaraci run`).
 
 ### 6.1d Cartão de resultado
 
