@@ -160,28 +160,73 @@ def _dados(n=10):
             np.array([f"g{i // 2}" for i in range(n)]), None)
 
 
+def _item(X, k):
+    from guaraci.pipeline import impressao_espectro
+    return f"#{k}@{impressao_espectro(X[k - 1])}"
+
+
 def test_excluir_amostras_tira_as_posicoes_e_registra():
     from guaraci import pipeline as pq
     from guaraci.config import Config
-    cfg = Config(exclude_samples=("#2", "#10"), exclude_samples_reason="bolha", exclude_samples_total=10)
-    X, rot, conc, mae, meta = pq._excluir_amostras_marcadas(cfg, *_dados())
+    dados = _dados()
+    itens = (_item(dados[0], 2), _item(dados[0], 10))
+    cfg = Config(exclude_samples=itens, exclude_samples_reason="bolha", exclude_samples_total=10)
+    X, rot, conc, mae, meta = pq._excluir_amostras_marcadas(cfg, *dados)
     assert X.shape[0] == 8 and list(mae[:2]) == ["g0", "g1"] and X[1, 0] == 8.0
-    assert cfg.exclusao_amostras_info == {"ids": ["#2", "#10"], "n_total": 10, "motivo": "bolha"}
+    assert cfg.exclusao_amostras_info == {"ids": list(itens), "n_total": 10, "motivo": "bolha"}
     vazio = Config()
     assert pq._excluir_amostras_marcadas(vazio, *_dados())[0].shape[0] == 10 and vazio.exclusao_amostras_info is None
 
 
+def test_excluir_amostras_recusa_quando_a_ordem_muda_com_o_mesmo_total():
+    """O defeito que a posicao sozinha tinha: mesma pasta, mesmo total, ordem trocada -> "#2" seria outra amostra."""
+    import numpy as np
+    from guaraci import pipeline as pq
+    from guaraci.config import Config
+    X, rot, conc, mae, meta = _dados()
+    item = _item(X, 2)
+    ordem = np.r_[1, 0, 2:10]                      # troca #1 e #2; total continua 10
+    cfg = Config(exclude_samples=(item,), exclude_samples_reason="bolha", exclude_samples_total=10)
+    with pytest.raises(ValueError, match=r"ordem de leitura mudou.*agora esta' em #1"):
+        pq._excluir_amostras_marcadas(cfg, X[ordem], rot[ordem], conc, mae[ordem], meta)
+    sumiu = X.copy(); sumiu[1] += 1.0              # a amostra foi trocada por outra medida
+    with pytest.raises(ValueError, match="nao esta' mais nos dados"):
+        pq._excluir_amostras_marcadas(cfg, sumiu, rot, conc, mae, meta)
+
+
+def test_impressao_nao_depende_de_zero_negativo_nem_de_ruido_abaixo_de_1e9():
+    import numpy as np
+    from guaraci.pipeline import impressao_espectro
+    a = np.array([0.0, 0.5, 1.25])
+    assert impressao_espectro(a) == impressao_espectro(np.array([-0.0, 0.5 + 1e-12, 1.25]))
+    assert impressao_espectro(a) != impressao_espectro(np.array([0.0, 0.5, 1.2500001]))
+    assert len(impressao_espectro(a)) == 12
+
+
 @pytest.mark.parametrize("kw, trecho", [
-    (dict(exclude_samples=("#2",), exclude_samples_reason=""), "sem motivo"),
-    (dict(exclude_samples=("#2",), exclude_samples_reason="x", exclude_samples_total=11), "mudaram"),
-    (dict(exclude_samples=("#11",), exclude_samples_reason="x"), "fora da faixa"),
+    (dict(exclude_samples=("#2@x",), exclude_samples_reason=""), "sem motivo"),
+    (dict(exclude_samples=("#2@x",), exclude_samples_reason="x", exclude_samples_total=11), "mudaram"),
+    (dict(exclude_samples=("#11@x",), exclude_samples_reason="x"), "fora da faixa"),
     (dict(exclude_samples=("doze",), exclude_samples_reason="x"), "nao e' um id"),
+    (dict(exclude_samples=("#2",), exclude_samples_reason="x"), "sem a impressao"),
 ])
 def test_excluir_amostras_recusa_lista_sem_motivo_total_diferente_ou_id_invalido(kw, trecho):
     from guaraci import pipeline as pq
     from guaraci.config import Config
     with pytest.raises(ValueError, match=trecho):
         pq._excluir_amostras_marcadas(Config(**kw), *_dados())
+
+
+def test_explorar_entrega_a_mesma_impressao_que_o_motor_confere():
+    import numpy as np
+    from guaraci.config import Config
+    from guaraci.dados_io import load_data
+    from guaraci.exploracao import carregar_para_explorar
+    from guaraci.pipeline import impressao_espectro
+    cfg = Config(mode="sintetico")
+    d = carregar_para_explorar(cfg)
+    X = np.asarray(load_data(cfg)[1], dtype=float)
+    assert list(d["impressoes"][:5]) == [impressao_espectro(x) for x in X[:5]]
 
 
 def test_model_card_e_ficha_registram_a_exclusao():

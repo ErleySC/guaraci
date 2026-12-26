@@ -873,7 +873,7 @@ def _md_tabela(linhas: List[Tuple[str, str]],
 
 def _bloco_amostras_excluidas(cfg: Any, T: Any) -> List[str]:
     """Aviso do model card quando `excluir_amostras` tirou amostras a mao (tela Explorar amostras do web).
-    Vazio quando nada foi excluido. Os ids sao posicoes na ordem de leitura (`#k`), nunca nomes de arquivo."""
+    Vazio quando nada foi excluido. Os ids sao `#posicao@impressao` (impressao = hash curto do espectro), nunca nomes de arquivo."""
     info = getattr(cfg, "exclusao_amostras_info", None) or {}
     ids = list(info.get("ids") or [])
     if not ids:
