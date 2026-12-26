@@ -5,7 +5,6 @@ Cores dos design tokens do tema ativo, como o resto do app.
 """
 from __future__ import annotations
 
-import html
 import os
 from typing import Callable, Dict, Optional
 
@@ -14,6 +13,28 @@ import streamlit as st
 from guaraci.app_logic import load_summary
 from guaraci.cartao_resultado import montar_cartao
 from guaraci.config import NOME_RELATORIOS, pasta_execucao
+
+
+# textos do "?" (PT, EN): o que e' e por que importa, curto
+_AJUDA_VEREDITO = (
+    "O veredito é conservador. 'Não cite': a auditoria achou problema crítico. 'Só exploratório': não há garantia de "
+    "que réplicas ficaram juntas. 'Com ressalvas': o número vale, mas leia os avisos. 'Sem ressalva crítica': nenhum "
+    "problema detectado, o que não prova que o modelo generaliza.",
+    "The verdict is conservative. 'Do not cite': the audit found a critical problem. 'Exploratory only': no guarantee "
+    "that replicates stayed together. 'With caveats': the number holds, but read the warnings. 'No critical caveat': "
+    "nothing detected, which does not prove the model generalises.")
+_AJUDA_METRICA = (
+    "Calculado no conjunto de teste (holdout), que o modelo não viu. Sem teste, é a validação cruzada, que é otimista. "
+    "Acurácia balanceada: média do acerto de cada classe, para uma classe grande não esconder as pequenas. "
+    "RMSE: erro típico do teor, na unidade dos seus dados.",
+    "Computed on the test set (holdout), which the model did not see. Without a test set it is cross-validation, which "
+    "is optimistic. Balanced accuracy: mean hit rate per class, so a large class cannot hide small ones. "
+    "RMSE: typical content error, in your data's units.")
+_AJUDA_INTERVALO = (
+    "O intervalo mostra quanto o número pode variar com outra amostragem: largo significa pouca evidência. n é o número "
+    "de unidades independentes (amostras físicas), não de leituras; é ele que sustenta o resultado.",
+    "The interval shows how much the number could change with another sampling: wide means little evidence. n counts "
+    "independent units (physical samples), not readings; that is what supports the result.")
 
 
 def dados_do_cartao(pasta: str, lang: str) -> Optional[Dict]:
@@ -32,29 +53,21 @@ def render(pasta: str, tok: Callable[[], Dict[str, str]], compacto: bool = False
     c = dados_do_cartao(pasta, "PT" if pt else "EN")
     if c is None:
         return
-    tk = tok()
-    cor, fundo = tk.get(c["cor"], tk.get("text", "#000")), tk.get(c["cor"] + "_bg", "transparent")
-    e = html.escape
-    titulo = "RESULTADO" if pt else "RESULT"
-    linhas_extra = ""
-    if not compacto:
-        if c.get("criticos"):
-            itens = "".join(f"<li>{e(m)}</li>" for m in c["criticos"])
-            linhas_extra += (f'<div style="margin-top:.5rem"><b>{"Problemas críticos" if pt else "Critical problems"}'
-                             f':</b><ul style="margin:.2rem 0 0 1.1rem">{itens}</ul></div>')
-        if c.get("ic_motivo"):
-            linhas_extra += f'<div style="font-size:.8rem;opacity:.8;margin-top:.3rem">{e(c["ic_motivo"])}</div>'
-    st.markdown(
-        f'<div role="region" aria-label="{titulo}" style="border:1px solid {cor};border-left:6px solid {cor};'
-        f'border-radius:12px;padding:14px 18px;margin:.2rem 0 1rem;background:rgba(128,128,128,.045)">'
-        f'<div style="font-size:.72rem;font-weight:800;letter-spacing:.08em">{titulo}</div>'
-        f'<div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:.4rem 1.2rem;margin:.2rem 0">'
-        f'<span style="font-size:2.1rem;font-weight:800;line-height:1.1">{e(c.get("valor", "-"))}</span>'
-        f'<span style="font-weight:600">{e(c.get("rotulo", ""))}</span>'
-        f'<span style="opacity:.85">{e(c.get("ic", ""))}{" · " + e(c["n"]) if c.get("n") else ""}</span></div>'
-        f'<div style="display:inline-block;background:{fundo};color:{cor};font-weight:700;border-radius:8px;'
-        f'padding:.2rem .6rem">{e(c["veredito_txt"])}</div>{linhas_extra}</div>',
-        unsafe_allow_html=True)
+    del tok   # componentes nativos (container, metric, success/warning/error) ja' seguem o tema ativo
+    aviso = {"error": st.error, "warn": st.warning}.get(c["cor"], st.success)
+    with st.container(border=True):
+        st.markdown("**" + ("Resultado" if pt else "Result") + "**", help=_AJUDA_VEREDITO[0 if pt else 1])
+        st.metric(c.get("rotulo") or "-", c.get("valor") or "-", help=_AJUDA_METRICA[0 if pt else 1])
+        detalhe = " · ".join(x for x in (c.get("ic"), c.get("n")) if x)
+        if detalhe:
+            st.caption(detalhe, help=_AJUDA_INTERVALO[0 if pt else 1])
+        aviso(c["veredito_txt"])
+        if not compacto:
+            if c.get("criticos"):
+                st.markdown(("**Problemas críticos:**" if pt else "**Critical problems:**") + "\n"
+                            + "\n".join(f"- {m}" for m in c["criticos"]))
+            if c.get("ic_motivo"):
+                st.caption(c["ic_motivo"])
     if not compacto:
         rel = pasta_execucao(pasta, NOME_RELATORIOS)
         ficha = os.path.join(rel, "ficha_vazamento.md")

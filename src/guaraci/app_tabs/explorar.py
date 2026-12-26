@@ -75,25 +75,27 @@ def _selecionados(evento) -> List[int]:
 
 
 def render(T: Callable[[str], str], tok: Callable[[], Dict[str, str]]) -> None:
-    del T, tok
+    del T
     try:
         import plotly.graph_objects as go
     except ImportError:
         st.info(_tx("Esta tela precisa do Plotly: `pip install \".[web]\"`.",
                     "This screen needs Plotly: `pip install \".[web]\"`."))
         return
+    # mesmo cabecalho das demais telas: subtitulo + uma linha de contexto; o porque' fica no "?"
+    st.subheader(_tx("Explorar amostras", "Explore samples"), help=_tx(
+        "PCA resume cada espectro em poucos números (componentes) para mostrar quais amostras se parecem e quais "
+        "destoam. Aqui ela usa calibração e teste juntos, com a faixa e o pré-processamento escolhidos. Serve só para "
+        "achar amostras estranhas antes de modelar: não é o modelo nem a validação, então nenhum número desta tela "
+        "vale como desempenho.",
+        "PCA summarises each spectrum in a few numbers (components) to show which samples are alike and which stand "
+        "out. Here it uses calibration and test together, with the chosen range and preprocessing. It only helps find "
+        "odd samples before modelling: it is not the model nor the validation, so no number on this screen counts as "
+        "performance."))
     cfg = st.session_state.get("cfg_base")
     if cfg is None:
         st.info(_tx("Configure os dados na tela Dados.", "Set up the data on the Data screen."))
         return
-    st.caption(_tx(
-        "PCA exploratória de todos os espectros (calibração e teste juntos), com a faixa e o pré-processamento "
-        "escolhidos. Serve para achar amostras estranhas antes de modelar. Não é o modelo nem a validação: nenhum "
-        "número desta tela vale como desempenho.",
-        "Exploratory PCA of all spectra (calibration and test together), with the chosen range and preprocessing. "
-        "It helps find odd samples before modelling. It is not the model nor the validation: no number on this "
-        "screen counts as performance."))
-
     ok, msg = True, ""
     try:
         import guaraci.pipeline as pq
@@ -136,16 +138,24 @@ def render(T: Callable[[str], str], tok: Callable[[], Dict[str, str]]) -> None:
 
     from guaraci.exploracao import pca_exploratoria
     c1, c2, c3 = st.columns([1, 1, 2])
-    n_comp = int(c1.number_input(_tx("Componentes", "Components"), 2, 10, 5, key="explorar_ncomp"))
+    n_comp = int(c1.number_input(_tx("Componentes", "Components"), 2, 10, 5, key="explorar_ncomp", help=_tx(
+        "Quantos componentes a PCA calcula. Muda os limites de T² e Q: com poucos, variação real fica no Q; com muitos, "
+        "o ruído entra no modelo. 5 é um começo razoável.",
+        "How many components the PCA computes. It changes the T² and Q limits: with too few, real variation stays in Q; "
+        "with too many, noise enters the model. 5 is a reasonable start.")))
     r = pca_exploratoria(d["X"], n_comp=n_comp, incluir=incluir)
     k = r["n_comp"]
     pcs = [f"PC{i + 1} ({100 * r['expl'][i]:.1f}%)" for i in range(k)]
-    ix = c2.selectbox(_tx("Eixo x", "x axis"), range(k), index=0, format_func=lambda i: pcs[i], key="explorar_px")
+    ix = c2.selectbox(_tx("Eixo x", "x axis"), range(k), index=0, format_func=lambda i: pcs[i], key="explorar_px",
+                      help=_tx("Componente mostrado no eixo. O percentual é quanto da variação dos espectros ele explica.",
+                               "Component shown on the axis. The percentage is how much of the spectral variation it explains."))
     iy = c3.selectbox(_tx("Eixo y", "y axis"), range(k), index=min(1, k - 1), format_func=lambda i: pcs[i],
                       key="explorar_py")
     cor_por = "classe"
     if d["grupos"] is not None:
         cor_por = st.radio(_tx("Cor por", "Colour by"), ["classe", "grupo"], horizontal=True, key="explorar_cor",
+                           help=_tx("Colorir por grupo mostra se réplicas da mesma amostra física ficam juntas.",
+                                    "Colouring by group shows whether replicates of one physical sample stay together."),
                            format_func=lambda v: {"classe": _tx("classe", "class"), "grupo": _tx("grupo", "group")}[v])
     cat = d["rotulos"] if cor_por == "classe" else d["grupos"]
     niveis = list(dict.fromkeys(cat))
@@ -194,10 +204,18 @@ def render(T: Callable[[str], str], tok: Callable[[], Dict[str, str]]) -> None:
 
     g1, g2 = st.columns(2)
     with g1:
-        st.markdown(f"**{_tx('Scores', 'Scores')}** · " + _tx("arraste para marcar", "drag to select"))
+        st.markdown(f"**{_tx('Scores', 'Scores')}** · " + _tx("arraste para marcar", "drag to select"), help=_tx(
+            "Cada ponto é um espectro; pontos próximos têm espectros parecidos. Arraste para marcar; duplo clique limpa.",
+            "Each point is a spectrum; nearby points have similar spectra. Drag to select; double click clears."))
         ev1 = _dispersao(r["T"][:, ix], r["T"][:, iy], pcs[ix], pcs[iy], "explorar_scores")
     with g2:
-        st.markdown("**T² × Q** · " + _tx("influência: fora das linhas = atípica", "influence: beyond the lines = atypical"))
+        st.markdown("**T² × Q** · " + _tx("influência: fora das linhas = atípica", "influence: beyond the lines = atypical"),
+                    help=_tx("T²: quão longe do centro a amostra está dentro do modelo PCA. Q: o que o modelo não "
+                             "explica do espectro dela. As linhas tracejadas são limites de 95 %: cerca de 1 em 20 "
+                             "amostras normais passa deles, então estar fora é motivo para olhar, não para excluir.",
+                             "T²: how far from the centre the sample is inside the PCA model. Q: what the model does "
+                             "not explain of its spectrum. Dashed lines are 95 % limits: about 1 in 20 normal samples "
+                             "passes them, so being outside is a reason to look, not to exclude."))
         ev2 = _dispersao(T2, Q, "T² (Hotelling)", _tx("Q (resíduo)", "Q (residual)"), "explorar_t2q",
                          linhas=[("v", r["t2_lim"]), ("h", r["q_lim"])])
     # redesenhar o grafico com o anel das marcadas pode zerar o evento devolvido nesta passada; a selecao
@@ -209,7 +227,9 @@ def render(T: Callable[[str], str], tok: Callable[[], Dict[str, str]]) -> None:
     passo = max(1, int(np.ceil(len(wn) / _MAX_PONTOS_EIXO)))
     g3, g4 = st.columns(2)
     with g3:
-        bruto = st.toggle(_tx("Espectros brutos", "Raw spectra"), value=False, key="explorar_bruto")
+        bruto = st.toggle(_tx("Espectros brutos", "Raw spectra"), value=False, key="explorar_bruto", help=_tx(
+            "Desligado, mostra os espectros depois do pré-processamento (o que a PCA vê). Ligado, como foram lidos.",
+            "Off, shows spectra after preprocessing (what the PCA sees). On, as they were read."))
         Xs = (d["X_bruto"] if bruto else d["X"])[:, ::passo]
         w = wn[::passo]
         fs = go.Figure()
@@ -233,12 +253,14 @@ def render(T: Callable[[str], str], tok: Callable[[], Dict[str, str]]) -> None:
         il = st.selectbox(_tx("Loadings de", "Loadings of"), range(k), index=ix, format_func=lambda i: pcs[i],
                           key="explorar_pl")
         fl = go.Figure()
-        fl.add_scatter(x=wn.tolist(), y=r["P"][:, il].tolist(), mode="lines", line=dict(width=1.4, color="#1A2B22"),
+        fl.add_scatter(x=wn.tolist(), y=r["P"][:, il].tolist(), mode="lines", line=dict(width=1.4, color=tok().get("text_muted", "#666")),
                          hovertemplate="%{x}: %{y:.3g}<extra></extra>", showlegend=False)
         fl.add_hline(y=0, line_color="#bbb")
         fl.update_layout(height=360, margin=dict(t=10, b=40, l=50, r=10),
                          xaxis_title=_tx("eixo espectral", "spectral axis"), xaxis=inverte)
-        st.markdown(f"**Loadings** · {pcs[il]}")
+        st.markdown(f"**Loadings** · {pcs[il]}", help=_tx(
+            "Mostra quais regiões do espectro formam o componente: quanto mais longe de zero, mais a região pesa.",
+            "Shows which spectral regions build the component: the farther from zero, the more the region counts."))
         st.plotly_chart(fl, use_container_width=True, key="explorar_loadings")
 
     # tabela: as marcadas, ou as que passam dos limites quando nada esta' marcado
@@ -246,7 +268,9 @@ def render(T: Callable[[str], str], tok: Callable[[], Dict[str, str]]) -> None:
     fora = [i for i in range(n) if (r["t2_lim"] == r["t2_lim"] and T2[i] > r["t2_lim"]) or Q[i] > r["q_lim"]]
     linhas = sel or fora
     st.markdown("**" + (_tx(f"Marcadas ({len(sel)})", f"Selected ({len(sel)})") if sel else
-                        _tx(f"Fora dos limites de 95 % ({len(fora)})", f"Beyond the 95 % limits ({len(fora)})")) + "**")
+                        _tx(f"Fora dos limites de 95 % ({len(fora)})", f"Beyond the 95 % limits ({len(fora)})")) + "**",
+        help=_tx("Sem nada marcado, a tabela lista quem passa do limite de T² ou de Q. O ID é a posição na leitura.",
+                 "With nothing selected, the table lists who passes the T² or Q limit. The ID is the reading position."))
     if linhas:
         tab = pd.DataFrame({
             "ID": [ids[i] for i in linhas],
@@ -267,7 +291,11 @@ def _render_exclusao(cfg, ids: List[str], sel: List[int], excl_itens: dict, impr
     """Grava a exclusao na configuracao ("#k@impressao"), com motivo. Nada e' apagado do arquivo de dados."""
     excl_cfg = set(excl_itens)
     st.divider()
-    st.markdown("**" + _tx("Excluir amostras da análise", "Exclude samples from the analysis") + "**")
+    st.markdown("**" + _tx("Excluir amostras da análise", "Exclude samples from the analysis") + "**", help=_tx(
+        "Só exclua uma amostra com um defeito que você sabe explicar (bolha, cubeta suja, erro de preparo). Excluir "
+        "para melhorar o resultado inflaciona a métrica; por isso o motivo é obrigatório e vai para o model card.",
+        "Only exclude a sample with a defect you can explain (bubble, dirty cuvette, preparation error). Excluding to "
+        "improve the result inflates the metric; that is why the reason is required and goes into the model card."))
     if st.session_state.get("ultima_pasta"):
         st.warning(_tx(
             "Já existe um resultado nesta sessão. Excluir amostras depois de ver o resultado é risco de viés de "

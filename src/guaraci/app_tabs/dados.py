@@ -121,7 +121,11 @@ def render_campos(pq, cfg_base, specs: Dict, valores: Dict, widget_para_campo: C
     blocos, n_ocultos = blocos_visiveis(modo, [k for k in _DADOS_KEYS if k in specs])
     if n_ocultos:
         st.caption((f"{n_ocultos} opções ocultas: não se aplicam ao modo '{modo}'." if pt else
-                    f"{n_ocultos} options hidden: they do not apply to mode '{modo}'."))
+                    f"{n_ocultos} options hidden: they do not apply to mode '{modo}'."),
+                   help=("Cada modo de entrada usa só parte das opções (HSI, ICP, EEM...). Esconder o resto evita "
+                         "preencher algo que não teria efeito. Trocando o modo, elas aparecem." if pt else
+                         "Each input mode uses only part of the options (HSI, ICP, EEM...). Hiding the rest avoids "
+                         "filling something that would have no effect. Change the mode and they appear."))
     for rot_pt, rot_en, ks, recolhido in blocos:
         rotulo = rot_pt if pt else rot_en
         caixa = st.expander(rotulo, expanded=False) if recolhido else st.container()

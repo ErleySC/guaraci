@@ -1047,7 +1047,7 @@ _subtitulo = app_nav.subtitulo(_pagina_atual, _pt)
 # A instrucao "Tema: claro / Trocar em ⋮ → Settings → Theme" saiu do topo de toda tela (W7, pesquisa de
 # 2026-12-26): era instrucao de menu do framework, nao conteudo. O caminho para trocar o tema fica na tela
 # Visualizacao, onde se escolhe cor.
-_c_tit, _c_rel, _c_mod = st.columns([8, 1.6, 1.6])
+_c_tit, _c_rel, _c_mod = st.columns([5, 2.5, 2.5])   # 8/1.6/1.6 cortava os dois botoes abaixo de ~1366 px
 with _c_tit:
     st.markdown(
         f'<div class="gua-topo"><h1>{_titulo}</h1>'
