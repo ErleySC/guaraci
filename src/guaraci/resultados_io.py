@@ -871,6 +871,30 @@ def _md_tabela(linhas: List[Tuple[str, str]],
     return "\n".join(out)
 
 
+def _bloco_amostras_excluidas(cfg: Any, T: Any) -> List[str]:
+    """Aviso do model card quando `excluir_amostras` tirou amostras a mao (tela Explorar amostras do web).
+    Vazio quando nada foi excluido. Os ids sao posicoes na ordem de leitura (`#k`), nunca nomes de arquivo."""
+    info = getattr(cfg, "exclusao_amostras_info", None) or {}
+    ids = list(info.get("ids") or [])
+    if not ids:
+        return []
+    lista = ", ".join(ids[:30]) + (" ..." if len(ids) > 30 else "")
+    return [
+        T("> ## ⚠️ AMOSTRAS EXCLUIDAS A MAO", "> ## ⚠️ SAMPLES EXCLUDED BY HAND"),
+        ">",
+        T(f"> {len(ids)} de {info.get('n_total', '?')} espectros sairam da analise antes da particao "
+          f"(`excluir_amostras`): {lista}. Motivo declarado: {info.get('motivo', '-')}.",
+          f"> {len(ids)} of {info.get('n_total', '?')} spectra left the analysis before the split "
+          f"(`excluir_amostras`): {lista}. Stated reason: {info.get('motivo', '-')}."),
+        ">",
+        T("> Excluir amostras depois de ver um resultado e' risco de vies de selecao: as metricas abaixo valem para "
+          "o conjunto que sobrou, e quem le precisa saber quando e por que a exclusao foi feita.",
+          "> Excluding samples after seeing a result risks selection bias: the metrics below hold for the remaining "
+          "set, and readers need to know when and why the exclusion was made."),
+        "",
+    ]
+
+
 def generate_model_card(pasta: str, cfg: "Config", resumo: Dict[str, object],
                       hw: Dict[str, Any], classes_unicas: np.ndarray) -> None:
     """Gera `model_card.md` (secoes de Mitchell et al. 2019, adaptado a um
@@ -1124,6 +1148,7 @@ def generate_model_card(pasta: str, cfg: "Config", resumo: Dict[str, object],
             (R("Imbalance ratio"), f"{resumo.get('Imbalance ratio', 'n/a')}"),
         ]),
         "",
+        *_bloco_amostras_excluidas(cfg, T),
         T("## 4. Metricas de Desempenho (validacao cruzada)",
           "## 4. Performance Metrics (cross-validation)"),
         "",

@@ -11,6 +11,7 @@ REQUIRES = [
     "numpy<3.0,>=1.24",
     'streamlit<2.0,>=1.54; extra == "web"',
     'psutil<8.0,>=5.9; extra == "web"',
+    'plotly<8.0,>=5.24; extra == "web"',
     'fpdf2<3.0,>=2.8.8; extra == "reports"',
     'brukeropus<2.0,>=1.4; extra == "opus"',
     'rainbow-api<2.0,>=1.5; (python_version < "3.14") and extra == "hplc"',
@@ -26,7 +27,7 @@ def metadados(monkeypatch):
 
 
 def test_requisitos_do_extra_filtra_por_extra_e_ignora_o_all(metadados):
-    assert ex.requisitos_do_extra("web") == ["streamlit<2.0,>=1.54", "psutil<8.0,>=5.9"]
+    assert ex.requisitos_do_extra("web") == ["streamlit<2.0,>=1.54", "psutil<8.0,>=5.9", "plotly<8.0,>=5.24"]
     assert ex.requisitos_do_extra("opus") == ["brukeropus<2.0,>=1.4"]
     assert ex.requisitos_do_extra("all") == []          # o extra `all` so' aponta para os outros
     assert ex.requisitos_do_extra("inexistente") == []
@@ -54,11 +55,11 @@ def test_sem_metadados_do_pacote_devolve_vazio(monkeypatch):
 def test_plano_so_inclui_o_que_falta_e_deixa_benchmark_de_fora(metadados, monkeypatch):
     import importlib.util as iu
     real = iu.find_spec
-    faltam = {"streamlit", "psutil", "brukeropus", "rainbow"}
+    faltam = {"streamlit", "psutil", "plotly", "brukeropus", "rainbow"}
     monkeypatch.setattr(iu, "find_spec", lambda m, *a, **k: None if m.split(".")[0] in faltam else real(m, *a, **k))
     plano = ex.plano_instalacao()
     assert "web" in plano and "opus" in plano and "benchmark" not in plano
-    assert plano["web"] == ["streamlit<2.0,>=1.54", "psutil<8.0,>=5.9"]
+    assert plano["web"] == ["streamlit<2.0,>=1.54", "psutil<8.0,>=5.9", "plotly<8.0,>=5.24"]
     assert "benchmark" in ex.plano_instalacao(incluir_benchmark=True) or True      # xgboost pode estar instalado
 
 

@@ -4403,6 +4403,46 @@ def _converter_sinal_entrada(cfg, X_raw, wavenumbers, rotulos, conc, mae_id, met
     return X_conv, rotulos, conc, mae_id, metadados_df
 
 
+def _excluir_amostras_marcadas(cfg, X_raw, rotulos, conc, mae_id, metadados_df):
+    """`excluir_amostras` (ids "#k" = k-esimo espectro na ordem de leitura, os da tela Explorar amostras do web).
+    Recusa lista sem motivo, id fora da faixa ou total diferente do gravado junto (a pasta mudou e as posicoes
+    tambem). Registra `cfg.exclusao_amostras_info` para o model card e a ficha anti-vazamento."""
+    cfg.exclusao_amostras_info = None   # atributo de execucao (nao e' campo da Config)
+    lista = [str(s).strip() for s in (getattr(cfg, "exclude_samples", None) or ()) if str(s).strip()]
+    if not lista:
+        return X_raw, rotulos, conc, mae_id, metadados_df
+    n = int(len(X_raw))
+    total = int(getattr(cfg, "exclude_samples_total", 0) or 0)
+    if total and total != n:
+        raise ValueError(f"excluir_amostras foi feita com {total} espectros, mas agora foram lidos {n}: as posicoes "
+                         f"(#1, #2, ...) mudaram. Refaca a exclusao na tela Explorar amostras ou esvazie a lista.")
+    motivo = str(getattr(cfg, "exclude_samples_reason", "") or "").strip()
+    if not motivo:
+        raise ValueError("excluir_amostras sem motivo: preencha excluir_amostras_motivo (vai para o model card).")
+    posicoes = []
+    for s in lista:
+        try:
+            k = int(s.lstrip("#"))
+        except ValueError:
+            raise ValueError(f"excluir_amostras: '{s}' nao e' um id valido (use #1, #2, ...).") from None
+        if not 1 <= k <= n:
+            raise ValueError(f"excluir_amostras: '{s}' fora da faixa (ha' {n} espectros).")
+        posicoes.append(k - 1)
+    fica = np.ones(n, dtype=bool)
+    fica[sorted(set(posicoes))] = False
+    ids = [f"#{k + 1}" for k in sorted(set(posicoes))]
+    log.warning(f"[AVISO] excluir_amostras: {len(ids)} de {n} espectros saem da analise antes da particao "
+                f"({', '.join(ids[:20])}{' ...' if len(ids) > 20 else ''}). Motivo: {motivo}. Fica registrado no "
+                f"model card e na ficha anti-vazamento.")
+    cfg.exclusao_amostras_info = {"ids": ids, "n_total": n, "motivo": motivo}
+    X_raw, rotulos = X_raw[fica], rotulos[fica]
+    conc = conc[fica] if conc is not None else None
+    mae_id = mae_id[fica] if mae_id is not None else None
+    if metadados_df is not None and len(metadados_df) == n:
+        metadados_df = metadados_df.loc[fica].reset_index(drop=True)
+    return X_raw, rotulos, conc, mae_id, metadados_df
+
+
 def _etapa_carregar_e_validar(*, cfg):
     """Etapas 1-1c2: carrega os dados (mae_id + metadados), trunca a faixa espectral, exclui classes, cria as pastas de saida, valida a integridade e roda a auditoria de delineamento.
 
@@ -4417,6 +4457,10 @@ def _etapa_carregar_e_validar(*, cfg):
         conc = np.asarray(conc, dtype=float)
     if mae_id is not None:
         mae_id = np.asarray(mae_id, dtype=str)
+
+    # --- 1-0. Amostras excluidas a mao (excluir_amostras), antes de tudo: posicoes da ordem de leitura -----
+    X_raw, rotulos, conc, mae_id, metadados_df = _excluir_amostras_marcadas(
+        cfg, X_raw, rotulos, conc, mae_id, metadados_df)
 
     if cfg.grouping_guarantee != "high":
         log.info(f"[WARNING] Grouping guarantee: {cfg.grouping_guarantee.upper()} "

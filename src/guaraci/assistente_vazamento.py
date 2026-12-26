@@ -381,6 +381,18 @@ def itens(cfg: Any = None, dados: Optional[ResumoDados] = None, resultado: Optio
                           "no result: state whether each class was measured in several sessions.")
     out.append(Item("confundimento", ("Classe x sessao", "Class x session")[L], e, d[L]))
 
+    # 7b. amostras excluidas a mao (tela Explorar amostras / chave excluir_amostras)
+    excl = [str(x) for x in (g("exclude_samples", ()) or ())]
+    if excl:
+        motivo = str(g("exclude_samples_reason", "") or "").strip() or ("sem motivo", "no reason")[L]
+        e, d = ATENCAO, (f"{len(excl)} amostra(s) excluida(s) a mao ({', '.join(excl[:12])}"
+                         f"{' ...' if len(excl) > 12 else ''}); motivo: {motivo}. Se a exclusao veio depois de ver um "
+                         "resultado, e' risco de vies de selecao: declare quando e por que excluiu.",
+                         f"{len(excl)} sample(s) excluded by hand ({', '.join(excl[:12])}"
+                         f"{' ...' if len(excl) > 12 else ''}); reason: {motivo}. If the exclusion came after seeing a "
+                         "result, it risks selection bias: state when and why you excluded them.")
+        out.append(Item("amostras_excluidas", ("Amostras excluidas a mao", "Samples excluded by hand")[L], e, d[L]))
+
     # 8. populacao de interesse
     out.append(Item("populacao", ("Teste representa a populacao do estudo", "Test represents the study population")[L], DECLARAR,
                     ("declare de onde vem o teste (lotes, safras, equipamento) e se e' a mesma populacao sobre a "

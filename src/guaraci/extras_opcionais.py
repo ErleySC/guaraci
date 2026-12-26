@@ -168,7 +168,7 @@ def aviso_de_recurso(e: ExtraOpcional, lang: str = "PT") -> str:
 #: Os de formato/recurso vem de `EXTRAS`; `benchmark` (xgboost, shap) fica de fora do plano padrao: e' grande e so'
 #: serve a comparacao com outros algoritmos.
 EXTRAS_DE_CONFORTO: Dict[str, Tuple[str, ...]] = {
-    "web": ("streamlit", "psutil"),
+    "web": ("streamlit", "psutil", "plotly"),
     "reports": ("fpdf", "docx", "openpyxl", "pptx"),
 }
 

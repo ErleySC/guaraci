@@ -65,6 +65,81 @@ def _sincronizar_widgets_com_cfg(pq, cfg, apenas_chaves=None) -> None:
         st.session_state[f"w_{s['key']}"] = valor
 
 
+#: Blocos da tela Dados, na ordem em que a pessoa preenche. (rotulo PT, rotulo EN, campos, recolhido?)
+_BLOCOS_DADOS = [
+    ("Arquivo", "File", ["pasta_dados", "arquivo_csv", "arquivo_variavel_dados", "arquivo_variavel_eixo",
+                         "hsi_pasta_dataset"], False),
+    ("Classes, grupos e teor", "Classes, groups and content",
+     ["coluna_classe", "coluna_concentracao", "coluna_grupo", "arquivo_grupos", "unidade_agrupamento",
+      "excluir_classes"], False),
+    ("Eixo, faixa e técnica", "Axis, range and technique",
+     ["tecnica_analitica", "perfil_matriz", "perfil_tecnica", "eixo_unidade", "faixas_excluir", "saturacao",
+      "sinal_entrada", "sinal_referencia"], False),
+    ("Opções deste modo de entrada", "Options of this input mode",
+     ["imagem_incluir_textura", "imagem_referencia", "imagem_segmentacao",
+      "hsi_calibracao", "hsi_referencia_branco", "hsi_referencia_escuro", "hsi_eixo_bandas", "hsi_validacao",
+      "hsi_cv_dobras", "hsi_eixo_espectral", "hplc_detector", "cromatografia_canal", "espectro_max_pontos",
+      "cromatograma_max_pontos", "eem_espalhamento", "eem_espalhamento_largura_nm", "eem_raman",
+      "parafac_nao_negativo", "icp_unidade", "icp_coluna_amostra", "icp_coluna_tipo", "icp_coluna_sessao",
+      "icp_padrao_interno", "icp_politica_censura", "icp_limiar_censura", "icp_log"], True),
+    ("Saída e ajustes automáticos", "Output and automatic adjustments",
+     ["pasta_saida", "ajuste_automatico", "aplicar_correcoes_locais"], True),
+]
+
+
+def blocos_visiveis(modo: str, campos=None):
+    """[(rotulo PT, rotulo EN, [campos], recolhido)] so' com os campos que se aplicam a `modo`, e o numero de
+    campos ocultos. Puro (sem Streamlit) para poder ser testado. Campo de `_DADOS_KEYS` que nenhum bloco
+    lista cai num bloco final recolhido: campo novo nunca some da tela por esquecimento."""
+    import types
+    from guaraci import contexto as _contexto
+    campos = list(_DADOS_KEYS if campos is None else campos)
+    cfg_modo = types.SimpleNamespace(mode=modo)
+    visiveis = set(_contexto.campos_visiveis(cfg_modo, [k for k in campos if k != "modo_entrada"]))
+    if modo in ("csv", "multielementar", "sintetico"):
+        visiveis.discard("pasta_dados")   # a fonte e' o arquivo (ou nenhuma, no sintetico), nao uma pasta
+    listados = {k for _pt, _en, ks, _r in _BLOCOS_DADOS for k in ks}
+    blocos = []
+    for pt, en, ks, recolhido in _BLOCOS_DADOS:
+        ks_v = [k for k in ks if k in visiveis]
+        if ks_v:
+            blocos.append((pt, en, ks_v, recolhido))
+    sobra = [k for k in campos if k != "modo_entrada" and k in visiveis and k not in listados]
+    if sobra:
+        blocos.append(("Outras opções", "Other options", sobra, True))
+    n_ocultos = len([k for k in campos if k != "modo_entrada"]) - len(visiveis)
+    return blocos, n_ocultos
+
+
+def render_campos(pq, cfg_base, specs: Dict, valores: Dict, widget_para_campo: Callable,
+                  T: Callable[[str], str] = lambda s: s) -> None:
+    """Modo de entrada primeiro; depois os blocos que se aplicam a ele (ver `blocos_visiveis`)."""
+    pt = st.session_state.get("lang") != "EN"
+    s_modo = specs["modo_entrada"]
+    valores["modo_entrada"] = widget_para_campo(s_modo, pq.attr_para_yaml(s_modo, cfg_base))
+    modo = str(valores["modo_entrada"] or "")
+    blocos, n_ocultos = blocos_visiveis(modo, [k for k in _DADOS_KEYS if k in specs])
+    if n_ocultos:
+        st.caption((f"{n_ocultos} opções ocultas: não se aplicam ao modo '{modo}'." if pt else
+                    f"{n_ocultos} options hidden: they do not apply to mode '{modo}'."))
+    for rot_pt, rot_en, ks, recolhido in blocos:
+        rotulo = rot_pt if pt else rot_en
+        caixa = st.expander(rotulo, expanded=False) if recolhido else st.container()
+        with caixa:
+            if not recolhido:
+                st.markdown(f"**{rotulo}**")
+            cols = st.columns(2)
+            for i, k in enumerate(ks):
+                with cols[i % 2]:
+                    valores[k] = widget_para_campo(specs[k], pq.attr_para_yaml(specs[k], cfg_base))
+            if "coluna_grupo" in ks and not str(valores.get("coluna_grupo") or "").strip() \
+                    and not str(valores.get("arquivo_grupos") or "").strip() and modo in ("csv", "multielementar"):
+                st.warning("Sem coluna de grupo nem arquivo de grupos, a validação não é agrupada: réplicas da "
+                           "mesma amostra podem cair no treino e no teste, e o acerto sai otimista." if pt else
+                           "Without a group column or group file, validation is not grouped: replicates of the "
+                           "same sample may fall in both training and test, and the accuracy comes out optimistic.")
+
+
 def render(pq, cfg_base, specs: Dict, valores: Dict,
            widget_para_campo: Callable, cfg_path: str,
            T: Callable[[str], str] = lambda s: s) -> None:
@@ -177,12 +252,12 @@ def render(pq, cfg_base, specs: Dict, valores: Dict,
                 nome=os.path.basename(upl_g.name)))
 
     # ---- Path / config fields ---------------------------------------------
+    # W1 (pesquisa de interface, 2026-12-26): a tela mostrava os ~50 campos de uma vez, HSI, ICP e EEM
+    # inclusive, com a pasta de entrada perdida no meio. Agora: primeiro o modo, depois so' o que se aplica a
+    # ele (`contexto.campos_visiveis`, o mesmo filtro da CLI), em blocos Arquivo -> Classes e grupos -> Eixo e
+    # faixa; opcoes proprias do modo e de saida ficam recolhidas. Campo oculto mantem o valor de `cfg_base`.
     st.divider()
-    col_d1, col_d2 = st.columns(2)
-    for i, k in enumerate(_DADOS_KEYS):
-        s = specs[k]
-        with (col_d1 if i % 2 == 0 else col_d2):
-            valores[k] = widget_para_campo(s, pq.attr_para_yaml(s, cfg_base))
+    render_campos(pq, cfg_base, specs, valores, widget_para_campo, T)
 
     # ---- Data statistics preview -------------------------------------------
     st.divider()
