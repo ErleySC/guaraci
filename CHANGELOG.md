@@ -53,8 +53,12 @@ Muda número só no DUPLEX (conjuntos de calibração e validação escolhidos p
 
 Nada foi publicado; nenhum número muda. Deixa pronto o que a primeira Release com DOI e o envio ao PyPI precisam
 (`docs/contribuir/publicar_release.md`).
-- **Comando `guaraci-chemometrics`**, o mesmo programa que `guaraci`, para `uvx guaraci-chemometrics` e
-  `pipx run guaraci-chemometrics`. A distribuição continua `guaraci-chemometrics` e o módulo continua `guaraci`.
+- **A distribuição passa a se chamar `guaraci-lab`** (era `guaraci-chemometrics`, nunca publicada). O módulo e o
+  comando continuam `guaraci`, e modelos `.joblib` salvos seguem abrindo. Quem instalou a partir da pasta deve rodar
+  `pip uninstall guaraci-chemometrics` antes de reinstalar.
+- **Comando `guaraci-lab`**, o mesmo programa que `guaraci`, para `uvx guaraci-lab` e `pipx run guaraci-lab`.
+- **Aviso de colisão:** o pacote `guaraci` do PyPI (outro projeto) instala o mesmo módulo e o mesmo comando
+  `guaraci`; os dois não podem ficar no mesmo ambiente (READMEs e `docs/usuario/instalacao.md`).
 - **Commit no pacote do PyPI.** O wheel construído a partir do sdist (o caminho do `python -m build` e do PyPI) saía
   sem commit, e a tela Sobre dizia `commit desconhecido`. O `setup.py` agora grava o commit na cópia do sdist.
 - **README do PyPI sem link quebrado.** Os 17 links relativos do README (LICENSE, SECURITY.md, docs/...) viravam 404
