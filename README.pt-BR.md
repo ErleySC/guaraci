@@ -78,8 +78,11 @@ inteiro (auditoria do delineamento, validação agrupada, holdout, relatório) s
 **Cenários sintéticos prontos** (`guaraci exemplo <cenário>`): `explorar`, `classificar`, `quantificar`, `multielementar`, `comparar`, `imagem`, `hsi`, `transferir`, `monitorar`, `pares`, `fluorescencia_eem`, `cromatograma_gcms`, `vip`.
 <!-- guaraci:tecnicas:fim -->
 
-Estar nesta lista quer dizer que a técnica tem perfil, cenário sintético e testes; **não** quer dizer que ela foi
-conferida com dado real daquela técnica. Quais foram está em [O que já rodou com dado real](#o-que-já-rodou-com-dado-real).
+Estar nesta lista quer dizer que a técnica tem uma entrada no catálogo de técnicas (`tecnica_analitica: raman` no
+`config.yaml`, ou a tela [2.4]: faixa e unidade do eixo, pré-processamento recomendado, formatos aceitos) e testes.
+Perfis de matriz prontos (`perfil_matriz`, listados por `guaraci perfis`) existem só para 8 configurações de NIR, Vis-NIR
+e imagem; as outras técnicas usam a entrada do catálogo ou o perfil `generico`. Os cenários sintéticos são um por tarefa
+(lista acima), não um por técnica. Nada disso quer dizer que a técnica foi conferida com dado real dela. Quais foram está em [O que já rodou com dado real](#o-que-já-rodou-com-dado-real).
 
 O mapa técnica × tarefa × comando × exemplo sintético × teste é gerado do catálogo em
 [`docs/qualidade/mapa_tecnica_tarefa.md`](docs/qualidade/mapa_tecnica_tarefa.md).

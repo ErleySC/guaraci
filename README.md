@@ -76,8 +76,11 @@ whole study (design audit, grouped validation, holdout, report) without writing 
 **Ready synthetic scenarios** (`guaraci exemplo <scenario>`): `explorar`, `classificar`, `quantificar`, `multielementar`, `comparar`, `imagem`, `hsi`, `transferir`, `monitorar`, `pares`, `fluorescencia_eem`, `cromatograma_gcms`, `vip`.
 <!-- guaraci:tecnicas:fim -->
 
-A technique on this list has a profile, a synthetic scenario and tests; that is **not** the same as having been
-checked on real data from that technique. Which ones were is in [What has been run on real data](#what-has-been-run-on-real-data).
+A technique on this list has an entry in the technique catalogue (`tecnica_analitica: raman` in `config.yaml`, or
+screen [2.4]: axis range and unit, recommended preprocessing, accepted file formats) and tests. Ready matrix profiles
+(`perfil_matriz`, listed by `guaraci perfis`) exist only for 8 NIR, Vis-NIR and image set-ups; the other techniques
+use the catalogue entry or the `generico` profile. The synthetic scenarios are one per task (list above), not one per
+technique. None of that is the same as having been checked on real data from that technique. Which ones were is in [What has been run on real data](#what-has-been-run-on-real-data).
 
 The map technique × task × command × synthetic example × test is generated from the
 catalogue in [`docs/qualidade/mapa_tecnica_tarefa.md`](docs/qualidade/mapa_tecnica_tarefa.md).
