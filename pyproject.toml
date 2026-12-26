@@ -99,6 +99,9 @@ cores = ["glasbey>=0.2", "colorcet>=3.0"]
 # MATLAB .mat v7.3 e HDF5 (.h5) -- arquivo_matrizes.py (modos hsi e csv). BSD-3,
 # compativel com GPL-3.0-or-later. O .mat v4-v7 usa so' o scipy (base).
 hdf5 = ["h5py>=3.8,<4.0"]
+# Servidor MCP por stdio (`guaraci mcp`, servidor_mcp.py) -- SDK oficial `mcp`, MIT (compativel com
+# GPL-3.0-or-later). Fora de `all` de proposito: so' quem liga um assistente de IA precisa dele.
+mcp = ["mcp>=2.4,<3"]
 all = ["guaraci-chemometrics[web,reports,benchmark,imagem,robusto,opus,spc,rmn,hplc,multiway,cores,hdf5]"]
 # Dev-only -- NUNCA em requirements.txt (manifesto de deploy do Streamlit
 # Cloud): nada disto roda em producao. Ferramentas de teste e dos gates da CI

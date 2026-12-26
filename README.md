@@ -219,6 +219,10 @@ guaraci run config.yaml                       # 2. run straight from config.yaml
 guaraci web                                   # 3. web app (browser, local mode)
 ```
 
+An AI assistant that speaks MCP can drive the same steps: `guaraci mcp --raiz FOLDER` (extra `.[mcp]`) is a
+stdio-only server that checks and runs a `config.yaml`, reads the reports and predicts with the portable JSON model,
+never a `.joblib`. See MANUAL §5.11 and [`SECURITY.md`](SECURITY.md).
+
 `guaraci web` opens the web app in **local mode** (free paths, `.joblib` models, bound to 127.0.0.1). Plain `streamlit run app_quimiometria.py` starts the **server mode** (upload only, isolated session folder, portable JSON model only) — the safe default for anything reachable from a network. See [`SECURITY.md`](SECURITY.md).
 
 ## Profiles — how you switch techniques

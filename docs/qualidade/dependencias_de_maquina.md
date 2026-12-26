@@ -55,6 +55,7 @@ Todo uso de memória livre, CPU, relógio, caminho de máquina, variável de amb
 | `tests/test_revisao_cega_r5.py` | ambiente | isolado | não era necessário | herda o ambiente e sobrescreve o que importa (HOME, PYTHONPATH, MPLBACKEND...) ou le uma chave opt-in |
 | `tests/test_saida_sem_caminho_da_maquina.py` | ambiente | isolado | não era necessário | herda o ambiente e sobrescreve o que importa (HOME, PYTHONPATH, MPLBACKEND...) ou le uma chave opt-in |
 | `tests/test_sanitizar_saidas.py` | caminho | legitimo | não era necessário | textos de entrada do sanitizador (usuario ficticio) |
+| `tests/test_servidor_mcp.py` | ambiente | legitimo | não era necessário | repassa o PYTHONPATH ao processo filho do servidor MCP para ele importar este checkout, e fixa GUARACI_IDIOMA; nao le nada da maquina |
 | `tests/test_simulador_espectral.py` | ambiente | legitimo | não era necessário | le e apaga (monkeypatch) GUARACI_SINTETICO_CENARIO para provar que o padrao do usuario e' 'nir' e que a suite fixa 'classico'; a variavel e' o proprio objeto do teste |
 | `tests/test_suite_sem_tk.py` | ambiente | isolado | não era necessário | herda o ambiente e sobrescreve TCL_LIBRARY/TK_LIBRARY com pastas inexistentes, para quebrar o Tk de proposito |
 | `tests/test_tarefas_cli.py` | ambiente | isolado | não era necessário | herda o ambiente e sobrescreve o que importa (HOME, PYTHONPATH, MPLBACKEND...) ou le uma chave opt-in |

@@ -121,5 +121,22 @@ programa desconhecido.
 - Nunca assine um `.joblib` recebido por e-mail ou link público.
 - Em deploy público, deixe `GUARACI_LOCAL_MODE` **desligado**.
 
+## Servidor MCP (`guaraci mcp`)
+
+O servidor MCP deixa um assistente de IA pedir ao GUARACI o que o terminal já faz. Trate o que o assistente pede como
+entrada não confiável: um modelo de linguagem pode ser induzido por texto de terceiros a pedir outra coisa. Por isso:
+
+- **Só stdio.** Não há porta de rede nem HTTP; o cliente inicia o processo e fala pelo stdin/stdout.
+- **Só dentro de `--raiz`.** Todo caminho é resolvido (links seguidos) e recusado se cair fora da raiz.
+- **Nunca pickle.** `prever` e `descrever_modelo` aceitam só o modelo portátil `.json`; `.joblib`, `.pkl` e
+  `.pickle` são recusados antes de qualquer leitura (teste com um pickle que gravaria um arquivo ao carregar).
+- **A análise vem do `config.yaml`.** `rodar_analise` recebe só o caminho do arquivo e roda `guaraci run` num
+  processo separado; o servidor não edita o `config.yaml`. Um `config.yaml` com `pasta_saida` fora da raiz grava lá,
+  como no terminal: revise o arquivo antes de pedir a execução.
+- **Leitura limitada:** só arquivos de texto, até 256 KB cada.
+
+O que isso não resolve: quem controla a pasta raiz controla o que o assistente lê e roda. Não aponte `--raiz` para
+uma pasta com dados que você não quer mostrar ao serviço do assistente.
+
 ---
 *Ver também `docs/cientifico/validacao_numerica.md` (validação numérica) e `MANUAL.md`.*
