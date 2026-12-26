@@ -3535,7 +3535,7 @@ def _etapa_diagnosticos_e_figuras(*, P_pls, T_pls, X_processed, X_raw, Y_bin, Y_
     # acima); reportado no resumo/console/model card.
     _dmodx_res = cast(Dict[str, Any], dmodx(
         Q, n_variaveis=X_processed.shape[1],
-        n_componentes=n_opt, n_amostras=X_processed.shape[0]))
+        n_componentes=n_opt, n_amostras=X_processed.shape[0], q_lim=q_lim))
     if should_generate(cfg, "confusao"):
         fig4_confusao(cm_mat, lb.classes_, rotulos, pred_lab, cfg, pasta)
     if should_generate(cfg, "roc"):

@@ -13,6 +13,13 @@ Primeira versão com etiqueta nunca movida e a primeira pensada para Release com
 Muda número em dois casos, ambos descritos abaixo: conjuntos escolhidos por **DUPLEX** e execuções com CSV **sem**
 `coluna_grupo`, que agora são recusadas no pré-voo. O Python mínimo continua 3.11.
 
+### Limite do DModX
+
+- "Amostras fora do DModX" contradizia os outliers Q (33 % contra 0 % no exemplo de classificação).
+  O limite F do SIMCA supõe resíduos independentes por variável; em espectro rejeitava muito mais que
+  os 5 % nominais. Agora o DModX crítico é o próprio limite Q na escala DModX, e as duas contagens
+  coincidem. Quem citou o número de amostras fora do DModX deve refazê-lo.
+
 ### Interface web e dependências
 
 - `guaraci web` passa a abrir o navegador (a ajuda já dizia que abria).

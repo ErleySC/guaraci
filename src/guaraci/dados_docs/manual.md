@@ -1020,6 +1020,10 @@ crítico + número de amostras fora) no console, `resumo_modelo.txt` e
 `model_card.md`. DModX é sempre reportado (classificação); DModY aparece
 quando há regressão (Quantificação).
 
+O DModX crítico é o limite Q de 95 % escrito na escala DModX, então "amostras fora do DModX" são
+as mesmas que os outliers Q. O limite F do SIMCA não é usado: ele supõe resíduo independente por
+variável e, em espectro, rejeitava muito mais que os 5 % nominais.
+
 **Comparação de modelos (Auto-Benchmark):** PLS-DA vs. SVM RBF vs. *Random
 Forest* vs. *Gradient Boosting* vs. XGBoost, sob a mesma validação cruzada
 *group-aware*. Curvas DET e interpretabilidade via **SHAP**

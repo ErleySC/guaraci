@@ -2707,7 +2707,7 @@
         "forma": "funcao"
       },
       "dmodx": {
-        "assinatura": "(Q: numpy.ndarray, n_variaveis: int, n_componentes: int, n_amostras: int, alpha: float = 0.05) -> dict[str, object]",
+        "assinatura": "(Q: numpy.ndarray, n_variaveis: int, n_componentes: int, n_amostras: int, alpha: float = 0.05, q_lim: Union[None, float] = None) -> dict[str, object]",
         "forma": "funcao"
       },
       "dmody": {

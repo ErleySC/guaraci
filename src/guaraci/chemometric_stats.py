@@ -554,7 +554,8 @@ def combined_distance(T2: np.ndarray, Q: np.ndarray, h0: float, q0: float,
 
 
 def dmodx(Q: np.ndarray, n_variaveis: int, n_componentes: int,
-          n_amostras: int, alpha: float = 0.05) -> Dict[str, object]:
+          n_amostras: int, alpha: float = 0.05,
+          q_lim: Optional[float] = None) -> Dict[str, object]:
     """DModX (Distance to Model X) -- nomenclatura e normalizacao padrao do
     SIMCA-P/Unscrambler (Eriksson et al. 2006, "Multi- and Megavariate Data
     Analysis", cap. 9) para o MESMO Q-residuo ja calculado por
@@ -570,6 +571,11 @@ def dmodx(Q: np.ndarray, n_variaveis: int, n_componentes: int,
         DModX_critico       = sqrt(F_crit(alpha; K-A, (N-A-1)(K-A)))
 
     K = n_variaveis, A = n_componentes, N = n_amostras.
+
+    Com `q_lim` (o limite Q ja' calculado por `q_residuals_limit`), o critico e' o MESMO limite na
+    escala DModX, e "fora do modelo" e' exatamente `Q > q_lim`. O critico F acima supoe residuos
+    independentes em cada uma das K-A variaveis; num espectro eles sao correlacionados e o limite
+    rejeitava ~29% de amostras do proprio modelo (nominal 5%). O pipeline sempre passa `q_lim`.
     """
     Q = np.asarray(Q, dtype=float)
     K, A, N = int(n_variaveis), int(n_componentes), int(n_amostras)
@@ -581,7 +587,10 @@ def dmodx(Q: np.ndarray, n_variaveis: int, n_componentes: int,
     s0 = s0 if s0 > 1e-12 else 1.0
     dmodx_norm = dmodx_bruto / s0
 
-    dmodx_crit = float(np.sqrt(f_dist.ppf(1 - alpha, df_num, df_den)))
+    if q_lim is None:
+        dmodx_crit = float(np.sqrt(f_dist.ppf(1 - alpha, df_num, df_den)))
+    else:
+        dmodx_crit = float(np.sqrt(q_lim / df_num) / s0)
 
     return {
         "dmodx": dmodx_norm,

@@ -2545,3 +2545,16 @@ def test_pipeline_sem_falha_de_salvamento_reporta_concluido_liso(pq, tmp_path):
     saida = buf.getvalue()
     assert "FALHA(S) DE SALVAMENTO" not in saida
     assert "Pipeline concluido." in saida
+
+
+def test_dmodx_com_q_lim_concorda_com_o_limite_q_em_residuo_correlacionado(pq):
+    """Espectro tem residuo correlacionado; o critico F rejeitava ~29% de amostras do proprio modelo."""
+    rng = np.random.default_rng(0)
+    e = rng.standard_normal((200, 300))
+    for j in range(1, 300):
+        e[:, j] = 0.99 * e[:, j - 1] + 0.14 * e[:, j]
+    Q = np.sum(e ** 2, axis=1)
+    q_lim = pq.q_residuals_limit(Q)
+    res = pq.dmodx(Q, n_variaveis=300, n_componentes=4, n_amostras=200, q_lim=q_lim)
+    assert np.array_equal(res["fora_do_modelo"], Q > q_lim)
+    assert res["n_fora_do_modelo"] / 200 < 0.10
