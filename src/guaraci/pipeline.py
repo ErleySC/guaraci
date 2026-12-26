@@ -32,6 +32,7 @@ import logging
 import os
 import glob
 import time
+import hashlib
 import contextlib
 import functools
 import warnings
@@ -4403,10 +4404,20 @@ def _converter_sinal_entrada(cfg, X_raw, wavenumbers, rotulos, conc, mae_id, met
     return X_conv, rotulos, conc, mae_id, metadados_df
 
 
+def impressao_espectro(linha) -> str:
+    """Impressao curta (12 hex do SHA-256) de um espectro como o leitor o devolve: identifica a amostra sem
+    expor o nome do arquivo. Arredonda a 9 casas e troca -0.0 por 0.0 para nao depender de detalhe de parse."""
+    v = np.round(np.asarray(linha, dtype=np.float64).ravel(), 9) + 0.0
+    return hashlib.sha256(np.ascontiguousarray(v).tobytes()).hexdigest()[:12]
+
+
 def _excluir_amostras_marcadas(cfg, X_raw, rotulos, conc, mae_id, metadados_df):
-    """`excluir_amostras` (ids "#k" = k-esimo espectro na ordem de leitura, os da tela Explorar amostras do web).
-    Recusa lista sem motivo, id fora da faixa ou total diferente do gravado junto (a pasta mudou e as posicoes
-    tambem). Registra `cfg.exclusao_amostras_info` para o model card e a ficha anti-vazamento."""
+    """`excluir_amostras`: itens "#k@impressao" (k-esimo espectro na ordem de leitura + `impressao_espectro` dele),
+    como a tela Explorar amostras do web grava. A posicao sozinha nao basta: se a ordem dos arquivos mudar com o
+    mesmo total, "#k" aponta outra amostra. Por isso a impressao e' obrigatoria e tem de bater com o espectro lido
+    agora; se nao bater, a execucao recusa (e diz para onde a amostra foi, se ela ainda estiver nos dados).
+    Recusa tambem lista sem motivo, id fora da faixa ou total diferente do gravado junto. Registra
+    `cfg.exclusao_amostras_info` para o model card e a ficha anti-vazamento."""
     cfg.exclusao_amostras_info = None   # atributo de execucao (nao e' campo da Config)
     lista = [str(s).strip() for s in (getattr(cfg, "exclude_samples", None) or ()) if str(s).strip()]
     if not lista:
@@ -4419,18 +4430,36 @@ def _excluir_amostras_marcadas(cfg, X_raw, rotulos, conc, mae_id, metadados_df):
     motivo = str(getattr(cfg, "exclude_samples_reason", "") or "").strip()
     if not motivo:
         raise ValueError("excluir_amostras sem motivo: preencha excluir_amostras_motivo (vai para o model card).")
-    posicoes = []
+    impressoes = None   # calculadas uma vez, so' quando preciso
+    posicoes, itens = [], []
     for s in lista:
+        pos_txt, _, imp = s.partition("@")
+        imp = imp.strip().lower()
         try:
-            k = int(s.lstrip("#"))
+            k = int(pos_txt.strip().lstrip("#"))
         except ValueError:
-            raise ValueError(f"excluir_amostras: '{s}' nao e' um id valido (use #1, #2, ...).") from None
+            raise ValueError(f"excluir_amostras: '{s}' nao e' um id valido (use #k@impressao, como a tela Explorar "
+                             f"amostras grava).") from None
         if not 1 <= k <= n:
             raise ValueError(f"excluir_amostras: '{s}' fora da faixa (ha' {n} espectros).")
+        atual = impressao_espectro(X_raw[k - 1])
+        if not imp:
+            raise ValueError(f"excluir_amostras: '{s}' sem a impressao do espectro; so' a posicao nao garante que e' a "
+                             f"mesma amostra. Refaca na tela Explorar amostras ou, se #{k} e' mesmo a amostra certa, "
+                             f"escreva '#{k}@{atual}'.")
+        if imp != atual:
+            if impressoes is None:
+                impressoes = [impressao_espectro(x) for x in X_raw]
+            onde = [f"#{j + 1}" for j, h in enumerate(impressoes) if h == imp]
+            raise ValueError(f"excluir_amostras: o espectro em #{k} nao e' o que foi excluido ('{s}'): a ordem de leitura "
+                             f"mudou. " + (f"Essa amostra agora esta' em {', '.join(onde)}. " if onde else
+                                           "Essa amostra nao esta' mais nos dados. ")
+                             + "Refaca a exclusao na tela Explorar amostras.")
         posicoes.append(k - 1)
+        itens.append((k, f"#{k}@{atual}"))
     fica = np.ones(n, dtype=bool)
     fica[sorted(set(posicoes))] = False
-    ids = [f"#{k + 1}" for k in sorted(set(posicoes))]
+    ids = [t for _, t in sorted(set(itens))]
     log.warning(f"[AVISO] excluir_amostras: {len(ids)} de {n} espectros saem da analise antes da particao "
                 f"({', '.join(ids[:20])}{' ...' if len(ids) > 20 else ''}). Motivo: {motivo}. Fica registrado no "
                 f"model card e na ficha anti-vazamento.")

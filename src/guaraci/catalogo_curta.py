@@ -35,7 +35,7 @@ CURTA: Dict[str, Tuple[str, str]] = {
     'normalizacao': ('Divide cada espectro por uma referencia', 'Divides each spectrum by a reference'),
     'ims_rip_janela': ('Define a janela do pico de referencia', 'Sets the reference peak window'),
     'excluir_classes': ('Remove classes citadas da analise', 'Removes listed classes from the analysis'),
-    'excluir_amostras': ('Tira espectros citados por posicao', 'Removes spectra listed by position'),
+    'excluir_amostras': ('Tira espectros por posicao e impressao', 'Removes spectra by position and fingerprint'),
     'excluir_amostras_motivo': ('Por que as amostras sairam', 'Why the samples were removed'),
     'excluir_amostras_total': ('Total lido quando a lista foi feita', 'Total read when the list was made'),
     'imagem_incluir_textura': ('Soma medidas de textura as de cor', 'Adds texture measures to colour features'),

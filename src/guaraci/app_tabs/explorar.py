@@ -125,7 +125,9 @@ def render(T: Callable[[str], str], tok: Callable[[], Dict[str, str]]) -> None:
 
     ids = list(d["ids"])
     n = len(ids)
-    excl_cfg = {str(x) for x in (getattr(cfg, "exclude_samples", None) or [])}
+    # itens da configuracao: "#k@impressao" (o motor confere a impressao); aqui a tela compara so' a posicao
+    excl_itens = {str(x).partition("@")[0].strip(): str(x).strip() for x in (getattr(cfg, "exclude_samples", None) or [])}
+    excl_cfg = set(excl_itens)
     incluir = np.array([i not in excl_cfg for i in ids], dtype=bool)
     if int(incluir.sum()) < 3:
         st.warning(_tx("Sobram menos de 3 amostras: reinclua amostras para calcular a PCA.",
@@ -257,11 +259,13 @@ def render(T: Callable[[str], str], tok: Callable[[], Dict[str, str]]) -> None:
     else:
         st.caption(_tx("Nenhuma amostra fora dos limites.", "No sample beyond the limits."))
 
-    _render_exclusao(cfg, ids, sel, excl_cfg, d["n_total"])
+    _render_exclusao(cfg, ids, sel, excl_itens, list(d["impressoes"]), d["n_total"])
 
 
-def _render_exclusao(cfg, ids: List[str], sel: List[int], excl_cfg: set, n_total: int) -> None:
-    """Grava a exclusao na configuracao, com motivo. Nada e' apagado do arquivo de dados."""
+def _render_exclusao(cfg, ids: List[str], sel: List[int], excl_itens: dict, impressoes: List[str],
+                     n_total: int) -> None:
+    """Grava a exclusao na configuracao ("#k@impressao"), com motivo. Nada e' apagado do arquivo de dados."""
+    excl_cfg = set(excl_itens)
     st.divider()
     st.markdown("**" + _tx("Excluir amostras da análise", "Exclude samples from the analysis") + "**")
     if st.session_state.get("ultima_pasta"):
@@ -277,7 +281,9 @@ def _render_exclusao(cfg, ids: List[str], sel: List[int], excl_cfg: set, n_total
     b1, b2 = st.columns(2)
     if b1.button(_tx(f"Excluir {len(novos)} marcada(s)", f"Exclude {len(novos)} selected"),
                  disabled=not novos or not motivo.strip(), key="btn_explorar_excluir", use_container_width=True):
-        _gravar(cfg, sorted(excl_cfg | set(novos), key=lambda s: int(s.lstrip("#"))), motivo.strip(), n_total)
+        itens = dict(excl_itens)
+        itens.update({ids[i]: f"{ids[i]}@{impressoes[i]}" for i in sel if ids[i] not in excl_cfg})
+        _gravar(cfg, [itens[k] for k in sorted(itens, key=lambda s: int(s.lstrip("#") or 0))], motivo.strip(), n_total)
     if b2.button(_tx("Reincluir todas", "Re-include all"), disabled=not excl_cfg, key="btn_explorar_reincluir",
                  use_container_width=True):
         _gravar(cfg, [], "", 0)

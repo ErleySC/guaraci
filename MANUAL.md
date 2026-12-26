@@ -2087,16 +2087,22 @@ dos limites. O **ID** é a posição na ordem de leitura (`#1`, `#2`, ...). O no
 no modo servidor): ele não vai para o model card, que viaja com os resultados.
 
 **Excluir amostras.** Com amostras marcadas e um **motivo** escrito (obrigatório), *Excluir N marcada(s)* grava na
-configuração da sessão as chaves `excluir_amostras` (os IDs), `excluir_amostras_motivo` e `excluir_amostras_total`
-(quantos espectros havia). Nada é apagado do arquivo de dados. Na execução seguinte, o pipeline tira essas amostras
+configuração da sessão as chaves `excluir_amostras`, `excluir_amostras_motivo` e `excluir_amostras_total`
+(quantos espectros havia). Cada item de `excluir_amostras` é `#posição@impressão`, por exemplo `#70@872b45e65526`: a
+impressão são os 12 primeiros caracteres do SHA-256 do espectro como foi lido. Ela identifica a amostra sem levar o
+nome do arquivo para o model card. Nada é apagado do arquivo de dados. Na execução seguinte, o pipeline tira essas amostras
 **logo depois de ler os dados, antes de qualquer partição**, e registra a exclusão:
 
 - no **model card**, num quadro "Amostras excluídas à mão" com os IDs, o total e o motivo;
 - na **ficha anti-vazamento**, como item de atenção (excluir depois de ver o resultado é risco de viés de seleção);
 - no log, como `[AVISO] excluir_amostras`.
 
-A execução **recusa** a lista sem motivo, com ID fora da faixa ou quando o total lido agora difere de
-`excluir_amostras_total` (a pasta mudou e as posições também). *Reincluir todas* esvazia a lista. Se já existe um
+A execução **recusa** a lista sem motivo, com ID fora da faixa, com item sem impressão, quando o total lido agora
+difere de `excluir_amostras_total` ou quando o espectro na posição citada não tem a mesma impressão. Esse último caso
+pega a troca de ordem com o mesmo total (arquivos renomeados, pasta copiada em outra ordem): só a posição apontaria
+outra amostra sem aviso. A mensagem diz para qual posição a amostra foi, se ela ainda estiver nos dados. No
+`config.yaml` escrito à mão, um item só com a posição (`#70`) é recusado, e a mensagem traz o item completo daquela
+posição para você conferir e copiar. *Reincluir todas* esvazia a lista. Se já existe um
 resultado na sessão, a tela avisa do risco de viés antes de excluir. As mesmas chaves funcionam no `config.yaml`
 (`guaraci run`).
 

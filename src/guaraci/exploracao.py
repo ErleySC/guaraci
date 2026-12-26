@@ -34,8 +34,8 @@ def carregar_para_explorar(cfg: Any) -> Dict[str, Any]:
     """Espectros da configuracao `cfg` (que nao e' alterada), prontos para a PCA.
 
     Devolve dict: wn (eixo), X_bruto, X (pre-processado), rotulos, grupos (ou None), ids, nomes (nome do arquivo
-    ou ''), n_total (amostras lidas, antes de qualquer filtro), aviso_preproc (texto, vazio se o pre-processamento
-    foi aplicado)."""
+    ou ''), impressoes (`pipeline.impressao_espectro` de cada espectro como foi lido, antes da faixa), n_total
+    (amostras lidas, antes de qualquer filtro), aviso_preproc (texto, vazio se o pre-processamento foi aplicado)."""
     from guaraci.dados_io import load_data
     from guaraci.spectra_preview import remover_faixas_excluidas
     c = copy.deepcopy(cfg)
@@ -45,6 +45,8 @@ def carregar_para_explorar(cfg: Any) -> Dict[str, Any]:
     rot = np.asarray(rot, dtype=str)
     n = len(X)
     ids = np.asarray(ids_das_amostras(n))
+    from guaraci.pipeline import impressao_espectro    # a mesma impressao que o motor confere em excluir_amostras
+    impressoes = np.asarray([impressao_espectro(x) for x in X])
     nomes = (np.asarray([str(a) for a in meta["arquivo"]]) if meta is not None and "arquivo" in getattr(meta, "columns", [])
              and len(meta) == n else np.asarray([""] * n))
     grupos = np.asarray(mae_id, dtype=str) if mae_id is not None and len(mae_id) == n else None
@@ -60,7 +62,7 @@ def carregar_para_explorar(cfg: Any) -> Dict[str, Any]:
     except (AttributeError, TypeError, ValueError):
         pass
     wn, X, _n_rem = remover_faixas_excluidas(wn, X, getattr(c, "exclude_ranges", None))
-    X, rot, ids, nomes = X[fica], rot[fica], ids[fica], nomes[fica]
+    X, rot, ids, nomes, impressoes = X[fica], rot[fica], ids[fica], nomes[fica], impressoes[fica]
     grupos = grupos[fica] if grupos is not None else None
     X_bruto = X
     aviso = ""
@@ -73,7 +75,7 @@ def carregar_para_explorar(cfg: Any) -> Dict[str, Any]:
         Xp = X - X.mean(axis=0)
         aviso = f"{type(e).__name__}: {e}"
     return {"wn": wn, "X_bruto": X_bruto, "X": Xp, "rotulos": rot, "grupos": grupos, "ids": ids,
-            "nomes": nomes, "n_total": n, "aviso_preproc": aviso}
+            "nomes": nomes, "impressoes": impressoes, "n_total": n, "aviso_preproc": aviso}
 
 
 def pca_exploratoria(X: np.ndarray, n_comp: int = 5, incluir: Optional[np.ndarray] = None,
