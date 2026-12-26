@@ -72,10 +72,9 @@ Da pesquisa de interface de 2026-12-26 (nível 2). MANUAL §6, §6.1c e §6.1d.
   linha com as ressalvas. Só lê o que o pipeline já grava.
 - **Explorar amostras** (tela nova, Plotly): scores, T² × Q, espectros e loadings ligados por seleção com laço ou caixa,
   com a tabela das marcadas. Dependência nova no extra `web`: `plotly`.
-- **`excluir_amostras`** (+ `excluir_amostras_motivo`, `excluir_amostras_total`): exclusão de espectros pela posição na
-  ordem de leitura, aplicada antes da partição, com motivo obrigatório e registro no model card e na ficha
-  anti-vazamento. **Muda arquivos do núcleo** (`config.py`, `config_io.py`, `pipeline.py`): o manifesto do núcleo não foi
-  regravado; ver `scripts/verificar_hash_final.py`. Sem a chave, nenhum número muda.
+- **Exclusão de amostras pela tela: fica para depois.** A chave `excluir_amostras` muda o núcleo congelado (`config.py`,
+  `config_io.py`, `pipeline.py`) e espera decisão do autor; nesta rodada a tela Explorar amostras só mostra e marca,
+  sem gravar exclusão.
 - CLI: o "Próximo passo" aponta a tela onde está o campo da fonte ([2.2] para a pasta, [2.3] para o CSV; antes ia
   sempre para [2.3], onde a pasta não aparece); "ainda não escolhida" em vez de "Pasta inválida" na primeira abertura;
   `guaraci run` sem caminho avisa quando o menu guarda outro config.
