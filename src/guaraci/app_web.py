@@ -502,7 +502,6 @@ _TR: Dict[str, Dict[str, str]] = {
     "🧩 Extra modules": {"PT": "🧩 Módulos extras", "EN": "🧩 Extra modules"},
     "⚙️ Advanced parameters": {"PT": "⚙️ Parâmetros avançados", "EN": "⚙️ Advanced parameters"},
     "🖼️ Figures": {"PT": "🖼️ Figuras", "EN": "🖼️ Figures"},
-    "Plots to write": {"PT": "Gráficos a gravar", "EN": "Plots to write"},
     "Essentials of the objective": {"PT": "Essenciais do objetivo", "EN": "Essentials of the objective"},
     "All that apply": {"PT": "Todos os que se aplicam", "EN": "All that apply"},
     "Only the ones I tick": {"PT": "Só os que eu marcar", "EN": "Only the ones I tick"},

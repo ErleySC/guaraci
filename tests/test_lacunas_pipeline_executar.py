@@ -40,7 +40,8 @@ def test_exploratorio_n1_com_tudo_liberado_ddsimca_ignorado_e_hca_comparado(tmp_
     monkeypatch.setattr(pl, "should_generate", lambda cfg, nome: True)
     _rodar(tmp_path, level="N1", auto_adjust=False, objective="exploratorio", figure_selection="todos", compare_hca_pipelines=True,
            run_ddsimca=True, run_opls=True)
-    assert "IGNORADO: nivel N1" in capsys.readouterr().out
+    saida = capsys.readouterr().out   # sem modelo supervisionado, o que foi ligado e nao vale e' avisado no inicio
+    assert "Sem efeito nesta execucao" in saida and "ddsimca" in saida and "[3/7] PCA" in saida
 
 
 def test_classificacao_n2_com_todas_as_opcoes_e_ddsimca_sobre_todas_as_amostras(tmp_path, capsys, monkeypatch):

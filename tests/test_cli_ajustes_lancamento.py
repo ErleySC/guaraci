@@ -224,7 +224,7 @@ def test_exploratorio_roda_com_classe_de_uma_amostra_e_sem_holdout(tmp_path):
     pq.executar(cfg)
     resumo = canonico(next((tmp_path / "o").rglob("resumo_modelo.txt")))   # chaves fixas
     assert re.search(r"Total samples\s+:\s+25\b", resumo) and re.search(r"Total classes\s+:\s+4\b", resumo)
-    assert "nao valida o modelo" in resumo
+    assert re.search(r"Method\s+:\s+PCA\b", resumo) and "Validation" not in resumo   # nao ha' modelo a validar
 
 
 def test_classificacao_com_classe_de_uma_amostra_continua_recusada(tmp_path):

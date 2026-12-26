@@ -843,6 +843,12 @@ def _pdf_blocos(pdf: Any, blocos: List[tuple], _a: Any) -> None:
 
 def _pdf_hsi(pasta: str, projeto: Dict) -> io.BytesIO:
     """PDF da execucao HSI (blocos de `_blocos_hsi`, mesma capa e rodape dos outros PDFs)."""
+    return _pdf_de_blocos(pasta, projeto, _blocos_hsi(pasta),
+                          _T("Imageamento hiperespectral (HSI)", "Hyperspectral imaging (HSI)"))
+
+
+def _pdf_de_blocos(pasta: str, projeto: Dict, blocos: List[tuple], subtitulo: str) -> io.BytesIO:
+    """PDF de um relatorio em blocos neutros: capa, cabecalho e rodape iguais aos outros PDFs."""
     import unicodedata
     from fpdf import FPDF
 
@@ -853,7 +859,6 @@ def _pdf_hsi(pasta: str, projeto: Dict) -> io.BytesIO:
             t = t.replace(de, para)
         return unicodedata.normalize("NFC", t).encode("latin-1", "ignore").decode("latin-1")
 
-    blocos = _blocos_hsi(pasta)
     nome = projeto.get("nome") or os.path.basename(os.path.normpath(pasta))
 
     class _PDF(FPDF):
@@ -891,7 +896,7 @@ def _pdf_hsi(pasta: str, projeto: Dict) -> io.BytesIO:
     pdf.cell(0, 12, _a(_T("Plataforma de Quimiometria", "Chemometrics Platform")), align="C", new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("Helvetica", "", 13)
     pdf.set_xy(15, 30)
-    pdf.cell(0, 8, _a(_T("Imageamento hiperespectral (HSI)", "Hyperspectral imaging (HSI)")), align="C")
+    pdf.cell(0, 8, _a(subtitulo), align="C")
     pdf.set_text_color(0, 0, 0)
     pdf.set_xy(15, 65)
     pdf.set_font("Helvetica", "B", 17)
@@ -963,10 +968,14 @@ def _docx_blocos(doc: Any, blocos: List[tuple]) -> None:
 
 def _docx_hsi(pasta: str, projeto: Dict) -> io.BytesIO:
     """Word da execucao HSI (blocos de `_blocos_hsi`)."""
+    return _docx_de_blocos(pasta, projeto, _blocos_hsi(pasta))
+
+
+def _docx_de_blocos(pasta: str, projeto: Dict, blocos: List[tuple]) -> io.BytesIO:
+    """Word de um relatorio em blocos neutros, com a mesma capa dos outros."""
     from docx import Document
     from docx.shared import Pt, RGBColor
 
-    blocos = _blocos_hsi(pasta)
     doc = Document()
     for i, size in enumerate((20, 16, 13)):
         st = cast(Any, doc.styles[f"Heading {i + 1}"])
@@ -1063,6 +1072,152 @@ def _tex_hsi(pasta: str) -> bytes:
     return renderizar_tex(_blocos_hsi(pasta, img_base=rel)).encode("utf-8")
 
 
+# ──────────────────────────────────────────────────────────────────────────
+# Execucao exploratoria (so' PCA): os relatorios nao tem nada de modelo, validacao ou PLS-DA
+# ──────────────────────────────────────────────────────────────────────────
+def _e_execucao_pca(pasta: str) -> bool:
+    """True para a pasta de uma execucao so' de PCA (o resumo diz "Method : PCA")."""
+    return extract_metric(_ler_resumo(pasta) or "", r"^\s*Method\s*[:=]\s*(\S+)", "") == "PCA"
+
+
+def _blocos_pca(pasta: str, img_base: str = "") -> List[tuple]:
+    """Relatorio da PCA como blocos neutros: o que foi feito, variancia por componente, T2/Q, dados, auditoria e
+    figuras. `img_base` != "" grava os caminhos das figuras relativos a ele."""
+    from guaraci.config import NOME_RELATORIOS
+    from guaraci.resultados_io import load_design_audit
+    resumo = _ler_resumo(pasta) or ""
+    campos: Dict[str, str] = {}
+    for linha in resumo.splitlines():
+        m = re.match(r"^  (\S.*?)\s*: (.*)$", linha)
+        if m:
+            campos.setdefault(m.group(1), m.group(2).strip())
+
+    def _tabela(chaves: List[str]) -> tuple:
+        return ("table", [_T("Item", "Item"), _T("Valor", "Value")],
+                [[_i18n.rotulo_linha_resumo(k).strip(), _i18n.valor_resumo(campos[k])] for k in chaves if k in campos])
+
+    n_pc = int(float(campos.get("PCs calculados", "0") or 0))
+    B: List[tuple] = [
+        ("h1", _T("Relatório da análise exploratória (PCA)", "Exploratory analysis (PCA) report")),
+        ("p", _T("Análise de componentes principais, não supervisionada. Nenhum modelo foi treinado para prever "
+                 "classe ou teor: não há acurácia, validação cruzada, holdout nem p-valor, e agrupamento visto nos "
+                 "scores não é prova de que as amostras possam ser classificadas.",
+                 "Principal component analysis, unsupervised. No model was trained to predict classes or contents: "
+                 "there is no accuracy, cross-validation, holdout or p-value, and grouping seen in the scores is not "
+                 "evidence that samples can be classified.")),
+        ("h2", _T("1. Dados e pré-processamento", "1. Data and pre-processing")),
+        _tabela(["Total samples", "Total classes", "Total variables", "Pre-processamento", "Faixa espectral",
+                 "Faixas excluidas", "Normalizacao por espectro", "Saturacao do detector"]),
+        ("h2", _T("2. Variância explicada", "2. Explained variance")),
+        ("table", [_T("Componente", "Component"), _T("Variância (%)", "Variance (%)")],
+         [[f"PC{i}", campos.get(f"Variancia PC{i} (%)", "-")] for i in range(1, n_pc + 1)]
+         + [[_T("Acumulada", "Cumulative"), campos.get("Variancia acumulada (%)", "-")]]),
+        ("h2", _T("3. Amostras fora do padrão (T2 e Q)", "3. Unusual samples (T2 and Q)")),
+        _tabela(["PCs usados em T2/Q", "Hotelling T2 (95%)", "Q-residual (95%)", "N outliers T2", "N outliers Q"]),
+        ("p", _T("Limites de 95% calculados com as mesmas amostras da PCA. Ponto acima do limite é amostra para "
+                 "conferir, não para apagar. As amostras estão em Tabelas/amostras_identificadores.csv.",
+                 "95% limits computed on the same samples as the PCA. A point above a limit is a sample to inspect, "
+                 "not to delete. Samples are listed in Tables/amostras_identificadores.csv.")),
+    ]
+    try:
+        auditoria = load_design_audit(pasta_execucao(pasta, NOME_RELATORIOS)) or []
+    except (OSError, ValueError):
+        auditoria = []
+    if auditoria:
+        sev = {"ok": _T("ok", "ok"), "aviso": _T("aviso", "warning"), "critico": _T("crítico", "critical"),
+               "silenciado": _T("silenciado", "silenced")}
+        B += [("h2", _T("4. Checagem dos dados", "4. Data checks")),
+              ("table", [_T("Estado", "Status"), _T("Checagem", "Check"), _T("Resultado", "Result")],
+               [[sev.get(a.get("severidade", ""), a.get("severidade", "")), a.get("nome", ""),
+                 _i18n.achado(a.get("mensagem", ""))] for a in auditoria])]
+    imgs = _list_figures(pasta)
+    if imgs:
+        B.append(("h2", _T("5. Figuras", "5. Figures")))
+        for im in imgs[:14]:
+            B.append(("img", os.path.relpath(im, img_base).replace("\\", "/") if img_base else im,
+                      _legenda_figura(im)))
+    return B
+
+
+def _xlsx_pca(pasta: str) -> io.BytesIO:
+    """Excel da PCA: uma aba com as tabelas do relatorio e outra com as amostras (scores, T2, Q)."""
+    import openpyxl
+    from openpyxl.styles import Alignment, Font
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    assert ws is not None
+    ws.title = _T("Resumo", "Summary")
+    r = 1
+    for b in _blocos_pca(pasta):
+        if b[0] in ("h1", "h2", "h3"):
+            ws.cell(r, 1, b[1]).font = Font(bold=True, size=12)
+            r += 1
+        elif b[0] in ("p", "aviso"):
+            ws.cell(r, 1, b[1]).alignment = Alignment(wrap_text=True, vertical="top")
+            r += 1
+        elif b[0] == "table":
+            for j, c in enumerate(b[1], 1):
+                ws.cell(r, j, c).font = Font(bold=True)
+            for linha in b[2]:
+                r += 1
+                for j, c in enumerate(linha, 1):
+                    ws.cell(r, j, c).alignment = Alignment(wrap_text=True, vertical="top")
+            r += 2
+    ws.column_dimensions["A"].width = 55
+    ws.column_dimensions["B"].width = 45
+    ws.column_dimensions["C"].width = 90
+    caminho = os.path.join(pasta_execucao(pasta, NOME_TABELAS), "amostras_identificadores.csv")
+    if os.path.isfile(caminho):
+        df = pd.read_csv(caminho, sep=";", decimal=",")
+        w2 = wb.create_sheet(_T("Amostras", "Samples"))
+        w2.append([str(c) for c in df.columns])
+        for linha_df in df.itertuples(index=False):
+            w2.append([v.item() if hasattr(v, "item") else v for v in linha_df])
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    return buf
+
+
+def _pptx_pca(pasta: str, projeto: Dict, max_figuras: int) -> io.BytesIO:
+    """Apresentacao da PCA: capa, o que foi feito, variancia e uma figura por slide."""
+    from pptx import Presentation
+    from pptx.util import Inches, Pt
+    blocos = _blocos_pca(pasta)
+    prs = Presentation()
+    capa = prs.slides.add_slide(prs.slide_layouts[0])
+    capa.shapes.title.text = projeto.get("nome") or os.path.basename(os.path.normpath(pasta))
+    cast(Any, capa.placeholders[1]).text = _T("Análise exploratória (PCA)", "Exploratory analysis (PCA)")
+
+    def _texto(titulo: str, linhas: List[str]) -> None:
+        sl = prs.slides.add_slide(prs.slide_layouts[1])
+        sl.shapes.title.text = titulo
+        quadro = cast(Any, sl.placeholders[1]).text_frame
+        quadro.word_wrap = True
+        quadro.text = "\n".join(linhas)
+        for par in quadro.paragraphs:
+            par.font.size = Pt(14)
+
+    _texto(_T("O que foi feito", "What was done"), [b[1] for b in blocos if b[0] == "p"][:1])
+    tabelas = [b for b in blocos if b[0] == "table"]
+    _texto(_T("Variância explicada", "Explained variance"), [f"{a}: {v}" for a, v in tabelas[1][2]])
+    _texto(_T("Amostras fora do padrão (T2 e Q)", "Unusual samples (T2 and Q)"),
+           [f"{a}: {v}" for a, v in tabelas[2][2]])
+    for b in [b for b in blocos if b[0] == "img"][:max_figuras]:
+        sl = prs.slides.add_slide(prs.slide_layouts[5])
+        sl.shapes.title.text = str(b[2])
+        pic = sl.shapes.add_picture(b[1], Inches(0.5), Inches(1.6), width=Inches(9.0))
+        limite = Inches(5.6)
+        if pic.height > limite:   # figura alta: encolhe mantendo a proporcao e centraliza
+            pic.width = int(pic.width * limite / pic.height)
+            pic.height = limite
+        pic.left = int((prs.slide_width - pic.width) / 2)
+    buf = io.BytesIO()
+    prs.save(buf)
+    buf.seek(0)
+    return buf
+
+
 def generate_pdf_report(pasta: str, projeto: Dict,
                           max_figuras: int = 14) -> io.BytesIO:
     """
@@ -1072,6 +1227,9 @@ def generate_pdf_report(pasta: str, projeto: Dict,
     """
     if _e_execucao_hsi(pasta):
         return _pdf_hsi(pasta, projeto)
+    if _e_execucao_pca(pasta):
+        return _pdf_de_blocos(pasta, projeto, _blocos_pca(pasta),
+                              _T("Análise exploratória (PCA)", "Exploratory analysis (PCA)"))
     import unicodedata
     from fpdf import FPDF
 
@@ -1424,6 +1582,8 @@ def generate_word_report(pasta: str, projeto: Dict,
     """
     if _e_execucao_hsi(pasta):
         return _docx_hsi(pasta, projeto)
+    if _e_execucao_pca(pasta):
+        return _docx_de_blocos(pasta, projeto, _blocos_pca(pasta))
     from docx import Document
     from docx.image.exceptions import UnrecognizedImageError
     from docx.shared import Inches, Pt, RGBColor
@@ -1620,6 +1780,8 @@ def generate_excel_report(pasta: str) -> io.BytesIO:
     """
     if _e_execucao_hsi(pasta):
         return _xlsx_hsi(pasta)
+    if _e_execucao_pca(pasta):
+        return _xlsx_pca(pasta)
     import openpyxl
     from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 
@@ -1820,6 +1982,11 @@ def generate_latex_template(pasta: str, projeto: Dict) -> bytes:
     """
     if _e_execucao_hsi(pasta):
         return _tex_hsi(pasta)
+    if _e_execucao_pca(pasta):
+        from guaraci.config import NOME_RELATORIOS
+        from guaraci.relatorio_blocos import renderizar_tex
+        rel = pasta_execucao(pasta, NOME_RELATORIOS)
+        return renderizar_tex(_blocos_pca(pasta, img_base=rel)).encode("utf-8")
     T = _T
     en = _i18n.idioma() == "en"
 
@@ -2455,6 +2622,9 @@ def generate_pptx_report(pasta: str, projeto: Dict,
     from pptx.util import Inches, Pt, Emu
     from pptx.dml.color import RGBColor
     from pptx.enum.text import PP_ALIGN
+
+    if _e_execucao_pca(pasta):
+        return _pptx_pca(pasta, projeto, max_figuras)
 
     # ── UI Pro Max — B2B Professional palette ──────────────────────────────
     _NAVY   = RGBColor(0x0F, 0x17, 0x2A)

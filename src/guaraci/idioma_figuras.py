@@ -157,6 +157,7 @@ _EN_PT: List[Tuple[str, str]] = [
     ("True positive rate  (sensitivity)", "Taxa de verdadeiros positivos  (sensibilidade)"),
     ("Random (AUC = ", "Acaso (AUC = "),
     ("LVs) — 95% limit", "VLs) — limite de 95%"),
+    ("PCs) — 95% limit", "PCs) — limite de 95%"),
     ("(b) T$^2$ vs Q — outlier detection", "(b) T$^2$ vs Q — detecção de outliers"),
     ("Q-residuals / SPE", "Resíduos Q / SPE"), ("Q 95% limit (", "Limite de 95% de Q ("),
     ("Mean spectral contribution per class — LV1", "Contribuição espectral média por classe — VL1"),

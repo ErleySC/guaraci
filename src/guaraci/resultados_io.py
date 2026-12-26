@@ -33,6 +33,8 @@ if TYPE_CHECKING:
 __all__ = [
     "pls_model_metrics",
     "save_identifiers",
+    "save_identifiers_pca",
+    "generate_pca_model_card",
     "save_model_summary",
     "append_regression_summary",
     "anexar_bloco_modelo",
@@ -189,6 +191,37 @@ def save_identifiers(rotulos: np.ndarray, pred_lab: np.ndarray,
         index=False, sep=";", decimal=",")
 
 
+def save_identifiers_pca(rotulos: np.ndarray, scores: np.ndarray, T2: np.ndarray, Q: np.ndarray,
+                         t2_lim: float, q_lim: float, pasta: str) -> None:
+    """A mesma tabela por amostra, para uma execucao so' de PCA: scores em PCs, sem classe predita."""
+    n = len(rotulos)
+    dados = {"ID": [f"S{i:03d}" for i in range(n)], "indice": np.arange(n), "classe_real": rotulos}
+    for k in range(scores.shape[1]):
+        dados[f"PC{k + 1}"] = scores[:, k]
+    dados["T2"] = T2
+    dados["T2_outlier"] = T2 > t2_lim
+    dados["Q"] = Q
+    dados["Q_outlier"] = Q > q_lim
+    pd.DataFrame(dados).to_csv(os.path.join(pasta, "amostras_identificadores.csv"),
+                               index=False, sep=";", decimal=",")
+
+
+#: Notas metodologicas de uma execucao exploratoria (so' PCA): (titulo, nota), em ingles e em portugues.
+_NOTAS_PCA: List[Tuple[str, str]] = [
+    ("Scope", "Unsupervised exploration. No model was trained to predict classes or contents, so this run "
+     "has no accuracy, cross-validation, holdout or p-value. Visual grouping in the scores is not evidence "
+     "that samples can be classified."),
+    ("T2 and Q limits", "95% limits computed on the same samples used to fit the PCA (in-sample), so Q tends "
+     "to be optimistic for new samples. A point above a limit is a sample to inspect, not to delete."),
+]
+_NOTAS_PCA_PT: List[Tuple[str, str]] = [
+    ("Alcance", "Exploracao nao supervisionada. Nenhum modelo foi treinado para prever classe ou teor, entao "
+     "esta execucao nao tem acuracia, validacao cruzada, holdout nem p-valor. Agrupamento visto nos scores "
+     "nao e' prova de que as amostras possam ser classificadas."),
+    ("Limites de T2 e Q", "Limites de 95% calculados com as mesmas amostras que ajustaram a PCA, entao o Q "
+     "tende a ser otimista para amostras novas. Ponto acima do limite e' amostra para conferir, nao para apagar."),
+]
+
 #: Notas metodologicas de transparencia (Methods section de artigo) --
 #: compartilhadas por save_model_summary (.txt) e generate_model_card (.md),
 #: fonte unica para nao divergirem com o tempo.
@@ -335,7 +368,9 @@ def _texto_resumo(info: Dict[str, object], lang: Optional[str] = None) -> str:
             return f"{v:.4f}" if isinstance(v, float) else str(v)
         return _i.valor_resumo(v, lang)
 
+    so_pca = info.get("Method") == "PCA"
     linhas: List[str] = ["=" * 60,
+                         T("  Resumo da PCA", "  PCA Summary", "  PCA Summary") if so_pca else
                          T("  Resumo do modelo PLS-DA", "  PLS-DA Model Summary", "  PLS-DA Model Summary"),
                          "=" * 60, ""]
     # R5-S3/M-19(b) (revisao cega 2026-09-26): o que importa para NAO citar
@@ -350,27 +385,41 @@ def _texto_resumo(info: Dict[str, object], lang: Optional[str] = None) -> str:
 
     linhas.append(T("  LEIA PRIMEIRO", "  READ FIRST", "  LEIA PRIMEIRO"))
     if _crit:
-        linhas.append(T(f"  {len(_crit)} problema(s) CRITICO(s) de delineamento -- nao cite as",
-                        f"  {len(_crit)} CRITICAL design problem(s) -- do not cite the",
-                        f"  {len(_crit)} problema(s) CRITICO(s) de delineamento -- nao cite as"))
-        linhas.append(T("  metricas abaixo antes de resolver:", "  metrics below before fixing them:",
-                        "  metricas abaixo antes de resolver:"))
+        if so_pca:
+            linhas.append(T(f"  {len(_crit)} problema(s) CRITICO(s) de delineamento (resolver antes de concluir):",
+                            f"  {len(_crit)} CRITICAL design problem(s) (fix before concluding anything):",
+                            f"  {len(_crit)} problema(s) CRITICO(s) de delineamento (resolver antes de concluir):"))
+        else:
+            linhas.append(T(f"  {len(_crit)} problema(s) CRITICO(s) de delineamento -- nao cite as",
+                            f"  {len(_crit)} CRITICAL design problem(s) -- do not cite the",
+                            f"  {len(_crit)} problema(s) CRITICO(s) de delineamento -- nao cite as"))
+            linhas.append(T("  metricas abaixo antes de resolver:", "  metrics below before fixing them:",
+                            "  metricas abaixo antes de resolver:"))
         for a in _crit:
             linhas.append(f"    - {a.get('nome', '?')}: {msg(a)}")
     else:
         linhas.append(T("  Nenhum problema critico de delineamento detectado.",
                         "  No critical design problem detected.",
                         "  Nenhum problema critico de delineamento detectado."))
-    linhas += [T("  Como ler: o desempenho fora da amostra e' o do HOLDOUT",
-                 "  How to read: out-of-sample performance is the HOLDOUT",
-                 "  Como ler: o desempenho fora da amostra e' o do HOLDOUT"),
-               T("  (linhas 'Holdout ...'); a validacao cruzada (VC) e' otimista se a",
-                 "  ('Holdout ...' lines); cross-validation (CV) is optimistic if the",
-                 "  (linhas 'Holdout ...'); a validacao cruzada (CV) e' otimista se a"),
-               T("  garantia de agrupamento for 'media' ou 'nenhuma'. Ressalvas: model_card.md.",
-                 "  grouping guarantee is 'medium' or 'none'. Caveats: model_card.md.",
-                 "  garantia de agrupamento for 'medium' ou 'none'. Ressalvas: model_card.md."),
-               ""]
+    if so_pca:
+        linhas += [T("  Analise exploratoria: so' PCA. Nao ha' modelo de classificacao nem de teor,",
+                     "  Exploratory analysis: PCA only. There is no classification or content model,",
+                     "  Analise exploratoria: so' PCA. Nao ha' modelo de classificacao nem de teor,"),
+                   T("  e nada aqui mede desempenho. Ressalvas: model_card.md.",
+                     "  and nothing here measures performance. Caveats: model_card.md.",
+                     "  e nada aqui mede desempenho. Ressalvas: model_card.md."),
+                   ""]
+    else:
+        linhas += [T("  Como ler: o desempenho fora da amostra e' o do HOLDOUT",
+                     "  How to read: out-of-sample performance is the HOLDOUT",
+                     "  Como ler: o desempenho fora da amostra e' o do HOLDOUT"),
+                   T("  (linhas 'Holdout ...'); a validacao cruzada (VC) e' otimista se a",
+                     "  ('Holdout ...' lines); cross-validation (CV) is optimistic if the",
+                     "  (linhas 'Holdout ...'); a validacao cruzada (CV) e' otimista se a"),
+                   T("  garantia de agrupamento for 'media' ou 'nenhuma'. Ressalvas: model_card.md.",
+                     "  grouping guarantee is 'medium' or 'none'. Caveats: model_card.md.",
+                     "  garantia de agrupamento for 'medium' ou 'none'. Ressalvas: model_card.md."),
+                   ""]
     escalares = [(k, v) for k, v in info.items() if not isinstance(v, (dict, list))]
     estruturados = {k: v for k, v in info.items() if isinstance(v, (dict, list))}
     if canonico:
@@ -414,7 +463,10 @@ def _texto_resumo(info: Dict[str, object], lang: Optional[str] = None) -> str:
                     "  Methodological Notes (for article peer review)",
                     "  Methodological Notes (for article peer review)"))
     linhas.append("-" * 60)
-    notas = _NOTAS_METODOLOGICAS_PT if (not canonico and not en) else _NOTAS_METODOLOGICAS
+    if so_pca:
+        notas = _NOTAS_PCA_PT if (not canonico and not en) else _NOTAS_PCA
+    else:
+        notas = _NOTAS_METODOLOGICAS_PT if (not canonico and not en) else _NOTAS_METODOLOGICAS
     for title, note in notas:
         linhas.append("")
         linhas.append(f"  [{title}]")
@@ -869,6 +921,115 @@ def _md_tabela(linhas: List[Tuple[str, str]],
     for k, v in linhas:
         out.append(f"| {_esc(k)} | {_esc(v)} |")
     return "\n".join(out)
+
+
+def generate_pca_model_card(pasta: str, cfg: "Config", resumo: Dict[str, object],
+                            hw: Dict[str, Any], classes_unicas: np.ndarray) -> None:
+    """`model_card.md` de uma execucao so' de PCA: descreve a exploracao, sem algoritmo supervisionado,
+    metricas de desempenho ou uso preditivo."""
+    from guaraci import idioma_relatorio as _i18n
+    from guaraci.perfil_matriz import cfg_profile
+    lang = _i18n.idioma()
+
+    def T(pt: str, en: str) -> str:
+        return _i18n.t(pt, en, lang)
+
+    def R(chave: str) -> str:
+        return _i18n.rotulo_linha_resumo(chave, lang).strip()
+
+    perfil = cfg_profile(cfg)
+    voc = _i18n.vocabulario(perfil.vocabulario, lang)
+    matriz = re.sub(r"^(a|o|as|os|the)\s+", "", voc["matriz"].strip(), flags=re.IGNORECASE)
+    faixa_rot, faixa_val = _faixa_do_resumo(resumo)
+    if lang == "en":
+        faixa_rot = faixa_rot.replace("Faixa espectral", "Spectral range")
+    linhas: List[str] = [
+        f"# Model Card -- GUARACI v{__version__}",
+        "",
+        T(f"*Gerado automaticamente em {datetime.now():%Y-%m-%d %H:%M}. Descreve UMA execucao exploratoria "
+          "(PCA); nao ha' modelo preditivo nesta pasta.*",
+          f"*Generated automatically on {datetime.now():%Y-%m-%d %H:%M}. Describes ONE exploratory run (PCA); "
+          "there is no predictive model in this folder.*"),
+        "",
+    ]
+    if cfg.mode == "sintetico":
+        linhas += [f"> ## ⚠️ {T('EXECUTADO COM', 'RUN ON')} "
+                   f"{T(MARCADOR_DADOS_SINTETICOS, MARCADOR_DADOS_SINTETICOS_EN)}",
+                   ">",
+                   T("> Espectros gerados pelo programa, nao medidos. Use apenas para testar o funcionamento.",
+                     "> Spectra generated by the program, not measured. Use only to check that it runs."),
+                   ""]
+    achados = resumo.get("auditoria_delineamento")
+    achados = [a for a in achados if isinstance(a, dict)] if isinstance(achados, list) else []
+    criticos = [a for a in achados if a.get("severidade") == "critico"]
+    linhas += [T(MARCADOR_LEIA_PRIMEIRO, MARCADOR_LEIA_PRIMEIRO_EN), ""]
+    if criticos:
+        linhas += [T(f"**{len(criticos)} problema(s) CRITICO(s) no delineamento — resolva antes de concluir:**",
+                     f"**{len(criticos)} CRITICAL design problem(s) — fix before concluding anything:**"), ""]
+        linhas += [f"- **`{a['nome']}`**: {_i18n.achado(a['mensagem'], lang)}" for a in criticos]
+    else:
+        linhas += [T("Nenhum problema critico de delineamento detectado.", "No critical design problem detected.")]
+    linhas += [
+        "",
+        T("## 1. Detalhes da analise", "## 1. Analysis details"),
+        "",
+        _md_tabela([
+            (T("Versao", "Version"), __version__),
+            (T("Tipo de analise", "Analysis type"), T("Exploratoria (nao supervisionada)",
+                                                      "Exploratory (unsupervised)")),
+            (T("Algoritmo", "Algorithm"), T("PCA (analise de componentes principais)",
+                                            "PCA (Principal Component Analysis)")),
+            (T("Pre-processamento", "Pre-processing"),
+             _i18n.preprocessamento(resumo.get("Pre-processamento", "-"), lang)),
+            (T("Perfil de tecnica", "Technique profile"), _perfil_txt(perfil, lang)),
+            (T("Matriz", "Matrix"), matriz),
+            (faixa_rot, faixa_val),
+            *([(T("Saturacao do detector", "Detector saturation"), str(resumo["Saturacao do detector"]))]
+              if resumo.get("Saturacao do detector") else []),
+            (T("Tag de execucao", "Run tag"), str(resumo.get("Tag", "-"))),
+            (T("Licenca", "License"), "GPL-3.0-or-later"),
+            (T("Repositorio", "Repository"), REPO_URL.split("://", 1)[1]),
+        ]),
+        "",
+        T("## 2. Uso pretendido", "## 2. Intended use"),
+        "",
+        T("Ver como as amostras se distribuem, quais variaveis explicam essa distribuicao e quais amostras "
+          "destoam. Nao serve para classificar, autenticar ou quantificar amostras novas.",
+          "To see how samples spread, which variables explain that spread and which samples stand out. It "
+          "cannot classify, authenticate or quantify new samples."),
+        "",
+        T("## 3. Resultado da PCA", "## 3. PCA results"),
+        "",
+        _md_tabela([(R(k), f"{v:.4g}" if isinstance(v, float) else str(v)) for k, v in resumo.items()
+                    if k.startswith(("PCs ", "Variancia ", "Hotelling", "Q-residual", "N outliers"))]),
+        "",
+        T("## 4. Dados", "## 4. Data"),
+        "",
+        _md_tabela([(T("Classes/especies", "Classes/species"), ", ".join(str(c) for c in classes_unicas))]
+                   + [(R(k), str(resumo.get(k, "-")))
+                      for k in ("Total samples", "Total variables", "Total classes", "NaN integrity",
+                                "Integridade Inf", "Constant variables", "Exact duplicates")]),
+    ]
+    if achados:
+        icone = ({"ok": "OK", "aviso": "WARNING", "critico": "CRITICAL", "silenciado": "SILENCED"}
+                 if lang == "en" else
+                 {"ok": "OK", "aviso": "AVISO", "critico": "CRITICO", "silenciado": "SILENCIADO"})
+        linhas += ["", T("## Auditoria de Delineamento", "## Design Audit"), "",
+                   _md_tabela([(f"`{a['nome']}`",
+                                f"[{icone.get(a['severidade'], a['severidade'].upper())}] "
+                                f"{_i18n.achado(a['mensagem'], lang)}") for a in achados],
+                              cabecalho=(T("Checagem", "Check"), T("Resultado", "Result")))]
+    linhas += ["", T("## Ressalvas", "## Caveats"), ""]
+    for titulo, nota in (_NOTAS_PCA if lang == "en" else _NOTAS_PCA_PT):
+        linhas.append(f"- **{titulo}:** {nota}")
+    ef = resumo.get("parametros_efetivos")
+    if isinstance(ef, dict) and ef:
+        linhas += ["", T("## Parametros efetivos desta execucao", "## Effective parameters of this run"), "",
+                   _md_tabela([(f"`{k}`", _valor_parametro(v, lang)) for k, v in ef.items()
+                               if k != "ajustes_hardware"],
+                              cabecalho=(T("Parametro", "Parameter"), T("Valor", "Value")))]
+    with open(os.path.join(pasta, "model_card.md"), "w", encoding="utf-8") as f:
+        f.write("\n".join(linhas) + "\n")
 
 
 def generate_model_card(pasta: str, cfg: "Config", resumo: Dict[str, object],

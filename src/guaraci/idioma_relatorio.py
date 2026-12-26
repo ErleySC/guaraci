@@ -117,7 +117,7 @@ def rotulo_resumo(chave: str, lang: Optional[str] = None) -> str:
 _HOLDOUT_BCA: Dict[str, Tuple[str, str]] = {"Bal.acc": ("Acuracia balanceada", "Balanced accuracy"),
                                             "Accuracy": ("Acuracia", "Accuracy")}
 
-_VALORES: Dict[str, str] = {"sim": "yes", "nao": "no", "não": "no", "nenhuma": "none",
+_VALORES: Dict[str, str] = {"exploratorio": "exploratory", "sim": "yes", "nao": "no", "não": "no", "nenhuma": "none",
                             "nenhum": "none", "faixa toda util": "whole range usable"}
 _VALORES_PT: Dict[str, str] = {"yes": "sim", "no": "nao", "none": "nenhuma",
                                "true": "sim", "false": "nao"}
@@ -488,6 +488,10 @@ _ROTULOS_SO_RESUMO: Dict[str, Tuple[str, str]] = {
     "Input mode": ("Modo de entrada", "Input mode"),
     "Grouping guarantee": ("Garantia de agrupamento", "Grouping guarantee"),
     "Method": ("Metodo", "Method"),
+    "Objetivo": ("Objetivo", "Objective"),
+    "PCs calculados": ("PCs calculados", "PCs computed"),
+    "Variancia acumulada (%)": ("Variancia acumulada (%)", "Cumulative variance (%)"),
+    "PCs usados em T2/Q": ("PCs usados em T2/Q", "PCs used for T2/Q"),
     "Pre-processamento": ("Pre-processamento", "Preprocessing"),
     "Tecnica (perfil)": ("Tecnica (perfil)", "Technique (profile)"),
     "Faixas excluidas": ("Faixas excluidas", "Excluded ranges"),
@@ -555,6 +559,7 @@ _ROTULOS_SO_RESUMO: Dict[str, Tuple[str, str]] = {
 #: chaves montadas com o nome da classe: (regex, PT, EN) com \1 = classe.
 _ROTULOS_DINAMICOS: List[Tuple[str, str, str]] = [
     (r"^(\s*)AUC (.+)$", r"\1AUC \2", r"\1AUC \2"),
+    (r"^Variancia PC(\d+) \(%\)$", r"Variancia PC\1 (%)", r"Variance PC\1 (%)"),
     (r"^(\s*)Acc (.+)$", r"\1Acuracia \2", r"\1Accuracy \2"),
     (r"^(\s*)T2-outliers (.+)$", r"\1Outliers T2 \2", r"\1T2 outliers \2"),
     (r"^DD-SIMCA (.+) sens\(LOGO\)/esp$", r"DD-SIMCA \1: sens. (LOGO) / esp.", r"DD-SIMCA \1: sens. (LOGO) / spec."),

@@ -384,11 +384,17 @@ pré-processamento), sem PLS-DA nem regressão — útil para uma primeira
 inspeção do conjunto de dados antes de comprometer-se com um modelo
 supervisionado.
 
-No Exploratório **não há holdout** e uma classe com uma só unidade **não interrompe** a
-análise: os gráficos usam todas as amostras e todas as classes. O motor ainda ajusta um
-PLS-DA interno (usado no painel T²/Q e no resumo), com divisão simples por grupo
-(`GroupKFold`); a linha "Validation" do resumo diz "exploratorio: nao valida o modelo". Os
-números de acurácia e Q² desse resumo não valem como validação nesse objetivo.
+No Exploratório roda **só a PCA**: não há PLS-DA, validação cruzada, holdout nem modelo exportado (logo, não há
+predição a partir dessa pasta). Os gráficos usam todas as amostras e todas as classes, mesmo que uma classe tenha uma só
+unidade. A pasta da execução recebe:
+
+- resumo e *model card* só da PCA (variância por componente, limites de T² e Q, amostras acima deles);
+- `amostras_identificadores.csv` com os scores (`PC1`, `PC2`, ...), sem classe predita;
+- relatórios PDF, Word, Excel, LaTeX e PowerPoint próprios da PCA.
+
+T² e Q usam o menor número de componentes que chega a 95 % da variância (no mínimo 2). Os limites são calculados nas
+mesmas amostras da PCA, então o Q tende a ser otimista para amostras novas. As checagens de delineamento que só julgam
+um modelo validado (agrupamento, unidade independente, n por classe) não se aplicam.
 
 **O que cada objetivo gera:**
 
@@ -1771,7 +1777,7 @@ a ele (`+` mostra todas).
 classificar 4, quantificar 3); `graficos: todos` ou `--mais-graficos` gera todas; uma lista de ids
 gera só essas (`guaraci buscar grafico` mostra cada id entre parênteses). Os gráficos de
 etapas que você liga (benchmark, OPLS-DA, SHAP, Monte Carlo...) saem em qualquer seleção. Na interface web a
-escolha fica em **Modelo > Figuras > Gráficos a gravar** (essenciais, todos, ou só os que você marcar, com a lista dos
+escolha fica em **Modelo > Figuras > Gráficos gerados** (essenciais, todos, ou só os que você marcar, com a lista dos
 gráficos que o objetivo pode gerar); no terminal, no campo `graficos` da tela **[5.1] Visualização**.
 Exemplo, só o gráfico de scores da PCA: `objetivo: exploratorio` e `graficos: pca_scores`. A seleção decide os
 **arquivos de gráfico**; o cálculo da corrida continua o mesmo do objetivo.

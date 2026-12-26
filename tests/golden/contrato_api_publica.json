@@ -4722,7 +4722,7 @@
         "forma": "funcao"
       },
       "fig3_outliers": {
-        "assinatura": "(T_scores, P_loadings, X_processed, rotulos, mapa_cores, n_lv, cfg, pasta, gerar_figura: bool = True, q_treino = None, x_mean = None)",
+        "assinatura": "(T_scores, P_loadings, X_processed, rotulos, mapa_cores, n_lv, cfg, pasta, gerar_figura: bool = True, q_treino = None, x_mean = None, componentes: str = 'LVs')",
         "forma": "funcao"
       },
       "fig4_confusao": {
@@ -5131,6 +5131,10 @@
         "assinatura": "(base: str, pt: str, en: str, lang: Union[None, str] = None) -> str",
         "forma": "funcao"
       },
+      "restringir_leiame": {
+        "assinatura": "(base: str, grupos: tuple[str, Ellipsis]) -> None",
+        "forma": "funcao"
+      },
       "subpasta_da_serie": {
         "assinatura": "(nome: str, lang: Union[None, str] = None) -> str",
         "forma": "funcao"
@@ -5140,7 +5144,7 @@
         "forma": "funcao"
       },
       "texto_leiame": {
-        "assinatura": "(lang: Union[None, str] = None) -> str",
+        "assinatura": "(lang: Union[None, str] = None, grupos: Union[None, tuple[str, Ellipsis]] = None) -> str",
         "forma": "funcao"
       }
     },
@@ -8562,6 +8566,10 @@
         "assinatura": "(pasta: str, cfg: guaraci.Config, resumo: dict[str, object], hw: dict[str, Any], classes_unicas: numpy.ndarray) -> None",
         "forma": "funcao"
       },
+      "generate_pca_model_card": {
+        "assinatura": "(pasta: str, cfg: guaraci.Config, resumo: dict[str, object], hw: dict[str, Any], classes_unicas: numpy.ndarray) -> None",
+        "forma": "funcao"
+      },
       "load_design_audit": {
         "assinatura": "(pasta: str) -> list[dict[str, str]]",
         "forma": "funcao"
@@ -8576,6 +8584,10 @@
       },
       "save_identifiers": {
         "assinatura": "(rotulos: numpy.ndarray, pred_lab: numpy.ndarray, scores_pls: numpy.ndarray, T2: numpy.ndarray, Q: numpy.ndarray, t2_lim: float, q_lim: float, pasta: str) -> None",
+        "forma": "funcao"
+      },
+      "save_identifiers_pca": {
+        "assinatura": "(rotulos: numpy.ndarray, scores: numpy.ndarray, T2: numpy.ndarray, Q: numpy.ndarray, t2_lim: float, q_lim: float, pasta: str) -> None",
         "forma": "funcao"
       },
       "save_model_summary": {
