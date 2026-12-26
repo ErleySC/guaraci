@@ -7,7 +7,13 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 `guaraci.__version__` (hoje `1.0.1`). A política de compatibilidade está em
 `docs/contribuir/compatibilidade_da_api.md`.
 
-## Não lançado — o caminho do README cumpre o que o README promete (2026-12-26)
+## v1.0.1 — 2026-12-26
+
+Primeira versão com etiqueta nunca movida e a primeira pensada para Release com DOI e para o PyPI (`guaraci-lab`).
+Muda número em dois casos, ambos descritos abaixo: conjuntos escolhidos por **DUPLEX** e execuções com CSV **sem**
+`coluna_grupo`, que agora são recusadas no pré-voo. O Python mínimo continua 3.11.
+
+### O caminho do README cumpre o que o README promete (2026-12-26)
 
 Achados de uma auditoria de uso que seguiu o README literalmente, como quem acabou de instalar.
 - **CSV sem `coluna_grupo` não roda mais classificação nem quantificação em silêncio.** Antes, quem copiava o
@@ -31,8 +37,14 @@ Achados de uma auditoria de uso que seguiu o README literalmente, como quem acab
 - **Segurança (CI)**: piso do `pypdf` (extra `[dev]`, só testes) sobe para 7.2, correção do CVE-2026-150312. O
   CVE-2026-137940 do Pillow 13.0.0 (sem versão corrigida, em `ImageMath`, que o GUARACI não usa) fica ignorado no
   `pip-audit` com o motivo registrado em `SECURITY.md`.
+- `--perfil=` com nome desconhecido responde no idioma da sessão; se o nome é de uma técnica (`raman`, `mir`...), diz
+  que técnica e perfil de matriz são coisas diferentes e mostra a chave `tecnica_analitica`.
+- Assistente: "how do I use my CSV file?" recebia a resposta de arquivo que não abre; agora tem resposta própria
+  (modo `csv`, `coluna_classe`, `coluna_grupo`, `guaraci checar`).
+- A instalação deixa de mostrar os avisos "Package would be ignored" do setuptools (`assets`, `dados_docs` e
+  `perfis_matriz` declarados como subpacotes de dados; o conteúdo do wheel não muda).
 
-## Não lançado — oráculos externos e correção do DUPLEX (2026-12-26)
+### Oráculos externos e correção do DUPLEX (2026-12-26)
 
 Muda número só no DUPLEX (conjuntos de calibração e validação escolhidos por ele); o resto é teste e documentação.
 - **Oráculos externos automatizados** (`tests/test_oraculo_*.py`, saídas gravadas em `tests/oraculos_python/` e
@@ -49,7 +61,7 @@ Muda número só no DUPLEX (conjuntos de calibração e validação escolhidos p
   `tests/test_oraculo_prospectr.py::test_duplex_usa_a_distancia_ao_proprio_conjunto` (falha nos 8 casos sem a correção).
   Manifesto do núcleo regenerado.
 
-## Não lançado — preparação da Release e do PyPI (2026-12-26)
+### Preparação da Release e do PyPI (2026-12-26)
 
 Nada foi publicado; nenhum número muda. Deixa pronto o que a primeira Release com DOI e o envio ao PyPI precisam
 (`docs/contribuir/publicar_release.md`).
@@ -69,7 +81,7 @@ Nada foi publicado; nenhum número muda. Deixa pronto o que a primeira Release c
 - **Workflow `scorecard.yml`** (OpenSSF Scorecard), que só lê o repositório.
 - **`CITATION.cff`**: `date-released` passa de 2026-11-10 para 2026-12-09, a data da etiqueta `v1.0.0` atual.
 
-## Não lançado — interface: Dados enxuta, cartão de resultado, Explorar amostras (2026-12-26)
+### Interface: Dados enxuta, cartão de resultado, Explorar amostras (2026-12-26)
 
 Da pesquisa de interface de 2026-12-26 (nível 2). MANUAL §6, §6.1c e §6.1d.
 - **Tela Dados do web**: modo de entrada primeiro e depois só os campos que valem para ele, em blocos (Arquivo →
@@ -90,7 +102,7 @@ Da pesquisa de interface de 2026-12-26 (nível 2). MANUAL §6, §6.1c e §6.1d.
 - Web: sem o botão *Deploy* no modo local; a instrução de tema saiu do topo das telas; Início com botão para a
   demonstração sintética e sem o texto-padrão "a matriz analisada" na linha Técnica.
 
-## Não lançado — leitor Thermo OMNIC `.spa` (2026-12-26)
+### Leitor Thermo OMNIC `.spa` (2026-12-26)
 
 - **Modo de entrada `spa`**: lê espectros Thermo OMNIC `.spa` (um espectro por arquivo, `.spa` ou `.SPA`), sem
   dependência extra. Leitura portada do orange-spectroscopy (GPL-3.0-or-later, aviso em `THIRD_PARTY_NOTICES.md`), com
@@ -103,7 +115,7 @@ Da pesquisa de interface de 2026-12-26 (nível 2). MANUAL §6, §6.1c e §6.1d.
 - Nos formatos de FT-NIR e MIR da [2.4], `Thermo OMNIC (.spa)` aparece entre as opções. Mexe no núcleo congelado
   (`importadores_proprietarios.py`, `leitores_avancados.py`, `config_io.py`): manifesto regenerado.
 
-## Não lançado — rótulos de figura e de relatório (2026-12-09)
+### Rótulos de figura e de relatório (2026-12-09)
 
 Só texto; nenhum número muda. Achado ao conferir as figuras de um trabalho acadêmico contra o programa.
 - **"Teste externo" / "holdout externo" viram "teste" / "holdout"** em figuras, relatórios, console, ajuda e README. O
