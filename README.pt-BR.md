@@ -173,6 +173,12 @@ python -m guaraci demo
 
 Em outras distribuições, instale o pacote equivalente de `python3-venv`.
 
+No Ubuntu, no Debian e no Linux Mint, um `pip install` fora do ambiente falha com `externally-managed-environment`
+(PEP 668): ative o `.venv` antes, como acima, e nunca use `sudo pip` nem `--break-system-packages`. Para instalar como
+aplicativo, sem ambiente para ativar: `sudo apt install pipx && pipx ensurepath` e depois, dentro da pasta,
+`pipx install ".[all]"`. Nos dois casos, `./iniciar_guaraci.sh` abre o menu (`./iniciar_guaraci.sh web` abre o app no
+navegador) sem ativar nada.
+
 ### Depois de instalar
 
 Em cada nova sessão do terminal, abra a pasta do GUARACI, ative o ambiente de novo (`.venv\Scripts\Activate.ps1` no Windows, `source .venv/bin/activate` no Mac e Linux) e use:
@@ -190,7 +196,7 @@ python -m guaraci        # menu no terminal
 
 ### Extras opcionais e desenvolvimento
 
-O comando `python -m guaraci doctor --instalar` acima já instala o que falta (navegador, relatórios e os leitores de instrumento disponíveis para o seu Python), depois da sua confirmação. Sem um extra o programa roda, mas o formato correspondente não abre: a tela [2.4] marca o formato com `(extra: pip install ...)`, e `guaraci doctor` e `guaraci checar` listam o que falta. Leitores avulsos: `opus`, `spc`, `rmn`, `hplc`; análises: `multiway` (PARAFAC), `imagem`, `robusto` (PCV do DD-SIMCA). Fica de fora o `benchmark` (`xgboost` e `shap`, grandes): `pip install ".[benchmark]"` (no Mac, antes: `brew install libomp`). `pip install ".[all]"` instala tudo, e no 3.14 termina **sem** o leitor de HPLC/GC, sem avisar.
+O comando `python -m guaraci doctor --instalar` acima já instala o que falta (navegador, relatórios e os leitores de instrumento disponíveis para o seu Python), depois da sua confirmação. Sem um extra o programa roda, mas o formato correspondente não abre: a tela [2.4] marca o formato com `(extra: pip install ...)`, e `guaraci doctor` e `guaraci checar` listam o que falta. Leitores avulsos: `opus`, `spc`, `rmn`, `hplc`; análises: `multiway` (PARAFAC), `imagem`, `robusto` (PCV do DD-SIMCA). Fica de fora o `benchmark` (`xgboost` e `shap`, grandes): `pip install ".[benchmark]"` (no Mac, antes: `brew install libomp`). `pip install ".[all]"` instala tudo menos o `benchmark`, e no 3.14 termina **sem** o leitor de HPLC/GC, sem avisar.
 
 Para desenvolver (a partir de um clone): `pip install -e ".[all]"`. O código mora no pacote `guaraci` em `src/`.
 

@@ -115,3 +115,18 @@ def test_instalar_quando_nada_falta(monkeypatch, capsys):
     monkeypatch.setattr(ex, "plano_instalacao", lambda incluir_benchmark=False: {})
     G._doctor_instalar()
     assert "Nada a instalar" in capsys.readouterr().out
+
+
+def test_instalar_sem_pip_manda_reinstalar_pelo_pipx_ou_uv(monkeypatch, capsys):
+    """Ambiente de `pipx`/`uv tool` (caminho do Linux com Python do sistema, PEP 668) nao tem pip: em vez de rodar um
+    pip que falha com "No module named pip" e culpar a conexao, diz o comando que funciona ali."""
+    import importlib.util as iu
+    real = iu.find_spec
+    monkeypatch.setattr(iu, "find_spec", lambda m, *a, **k: None if m == "pip" else real(m, *a, **k))
+    monkeypatch.setattr(ex, "plano_instalacao", lambda incluir_benchmark=False: {"web": ["streamlit>=1.54"]})
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: (_ for _ in ()).throw(AssertionError("rodou o pip")))
+    with pytest.raises(SystemExit) as ei:
+        G._doctor_instalar(sim=True)
+    assert ei.value.code == 1
+    out = capsys.readouterr().out.replace("\n", "")
+    assert 'pipx install --force ".[all]"' in out and 'uv tool install --force ".[all]"' in out

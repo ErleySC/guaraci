@@ -55,11 +55,11 @@ Isso vale apenas até fechar a janela. Outra saída é não ativar nada e chamar
    python -m guaraci demo
    ```
 
-- **Não use `".[all]"` no Mac sem antes rodar `brew install libomp`:** o `.[all]` inclui o `xgboost`, que precisa dessa biblioteca no macOS. O caminho acima não inclui.
+- **Não use `".[benchmark]"` (nem `".[all,benchmark]"`) no Mac sem antes rodar `brew install libomp`:** o extra `benchmark` traz o `xgboost`, que precisa dessa biblioteca no macOS. O `.[all]` não inclui o `benchmark` (desde 2026-12-26), e o caminho acima também não.
 - **`python3: command not found` ou versão errada:** feche e abra o Terminal depois de instalar o Python, e confira com `python3 --version`.
 - **Mac com chip Apple (M1 ou mais novo):** o instalador do python.org já é compatível; não é preciso Rosetta.
 
-## Linux (Ubuntu e Debian)
+## Linux (Ubuntu, Debian e Linux Mint)
 
 No Debian e no Ubuntu o módulo `venv` vem em um pacote separado; sem ele, o `python3 -m venv` falha com a mensagem "ensurepip is not available". Instale o pacote da versão do Python que você usa (aqui, 3.12):
 
@@ -78,6 +78,27 @@ Outras distribuições: use o pacote equivalente do seu gerenciador (o nome vari
 
 No `zsh` (padrão em alguns sistemas), mantenha as **aspas** em `".[web,reports]"`: sem elas o shell interpreta os colchetes e o `pip` falha.
 
+### `error: externally-managed-environment` (PEP 668)
+
+No Ubuntu 23.04 em diante, no Debian 12 em diante e no Linux Mint 22 em diante, o Python do sistema recusa `pip install` fora de um ambiente virtual e mostra `error: externally-managed-environment`. Não é defeito do GUARACI, e **não** contorne com `sudo pip` nem com `--break-system-packages`: isso mistura pacotes com os do sistema e pode quebrar programas dele. Há dois caminhos:
+
+1. **Ambiente virtual** (o caminho acima): ative o `.venv` antes de cada `pip`. É o único em que `guaraci doctor --instalar` funciona, porque usa o `pip` do ambiente.
+2. **Como aplicativo, por `pipx`** (ou `uv tool`), sem ambiente para ativar:
+
+   ```bash
+   sudo apt install pipx
+   pipx ensurepath                 # feche e abra o terminal depois
+   cd guaraci                      # a pasta descompactada ou clonada
+   pipx install ".[all]"
+   guaraci demo
+   ```
+
+   O ambiente do `pipx` não tem `pip` próprio: para acrescentar um extra depois, rode de novo, na pasta, `pipx install --force ".[all]"` (o `guaraci doctor --instalar` diz isso quando detecta esse caso). O mesmo vale para `uv tool install --force ".[all]"`.
+
+### Abrir sem ativar nada: `iniciar_guaraci.sh`
+
+Na pasta do GUARACI, `./iniciar_guaraci.sh` abre o menu e `./iniciar_guaraci.sh web` abre o app no navegador (qualquer subcomando do `guaraci` funciona). O script procura, nesta ordem, o `.venv` da pasta, o `~/.venvs/guaraci` e o comando `guaraci` do `pipx`; se não achar nenhum, mostra os comandos para criar o ambiente. Para abrir com dois cliques no gerenciador de arquivos do Mint, deixe-o executável (`chmod +x iniciar_guaraci.sh`, já vem assim no clone) e escolha "Executar no terminal".
+
 ## WSL (Windows com Linux por dentro)
 
 O WSL com Ubuntu segue exatamente os passos do Linux acima, dentro do terminal do Ubuntu. Dois cuidados:
@@ -92,7 +113,8 @@ O WSL com Ubuntu segue exatamente os passos do Linux acima, dentro do terminal d
 | `pip install .` | Núcleo: terminal (`guaraci`), análises e gráficos. |
 | `pip install ".[web]"` | Núcleo + app no navegador (`guaraci web`). |
 | `pip install ".[reports]"` | Relatórios em PDF, Word, Excel e PowerPoint. |
-| `pip install ".[all]"` | Tudo isso e os leitores de instrumentos opcionais (mais demorado e maior). |
+| `pip install ".[all]"` | Tudo isso e os leitores de instrumentos opcionais (mais demorado e maior). Não inclui o `benchmark`. |
+| `pip install ".[benchmark]"` | Comparação opcional com SVM, RF e XGBoost (`xgboost` e `shap`; no Linux puxa cerca de 400 MB, incluindo uma biblioteca CUDA). |
 | `pip install ".[opus]"`, `".[spc]"`, `".[rmn]"`, `".[hplc]"` | Só o leitor de um formato: Bruker OPUS, Thermo/Galactic SPC, pasta Bruker de RMN, pasta Agilent/Waters de HPLC/GC. |
 | `pip install ".[multiway]"`, `".[imagem]"` | PARAFAC (fluorescência 3D e HSI) e textura de imagem. |
 
