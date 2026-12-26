@@ -123,3 +123,13 @@ programa desconhecido.
 
 ---
 *Ver também `docs/cientifico/validacao_numerica.md` (validação numérica) e `MANUAL.md`.*
+
+## Dependências com alerta conhecido
+
+O `pip-audit` roda na CI sobre os pisos declarados e sobre o `requirements-lock.txt`. Um alerta só é ignorado
+com motivo escrito aqui e no comentário do passo em `.github/workflows/test.yml`; cada exceção é revista a cada
+release da dependência.
+
+| alerta | pacote | por que é ignorado | quando sai |
+|---|---|---|---|
+| CVE-2026-137940 | Pillow 13.0.0 | Divisão `INT32_MIN / -1` no `ImageMath` derruba o processo com uma TIFF preparada. O GUARACI não chama `ImageMath`, e o Pillow 13.0.0 é a última versão, sem correção publicada (conferido em 2026-12-26). | Quando sair a versão corrigida: subir o piso do Pillow para ela e tirar o `--ignore-vuln`. |

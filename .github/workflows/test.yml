@@ -101,13 +101,17 @@ jobs:
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7
         with:
           python-version: "3.11"
+      # Excecao justificada (2026-12-26), revisar a cada release do Pillow: CVE-2026-137940 e' uma divisao
+      # INT32_MIN / -1 no ImageMath (divide/modulo inteiro). O GUARACI nao usa ImageMath (grep em src/) e o
+      # Pillow 13.0.0 e' a ultima versao, sem correcao publicada. Tire o --ignore-vuln quando sair a correcao
+      # e suba o piso do Pillow para ela. Registro em SECURITY.md (Dependencias com alerta conhecido).
       - name: pip-audit nos pisos declarados
         run: |
           pip install "pip-audit==2.10.1"
           python scripts/pisos_de_versao.py > /tmp/requirements-pisos.txt
-          pip-audit -r /tmp/requirements-pisos.txt --no-deps --disable-pip
+          pip-audit -r /tmp/requirements-pisos.txt --no-deps --disable-pip --ignore-vuln CVE-2026-137940
       - name: pip-audit no lock
-        run: pip-audit -r requirements-lock.txt --no-deps --disable-pip
+        run: pip-audit -r requirements-lock.txt --no-deps --disable-pip --ignore-vuln CVE-2026-137940
 
   # ── Testes + cobertura ────────────────────────────────────────────────────
   # Matriz cruzada: o produto é Windows-first (código de encoding/console

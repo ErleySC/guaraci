@@ -76,8 +76,11 @@ whole study (design audit, grouped validation, holdout, report) without writing 
 **Ready synthetic scenarios** (`guaraci exemplo <scenario>`): `explorar`, `classificar`, `quantificar`, `multielementar`, `comparar`, `imagem`, `hsi`, `transferir`, `monitorar`, `pares`, `fluorescencia_eem`, `cromatograma_gcms`, `vip`.
 <!-- guaraci:tecnicas:fim -->
 
-A technique on this list has a profile, a synthetic scenario and tests; that is **not** the same as having been
-checked on real data from that technique. Which ones were is in [What has been run on real data](#what-has-been-run-on-real-data).
+A technique on this list has an entry in the technique catalogue (`tecnica_analitica: raman` in `config.yaml`, or
+screen [2.4]: axis range and unit, recommended preprocessing, accepted file formats) and tests. Ready matrix profiles
+(`perfil_matriz`, listed by `guaraci perfis`) exist only for 8 NIR, Vis-NIR and image set-ups; the other techniques
+use the catalogue entry or the `generico` profile. The synthetic scenarios are one per task (list above), not one per
+technique. None of that is the same as having been checked on real data from that technique. Which ones were is in [What has been run on real data](#what-has-been-run-on-real-data).
 
 The map technique × task × command × synthetic example × test is generated from the
 catalogue in [`docs/qualidade/mapa_tecnica_tarefa.md`](docs/qualidade/mapa_tecnica_tarefa.md).
@@ -168,6 +171,12 @@ python -m guaraci demo
 
 On other distributions, install the equivalent `python3-venv` package.
 
+On Ubuntu, Debian and Linux Mint a plain `pip install` outside the environment fails with
+`externally-managed-environment` (PEP 668): activate `.venv` first, as above, and never use `sudo pip` or
+`--break-system-packages`. To install it as an application instead, with no environment to activate:
+`sudo apt install pipx && pipx ensurepath`, then `pipx install ".[all]"` inside the folder. Either way,
+`./iniciar_guaraci.sh` opens the menu (`./iniciar_guaraci.sh web` opens the browser app) without activating anything.
+
 ### After installing
 
 In each new terminal session, open the GUARACI folder, activate the environment again (`.venv\Scripts\Activate.ps1` on Windows, `source .venv/bin/activate` on Mac and Linux) and use:
@@ -185,7 +194,7 @@ python -m guaraci        # terminal menu
 
 ### Optional extras and development
 
-The `python -m guaraci doctor --instalar` command above already installs what is missing (web app, report writers and the instrument readers available for your Python) after you confirm. Without an extra the program runs, but the matching format does not open: screen [2.4] marks it with `(extra: pip install ...)`, and `guaraci doctor` and `guaraci checar` list what is missing. Single readers: `opus`, `spc`, `rmn`, `hplc`; analyses: `multiway` (PARAFAC), `imagem`, `robusto` (DD-SIMCA PCV). `benchmark` (`xgboost` and `shap`, large) is left out: `pip install ".[benchmark]"` (on Mac, first: `brew install libomp`). `pip install ".[all]"` installs everything and on 3.14 ends **without** the HPLC/GC reader, silently.
+The `python -m guaraci doctor --instalar` command above already installs what is missing (web app, report writers and the instrument readers available for your Python) after you confirm. Without an extra the program runs, but the matching format does not open: screen [2.4] marks it with `(extra: pip install ...)`, and `guaraci doctor` and `guaraci checar` list what is missing. Single readers: `opus`, `spc`, `rmn`, `hplc`; analyses: `multiway` (PARAFAC), `imagem`, `robusto` (DD-SIMCA PCV). `benchmark` (`xgboost` and `shap`, large) is left out: `pip install ".[benchmark]"` (on Mac, first: `brew install libomp`). `pip install ".[all]"` installs everything except `benchmark` and on 3.14 ends **without** the HPLC/GC reader, silently.
 
 To develop (from a clone): `pip install -e ".[all]"`. The code lives in the `guaraci` package under `src/`.
 

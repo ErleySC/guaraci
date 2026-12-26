@@ -46,6 +46,7 @@ Todo uso de memória livre, CPU, relógio, caminho de máquina, variável de amb
 | `tests/test_medir_vault.py` | ambiente | injetado | não era necessário | GUARACI_VAULT, GUARACI_VAULT_GERADOR e GUARACI_LIVRO_RAZAO apontam para um vault sintetico temporario |
 | `tests/test_monitorar_cli.py` | ambiente | isolado | não era necessário | herda o ambiente e sobrescreve o que importa (HOME, PYTHONPATH, MPLBACKEND...) ou le uma chave opt-in |
 | `tests/test_notebook_5_minutos.py` | ambiente | isolado | não era necessário | herda o ambiente e sobrescreve o que importa (HOME, PYTHONPATH, MPLBACKEND...) ou le uma chave opt-in |
+| `tests/test_padrao_sem_idioma.py` | ambiente | isolado | não era necessário | herda o ambiente e sobrescreve o que importa (HOME, PYTHONPATH, MPLBACKEND...) ou le uma chave opt-in |
 | `tests/test_parafac_cow_relatorio_cli.py` | ambiente | isolado | não era necessário | herda o ambiente e sobrescreve o que importa (HOME, PYTHONPATH, MPLBACKEND...) ou le uma chave opt-in |
 | `tests/test_perfis_objetivo_rigor.py` | ambiente | isolado | não era necessário | herda o ambiente e sobrescreve o que importa (HOME, PYTHONPATH, MPLBACKEND...) ou le uma chave opt-in |
 | `tests/test_pipeline_core.py` | ram | injetado | não era necessário | o ajuste por hardware recebe um dicionario com a RAM livre; a sonda real so' confere as chaves |

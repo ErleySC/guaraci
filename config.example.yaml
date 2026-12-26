@@ -30,6 +30,17 @@ coluna_classe: classe
 # Nome da coluna de concentracao no CSV (vazio se nao houver; modo csv)
 coluna_concentracao: ''
 
+# >>> OBRIGATORIO com CSV para classificar ou quantificar <<<
+# Coluna do CSV que identifica a unidade independente (amostra fisica, lote ou
+# sessao). Leituras com o mesmo valor ficam sempre do mesmo lado de cada divisao
+# (validacao cruzada E holdout): sem ela, replicas da mesma amostra caem no
+# treino e no teste e a metrica sai otimista. Se cada linha for uma amostra
+# fisica diferente, aponte para a coluna de ID da amostra.
+# Sem esta coluna, `guaraci run` com modo_entrada: csv recusa classificar ou
+# quantificar (achado critico do pre-voo; --sem-preflight roda assim mesmo).
+# No modo dx o grupo vem do ##TITLE= e este campo pode ficar vazio.
+coluna_grupo: ''
+
 # Pasta onde os resultados serao gravados
 pasta_saida: resultados_guaraci
 

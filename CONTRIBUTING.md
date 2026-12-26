@@ -32,7 +32,7 @@ avoids duplicated or divergent implementation effort.
 ## Development setup
 
 ```bash
-pip install -e ".[all,dev]"                # [dev] = pytest, xdist, cov, hypothesis, ruff, mypy, bandit (pinned ranges)
+pip install -e ".[all,benchmark,dev]"      # [dev] = pytest, xdist, cov, hypothesis, ruff, mypy, bandit (pinned ranges); [benchmark] fora de [all]
 python scripts/camadas_de_teste.py rapido     # every commit: suite without `slow`, no coverage (target <= 10 min)
 python scripts/camadas_de_teste.py cobertura  # once per cycle: the whole suite (with `slow`) with branch coverage, global and scientific-core summary
 python scripts/camadas_de_teste.py completo   # final hash only: everything, including `slow` (target <= 30 min)

@@ -78,8 +78,11 @@ inteiro (auditoria do delineamento, validação agrupada, holdout, relatório) s
 **Cenários sintéticos prontos** (`guaraci exemplo <cenário>`): `explorar`, `classificar`, `quantificar`, `multielementar`, `comparar`, `imagem`, `hsi`, `transferir`, `monitorar`, `pares`, `fluorescencia_eem`, `cromatograma_gcms`, `vip`.
 <!-- guaraci:tecnicas:fim -->
 
-Estar nesta lista quer dizer que a técnica tem perfil, cenário sintético e testes; **não** quer dizer que ela foi
-conferida com dado real daquela técnica. Quais foram está em [O que já rodou com dado real](#o-que-já-rodou-com-dado-real).
+Estar nesta lista quer dizer que a técnica tem uma entrada no catálogo de técnicas (`tecnica_analitica: raman` no
+`config.yaml`, ou a tela [2.4]: faixa e unidade do eixo, pré-processamento recomendado, formatos aceitos) e testes.
+Perfis de matriz prontos (`perfil_matriz`, listados por `guaraci perfis`) existem só para 8 configurações de NIR, Vis-NIR
+e imagem; as outras técnicas usam a entrada do catálogo ou o perfil `generico`. Os cenários sintéticos são um por tarefa
+(lista acima), não um por técnica. Nada disso quer dizer que a técnica foi conferida com dado real dela. Quais foram está em [O que já rodou com dado real](#o-que-já-rodou-com-dado-real).
 
 O mapa técnica × tarefa × comando × exemplo sintético × teste é gerado do catálogo em
 [`docs/qualidade/mapa_tecnica_tarefa.md`](docs/qualidade/mapa_tecnica_tarefa.md).
@@ -170,6 +173,12 @@ python -m guaraci demo
 
 Em outras distribuições, instale o pacote equivalente de `python3-venv`.
 
+No Ubuntu, no Debian e no Linux Mint, um `pip install` fora do ambiente falha com `externally-managed-environment`
+(PEP 668): ative o `.venv` antes, como acima, e nunca use `sudo pip` nem `--break-system-packages`. Para instalar como
+aplicativo, sem ambiente para ativar: `sudo apt install pipx && pipx ensurepath` e depois, dentro da pasta,
+`pipx install ".[all]"`. Nos dois casos, `./iniciar_guaraci.sh` abre o menu (`./iniciar_guaraci.sh web` abre o app no
+navegador) sem ativar nada.
+
 ### Depois de instalar
 
 Em cada nova sessão do terminal, abra a pasta do GUARACI, ative o ambiente de novo (`.venv\Scripts\Activate.ps1` no Windows, `source .venv/bin/activate` no Mac e Linux) e use:
@@ -187,7 +196,7 @@ python -m guaraci        # menu no terminal
 
 ### Extras opcionais e desenvolvimento
 
-O comando `python -m guaraci doctor --instalar` acima já instala o que falta (navegador, relatórios e os leitores de instrumento disponíveis para o seu Python), depois da sua confirmação. Sem um extra o programa roda, mas o formato correspondente não abre: a tela [2.4] marca o formato com `(extra: pip install ...)`, e `guaraci doctor` e `guaraci checar` listam o que falta. Leitores avulsos: `opus`, `spc`, `rmn`, `hplc`; análises: `multiway` (PARAFAC), `imagem`, `robusto` (PCV do DD-SIMCA). Fica de fora o `benchmark` (`xgboost` e `shap`, grandes): `pip install ".[benchmark]"` (no Mac, antes: `brew install libomp`). `pip install ".[all]"` instala tudo, e no 3.14 termina **sem** o leitor de HPLC/GC, sem avisar.
+O comando `python -m guaraci doctor --instalar` acima já instala o que falta (navegador, relatórios e os leitores de instrumento disponíveis para o seu Python), depois da sua confirmação. Sem um extra o programa roda, mas o formato correspondente não abre: a tela [2.4] marca o formato com `(extra: pip install ...)`, e `guaraci doctor` e `guaraci checar` listam o que falta. Leitores avulsos: `opus`, `spc`, `rmn`, `hplc`; análises: `multiway` (PARAFAC), `imagem`, `robusto` (PCV do DD-SIMCA). Fica de fora o `benchmark` (`xgboost` e `shap`, grandes): `pip install ".[benchmark]"` (no Mac, antes: `brew install libomp`). `pip install ".[all]"` instala tudo menos o `benchmark`, e no 3.14 termina **sem** o leitor de HPLC/GC, sem avisar.
 
 Para desenvolver (a partir de um clone): `pip install -e ".[all]"`. O código mora no pacote `guaraci` em `src/`.
 

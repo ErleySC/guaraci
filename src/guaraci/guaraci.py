@@ -9000,6 +9000,16 @@ def _doctor_instalar(sim: bool = False) -> None:
                                       "GUARACI is not installed as a package, so I do not know the versions. In the project folder run: ")
                       + escape(f'pip install -e ".[{extras}]"') + "[/warn]")
         raise SystemExit(1)
+    import importlib.util as _ilu
+    if _ilu.find_spec("pip") is None:
+        # Ambiente criado por `pipx` ou `uv tool` (o caminho recomendado no Linux com Python do sistema, PEP 668):
+        # nao tem pip proprio, entao o pip falharia com "No module named pip" e a mensagem culparia a conexao.
+        # `--force` reinstala o ambiente so' com os extras pedidos: por isso `all`, nao so' os que faltam.
+        console.print("  [warn]" + t("Este Python nao tem pip (instalacao por pipx ou uv tool). Na pasta do GUARACI rode: ",
+                                      "This Python has no pip (installed with pipx or uv tool). In the GUARACI folder run: ")
+                      + escape('pipx install --force ".[all]"') + t(" ou ", " or ")
+                      + escape('uv tool install --force ".[all]"') + "[/warn]")
+        raise SystemExit(1)
     comando = [sys.executable, "-m", "pip", "install", *reqs]
     console.print("  " + t("Comando: ", "Command: ") + escape(" ".join(f'"{c}"' if any(ch in c for ch in "<>") else c for c in comando)))
     if not sim:
@@ -9441,8 +9451,8 @@ def _main(argv: Optional[List[str]] = None) -> None:
         if comando in ("help", "h"):
             print(_texto_ajuda_sessao())
             return
-        print(f"Erro: comando desconhecido '{sys.argv[1]}'.\n",
-              file=sys.stderr)
+        print((f"Erro: comando desconhecido '{sys.argv[1]}'.\n" if _idioma_sessao() == "pt" else
+               f"Error: unknown command '{sys.argv[1]}'.\n"), file=sys.stderr)
         print(_texto_ajuda_sessao(), file=sys.stderr)
         raise SystemExit(2)
 

@@ -58,7 +58,7 @@ DECISOES: Dict[Tuple[str, str], Tuple[str, str]] = {
 #: Ambiente: arquivos que herdam `os.environ` e o sobrescrevem explicitamente (HOME/USERPROFILE isolados, MPLBACKEND, PYTHONPATH...) ou
 #: leem uma chave opt-in (GUARACI_REGRAVAR_GOLDEN).
 for _arq in ("test_amostragem_ativa_cli", "test_contrato_api_publica", "test_contrato_saida_tabular", "test_correcoes_locais_opt_in",
-             "test_golden_valores", "test_graficos_motor", "test_monitorar_cli", "test_notebook_5_minutos",
+             "test_golden_valores", "test_graficos_motor", "test_monitorar_cli", "test_notebook_5_minutos", "test_padrao_sem_idioma",
              "test_parafac_cow_relatorio_cli", "test_perfis_objetivo_rigor", "test_pipeline_import_sem_efeito_global",
              "test_revisao_cega_r5", "test_saida_sem_caminho_da_maquina", "test_tarefas_cli",
              "test_idioma_console", "test_tempo_ate_o_menu", "test_transferir_linearidade_robustez", "test_web_fluxo_completo"):

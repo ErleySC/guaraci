@@ -739,6 +739,12 @@ os números como exploratórios.
 | `csv`, `multielementar` | uma linha por amostra; cabeçalhos numéricos = eixo (espectro), cabeçalhos com nome = variáveis nomeadas | `coluna_classe` | `coluna_grupo` |
 | `imagem`, `hsi` | `pasta/Classe/Amostra/*.jpg` (ou cubos ENVI) | subpasta de classe | subpasta da amostra, detectada sozinha (garantia `high`); ou CSV de associação (`medium`) |
 
+**CSV sem `coluna_grupo` não classifica nem quantifica.** Nos modos `csv` e `multielementar`, sem `coluna_grupo` (ou
+`arquivo_grupos`) o pré-voo dá achado **crítico** (`grupo_nao_declarado`) sempre que o objetivo valida modelo:
+`guaraci run` não começa e `guaraci checar` sai com 1. Se cada linha do CSV é uma amostra física diferente, aponte
+`coluna_grupo` para a coluna de ID da amostra. `--sem-preflight` roda assim mesmo, e o resultado sai marcado como sem
+validação agrupada. O objetivo `exploratorio` (só PCA/HCA, sem divisão treino/teste) não exige o grupo.
+
 **O `##TITLE=` do JCAMP-DX é opcional.** O GUARACI reconhece uma convenção de título (`COD-DD-MM-AAAA[_AD-x-N%]_Tn`, com `COD` de 2 a 4
 letras) que preenche espécie, teor e réplica (`mae_id`) sozinha. O trecho `DD-MM-AAAA` é usado só como **código de amostra**: o
 GUARACI não o interpreta como data, e ele pode ser a data da coleta, o lote do fornecedor ou outra marca do laboratório. A
