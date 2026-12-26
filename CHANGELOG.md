@@ -7,6 +7,18 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 `guaraci.__version__` (hoje `1.0.0`). A política de compatibilidade está em
 `docs/contribuir/compatibilidade_da_api.md`.
 
+## Não lançado — pré-interpretação dos resultados (2026-12-26)
+
+Nenhum número do modelo muda; a rodada grava dois arquivos a mais.
+- **`Relatorios/pre_interpretacao.md`** (MANUAL §5.4b): ao fim da rodada (terminal, `guaraci run` e web), uma leitura
+  preliminar que liga cada gráfico aos números e diz se o resultado está próximo do indicado, intermediário, fora do
+  indicado ou se não dá para concluir, sempre com o número, o critério, a fonte e os gráficos onde se vê. Regras fixas,
+  sem IA; os achados de resultado são os mesmos das regras do assistente, e um problema crítico de delineamento põe teto
+  na leitura. O terminal mostra o resumo dos itens; a tela Validação da web, o texto inteiro.
+- **`guaraci checar CONFIG --resultado PASTA --interpretar`** grava e mostra a pré-interpretação de uma rodada já pronta.
+- **`Tabelas/pca_resumo.json`**: variância explicada por componente e separação das classes no plano PC1 × PC2, os
+  números que o gráfico de scores e o scree desenham.
+
 ## Não lançado — rótulos de figura e de relatório (2026-12-09)
 
 Só texto; nenhum número muda. Achado ao conferir as figuras de um trabalho acadêmico contra o programa.

@@ -86,6 +86,17 @@ def render(T: Callable[[str], str], tok: Callable[[], Dict[str, str]],
 
     st.caption(f"Folder: `{os.path.abspath(pasta_v)}`")
 
+    # Pre-interpretacao (Relatorios/pre_interpretacao.md): gerada aqui se a rodada nao a gravou
+    _pre_md = ""
+    try:
+        from guaraci.pre_interpretacao import formatar_markdown, interpretar_execucao
+        _pre_md = formatar_markdown(interpretar_execucao(pasta_v, "PT" if st.session_state.get("lang") == "PT" else "EN"))
+    except Exception:  # noqa: BLE001 -- complemento de leitura
+        _pre_md = ""
+    if _pre_md:
+        with st.expander(T("🧭 Preliminary interpretation (pre_interpretacao.md)"), expanded=True):
+            st.markdown(_pre_md.split("\n", 1)[1] if _pre_md.startswith("# ") else _pre_md)
+
     # Numeric summary
     resumo_txt = load_summary(pasta_v)          # chaves fixas: so' para extrair numeros
     from guaraci.app_logic import load_summary_text

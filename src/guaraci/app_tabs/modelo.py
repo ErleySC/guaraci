@@ -4,6 +4,7 @@ pipeline com progresso ao vivo. Extraído de app_quimiometria.py (item 18).
 from __future__ import annotations
 
 import contextlib
+import os
 import logging
 import sys
 import threading
@@ -46,6 +47,14 @@ def _rodar_worker(pq, cfg, logger: _LogThreadSafe, estado: Dict):
         with contextlib.redirect_stdout(logger), \
              contextlib.redirect_stderr(logger):
             pq.executar(cfg)
+            try:   # leitura preliminar ao lado do resumo (a tela Validacao mostra); falha so' nao grava
+                from guaraci.pre_interpretacao import gravar_pre_interpretacao
+                from guaraci.idioma_relatorio import idioma
+                _pasta = str(getattr(cfg, "output_folder", "") or "")
+                if _pasta and os.path.isdir(_pasta):
+                    gravar_pre_interpretacao(_pasta, "EN" if idioma() == "en" else "PT")
+            except Exception:  # noqa: BLE001 -- complemento
+                pass
         estado["pasta"] = getattr(cfg, "output_folder", None)
         estado["erro"] = None
     except Exception:  # noqa: BLE001 -- boundary de topo da thread de

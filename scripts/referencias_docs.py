@@ -23,7 +23,7 @@ RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ / "src"))
 
 #: arquivos que a EXECUCAO gera (nao sao documentos de projeto)
-ARTEFATOS_DE_SAIDA = {"model_card.md", "_model_card.md", "ficha_vazamento.md"}
+ARTEFATOS_DE_SAIDA = {"model_card.md", "_model_card.md", "ficha_vazamento.md", "pre_interpretacao.md"}
 _DOC = re.compile(r"(docs/[\w./-]+\.(?:md|yaml)|\b[A-Z][A-Z_]{3,}\.md\b|\bMANUAL\b|[\w/-]+\.md\b)")
 _MANUAL = re.compile(r"guaraci manual ([\w.]+)")
 
