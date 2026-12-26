@@ -231,3 +231,34 @@ def test_so_pca_no_exploratorio():
     cfg = Config(objective="exploratorio", figure_selection="pca_scores")
     plano = ma.figure_plan(cfg)
     assert "pca_scores" in plano and "loadings" not in plano and "biplot" not in plano
+
+
+def test_nome_longo_quebra_linha_no_eixo_e_nao_na_legenda():
+    nome = "Amostra de referencia prensada a frio"
+    fig, ax = plt.subplots()
+    ax.plot([0, 1], [0, 1], label="ESA")
+    ax.set_yticks([0])
+    ax.set_yticklabels(["ESA"])
+    ax.legend()
+    ef.aplicar_textos(fig, None, {"nomes_classes": {"ESA": nome}})
+    fig.canvas.draw()
+    tick = ax.get_yticklabels()[0].get_text()
+    assert "\n" in tick and tick.replace("\n", " ") == nome
+    assert ax.get_legend().get_texts()[0].get_text() == nome
+    plt.close(fig)
+
+
+def test_pares_com_o_mesmo_r2_dividem_um_rotulo(tmp_path, monkeypatch):
+    monkeypatch.setenv("GUARACI_IDIOMA", "pt")
+    import matplotlib.figure as mfig
+    vistos = []
+    original = mfig.Figure.savefig
+
+    def _espiar(self, *a, **k):
+        vistos.extend(_textos(self))
+        return original(self, *a, **k)
+    monkeypatch.setattr(mfig.Figure, "savefig", _espiar)
+    linhas = [dict(erro="", especie=e, adulterante="S", r2cv="0.999", r2_holdout="0.999", pasta=f"{e}_S")
+              for e in ("CLA", "CLB")]
+    fp.fig_r2cv_r2teste(linhas, str(tmp_path), Config())
+    assert any("CLA" in t and "CLB" in t and "\n" in t for t in vistos)

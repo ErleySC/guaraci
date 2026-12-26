@@ -42,6 +42,7 @@ estilo errado em silencio daria uma figura diferente da pedida sem ninguem perce
 """
 from __future__ import annotations
 
+import textwrap
 from difflib import get_close_matches
 from typing import Any, Dict, List, Optional
 
@@ -72,6 +73,7 @@ _FAIXAS = {"escala_fonte": (0.5, 3.0), "escala_linhas": (0.2, 5.0), "escala_marc
 _ESTILOS_GRADE = {"-": "-", "--": "--", ":": ":", "-.": "-.", "solid": "-", "dashed": "--", "dotted": ":",
                   "dashdot": "-.", "continua": "-", "tracejada": "--", "pontilhada": ":"}
 
+_LARGURA_ROTULO = 22       # caracteres por linha num rotulo de categoria trocado por `nomes_classes`
 _ATIVO: Optional[Dict[str, Any]] = None
 _MARCA = "_guaraci_estilo_aplicado"
 
@@ -384,16 +386,24 @@ def aplicar_textos(fig: Any, nome: Optional[str] = None, estilo: Optional[Dict[s
         if novo != s:
             t.set_text(novo)
     from guaraci.idioma_figuras import _rotulos_fixos
+
+    def no_eixo(s: str) -> str:
+        novo = trocar(s)
+        # nome longo num rotulo de categoria quebra em linhas: numa linha so' ele espreme o grafico
+        if novo != s and "\n" not in novo and len(novo) > _LARGURA_ROTULO:
+            return textwrap.fill(novo, _LARGURA_ROTULO, break_long_words=False)
+        return novo
+
     for ax in fig.get_axes():
         for eixo in (ax.xaxis, ax.yaxis):
             fmt = eixo.get_major_formatter()
             if isinstance(getattr(fmt, "seq", None), list) and fmt.seq:
-                fmt.seq = [trocar(str(x)) for x in fmt.seq]
+                fmt.seq = [no_eixo(str(x)) for x in fmt.seq]
                 continue
             rot = _rotulos_fixos(eixo)
             if rot:
                 for k in list(rot):
-                    rot[k] = trocar(str(rot[k]))
+                    rot[k] = no_eixo(str(rot[k]))
 
 
 def texto_yaml(estilo: Optional[Dict[str, Any]]) -> str:
