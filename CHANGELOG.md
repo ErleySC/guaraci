@@ -7,6 +7,18 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 `guaraci.__version__` (hoje `1.0.0`). A política de compatibilidade está em
 `docs/contribuir/compatibilidade_da_api.md`.
 
+## Não lançado — oráculos externos (2026-12-26)
+
+Só testes e documentação; nenhum número do programa muda.
+- **Oráculos externos automatizados** (`tests/test_oraculo_*.py`, saídas gravadas em `tests/oraculos_python/` e
+  `tests/oraculos_r/`; a CI só lê os JSON): DD-SIMCA contra `ddsimca` e `mdatools`, conformal contra MAPIE e crepes,
+  OPLS-DA e VIP contra `ropls`, Selectivity Ratio contra `mdatools`, Kennard-Stone contra `prospectr`. Tudo bate; as
+  diferenças achadas estão em `docs/cientifico/validacao_numerica.md` (seção "Oráculos externos").
+- **DD-SIMCA**: o padrão do Guaraci (Q de calibração leave-one-out) muda a decisão em 0 a 12 de 30 objetos por caso
+  frente às referências; com p ≫ n a referência rejeita 12 de 15 membros novos e o Guaraci 0 a 1. Registrado no teste.
+- **DUPLEX (achado, não corrigido)**: atualiza a distância de cada conjunto também com os pontos do outro, contra a
+  própria descrição. A correção mexe no núcleo congelado e espera decisão. `guaraci confianca` passa a dizer isso.
+
 ## Não lançado — rótulos de figura e de relatório (2026-12-09)
 
 Só texto; nenhum número muda. Achado ao conferir as figuras de um trabalho acadêmico contra o programa.
