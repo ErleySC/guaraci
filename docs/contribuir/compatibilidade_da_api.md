@@ -131,6 +131,8 @@ por `tests/test_fachada_reexport.py`.
 - **`parse_spa`** (`importadores_proprietarios.py`, 2026-12-26): função pública nova
   (leitor Thermo OMNIC `.spa`) e modo de entrada novo `spa`, mesmo padrão aditivo. Golden
   regravado; pós-v1.0.0, é acréscimo de versão menor (entra na v1.1).
+- **`jcamp_escrita`** (módulo novo, 2026-12-26): `texto_jcamp`, `escrever_jcamp`, `converter_pasta`
+  e o subcomando `guaraci jcamp`. Aditivo puro; entra na v1.1.
 - **Teste R2 do sentinela de deriva** (Passo 220, 2026-09-19): (a)
   `chemometric_stats.ad_rejection_rate_cv` -- funcao publica nova; (b)
   `SentinelState` ganha `ref_rejeitadas`/`ref_n` e `DriftAlert` ganha
