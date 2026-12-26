@@ -53,6 +53,7 @@ DESCRICOES: Dict[str, str] = {
     "docs/cientifico/referencias_verificadas.yaml": "Tabela única de referências: fonte, DOI, data de conferência e onde é citada.",
     "docs/cientifico/validacao_numerica.md": "Conferência dos métodos contra as fórmulas que os definem, com tolerâncias.",
     "docs/contribuir/arquitetura.md": "Mapa dos módulos do pacote e de como se encaixam.",
+    "docs/contribuir/publicar_release.md": "Como sai uma versão: etiqueta, Release com DOI, TestPyPI/PyPI (guaraci-chemometrics) e Software Heritage.",
     "docs/contribuir/compatibilidade_da_api.md": "Contrato da API pública e política de compatibilidade entre versões.",
     "docs/api/chemometric_stats.md": "Referência da API: estatística quimiométrica.",
     "docs/api/classificadores.md": "Referência da API: classificadores.",

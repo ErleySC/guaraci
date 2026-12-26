@@ -6,7 +6,9 @@ build-backend = "setuptools.build_meta"
 name = "guaraci-chemometrics"
 version = "1.0.0"
 description = "GUARACI — chemometrics platform with leakage-safe validation by default"
-readme = "README.md"
+# O README do PyPI e' o README.md com os links relativos trocados por links do GitHub fixos no commit do build
+# (setup.py, `readme_para_o_pypi`): no PyPI um link relativo como `SECURITY.md` vira pagina 404.
+dynamic = ["readme"]
 license = "GPL-3.0-or-later"
 # Texto da GPL e avisos de terceiros (BSD-3 do porte do leitor .sp) entram no wheel e no sdist
 # em *.dist-info/licenses/ (PEP 639).
@@ -119,6 +121,10 @@ dev = [
 
 [project.scripts]
 guaraci = "guaraci.guaraci:main"
+# Mesmo programa com o nome da distribuicao: `uvx guaraci-chemometrics` e `pipx run guaraci-chemometrics`
+# procuram um comando com o nome do pacote no PyPI. O modulo continua `guaraci` (`import guaraci`): trocar o nome
+# do modulo quebraria todo modelo `.joblib` ja' salvo, que guarda o caminho `guaraci.<modulo>` das classes.
+guaraci-chemometrics = "guaraci.guaraci:main"
 
 [project.urls]
 Homepage      = "https://github.com/ErleySC/guaraci"

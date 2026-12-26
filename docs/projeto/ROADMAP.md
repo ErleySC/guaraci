@@ -110,7 +110,7 @@ Só a lista; o detalhe (quem, onde, contato) fica fora do repositório.
 | teste de mutação dos módulos ainda não mutados | M | tempo de máquina; só linhas alteradas por rodada |
 | suporte a macOS | M | máquina com macOS para rodar a suíte |
 | testes de regressão com oráculos externos (PLS-DA, VIP, DD-SIMCA e OPLS-DA contra mdatools e ropls; ANOVA e post-hoc contra pingouin, statsmodels e scikit-posthocs) | M | R e as bibliotecas de referência fora das dependências do projeto, com saídas gravadas em arquivo |
-| nome do pacote e do comando, que colidem com o projeto `guaraci` já publicado no PyPI | M | decisão do autor antes de publicar no PyPI |
+| publicar no PyPI como `guaraci-chemometrics` (nome do módulo e do comando continuam `guaraci`; o pacote já sai com esse nome e com o comando extra `guaraci-chemometrics`) | P | o autor cadastra o publicador confiável e dispara o workflow `publicar-pypi.yml` (`docs/contribuir/publicar_release.md`) |
 | nomes da API em inglês | G | decisão da F2 (muda a API pública) |
 
 ## Itens identificados para a v1.1 e depois
@@ -203,7 +203,7 @@ Lista de trabalho, por área, sem datas. Os itens saíram da vistoria interna do
 
 | item | esforço | observação |
 |---|---|---|
-| publicação em índice de pacotes (PyPI e conda) | M | depende da decisão sobre o nome do pacote |
+| publicação em índice de pacotes (PyPI e conda) | M | PyPI: nome `guaraci-chemometrics` e workflow prontos, falta o envio (decisão do autor); conda: depois do PyPI |
 | imagem de contêiner fixada por digest e construída por camadas | P | o Dockerfile não fixa digest |
 | manifesto mínimo de implantação do demonstrativo | P | descrever o que a hospedagem precisa |
 | avisos de terceiros da imagem e do ambiente, com verificação de cópia | M | ampliar o arquivo de avisos |
