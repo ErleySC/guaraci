@@ -197,7 +197,7 @@ def test_tecnica_interrogacao_lista_tecnicas_e_n_detalha(cli):
 
 
 def test_assistente_g_explica_as_proprias_opcoes(cli):
-    cli.dizer("?", "1", "v")
+    cli.dizer("?", "5", "v")
     g._abrir_assistente("teste", g.Config(), "dados")
     saida = cli.saida()
     assert "Opcoes:" not in saida and "Revisar configuracao atual" in saida and "Confere a configuracao atual" in saida

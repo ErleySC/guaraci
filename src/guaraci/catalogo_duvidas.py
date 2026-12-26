@@ -432,7 +432,7 @@ DUVIDAS: Dict[str, Dict[str, Any]] = {
                    "Some options only apply with another step on, in one goal or in one input mode; outside that the run goes on without them."),
         por_que=("Exemplos: SPA, AG, CARS e UVE rodam dentro da selecao de variaveis e so' na classificacao; o numero de componentes ortogonais so' vale com o OPLS-DA ligado; misturas suspeitas so' na quantificacao.",
                  "Examples: SPA, GA, CARS and UVE run inside variable selection and only in classification; the number of orthogonal components only applies with OPLS-DA on; suspect mixtures only in quantification."),
-        fazer=("Abra a revisao da configuracao (assistente, opcao 1): ela lista o que esta ligado, o que sera ligado ao rodar e o que ficou sem efeito, com o motivo. A ajuda ? de cada campo diz o que ele precisa.",
-               "Open the configuration review (assistant, option 1): it lists what is on, what will be turned on at run time and what has no effect, with the reason. The ? help of each field says what it needs."),
+        fazer=("Abra a revisao da configuracao (assistente, opcao 5): ela lista o que esta ligado, o que sera ligado ao rodar e o que ficou sem efeito, com o motivo. A ajuda ? de cada campo diz o que ele precisa.",
+               "Open the configuration review (assistant, option 5): it lists what is on, what will be turned on at run time and what has no effect, with the reason. The ? help of each field says what it needs."),
         onde=(("tela", "modelo"), ("comando", "checar"), ("manual", "5.11"))),
 }

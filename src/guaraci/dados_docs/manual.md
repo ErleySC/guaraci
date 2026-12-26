@@ -1304,6 +1304,28 @@ quer dizer que o critério citado foi cumprido; se o erro serve ao seu método, 
 números da PCA vêm de `Tabelas/pca_resumo.json`, que a rodada grava junto do gráfico de scores; rodadas anteriores a
 esta versão não o têm e o item da PCA sai como "não dá para concluir".
 
+#### O assistente depois da rodada (terminal)
+
+Ao fim de uma rodada feita pelas telas, o terminal oferece quatro atalhos (Enter segue, como antes). Os mesmos quatro
+são o topo do Assistente Guaraci (tecla `G`), e nele valem também para rodadas antigas: o programa lista as que
+encontra (pasta de saída da sessão, `resultados/`), e você escolhe pelo número ou digita o caminho.
+
+| Nº | O que faz |
+|---|---|
+| `1` O que fazer agora | Próximos passos, do mais grave ao menos, cada um com o motivo; o número abre a tela quando há uma. Sem rodada, diz o que falta para a primeira |
+| `2` Entender um resultado | Os itens da pré-interpretação; o número mostra o que é o termo, o veredito, o critério, a fonte e os gráficos |
+| `3` Gerar relatório | Abre a tela 5.2 com a rodada já preenchida |
+| `4` Dicas | Poucos cuidados escolhidos pela configuração e pela última rodada |
+
+As telas seguem o molde das demais: trilha, o que fazem, itens numerados e as teclas globais (`?`, `G`, `I`, `C`,
+`R`, `V`). Em qualquer delas, `?` seguido do número (ex.: `?1`) explica o item. As opções de consulta, antes 1 a 11,
+agora são 5 a 15.
+
+São regras fixas, sem inteligência artificial e sem rede. Os passos vêm dos níveis da pré-interpretação e das regras do
+assistente; não são uma avaliação nova do modelo. Com problema crítico de delineamento, o passo a passo não sugere
+relatório nem predição (o `3` continua disponível, com o aviso). Os atalhos são do terminal; `guaraci run` e a web não
+os têm.
+
 ### 5.5 Sentinela de deriva do domínio de aplicabilidade
 
 Uma amostra isolada fora do domínio de aplicabilidade pode ser só ruído
@@ -1805,7 +1827,8 @@ a ele (`+` mostra todas).
   programa instalado (`manual`, `seguranca`, `limitacoes`, `suporte`) ou uma seção do manual
   pelo número (ex.: `guaraci manual 5.8`). Toda remissão a "seção N" nas mensagens do programa se lê assim.
 - `guaraci ajuda [TOPICO]`, `guaraci buscar TERMO`, `guaraci assistente PERGUNTA`: respostas do
-  catálogo, sem rede e sem LLM. O assistente também está na tecla `a` (rota recomendada,
+  catálogo, sem rede e sem LLM. O assistente também está na tecla `a` (o que fazer agora, entender um resultado,
+  relatório e dicas, §5.4b; rota recomendada,
   explicar, sugerir, diagnosticar, buscar); ele nunca aplica nada sozinho.
   **Dúvidas de quimiometria:** o assistente responde por regra, no gabarito *isto significa / por que
   acontece / o que fazer agora / onde ver na CLI*, a 12 perguntas comuns: Q2 baixo; R² alto com Q2
@@ -1839,7 +1862,7 @@ desligada, ela só vale em outro objetivo ou em outro modo de entrada) não é m
 ao mudar o campo no terminal ("Sem efeito agora: …"); na linha **Precisa de** da ajuda `?` do campo (também na web);
 no pré-voo e em `guaraci checar` (aviso "Opções escolhidas que esta execução não vai usar"); no log da execução
 (`[CONTEXTO] Sem efeito nesta execução: …`) e em `Relatorios/ajustes_automaticos.json`. A revisão da configuração
-(assistente, opção 1) mostra tudo de uma vez: as etapas ligadas, os parâmetros mudados do padrão, o que será ligado
+(assistente, opção 5) mostra tudo de uma vez: as etapas ligadas, os parâmetros mudados do padrão, o que será ligado
 ao rodar, o que ficou sem efeito e quantas opções não se aplicam ao modo e ao objetivo atuais.
 
 **Ajuda de cada item de menu.** Em qualquer tela, `?` seguido do número do item abre um painel que não repete a

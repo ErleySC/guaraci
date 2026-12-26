@@ -1928,7 +1928,7 @@ def _faq_metodo_recomendado(cfg: Config, is_pt: bool) -> str:
 _FAQ: List[Tuple[str, str, Any]] = [
     ("O que o GUARACI sabe fazer?", "What can GUARACI do?",
      lambda cfg, is_pt: (
-         "Veja [4] Tecnicas disponiveis no menu do assistente -- lista "
+         "Veja [8] Tecnicas disponiveis no menu do assistente -- lista "
          "gerada do catalogo real do projeto, nunca fica desatualizada."
          if is_pt else
          "See [4] Available techniques in the assistant menu -- generated "
@@ -2336,6 +2336,224 @@ def _assistente_buscar() -> None:
         _pause()
 
 
+def _rodadas_do_assistente(cfg: Config) -> List[Any]:
+    from guaraci import assistente_operador as _op
+    ultima = str(getattr(cfg, "output_folder", "") or "")
+    return _op.achar_rodadas([ultima, os.path.dirname(ultima.rstrip("/\\")) if ultima else "",
+                              str(getattr(cfg, "output_root_folder", "") or ""), "resultados", "results"])
+
+
+def _lista_do_assistente(cfg: Config, titulo: str, faz: str, desenhar: Any,
+                         ajudas: List[Tuple[str, str, str]]) -> Optional[int]:
+    """Tela numerada do assistente no molde das demais: trilha, o que faz, itens, rodape e as teclas globais.
+    `ajudas` = (nome, frase curta, explicacao completa) por item: "?" pergunta qual, "?N" abre direto. Devolve o
+    indice escolhido ou None (V, 0 ou Enter)."""
+    en = _lang() == "EN"
+
+    def _explica(nome: str, texto: str) -> Any:
+        def _abre() -> None:
+            console.print(Panel(escape(texto), title=f"[bold {PA}]{escape(nome)}[/bold {PA}]", border_style=PF,
+                                box=rbox.ROUNDED, padding=(1, 2), width=_W()))
+            _pause()
+        return _abre
+
+    extras = [(nome, frase, _explica(nome, texto)) for nome, frase, texto in ajudas]
+    while True:
+        _cls(); _print_header(cfg)
+        console.print(f"  [{PM}]{escape(_cat.trilha('assistente', _lang()) + ' › ' + titulo)}[/{PM}]")
+        console.print(f"  [{PW}]{escape(faz)}[/{PW}]\n")
+        desenhar()
+        _rodape_tela()
+        console.print(f"  [{PM}]{'? + number explains the item' if en else '?N (ex.: ?1) explica o item N'}[/{PM}]")
+        raw = _input(f"\n  {_t('opcao')}: ", ajuda=False).strip()
+        if raw.isdigit() and 1 <= int(raw) <= len(ajudas):
+            return int(raw) - 1
+        r = _tecla_comum(raw, "assistente", cfg, None, extras)
+        if r == "voltar":
+            return None
+        if r is None:
+            console.print(f"  [{PM}]{_t('invalido')}[/{PM}]")
+            _pause()
+
+
+def _escolher_rodada(cfg: Config, pasta: str = "") -> str:
+    """Pasta da rodada a tratar: a pedida ou a escolhida na lista (a mais nova e' a 1). "" = voltar."""
+    from guaraci import assistente_operador as _op
+    en = _lang() == "EN"
+    if pasta:
+        return pasta
+    rodadas = _rodadas_do_assistente(cfg)
+    if rodadas:
+        def _desenhar() -> None:
+            for i, r in enumerate(rodadas, 1):
+                console.print(f"   [{PA}][{i}][/{PA}] {escape(r.nome)}  [{PM}]{r.quando()}[/{PM}]")
+            console.print(f"   [{PA}][{len(rodadas) + 1}][/{PA}] {'Type a folder path' if en else 'Digitar o caminho de uma pasta'}")
+        outra = "Type a folder path" if en else "Digitar o caminho de uma pasta"
+        ajudas = [(r.nome, r.quando(), r.pasta) for r in rodadas]
+        ajudas.append((outra, outra, "For a run saved somewhere else: the folder that has Reports, Plots and Tables."
+                       if en else "Para uma rodada guardada em outro lugar: a pasta que tem Relatorios, Graficos e Tabelas."))
+        n = _lista_do_assistente(cfg, "Runs" if en else "Rodadas",
+                                 "Choose the finished run (newest first)." if en else
+                                 "Escolha a rodada terminada (a mais nova primeiro).", _desenhar, ajudas)
+        if n is None:
+            return ""
+        if n < len(rodadas):
+            return rodadas[n].pasta
+    else:
+        console.print(f"\n  [{PM}]{'No finished run found here.' if en else 'Nenhuma rodada terminada encontrada aqui.'}[/{PM}]")
+    _VOLTOU[0] = False
+    r = _ask(f"  [{PA}]{'Run folder (Enter goes back)' if en else 'Pasta da rodada (Enter volta)'}:[/{PA}] ").strip().strip('"').strip("'")
+    if r in ("", "0"):
+        return ""
+    r = os.path.expanduser(r)
+    if _op.eh_rodada(r):
+        return r
+    console.print(f"  [{PR}]{'This folder has no run summary' if en else 'Essa pasta nao tem o resumo de uma rodada'}: {escape(r)}[/{PR}]")
+    _pause()
+    return ""
+
+
+def _interpretar_pasta(pasta: str) -> Optional[Tuple[str, Any]]:
+    """(caminho do pre_interpretacao.md, objeto). Se a pasta nao aceitar gravacao, interpreta sem gravar."""
+    from guaraci import pre_interpretacao as _pi
+    lang = _lang()
+    try:
+        return _pi.gravar_pre_interpretacao(pasta, lang)
+    except OSError:
+        try:
+            return "", _pi.interpretar_execucao(pasta, lang)
+        except Exception as e:  # noqa: BLE001 -- o assistente avisa e volta, nunca derruba o programa
+            erro = e
+    except Exception as e:  # noqa: BLE001
+        erro = e
+    console.print(f"  [{PR}]{'Could not read the run' if lang == 'EN' else 'Nao consegui ler a rodada'}: {escape(str(erro))}[/{PR}]")
+    _pause()
+    return None
+
+
+def _mostrar_passos(passos: List[Any], cfg: Config, titulo: str, faz: str, pasta: str = "", topo: str = "") -> None:
+    """Passos numerados; o numero abre a tela do passo, "?N" explica o motivo."""
+    from guaraci import assistente_operador as _op
+    en = _lang() == "EN"
+    nomes = {p.tela: f"[{_cat.tela(p.tela)['tecla']}] {_cat.tela(p.tela)['nome'][1 if en else 0]}" for p in passos if p.tela}
+
+    def _desenhar() -> None:
+        if topo:
+            console.print(f"  [{PA}]{escape(topo)}[/{PA}]\n")
+        for i, p in enumerate(passos, 1):
+            onde = f"  [{PM}]-> {escape(nomes[p.tela])}[/{PM}]" if p.tela else ""
+            console.print(f"   [{PA}][{i}][/{PA}] [{PW}]{escape(p.texto)}[/{PW}]{onde}")
+            if p.motivo and p.motivo != "-":
+                console.print(f"       [{PM}]{'why' if en else 'por que'}: {escape(p.motivo)}[/{PM}]")
+
+    ajudas = []
+    for i, p in enumerate(passos, 1):
+        longo = _op.explicar_item(p.leitura, pasta, _lang()) if p.leitura is not None else f"{p.texto}\n\n{p.motivo}"
+        ajudas.append((f"{'Step' if en else 'Passo'} {i}", p.texto, longo))
+    while True:
+        n = _lista_do_assistente(cfg, titulo, faz, _desenhar, ajudas)
+        if n is None:
+            return
+        tid = passos[n].tela
+        if tid == "rodar":
+            _rodar_pipeline(cfg)
+            return
+        if tid == "relatorios":
+            _menu_relatorios(cfg, pasta)
+        elif tid:
+            _abrir_tela(tid, cfg)
+        else:                               # passo feito fora do programa: o numero mostra a explicacao
+            console.print(Panel(escape(ajudas[n][2]), border_style=PF, box=rbox.ROUNDED, padding=(1, 2), width=_W()))
+            _pause()
+
+
+def _assistente_agora(cfg: Config, pasta: str = "") -> None:
+    """O que fazer agora: passos em ordem de gravidade para a rodada escolhida, ou para chegar a' primeira."""
+    from guaraci import assistente_operador as _op
+    en = _lang() == "EN"
+    titulo = "What to do now" if en else "O que fazer agora"
+    faz = ("Next steps, most serious first. The number opens the screen." if en else
+           "Proximos passos, do mais grave ao menos. O numero abre a tela.")
+    if pasta or _rodadas_do_assistente(cfg):
+        pasta = _escolher_rodada(cfg, pasta)
+        lida = _interpretar_pasta(pasta) if pasta else None
+        if lida is None:
+            return
+        _mostrar_passos(_op.plano(lida[1], _lang()), cfg, titulo, faz, pasta, lida[1].manchete)
+    else:
+        _mostrar_passos(_op.plano_sem_rodada(cfg, _lang()), cfg, titulo, faz, "",
+                        "No finished run yet. To get the first one:" if en else "Ainda nao ha rodada terminada. Para chegar a primeira:")
+
+
+def _assistente_resultado(cfg: Config, pasta: str = "") -> None:
+    """Entender um resultado: os itens da pre-interpretacao; o numero (ou "?N") explica o item."""
+    from guaraci import assistente_operador as _op
+    from guaraci.pre_interpretacao import NIVEIS
+    pasta = _escolher_rodada(cfg, pasta)
+    lida = _interpretar_pasta(pasta) if pasta else None
+    if lida is None:
+        return
+    destino, pi = lida
+    en = _lang() == "EN"
+
+    def _desenhar() -> None:
+        console.print(f"  [{PA}]{escape(pi.manchete)}[/{PA}]\n")
+        for i, x in enumerate(pi.leituras, 1):
+            console.print(f"   [{PA}][{i:>2}][/{PA}] {NIVEIS[x.nivel][0]} [{PW}]{escape(x.titulo)}[/{PW}]"
+                          + (f"  [{PM}]{escape(x.numero)}[/{PM}]" if x.numero else ""))
+        for c in pi.conversas:
+            console.print(f"   [{PS}]» {escape(c)}[/{PS}]")
+        console.print(f"  [{PM}]" + " · ".join(f"{s} {b if en else a}" for s, a, b in NIVEIS.values()) + f"[/{PM}]")
+        console.print(f"  [{PM}]{escape(pi.limites[0])}[/{PM}]")
+        if destino:
+            console.print(f"  [{PM}]{'Full text' if en else 'Texto completo'}: {escape(destino)}[/{PM}]")
+
+    ajudas = [(x.titulo, x.numero or x.titulo, _op.explicar_item(x, pasta, _lang())) for x in pi.leituras]
+    while True:
+        n = _lista_do_assistente(cfg, "Understand a result" if en else "Entender um resultado",
+                                 "What each result indicates. The number explains the item." if en else
+                                 "O que cada resultado indica. O numero explica o item.", _desenhar, ajudas)
+        if n is None:
+            return
+        console.print(Panel(escape(ajudas[n][2]), title=f"[bold {PA}]{escape(ajudas[n][0])}[/bold {PA}]",
+                            border_style=PF, box=rbox.ROUNDED, padding=(1, 2), width=_W()))
+        _pause()
+
+
+def _assistente_relatorio(cfg: Config, pasta: str = "") -> None:
+    """Gerar relatorio (laudo): escolhe a rodada e abre a tela 5.2 ja' preenchida."""
+    pasta = _escolher_rodada(cfg, pasta)
+    if not pasta:
+        return
+    lida = _interpretar_pasta(pasta)
+    if lida is not None and lida[1].nivel_geral == "ruim":
+        en = _lang() == "EN"
+        console.print(f"\n  [{PR}]{escape(lida[1].manchete)}[/{PR}]")
+        console.print(f"  [{PM}]" + ("The report can still be written; see What to do now for what to fix first." if en else
+                                 "O relatorio pode ser gerado mesmo assim; veja em O que fazer agora o que corrigir antes.")
+                      + f"[/{PM}]")
+        _pause()
+    _menu_relatorios(cfg, pasta)
+
+
+def _assistente_dicas(cfg: Config, pasta: str = "") -> None:
+    """Dicas para este momento (configuracao atual e a ultima rodada)."""
+    from guaraci import assistente_operador as _op
+    rodadas = [] if pasta else _rodadas_do_assistente(cfg)
+    pasta = pasta or (rodadas[0].pasta if rodadas else "")
+    lida = _interpretar_pasta(pasta) if pasta else None
+    en = _lang() == "EN"
+    _cls(); _print_header(cfg)
+    console.print(f"  [{PM}]{escape(_cat.trilha('assistente', _lang()) + ' › ' + ('Tips' if en else 'Dicas'))}[/{PM}]")
+    console.print(f"  [{PW}]{'Care points for this moment.' if en else 'Cuidados para este momento.'}[/{PW}]\n")
+    for d in _op.dicas(cfg, lida[1] if lida else None, _lang()):
+        console.print(f"   [{PA}]•[/{PA}] [{PW}]{escape(d)}[/{PW}]")
+    _pause()
+
+
+_ACOES_OPERADOR = {"1": _assistente_agora, "2": _assistente_resultado, "3": _assistente_relatorio, "4": _assistente_dicas}
+
+
 def _abrir_assistente(contexto: str = "", cfg: Optional[Config] = None, tela: str = "") -> None:
     """Abre o Assistente Guaraci (tecla G em qualquer tela). Com `tela`, abre no
     assunto dela: mostra o que a tela faz, quando usar e o que fazer depois.
@@ -2346,24 +2564,32 @@ def _abrir_assistente(contexto: str = "", cfg: Optional[Config] = None, tela: st
 
 #: O que cada opcao do Assistente Guaraci faz (painel do "?" dentro dele).
 _FAZ_ASSISTENTE: Dict[str, Tuple[str, str]] = {
-    "_": ("Assistente que revisa a configuracao, explica opcoes e termos e sugere o proximo passo, sem rodar nada.",
-          "Assistant that reviews the configuration, explains options and terms and suggests the next step, without running anything."),
-    "1": ("Confere a configuracao atual e aponta riscos (vazamento, validacao fraca, opcao incompativel).",
+    "_": ("Assistente que diz o que fazer, le os resultados, ajuda no relatorio e explica opcoes e termos; so roda a analise se voce pedir.",
+          "Assistant that says what to do, reads results, helps with the report and explains options and terms; it only runs the analysis if you ask."),
+    "1": ("Diz os proximos passos, do mais grave ao menos, para a rodada escolhida (ou para chegar a primeira); o numero abre a tela.",
+          "Lists the next steps, most serious first, for the chosen run (or to get to the first one); the number opens the screen."),
+    "2": ("Le uma rodada terminada: o que cada resultado indica; o numero mostra criterio, fonte e graficos.",
+          "Reads a finished run: what each result indicates; the number shows criterion, source and plots."),
+    "3": ("Escolhe uma rodada e abre a tela de relatorios (PDF, Word, Excel...) ja preenchida.",
+          "Picks a run and opens the report screen (PDF, Word, Excel...) already filled in."),
+    "4": ("Poucas dicas escolhidas pela configuracao atual e pela ultima rodada.",
+          "A few tips chosen from the current configuration and the last run."),
+    "5": ("Confere a configuracao atual e aponta riscos (vazamento, validacao fraca, opcao incompativel).",
           "Checks the current configuration and points out risks (leakage, weak validation, incompatible option)."),
-    "2": ("Lista as telas do programa com o que cada uma faz; o numero abre a explicacao.",
+    "6": ("Lista as telas do programa com o que cada uma faz; o numero abre a explicacao.",
           "Lists the program screens with what each one does; the number opens the explanation."),
-    "3": ("Carrega os dados apontados em [2.3] e diz se ha classe pequena, grupo faltando ou formato estranho.",
+    "7": ("Carrega os dados apontados em [2.3] e diz se ha classe pequena, grupo faltando ou formato estranho.",
           "Loads the data set in [2.3] and says whether there is a small class, a missing group or an odd format."),
-    "4": ("Mostra as tecnicas disponiveis, o que fazem e quando usar.", "Shows the available techniques, what they do and when to use them."),
-    "5": ("Respostas curtas para as duvidas mais comuns.", "Short answers to the most common questions."),
-    "6": ("Perguntas guiadas para decidir objetivo, validacao e rigor.", "Guided questions to decide goal, validation and rigour."),
-    "7": ("Pelo que voce quer fazer e o dado que tem, indica a rota de telas recomendada.",
+    "8": ("Mostra as tecnicas disponiveis, o que fazem e quando usar.", "Shows the available techniques, what they do and when to use them."),
+    "9": ("Respostas curtas para as duvidas mais comuns.", "Short answers to the most common questions."),
+    "10": ("Perguntas guiadas para decidir objetivo, validacao e rigor.", "Guided questions to decide goal, validation and rigour."),
+    "11": ("Pelo que voce quer fazer e o dado que tem, indica a rota de telas recomendada.",
           "From what you want to do and the data you have, gives the recommended route of screens."),
-    "8": ("Explica uma opcao, tecnica, grafico ou termo pelo nome.", "Explains an option, technique, plot or term by name."),
-    "9": ("Olha a configuracao e diz qual e' o proximo passo.", "Looks at the configuration and says what the next step is."),
-    "10": ("Cole um aviso ou erro e o assistente diz a causa provavel e o que fazer.",
+    "12": ("Explica uma opcao, tecnica, grafico ou termo pelo nome.", "Explains an option, technique, plot or term by name."),
+    "13": ("Olha a configuracao e sugere ajustes, que voce aplica se quiser.", "Looks at the configuration and suggests changes, which you apply if you want."),
+    "14": ("Cole um aviso ou erro e o assistente diz a causa provavel e o que fazer.",
            "Paste a warning or error and the assistant gives the likely cause and what to do."),
-    "11": ("Busca uma palavra em todo o catalogo (opcoes, tecnicas, termos, telas).",
+    "15": ("Busca uma palavra em todo o catalogo (opcoes, tecnicas, termos, telas).",
            "Searches a word across the whole catalogue (options, techniques, terms, screens)."),
     "V": ("Volta para a tela de onde o assistente foi aberto.", "Goes back to the screen the assistant was opened from."),
 }
@@ -2378,23 +2604,29 @@ def _assistente_uma_escolha(contexto: str, cfg: Optional[Config], tela: str) -> 
     console.print()
 
     opcoes = [
-        ("1", "Revisar configuracao atual" if lang=="PT" else "Review current configuration"),
-        ("2", "Informacoes sobre uma secao" if lang=="PT" else "Information about a section"),
-        ("3", "Diagnosticar dados carregados" if lang=="PT" else "Diagnose loaded data"),
-        ("4", "Tecnicas disponiveis" if lang=="PT" else "Available techniques"),
-        ("5", "Perguntas frequentes" if lang=="PT" else "Frequently asked questions"),
-        ("6", "O que voce precisa decidir?" if lang=="PT" else "What do you need to decide?"),
-        ("7", "O que quero fazer? (rota recomendada)" if lang=="PT" else "What do I want to do? (recommended route)"),
-        ("8", "Explicar uma opcao, tecnica ou termo" if lang=="PT" else "Explain an option, technique or term"),
-        ("9", "Sugerir o proximo passo" if lang=="PT" else "Suggest the next step"),
-        ("10", "Diagnosticar um aviso ou erro" if lang=="PT" else "Diagnose a warning or error"),
-        ("11", "Buscar no catalogo" if lang=="PT" else "Search the catalogue"),
-        ("V", "Voltar"                      if lang=="PT" else "Back"),
+        ("1", "O que fazer agora" if lang=="PT" else "What to do now"),
+        ("2", "Entender um resultado" if lang=="PT" else "Understand a result"),
+        ("3", "Gerar relatorio (laudo)" if lang=="PT" else "Write a report"),
+        ("4", "Dicas" if lang=="PT" else "Tips"),
+        ("5", "Revisar configuracao atual" if lang=="PT" else "Review current configuration"),
+        ("6", "Informacoes sobre uma secao" if lang=="PT" else "Information about a section"),
+        ("7", "Diagnosticar dados carregados" if lang=="PT" else "Diagnose loaded data"),
+        ("8", "Tecnicas disponiveis" if lang=="PT" else "Available techniques"),
+        ("9", "Perguntas frequentes" if lang=="PT" else "Frequently asked questions"),
+        ("10", "O que voce precisa decidir?" if lang=="PT" else "What do you need to decide?"),
+        ("11", "O que quero fazer? (rota recomendada)" if lang=="PT" else "What do I want to do? (recommended route)"),
+        ("12", "Explicar uma opcao, tecnica ou termo" if lang=="PT" else "Explain an option, technique or term"),
+        ("13", "Sugerir ajustes na configuracao" if lang=="PT" else "Suggest configuration changes"),
+        ("14", "Diagnosticar um aviso ou erro" if lang=="PT" else "Diagnose a warning or error"),
+        ("15", "Buscar no catalogo" if lang=="PT" else "Search the catalogue"),
+        ("V", "Voltar" if lang=="PT" else "Back"),
     ]
     t = Table(show_header=False, box=rbox.SIMPLE, padding=(0, 1))
     t.add_column("Tecla", style=PA, width=6)
     t.add_column("Opcao", style=PW)
     for k, v in opcoes:
+        if k == "5":
+            t.add_row("", Text("Consultar" if lang == "PT" else "Look up", style=PM))
         t.add_row(f"[{k}]", v)
 
     titulo_ctx = ((f"  Chamado de: {contexto}" if lang == "PT" else f"  Opened from: {contexto}") if contexto else "")
@@ -2417,31 +2649,33 @@ def _assistente_uma_escolha(contexto: str, cfg: Optional[Config], tela: str) -> 
     if raw == "I":
         _toggle_idioma()
         return True
-    if raw not in {k for k, _ in opcoes} or (raw == "1" and cfg is None):
+    if raw not in {k for k, _ in opcoes} or (raw == "5" and cfg is None):
         console.print(f"  [{PM}]{_t('invalido')}[/{PM}]")
         _pause()
         return True
-    if raw == "1" and cfg is not None:
+    if raw in _ACOES_OPERADOR:
+        _ACOES_OPERADOR[raw](cfg or Config())
+    elif raw == "5" and cfg is not None:
         _guaraci_revisar_config(cfg)
-    elif raw == "2":
-        _guaraci_navegar_secoes(cfg or Config())
-    elif raw == "3":
-        _guaraci_diagnosticar(cfg or Config())
-    elif raw == "4":
-        _guaraci_tecnicas()
-    elif raw == "5":
-        _guaraci_faq(cfg or Config())
     elif raw == "6":
-        _guaraci_fluxo_decisao(cfg or Config())
+        _guaraci_navegar_secoes(cfg or Config())
     elif raw == "7":
-        _assistente_rota(cfg or Config())
+        _guaraci_diagnosticar(cfg or Config())
     elif raw == "8":
-        _assistente_explicar()
+        _guaraci_tecnicas()
     elif raw == "9":
-        _assistente_sugerir(cfg or Config())
+        _guaraci_faq(cfg or Config())
     elif raw == "10":
-        _assistente_diagnosticar()
+        _guaraci_fluxo_decisao(cfg or Config())
     elif raw == "11":
+        _assistente_rota(cfg or Config())
+    elif raw == "12":
+        _assistente_explicar()
+    elif raw == "13":
+        _assistente_sugerir(cfg or Config())
+    elif raw == "14":
+        _assistente_diagnosticar()
+    elif raw == "15":
         _assistente_buscar()
     return True
 
@@ -7127,7 +7361,7 @@ def _pares_comparar(cfg: Config) -> None:
     _pause()
 
 
-def _menu_relatorios(cfg: Optional[Config] = None) -> None:
+def _menu_relatorios(cfg: Optional[Config] = None, pasta: str = "") -> None:
     """[5.2] Relatorios de uma execucao (mesmos geradores de `guaraci relatorio`)."""
     from guaraci import relatorio_cli
     from guaraci import tela_formulario as tf
@@ -7150,6 +7384,12 @@ def _menu_relatorios(cfg: Optional[Config] = None) -> None:
     ]
     acoes = [("Gerar os relatorios", "Write the reports", "Gera os arquivos escolhidos dentro da pasta da execucao.",
               "Writes the chosen files inside the run folder.")]
+    if pasta:     # chamada pelo assistente com a rodada ja' escolhida
+        estado = getattr(cfg, "_formularios", None)
+        if estado is None:
+            estado = {}
+            object.__setattr__(cfg, "_formularios", estado)
+        estado.setdefault("relatorios", {})["pasta"] = pasta
     res = _formulario("relatorios", cfg, campos, acoes, chave="relatorios")
     if res is None:
         return
@@ -8673,8 +8913,26 @@ def _rodar_pipeline_execucao(cfg: Config, lang: str, _dados_pv: Any) -> None:
             console.print()
             for _ln in _texto_pre_interpretacao(_pre, lang).splitlines():
                 console.print(f"  [{PW}]{escape(_ln)}[/{PW}]")
+            _oferecer_assistente(cfg, os.path.dirname(os.path.dirname(_pre[0])), lang)
+            return
 
     _pause()
+
+
+def _oferecer_assistente(cfg: Config, pasta: str, lang: str) -> None:
+    """Fim da rodada: atalhos do assistente ja' apontados para ela, sem limpar o resultado. Enter segue."""
+    en = lang == "EN"
+    L = 1 if en else 0
+    ops = [("1", "What to do now" if en else "O que fazer agora"), ("2", "Understand the result" if en else "Entender o resultado"),
+           ("3", "Write the report" if en else "Gerar relatorio"), ("4", "Tips" if en else "Dicas")]
+    while True:
+        console.print("\n  " + "   ".join(f"[{PA}][{k}][/{PA}] {escape(v)}" for k, v in ops))
+        console.print(f"  [{PM}]{'? explains | Enter continues' if en else '? explica | Enter continua'}[/{PM}]")
+        with _ajuda_local("Guaraci", _FAZ_ASSISTENTE["_"][L], [(k, v, _FAZ_ASSISTENTE[k][L]) for k, v in ops]):
+            r = _ask(f"  [{PA}]{_t('opcao')}: [/{PA}]").strip()
+        if r not in _ACOES_OPERADOR:
+            return
+        _ACOES_OPERADOR[r](cfg, pasta)
 
 
 # ---------------------------------------------------------------------------

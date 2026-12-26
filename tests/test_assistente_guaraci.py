@@ -71,7 +71,7 @@ def test_assistente_opcao_3_chama_diagnosticar(monkeypatch):
     chamado = {}
     monkeypatch.setattr(guaraci_mod, "_guaraci_diagnosticar",
                         lambda cfg: chamado.setdefault("ok", True))
-    monkeypatch.setattr("builtins.input", _uma_vez("3"))   # a opcao, depois Enter sai do assistente
+    monkeypatch.setattr("builtins.input", _uma_vez("7"))   # a opcao, depois Enter sai do assistente
     guaraci_mod._abrir_assistente("teste", Config())
     assert chamado.get("ok") is True
 
@@ -80,7 +80,7 @@ def test_assistente_opcao_4_chama_tecnicas(monkeypatch):
     chamado = {}
     monkeypatch.setattr(guaraci_mod, "_guaraci_tecnicas",
                         lambda: chamado.setdefault("ok", True))
-    monkeypatch.setattr("builtins.input", _uma_vez("4"))   # a opcao, depois Enter sai do assistente
+    monkeypatch.setattr("builtins.input", _uma_vez("8"))   # a opcao, depois Enter sai do assistente
     guaraci_mod._abrir_assistente("teste", Config())
     assert chamado.get("ok") is True
 
@@ -175,7 +175,7 @@ def test_assistente_opcao_5_chama_faq(monkeypatch):
     chamado = {}
     monkeypatch.setattr(guaraci_mod, "_guaraci_faq",
                         lambda cfg: chamado.setdefault("ok", True))
-    monkeypatch.setattr("builtins.input", _uma_vez("5"))   # a opcao, depois Enter sai do assistente
+    monkeypatch.setattr("builtins.input", _uma_vez("9"))   # a opcao, depois Enter sai do assistente
     guaraci_mod._abrir_assistente("teste", Config())
     assert chamado.get("ok") is True
 
@@ -184,7 +184,7 @@ def test_assistente_opcao_6_chama_fluxo_decisao(monkeypatch):
     chamado = {}
     monkeypatch.setattr(guaraci_mod, "_guaraci_fluxo_decisao",
                         lambda cfg: chamado.setdefault("ok", True))
-    monkeypatch.setattr("builtins.input", _uma_vez("6"))   # a opcao, depois Enter sai do assistente
+    monkeypatch.setattr("builtins.input", _uma_vez("10"))   # a opcao, depois Enter sai do assistente
     guaraci_mod._abrir_assistente("teste", Config())
     assert chamado.get("ok") is True
 

@@ -1956,6 +1956,76 @@
         "forma": "funcao"
       }
     },
+    "assistente_operador": {
+      "Passo": {
+        "campos": [
+          {
+            "nome": "texto",
+            "tem_default": false,
+            "tipo": "str"
+          },
+          {
+            "nome": "motivo",
+            "tem_default": false,
+            "tipo": "str"
+          },
+          {
+            "nome": "tela",
+            "tem_default": true,
+            "tipo": "str"
+          },
+          {
+            "nome": "leitura",
+            "tem_default": true,
+            "tipo": "Any"
+          }
+        ],
+        "forma": "dataclass"
+      },
+      "Rodada": {
+        "campos": [
+          {
+            "nome": "pasta",
+            "tem_default": false,
+            "tipo": "str"
+          },
+          {
+            "nome": "mtime",
+            "tem_default": false,
+            "tipo": "float"
+          }
+        ],
+        "forma": "dataclass"
+      },
+      "achar_rodadas": {
+        "assinatura": "(raizes: Sequence[str], limite: int = 8) -> list[guaraci.Rodada]",
+        "forma": "funcao"
+      },
+      "dicas": {
+        "assinatura": "(cfg: Any, pi: Union[Any, None] = None, lang: str = 'PT') -> list[str]",
+        "forma": "funcao"
+      },
+      "eh_rodada": {
+        "assinatura": "(pasta: str) -> bool",
+        "forma": "funcao"
+      },
+      "explicar_item": {
+        "assinatura": "(x: Any, pasta: str = '', lang: str = 'PT') -> str",
+        "forma": "funcao"
+      },
+      "o_que_e": {
+        "assinatura": "(titulo: str, lang: str = 'PT') -> list[str]",
+        "forma": "funcao"
+      },
+      "plano": {
+        "assinatura": "(pi: Any, lang: str = 'PT') -> list[guaraci.Passo]",
+        "forma": "funcao"
+      },
+      "plano_sem_rodada": {
+        "assinatura": "(cfg: Any, lang: str = 'PT') -> list[guaraci.Passo]",
+        "forma": "funcao"
+      }
+    },
     "assistente_regras": {
       "Achado": {
         "campos": [
