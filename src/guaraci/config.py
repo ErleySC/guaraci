@@ -590,6 +590,13 @@ class Config:
 
     # ---- Class exclusion (e.g. a class with an anomalous batch) ----
     exclude_classes: Tuple[str, ...] = ()
+    # ---- Sample exclusion by hand (web "Explorar amostras" screen) ----
+    # Ids are load-order positions ("#1", "#2", ...). Applied right after loading, before any split;
+    # recorded in the model card and the leakage sheet. A reason is mandatory, and the total number
+    # of spectra read when the list was made is checked (a changed folder would shift the positions).
+    exclude_samples: Tuple[str, ...] = ()
+    exclude_samples_reason: str = ""
+    exclude_samples_total: int = 0
 
     # ---- STAGE 4: Variable selection ----
     # Extra opt-in (fora do conjunto padrao de ~7 figuras "core").
