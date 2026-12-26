@@ -29,7 +29,7 @@ import numpy as np
 __all__ = ["MODOS_COM_SATURACAO", "detectar_saturacao", "regioes_de_mascara",
            "fracao_no_teto", "sinalizar_saturacao_nova"]
 
-MODOS_COM_SATURACAO = ("dx", "opus", "spc", "sp", "csv")
+MODOS_COM_SATURACAO = ("dx", "opus", "spc", "sp", "spa", "csv")
 MIN_VARIAVEIS = 100          # tabela com poucas colunas nao e' espectro
 MIN_PONTOS_NO_TETO = 20      # pontos (no total) para considerar que ha' plato
 MIN_FRACAO_ESPECTROS = 0.02  # fracao dos espectros que toca o teto

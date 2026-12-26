@@ -194,7 +194,7 @@ def _secao_fusao_multibloco(pq, T) -> None:
             else:
                 modo = st.selectbox(
                     T("Input mode"),
-                    ["dx", "csv", "spc", "sp", "opus", "rmn", "hplc", "gcms"],
+                    ["dx", "csv", "spc", "sp", "spa", "opus", "rmn", "hplc", "gcms"],
                     key=f"tec_fusao_modo_{i}")
                 caminho = st.text_input(T("Folder (or CSV file)"),
                                         key=f"tec_fusao_caminho_{i}")

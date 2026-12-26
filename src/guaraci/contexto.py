@@ -35,11 +35,11 @@ APLICA_A: Dict[str, Tuple[str, ...]] = {
     "imagem_incluir_textura": ("imagem",), "perfil_tecnica": ("imagem",),
     "hsi_pasta_dataset": ("hsi",), "hplc_detector": ("hplc",),
     "cromatografia_canal": ("hplc",), "cromatograma_max_pontos": ("hplc", "gcms"),
-    "espectro_max_pontos": ("dx", "opus", "spc", "sp", "rmn"),
+    "espectro_max_pontos": ("dx", "opus", "spc", "sp", "spa", "rmn"),
     "eem_espalhamento": ("eem",), "eem_espalhamento_largura_nm": ("eem",), "eem_raman": ("eem",), "parafac_nao_negativo": ("eem",),
     "hsi_calibracao": ("hsi",), "hsi_referencia_branco": ("hsi",), "hsi_referencia_escuro": ("hsi",),
     "hsi_eixo_bandas": ("hsi",), "hsi_validacao": ("hsi",), "hsi_cv_dobras": ("hsi",),
-    "sinal_entrada": ("dx", "csv", "opus", "spc", "sp"), "sinal_referencia": ("dx", "csv", "opus", "spc", "sp"),
+    "sinal_entrada": ("dx", "csv", "opus", "spc", "sp", "spa"), "sinal_referencia": ("dx", "csv", "opus", "spc", "sp", "spa"),
     "hsi_eixo_espectral": ("hsi",), "arquivo_variavel_dados": ("hsi", "csv"), "arquivo_variavel_eixo": ("hsi", "csv"),
     "imagem_referencia": ("imagem",), "imagem_segmentacao": ("imagem",),
     "icp_unidade": ("multielementar",), "icp_coluna_amostra": ("multielementar",),
@@ -48,13 +48,13 @@ APLICA_A: Dict[str, Tuple[str, ...]] = {
     "icp_limiar_censura": ("multielementar",), "icp_log": ("multielementar",),
     "arquivo_csv": ("csv", "multielementar"), "coluna_concentracao": ("csv",),
     "coluna_classe": ("csv", "multielementar"), "coluna_grupo": ("csv", "multielementar"),
-    "arquivo_grupos": ("dx", "opus", "spc", "sp", "rmn", "hplc", "gcms", "eem"),
-    "faixa_min_cm": ("dx", "csv", "opus", "spc", "sp", "rmn", "hplc", "gcms", "eem", "sintetico"),
-    "faixa_max_cm": ("dx", "csv", "opus", "spc", "sp", "rmn", "hplc", "gcms", "eem", "sintetico"),
-    "saturacao": ("dx", "csv", "opus", "spc", "sp"),
-    "faixas_excluir": ("dx", "csv", "opus", "spc", "sp", "rmn", "hplc", "gcms", "sintetico"),
-    "normalizacao": ("dx", "csv", "opus", "spc", "sp", "rmn", "hplc", "gcms", "sintetico"),
-    "ims_rip_janela": ("dx", "csv", "opus", "spc", "sp", "rmn", "hplc", "gcms", "sintetico"),
+    "arquivo_grupos": ("dx", "opus", "spc", "sp", "spa", "rmn", "hplc", "gcms", "eem"),
+    "faixa_min_cm": ("dx", "csv", "opus", "spc", "sp", "spa", "rmn", "hplc", "gcms", "eem", "sintetico"),
+    "faixa_max_cm": ("dx", "csv", "opus", "spc", "sp", "spa", "rmn", "hplc", "gcms", "eem", "sintetico"),
+    "saturacao": ("dx", "csv", "opus", "spc", "sp", "spa"),
+    "faixas_excluir": ("dx", "csv", "opus", "spc", "sp", "spa", "rmn", "hplc", "gcms", "sintetico"),
+    "normalizacao": ("dx", "csv", "opus", "spc", "sp", "spa", "rmn", "hplc", "gcms", "sintetico"),
+    "ims_rip_janela": ("dx", "csv", "opus", "spc", "sp", "spa", "rmn", "hplc", "gcms", "sintetico"),
     # leitura do nome/titulo dos arquivos JCAMP-DX: so' o leitor .dx usa
     "dx_ler_titulo": ("dx",), "dx_teor_no_nome": ("dx",), "dx_parte_classe": ("dx",),
 }
@@ -465,7 +465,7 @@ def a_ligar(cfg: Any, lang: str = "PT") -> List[Ajuste]:
     return [a for a in r.ajustes if a.regra.startswith("ligar_")]
 
 
-_MODOS_NOME = {"dx": "dx", "csv": "csv", "opus": "opus", "spc": "spc", "sp": "sp", "rmn": "rmn", "hplc": "hplc",
+_MODOS_NOME = {"dx": "dx", "csv": "csv", "opus": "opus", "spc": "spc", "sp": "sp", "spa": "spa", "rmn": "rmn", "hplc": "hplc",
                "gcms": "gcms", "eem": "eem", "hsi": "hsi", "imagem": "imagem", "multielementar": "multielementar",
                "sintetico": "sintetico"}
 

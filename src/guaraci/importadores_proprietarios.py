@@ -96,6 +96,22 @@ de exemplo do pacote `specio`, BSD-3, baixado publicamente) -- ver
 publicado do `specio` (`spectra.wavelength`/`spectra.amplitudes`, mesmos
 5 primeiros valores).
 
+Thermo OMNIC `.spa` (2026-12, v1.1): leitor proprio por `struct`, PORTADO de
+`orangecontrib.spectroscopy.io.omnic.SPAReader` (orange-spectroscopy,
+GPL-3.0-or-later -- a mesma licenca deste projeto; o original credita o codigo
+a Zack Gainsforth). Aviso em `THIRD_PARTY_NOTICES.md`. Nao virou dependencia
+porque o pacote puxa o Orange inteiro (interface Qt) por um leitor de 40 linhas.
+`spectrochempy` tambem le `.spa`, mas e' CeCILL-B (incompativel com GPL, ver
+acima): nao foi copiado nem e' dependencia; serviu so' de oraculo externo,
+rodado fora do repositorio.
+TESTADO COM ARQUIVO REAL: 85 arquivos `.spa` de FT-IR das suites de teste do
+orange-spectroscopy e do SpectroChemPy (copias fora do repositorio; 1.738 a
+11.098 pontos; absorbancia e feixe simples). Nos 84 espectros, Y identico valor
+a valor ao do leitor do SpectroChemPy e eixo dentro de 0,001 cm-1 (o oraculo
+arredonda o eixo a 3 casas). O 85o e' um interferograma e e' recusado com
+mensagem. NAO testado: `.spa` em nm/um, Raman, reflectancia ou %T (nenhum
+arquivo real com essas unidades foi achado), `.spg` e `.srs` (recusados).
+
 RMN bruto Bruker (Grupo 1, fechamento final): via `nmrglue` (Jonathan J.
 Helmus, BSD-3-Clause -- confirmado no LICENSE.txt do repositorio, nao so'
 no classifier do PyPI -- compativel com GPL-3.0-or-later). `Requires:
@@ -159,6 +175,7 @@ __all__ = [
     "parse_opus",
     "parse_spc",
     "parse_sp",
+    "parse_spa",
     "parse_rmn_bruker",
     "parse_cromatograma_hplc",
     "parse_cromatograma_hplc_canais",
@@ -432,6 +449,100 @@ def parse_sp(filepath: str) -> Tuple[np.ndarray, np.ndarray]:
         raise ValueError(
             f"{filepath}: eixo/intensidade inconsistentes "
             f"(x={X.shape}, y={Y.shape})")
+    return X, Y
+
+
+# --- Thermo OMNIC .spa ------------------------------------------------------
+# Porte adaptado de `orangecontrib.spectroscopy.io.omnic.SPAReader` (projeto
+# orange-spectroscopy, GPL-3.0-or-later; o proprio codigo de la' credita a
+# Zack Gainsforth). Mesma licenca deste projeto, entao o porte e' permitido;
+# aviso e origem em THIRD_PARTY_NOTICES.md. Mantidos o layout lido (tabela de
+# secoes a partir do byte 304, cabecalho na secao 2, intensidades float32 na
+# secao 3); acrescentados os portoes abaixo, que o original nao tem: assinatura,
+# limites de cada secao dentro do arquivo, interferograma recusado e numero de
+# pontos conferido (o original caia num eixo 0..n-1 quando nao batia).
+
+_SPA_ASSINATURA = b"Spectral Data File"
+_SPA_ASSINATURA_SERIE = b"Spectral Exte File"      # .srs (serie temporal): fora do escopo
+_SPA_POS_N_SECOES = 294                            # '<h' dentro do bloco '<hhhh' do byte 288
+_SPA_POS_TABELA = 304
+_SPA_TAMANHO_ENTRADA = 16                          # '<hii' (chave, offset, tamanho) + 6 bytes de folga
+_SPA_MAX_SECOES = 4096
+_SPA_CHAVE_CABECALHO = 2
+_SPA_CHAVE_INTENSIDADES = 3
+#: Codigos de unidade do cabecalho (byte +8 = eixo, byte +12 = intensidade), conferidos em arquivos reais.
+SPA_UNIDADES_X = {1: "cm-1", 2: "pontos (interferograma)", 3: "nm", 4: "um", 32: "cm-1 (deslocamento Raman)"}
+SPA_UNIDADES_Y = {11: "reflectancia %", 12: "log(1/R)", 15: "feixe simples", 16: "transmitancia %",
+                  17: "absorbancia", 20: "Kubelka-Munk", 21: "reflectancia", 22: "volts (interferograma)",
+                  26: "fotoacustico", 31: "intensidade Raman"}
+
+
+def _spa_secoes(conteudo: bytes, filepath: str) -> dict:
+    """{chave: (offset, tamanho)} da tabela de secoes; a 1a ocorrencia de cada chave vale."""
+    if len(conteudo) < _SPA_POS_TABELA:
+        raise ValueError(f"{filepath}: arquivo .spa truncado ({len(conteudo)} bytes)")
+    (n_secoes,) = struct.unpack("<h", conteudo[_SPA_POS_N_SECOES:_SPA_POS_N_SECOES + 2])
+    if not 0 < n_secoes <= _SPA_MAX_SECOES:
+        raise ValueError(f"{filepath}: numero de secoes invalido no .spa ({n_secoes})")
+    fim_tabela = _SPA_POS_TABELA + _SPA_TAMANHO_ENTRADA * n_secoes
+    if fim_tabela > len(conteudo):
+        raise ValueError(f"{filepath}: tabela de secoes do .spa passa do fim do arquivo")
+    secoes: dict = {}
+    for i in range(n_secoes):
+        pos = _SPA_POS_TABELA + _SPA_TAMANHO_ENTRADA * i
+        chave, offset, tamanho = struct.unpack("<hii", conteudo[pos:pos + 10])
+        if chave not in secoes:
+            secoes[chave] = (offset, tamanho)
+    return secoes
+
+
+def _spa_fatia(conteudo: bytes, secoes: dict, chave: int, filepath: str) -> bytes:
+    if chave not in secoes:
+        raise ValueError(f"{filepath}: secao {chave} ausente no .spa (arquivo incompleto ou nao e' espectro)")
+    offset, tamanho = secoes[chave]
+    if offset < 0 or tamanho <= 0 or offset + tamanho > len(conteudo):
+        raise ValueError(f"{filepath}: secao {chave} do .spa fora dos limites do arquivo "
+                         f"(offset {offset}, tamanho {tamanho}, arquivo {len(conteudo)} bytes)")
+    return conteudo[offset:offset + tamanho]
+
+
+def parse_spa(filepath: str) -> Tuple[np.ndarray, np.ndarray]:
+    """Le um espectro Thermo OMNIC `.spa` e retorna `(X, Y)` -- mesmo contrato de `parse_sp`/`parse_spc`.
+
+    Sem pacote opcional (struct puro). Le o espectro FINAL gravado pelo OMNIC (secao 3: absorbancia, %T,
+    reflectancia, Kubelka-Munk, feixe simples, Raman...); a unidade fica no cabecalho e nao e' convertida
+    aqui -- use `sinal_entrada` no config se o arquivo nao estiver em absorbancia. Eixo na ordem gravada
+    no arquivo (em numero de onda, decrescente), igual aos outros leitores de instrumento.
+
+    Recusa com `ValueError`: arquivo sem a assinatura OMNIC, serie `.srs`, interferograma (eixo em pontos,
+    nao e' espectro), secao fora do arquivo, e numero de pontos do cabecalho diferente do tamanho dos dados.
+    Nao le `.spg` (grupo de varios espectros) nem `.srs` (serie temporal): converta para `.spa` no OMNIC."""
+    with open(filepath, "rb") as fh:
+        conteudo = fh.read()
+    if conteudo[:18] == _SPA_ASSINATURA_SERIE:
+        raise ValueError(f"{filepath}: serie OMNIC (.srs) nao suportada; exporte cada espectro como .spa")
+    if conteudo[:18] != _SPA_ASSINATURA:
+        raise ValueError(f"{filepath}: nao reconhecido como espectro Thermo OMNIC .spa "
+                         f"(assinatura 'Spectral Data File' ausente)")
+    try:
+        secoes = _spa_secoes(conteudo, filepath)
+        cab = _spa_fatia(conteudo, secoes, _SPA_CHAVE_CABECALHO, filepath)
+        if len(cab) < 28:
+            raise ValueError(f"{filepath}: cabecalho do .spa curto demais ({len(cab)} bytes)")
+        _tipo, n_pontos, unid_x, unid_y, x_ini, x_fim, _ruido = struct.unpack("<iiiifff", cab[:28])
+        dados = _spa_fatia(conteudo, secoes, _SPA_CHAVE_INTENSIDADES, filepath)
+    except struct.error as e:
+        raise ValueError(f"{filepath}: arquivo .spa truncado ou corrompido ({e})") from e
+    if unid_x == 2 or unid_y == 22:
+        raise ValueError(f"{filepath}: o .spa guarda um interferograma (eixo em pontos), nao um espectro; "
+                         f"no OMNIC, salve o espectro processado")
+    if len(dados) % 4 or n_pontos <= 0 or n_pontos != len(dados) // 4:
+        raise ValueError(f"{filepath}: numero de pontos do cabecalho ({n_pontos}) difere do tamanho dos "
+                         f"dados ({len(dados) // 4} valores float32) -- .spa corrompido ou de layout desconhecido")
+    if not (np.isfinite(x_ini) and np.isfinite(x_fim)) or x_ini == x_fim:
+        raise ValueError(f"{filepath}: limites do eixo invalidos no .spa ({x_ini}, {x_fim})")
+    Y = np.frombuffer(dados, dtype="<f4").astype(float)
+    X = np.linspace(float(x_ini), float(x_fim), n_pontos)
     return X, Y
 
 
