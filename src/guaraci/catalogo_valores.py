@@ -25,6 +25,8 @@ VALORES: Dict[str, Dict[str, Texto]] = {
                  "Reads native Bruker OPUS spectra (.0, .1... files). Needs the optional reader extra."),
         "spc": ("Le espectros Thermo/Galactic .spc.", "Reads Thermo/Galactic .spc spectra."),
         "sp": ("Le espectros PerkinElmer .sp.", "Reads PerkinElmer .sp spectra."),
+        "spa": ("Le espectros Thermo OMNIC .spa (um espectro por arquivo; nao le .spg nem .srs).",
+                "Reads Thermo OMNIC .spa spectra (one spectrum per file; does not read .spg or .srs)."),
         "rmn": ("Le espectros de RMN ja processados (pasta Bruker ou JCAMP). Agrupe em janelas de ppm antes de modelar.",
                 "Reads already processed NMR spectra (Bruker folder or JCAMP). Bin into ppm windows before modelling."),
         "hplc": ("Le cromatogramas de HPLC (pasta do fabricante ou tabela). Cada amostra vira um vetor de intensidades no tempo.",

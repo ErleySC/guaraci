@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """leitores_avancados.py -- registra no `io_registry` os leitores de formato
 de instrumento ja' implementados em `importadores_proprietarios.py`/
-`gcms_io.py` (OPUS, SPC, PerkinElmer .sp, RMN Bruker, HPLC/GC de fabricante,
+`gcms_io.py` (OPUS, SPC, PerkinElmer .sp, Thermo OMNIC .spa, RMN Bruker, HPLC/GC de fabricante,
 GC-MS ANDI-MS), fechando a lacuna encontrada na auditoria de acessibilidade
 CLI/web de preparacao para o primeiro usuario externo: os parsers de baixo
 nivel (contrato `(X, Y)` por arquivo/pasta) existiam e estavam testados
@@ -50,6 +50,7 @@ from guaraci.importadores_proprietarios import (
     parse_opus,
     parse_rmn_bruker,
     parse_sp,
+    parse_spa,
     parse_spc,
 )
 from guaraci.io_registry import DadosCarregados, register_reader
@@ -435,6 +436,12 @@ def _leitor_sp(cfg) -> DadosCarregados:
         arquivo_grupos=_arq_grupos(cfg), max_pontos=_max_espectro(cfg)))
 
 
+def _leitor_spa(cfg) -> DadosCarregados:
+    return _registrar(cfg, load_generic_file_dataset(
+        cfg.input_folder, parse_spa, "Thermo OMNIC .spa", extensoes=(".spa",),
+        arquivo_grupos=_arq_grupos(cfg), max_pontos=_max_espectro(cfg)))
+
+
 def _leitor_gcms(cfg) -> DadosCarregados:
     canal = str(getattr(cfg, "cromatografia_canal", "") or "").strip()
     rotulos_canais: List[str] = []
@@ -610,6 +617,7 @@ def _leitor_eem(cfg) -> DadosCarregados:
 register_reader("opus", _leitor_opus)
 register_reader("spc", _leitor_spc)
 register_reader("sp", _leitor_sp)
+register_reader("spa", _leitor_spa)
 register_reader("rmn", _leitor_rmn)
 register_reader("hplc", _leitor_hplc)
 register_reader("gcms", _leitor_gcms)

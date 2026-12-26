@@ -7,6 +7,19 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 `guaraci.__version__` (hoje `1.0.0`). A política de compatibilidade está em
 `docs/contribuir/compatibilidade_da_api.md`.
 
+## Não lançado — leitor Thermo OMNIC `.spa` (2026-12-26)
+
+- **Modo de entrada `spa`**: lê espectros Thermo OMNIC `.spa` (um espectro por arquivo, `.spa` ou `.SPA`), sem
+  dependência extra. Leitura portada do orange-spectroscopy (GPL-3.0-or-later, aviso em `THIRD_PARTY_NOTICES.md`), com
+  portões que o original não tem: interferograma, série `.srs`, seção fora do arquivo e número de pontos que não bate
+  são recusados com mensagem, em vez de virarem um eixo 0..n-1. `.spg` não é lido.
+- **Conferido com 85 arquivos reais de FT-IR** de dois projetos abertos (cópias fora do repositório): nos 84 espectros, a
+  intensidade é idêntica à do leitor do SpectroChemPy e o eixo difere em menos de 0,001 cm⁻¹; o interferograma é
+  recusado. Registro em `docs/qualidade/leitores_publicos_spa.json`; script em `scripts/conferir_spa_publicos.py`.
+  Arquivos em nm, de Raman, reflectância ou %T não foram conferidos (nenhum real encontrado).
+- Nos formatos de FT-NIR e MIR da [2.4], `Thermo OMNIC (.spa)` aparece entre as opções. Mexe no núcleo congelado
+  (`importadores_proprietarios.py`, `leitores_avancados.py`, `config_io.py`): manifesto regenerado.
+
 ## Não lançado — rótulos de figura e de relatório (2026-12-09)
 
 Só texto; nenhum número muda. Achado ao conferir as figuras de um trabalho acadêmico contra o programa.

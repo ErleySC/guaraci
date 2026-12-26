@@ -95,6 +95,7 @@ Todo documento versionado aparece uma vez, no destino a que pertence (menos os `
 | [`docs/qualidade/escala.json`](../qualidade/escala.json) | Tempo e memória de pico do pipeline com cada vez mais espectros (scripts/medir_escala.py), com a máquina da medida. |
 | [`docs/qualidade/estado_do_projeto.md`](../qualidade/estado_do_projeto.md) | Estado do projeto medido por script: documentos por destino, auditores, links e referências. |
 | [`docs/qualidade/leitores_publicos.json`](../qualidade/leitores_publicos.json) | Leitores de .mat e GC-FID conferidos com arquivos reais públicos (MATLAB, Agilent): contagens e SHA-256, sem os arquivos. |
+| [`docs/qualidade/leitores_publicos_spa.json`](../qualidade/leitores_publicos_spa.json) | Leitor Thermo OMNIC .spa conferido com 85 arquivos reais de dois projetos abertos e com um leitor independente: contagens e SHA-256, sem os arquivos. |
 | [`docs/qualidade/mapa_tecnica_tarefa.md`](../qualidade/mapa_tecnica_tarefa.md) | Mapa técnica × tarefa × comando × exemplo sintético × teste (gerado do catálogo). |
 | [`docs/qualidade/matriz_cenarios.md`](../qualidade/matriz_cenarios.md) | Matriz de cenários sintéticos rodados pela CLI, com resultado e tempo. |
 | [`docs/qualidade/mutacao/anova_grupos__426-429.json`](../qualidade/mutacao/anova_grupos__426-429.json) | Resultado do teste de mutação de `anova_grupos.py`, linhas 426-429 (para `mutacao_linhas_alteradas.md`). |

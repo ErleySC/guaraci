@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Testes de leitores_avancados.py -- registro no io_registry dos formatos
-de instrumento (opus/spc/sp/rmn/hplc/gcms/eem), fechando a lacuna
+de instrumento (opus/spc/sp/spa/rmn/hplc/gcms/eem), fechando a lacuna
 encontrada na auditoria de acessibilidade CLI/web (os parsers de baixo
 nivel existiam testados em test_importadores_proprietarios.py, mas nenhum
 `cfg.mode` os alcancava).
@@ -19,7 +19,7 @@ import pytest
 import guaraci.leitores_avancados  # noqa: F401 -- registra os leitores
 from guaraci.config import Config
 from guaraci.io_registry import get_reader, registered_modes
-from tests._formatos_binarios import escrever_rmn_bruker, escrever_sp, escrever_spc, instalar_rainbow_falso
+from tests._formatos_binarios import escrever_rmn_bruker, escrever_sp, escrever_spa, escrever_spc, instalar_rainbow_falso
 
 
 
@@ -32,7 +32,7 @@ def _cfg(mode: str, pasta: str) -> Config:
 
 def test_todos_os_novos_modos_registrados():
     modos = registered_modes()
-    for m in ("opus", "spc", "sp", "rmn", "hplc", "gcms", "eem"):
+    for m in ("opus", "spc", "sp", "spa", "rmn", "hplc", "gcms", "eem"):
         assert m in modos
 
 
@@ -50,6 +50,15 @@ def test_sp_carrega_pasta_sintetica(tmp_path):
     escrever_sp(tmp_path / "a.sp", 4000.0, 700.0, np.linspace(0.1, 0.9, 33))
     wn, X, rot, conc, mae, meta = get_reader("sp")(_cfg("sp", str(tmp_path)))
     assert X.shape == (1, 33) and wn.shape[0] == 33
+
+
+def test_spa_carrega_pasta_sintetica_com_extensao_maiuscula(tmp_path):
+    """O OMNIC grava `.SPA` em maiuscula em muitos instrumentos: o filtro de extensao nao pode depender da caixa."""
+    escrever_spa(tmp_path / "a.SPA", 3999.7, 649.9, np.linspace(0.1, 0.9, 50))
+    escrever_spa(tmp_path / "b.spa", 3999.7, 649.9, np.linspace(0.2, 0.8, 50))
+    (tmp_path / "leia-me.txt").write_text("nao e' espectro", encoding="utf-8")
+    wn, X, rot, conc, mae, meta = get_reader("spa")(_cfg("spa", str(tmp_path)))
+    assert X.shape == (2, 50) and wn.shape[0] == 50
 
 
 def test_rmn_carrega_pasta_sintetica(tmp_path):
