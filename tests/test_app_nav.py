@@ -34,7 +34,7 @@ def test_as_oito_telas_antigas_continuam_alcancaveis():
 
 def test_telas_novas_do_mockup_existem_e_ficam_fora_dos_grupos():
     fixas = {p.chave for p in app_nav.PAGINAS_FIXAS}
-    assert fixas == {"inicio", "visualizacao"}
+    assert fixas == {"inicio", "explorar", "visualizacao"}   # explorar: PCA ligada, sem tela do CLI correspondente
     for chave in fixas:
         assert app_nav.grupo_da_pagina(chave) is None
 

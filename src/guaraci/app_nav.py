@@ -39,6 +39,8 @@ class Grupo(NamedTuple):
 # Itens fixos, fora dos grupos (topo da barra lateral).
 PAGINAS_FIXAS: List[Pagina] = [
     Pagina("inicio", "Início", "Home", "◆"),
+    # Explorar: PCA ligada (scores, T2 x Q, espectros, loadings). Pagina fixa porque nao espelha tela do CLI.
+    Pagina("explorar", "Explorar amostras", "Explore samples", "🔎"),
     Pagina("visualizacao", "Visualização", "Visualisation", "🎨"),
 ]
 
@@ -100,6 +102,10 @@ SUBTITULOS: Dict[str, Dict[str, str]] = {
     "inicio": {
         "PT": "Painel de status — resume o estado atual do projeto",
         "EN": "Status panel — summarises the current state of the project",
+    },
+    "explorar": {
+        "PT": "Ache amostras estranhas antes de modelar: scores, T² × Q, espectros e loadings ligados",
+        "EN": "Find odd samples before modelling: linked scores, T² × Q, spectra and loadings",
     },
     "visualizacao": {
         "PT": "Personalize as cores dos gráficos — aplica-se a todo o relatório",

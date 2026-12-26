@@ -65,6 +65,7 @@ from guaraci.app_tabs import sobre as _tab_sobre
 # painel de status e personalizacao de cor, ambas fora dos 4 grupos.
 from guaraci.app_tabs import inicio as _tab_inicio
 from guaraci.app_tabs import visualizacao as _tab_visualizacao
+from guaraci.app_tabs import explorar as _tab_explorar
 from guaraci import app_nav
 
 
@@ -1134,6 +1135,8 @@ _pagina = st.session_state.pagina
 def _desenhar_tela(_pagina: str) -> None:
     if _pagina == "inicio":
         _tab_inicio.render(pq, _T, _ir_para, _tok)
+    elif _pagina == "explorar":
+        _tab_explorar.render(_T, _tok)
     elif _pagina == "visualizacao":
         _tab_visualizacao.render(_T, _tok)
     elif _pagina == "projeto":
