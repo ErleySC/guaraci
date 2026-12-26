@@ -7,6 +7,22 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 `guaraci.__version__` (hoje `1.0.0`). A política de compatibilidade está em
 `docs/contribuir/compatibilidade_da_api.md`.
 
+## Não lançado — preparação da Release e do PyPI (2026-12-26)
+
+Nada foi publicado; nenhum número muda. Deixa pronto o que a primeira Release com DOI e o envio ao PyPI precisam
+(`docs/contribuir/publicar_release.md`).
+- **Comando `guaraci-chemometrics`**, o mesmo programa que `guaraci`, para `uvx guaraci-chemometrics` e
+  `pipx run guaraci-chemometrics`. A distribuição continua `guaraci-chemometrics` e o módulo continua `guaraci`.
+- **Commit no pacote do PyPI.** O wheel construído a partir do sdist (o caminho do `python -m build` e do PyPI) saía
+  sem commit, e a tela Sobre dizia `commit desconhecido`. O `setup.py` agora grava o commit na cópia do sdist.
+- **README do PyPI sem link quebrado.** Os 17 links relativos do README (LICENSE, SECURITY.md, docs/...) viravam 404
+  na página do PyPI; o `setup.py` os troca por links do GitHub fixos no commit do build.
+- **Workflow `publicar-pypi.yml`**, só disparado à mão, com Trusted Publishing (sem token guardado), TestPyPI ou PyPI,
+  aprovação no ambiente e as conferências de `scripts/conferir_release.py` (versão igual em todo lugar, conteúdo do
+  pacote, commit gravado, instalação limpa).
+- **Workflow `scorecard.yml`** (OpenSSF Scorecard), que só lê o repositório.
+- **`CITATION.cff`**: `date-released` passa de 2026-11-10 para 2026-12-09, a data da etiqueta `v1.0.0` atual.
+
 ## Não lançado — rótulos de figura e de relatório (2026-12-09)
 
 Só texto; nenhum número muda. Achado ao conferir as figuras de um trabalho acadêmico contra o programa.

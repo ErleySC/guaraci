@@ -2708,6 +2708,7 @@ De onde o programa tira o commit, conforme o jeito de instalar:
 | Rodando de um clone (`py -m guaraci` na pasta, ou `pip install -e .`) | do git, na hora; se houver arquivo alterado e não commitado, aparece `+ alteracoes locais nao commitadas` |
 | `pip install .` a partir de um clone | gravado na instalação (`guaraci/_commit_build.txt`); é preciso ter o git instalado |
 | ZIP do GitHub (Code > Download ZIP), instalado com `pip install .` | o próprio ZIP traz o commit (o GitHub o escreve em `_commit_arquivo.txt`) |
+| pacote construído com `python -m build` (o caminho de uma publicação no PyPI) | o sdist leva o commit em `_commit_arquivo.txt`, e o wheel construído a partir dele o grava em `_commit_build.txt` |
 
 Se nenhum desses responde (cópia feita à mão, git ausente na hora da instalação), a tela diz `commit desconhecido`:
 o programa não inventa um hash. Ao atualizar, reinstale: o commit gravado é o da última instalação.
