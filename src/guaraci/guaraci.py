@@ -2654,7 +2654,7 @@ _YAML_TOCADO = [False]   # 1.4/1.5 gravaram ou leram o YAML: o menu refaz a foto
 
 #: Telas de passos (pedem caminho, rodam e mostram o resultado). Antes, depois de rodar ou de um erro
 #: (arquivo nao encontrado), voltavam sozinhas para o grupo; agora a tela reabre e so' o voltar sai dela.
-_TELAS_DE_PASSOS = {"planejamento", "selecao_amostras", "pares", "predicao", "comparar", "monitorar", "vies", "validacao_metodo", "hsi", "relatorios", "hardware"}
+_TELAS_DE_PASSOS = {"planejamento", "selecao_amostras", "pares", "predicao", "comparar", "monitorar", "vies", "validacao_metodo", "biblioteca", "hsi", "relatorios", "hardware"}
 _VOLTOU = [False]     # o ultimo prompt de tela recebeu a tecla de voltar
 
 
@@ -6786,6 +6786,35 @@ def _menu_validacao_metodo(cfg: Optional[Config] = None) -> None:
         if v.get(chave) not in (None, ""):
             args += [f"--{chave}", str(v[chave])]
     _vm.executar(args)
+    _pause()
+
+
+def _menu_biblioteca(cfg: Optional[Config] = None) -> None:
+    """[3.8] Buscar em biblioteca: formulario que chama `biblioteca_espectral.executar`."""
+    from guaraci import biblioteca_espectral as _bib
+    from guaraci import tela_formulario as tf
+    cfg = cfg or Config()
+    campos = [
+        tf.Campo("biblioteca", ("CSV da biblioteca", "Library CSV"), "arquivo", exemplo="biblioteca.csv", obrigatorio=True,
+                 ajuda=("Uma linha por espectro: o nome do material e as colunas do eixo. Duas ou mais por material.",
+                        "One row per spectrum: material name and axis columns. Two or more per material.")),
+        tf.Campo("amostras", ("CSV das amostras", "Sample CSV"), "arquivo", exemplo="amostras.csv", obrigatorio=True,
+                 ajuda=("Os espectros a identificar, cobrindo a faixa toda da biblioteca.",
+                        "The spectra to identify, covering the whole library range.")),
+        tf.Campo("material", ("Coluna do nome do material", "Material name column"), "texto", exemplo="material",
+                 obrigatorio=True, ajuda=("A coluna da biblioteca com o nome.", "The library column with the name.")),
+        tf.Campo("saida", ("Arquivo CSV das respostas", "CSV file for the answers"), "texto", exemplo="respostas.csv",
+                 ajuda=("Opcional.", "Optional.")),
+    ]
+    acoes = [("Comparar", "Compare", "Compara cada amostra com a biblioteca.", "Compares each sample with the library.")]
+    res = _formulario("biblioteca", cfg, campos, acoes, chave="biblioteca")
+    if res is None:
+        return
+    v = res[1]
+    args = [v["biblioteca"], v["amostras"], "--material", v["material"]]
+    if v.get("saida"):
+        args += ["--saida", str(v["saida"])]
+    _bib.executar(args)
     _pause()
 
 

@@ -9,6 +9,13 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 
 ## Não publicado
 
+### Busca em biblioteca de espectros (`guaraci biblioteca`, tela `[3.8]`)
+
+- Semelhança por correlação da 1ª derivada com SNV; o limite de aceitação sai dos espectros repetidos da própria
+  biblioteca, e o programa mostra, antes das respostas, quantos reconhece e **quantos compostos ausentes ainda
+  passariam** (retirando um material por vez).
+- Limites: só dado sintético até aqui; sem réplicas não há recusa; semelhança não confirma identidade.
+
 ### O assistente olha a quantificação
 
 - As regras de resultado só cobriam classificação: um modelo de teor com R² de teste negativo saía como "nenhum

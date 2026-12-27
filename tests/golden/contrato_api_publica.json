@@ -2436,6 +2436,28 @@
         "forma": "funcao"
       }
     },
+    "biblioteca_espectral": {
+      "avaliar_biblioteca": {
+        "assinatura": "(P: numpy.ndarray, materiais: numpy.ndarray, kw:quantil: float = 0.05) -> dict[str, Any]",
+        "forma": "funcao"
+      },
+      "executar": {
+        "assinatura": "(args: Sequence[str]) -> int",
+        "forma": "funcao"
+      },
+      "identificar": {
+        "assinatura": "(Pq: numpy.ndarray, P: numpy.ndarray, materiais: numpy.ndarray, limite: Union[None, float], quantos: int = 3) -> list[dict[str, Any]]",
+        "forma": "funcao"
+      },
+      "preparar": {
+        "assinatura": "(X: numpy.ndarray, janela: int = 11) -> numpy.ndarray",
+        "forma": "funcao"
+      },
+      "semelhanca": {
+        "assinatura": "(consulta: numpy.ndarray, biblioteca: numpy.ndarray) -> numpy.ndarray",
+        "forma": "funcao"
+      }
+    },
     "cartao_resultado": {
       "VEREDITOS": {
         "forma": "constante",

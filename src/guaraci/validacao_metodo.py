@@ -82,7 +82,7 @@ def avaliar(tabela: pd.DataFrame, ref: str, pred: str, amostra: str, sessao: str
         if n > 1:
             meia = float(stats.t.ppf(1 - alfa / 2, n - 1) * medias.std(ddof=1) / np.sqrt(n))
             ic = (vies - meia, vies + meia)
-        prec = componentes_de_precisao(g[pred], g[amostra], g[sessao] if sessao else np.zeros(len(g)))
+        prec = componentes_de_precisao(g[pred].tolist(), g[amostra].tolist(), g[sessao].tolist() if sessao else [0] * len(g))
         linha: Dict[str, Any] = {
             "nivel": float(nivel), "n_amostras": int(n), "n_leituras": int(len(g)), "vies": vies, "ic_vies": ic,
             "recuperacao": float(100 * medias.mean() / nivel) if nivel != 0 else None,

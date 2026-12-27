@@ -2143,6 +2143,27 @@ nem perfil de exatidão com intervalo de tolerância. Num delineamento desbalanc
 
 ---
 
+### 5.15 Com que material este espectro se parece (`guaraci biblioteca`, tela `[3.8]`)
+
+```text
+guaraci biblioteca biblioteca.csv amostras.csv --material material
+```
+
+A biblioteca é um CSV com uma linha por espectro (nome do material e o eixo nos cabeçalhos). Cada espectro passa
+por 1ª derivada de Savitzky-Golay e SNV; a semelhança é a correlação de Pearson, e a pontuação de um material é a
+do seu espectro mais parecido.
+
+O limite sai da biblioteca: cada espectro é retirado e comparado com os outros do mesmo material, e o limite é o
+quantil 0,05 dessas pontuações (`--quantil`). Antes das respostas o programa mostra duas taxas estimadas na
+própria biblioteca: quantos espectros ele **reconhece** e quantos de um **material ausente** ainda passariam com o
+nome de outro. Se a segunda for alta, a recusa não serve para essa biblioteca. Material com um espectro só não
+contribui para o limite; sem réplica nenhuma, nada é recusado.
+
+Isto é triagem, não identificação confirmatória. Foi testado só com espectros sintéticos; meça a biblioteca e as
+amostras no mesmo instrumento.
+
+---
+
 ## 6 Fluxo típico na interface web
 
 A navegação é uma **barra lateral** (versões antigas tinham 8 abas
