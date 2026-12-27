@@ -2,6 +2,9 @@
 from __future__ import annotations
 
 import json
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -156,3 +159,15 @@ def test_todas_as_mensagens_existem_nos_dois_idiomas():
     for tabela in (cc._ERROS, cc._AVISOS, cc._SITUACAO):
         assert all(len(v) == 2 and v[0] and v[1] for v in tabela.values())
     assert len(cc.REQUISITOS["pt"]) == len(cc.REQUISITOS["en"])
+
+
+@pytest.mark.parametrize("lang,requisitos,pasta", [("pt", "Requisitos e limites (leia antes de rodar)", "resultados_curva"),
+                                                   ("en", "Requirements and limits (read before running)", "curve_results")])
+def test_tela_3_8_mostra_requisitos_e_roda_o_exemplo(tmp_path, lang, requisitos, pasta):
+    """A tela do menu, pela entrada padrao: abre em 3.8, mostra os requisitos e a acao 7 roda o exemplo."""
+    env = dict(os.environ, GUARACI_IDIOMA=lang, COLUMNS="110", PYTHONIOENCODING="utf-8")
+    r = subprocess.run([sys.executable, "-m", "guaraci"], input="3.8\n7\n\n\nV\nQ\ns\n", capture_output=True,
+                       text=True, encoding="utf-8", cwd=tmp_path, env=env, timeout=240)
+    assert requisitos in r.stdout, r.stdout[-3000:] + r.stderr[-3000:]
+    assert "Traceback" not in r.stdout + r.stderr
+    assert (tmp_path / "GUARACI_Exemplo" / "curva" / pasta / "amostras.csv").stat().st_size > 0
