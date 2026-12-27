@@ -27,7 +27,7 @@ __all__ = [
 
 # ---------------------------------------------------------------------------
 # PALETA DE IDENTIDADE — extraida por amostragem real de pixel da mascote
-# (assets/guaraci_icon.png, ver docs/projeto/identidade_visual.md secao 1). PF (marca/bordas) e
+# (assets/guaraci_icon.png, ver o guia de identidade visual secao 1). PF (marca/bordas) e
 # PA (destaque/aviso) migraram de forest/amber para laranja/dourado da
 # mascote em 2026-09-01; PG (sucesso) e PR (alerta/erro) NAO mudaram de
 # significado -- so' a cor de marca migrou, os status continuam verde/rust.

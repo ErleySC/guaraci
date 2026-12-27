@@ -696,9 +696,9 @@ _I18N: Dict[str, Dict[str, str]] = {
         "t_idioma":     "Idioma",
         # Descricoes de secao (curtas)
         # Faltavam pra' _guaraci_navegar_secoes cobrir as 18 abas reais
-        # (achado do Agente 6, docs/projeto/identidade_visual.md): so' existiam d_ das 12
+        # (achado do Agente 6, o guia de identidade visual): so' existiam d_ das 12
         # abas com campo de _CONFIG_SPEC associado.
-        # Grupos do menu principal (docs/projeto/identidade_visual.md secao 4 -- Agente 5.2,
+        # Grupos do menu principal (o guia de identidade visual secao 4 -- Agente 5.2,
         # aprovado 2026-09-01: substitui os 3 grupos antigos config/analise/
         # sistema por 6 grupos alinhados ao fluxo real de trabalho)
         "grp_preparar": "Preparar",
@@ -1772,7 +1772,7 @@ def _guaraci_diagnosticar(cfg: Config) -> None:
 
     # Sugerir+executar (Agente 6, Fase 1 -- so' este 1 caso, como prova do
     # padrao; os demais exemplos do pedido original ficam para uma rodada
-    # futura, ver docs/projeto/identidade_visual.md).
+    # futura, ver o guia de identidade visual).
     achado_n = next((a for a in achados
                       if a.nome == "n_insuficiente" and a.severidade == "aviso"),
                      None)
@@ -1993,7 +1993,7 @@ def _guaraci_faq(cfg: Config) -> None:
     numero, resposta ancorada no `cfg` real quando aplicavel (regra dura:
     nunca inventa numero). Nao e' um chat de linguagem livre -- o projeto
     nao tem dependencia de LLM/NLP, um FAQ curado e' o que da' pra' fazer
-    sem mudar a natureza determinista do software (ver docs/projeto/identidade_visual.md,
+    sem mudar a natureza determinista do software (ver o guia de identidade visual,
     secao do Agente 6, Fase 2)."""
     lang = _lang(); is_pt = lang == "PT"
     console.print()

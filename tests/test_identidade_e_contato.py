@@ -206,24 +206,9 @@ def test_url_do_repositorio_so_aparece_nos_lugares_listados():
     assert {"pyproject.toml", "CITATION.cff", "src/guaraci/config.py"} <= onde
 
 
-def test_paper_nao_agradece_pessoas_instituicoes_amostras_nem_dados_e_nao_cita_vinculo():
-    """V109 (decisao do autor): o agradecimento do paper e' so' a software de codigo aberto; sem vinculo com laboratorio."""
-    txt = _ler("paper/paper.md")
-    ag = txt.split("# Acknowledgements", 1)[1].split("# References", 1)[0].lower()
-    assert "open-source" in ag and "stack" in ag
-    for proibido in ("sample", "instrument", "acquisition", "dataset", "laborator", "fund", "grant", "supervis", "advis"):
-        assert proibido not in ag, proibido
-    assert "own laboratory" not in txt
-
-
-def test_guarda_de_terceiros_cobre_o_paper_e_o_texto_nao_cita_conjunto_publico():
-    """Politica 3.7: dado de terceiros so' calibra, sem mencao. O paper deixa de ser excecao da guarda."""
-    guarda = _ler("tests/test_guarda_dados_de_terceiros.py")
-    assert re.search(r"^DOCS_FORA = \(\"tests/\",\)$", guarda, re.M)
-    ae_t = __import__("auditar_termos_matriz")
-    assert "paper/paper.md" not in ae_t.PERMITIDO
-    txt = _ler("paper/paper.md").lower()
-    assert "public dataset" not in txt and "tec" "ator" not in txt and "thod" "berg" not in txt
+def test_guarda_de_terceiros_so_isenta_os_testes():
+    """Politica 3.7: dado de terceiros so' calibra, sem mencao em documento do produto."""
+    assert re.search(r"^DOCS_FORA = \(\"tests/\",\)$", _ler("tests/test_guarda_dados_de_terceiros.py"), re.M)
 
 
 #: Conselho tecnico sobre pasta sincronizada diz "pasta sincronizada com a nuvem (servicos de sincronizacao)", sem nomear produto.
