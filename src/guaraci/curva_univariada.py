@@ -117,8 +117,12 @@ def _niveis(x: np.ndarray) -> np.ndarray:
 
 
 def ajustar_reta(x: Sequence[float], y: Sequence[float], peso: str = "nenhum", alpha: float = 0.05) -> Reta:
-    x = np.asarray(x, dtype=float)
-    y = np.asarray(y, dtype=float)
+    vx: np.ndarray = np.asarray(x, dtype=float)
+    vy: np.ndarray = np.asarray(y, dtype=float)
+    return _ajustar(vx, vy, peso, alpha)
+
+
+def _ajustar(x: np.ndarray, y: np.ndarray, peso: str, alpha: float) -> Reta:
     if peso not in PESOS:
         raise ErroCurva("peso_desconhecido", peso=peso)
     if not (0 < alpha < 1):
@@ -183,16 +187,16 @@ def falta_de_ajuste(r: Reta) -> FaltaDeAjuste:
 
 
 def limites(r: Reta, brancos: Sequence[float] = ()) -> Limites:
-    brancos = np.asarray(list(brancos), dtype=float)
-    out = Limites(n_brancos=len(brancos))
+    vb = np.asarray(list(brancos), dtype=float)
+    out = Limites(n_brancos=len(vb))
     b = abs(r.b)
     if r.peso == "nenhum":
         out.lod_residuo = 3.3 * r.s / b
-    if len(brancos) >= 2:
-        sb = float(brancos.std(ddof=1))
+    if len(vb) >= 2:
+        sb = float(vb.std(ddof=1))
         if sb > 0:
             out.lod_branco = 3.3 * sb / b
-            if len(brancos) < 7:
+            if len(vb) < 7:
                 out.avisos.append("poucos_brancos")
         else:
             out.avisos.append("branco_sem_variacao")
@@ -207,11 +211,11 @@ def limites(r: Reta, brancos: Sequence[float] = ()) -> Limites:
 
 def estimar_amostra(r: Reta, sinais: Sequence[float], diluicao: float = 1.0) -> Estimativa:
     """`sinais` = uma leitura por preparacao independente da amostra."""
-    sinais = np.asarray(list(sinais), dtype=float)
-    m = len(sinais)
-    if m < 1 or not np.all(np.isfinite(sinais)) or not np.isfinite(diluicao) or diluicao <= 0:
+    vs = np.asarray(list(sinais), dtype=float)
+    m = len(vs)
+    if m < 1 or not np.all(np.isfinite(vs)) or not np.isfinite(diluicao) or diluicao <= 0:
         raise ErroCurva("nao_finito")
-    y0 = float(sinais.mean())
+    y0 = float(vs.mean())
     x0 = (y0 - r.a) / r.b
     k = PESOS[r.peso]
     if k:
@@ -228,21 +232,21 @@ def estimar_amostra(r: Reta, sinais: Sequence[float], diluicao: float = 1.0) -> 
 def adicao_padrao(x: Sequence[float], y: Sequence[float], brancos: Sequence[float] = (), diluicao: float = 1.0,
                   alpha: float = 0.05) -> Tuple[Reta, Estimativa]:
     """x = concentracao ADICIONADA (na solucao medida), y = sinal. Com brancos, desconta a media deles."""
-    brancos = np.asarray(list(brancos), dtype=float)
-    y = np.asarray(y, dtype=float)
-    if not np.isfinite(diluicao) or diluicao <= 0 or not np.all(np.isfinite(brancos)):
+    vb = np.asarray(list(brancos), dtype=float)
+    vy = np.asarray(y, dtype=float)
+    if not np.isfinite(diluicao) or diluicao <= 0 or not np.all(np.isfinite(vb)):
         raise ErroCurva("nao_finito")
-    if len(brancos):
-        y = y - brancos.mean()
-    r = ajustar_reta(x, y, "nenhum", alpha)
+    if len(vb):
+        vy = vy - vb.mean()
+    r = _ajustar(np.asarray(x, dtype=float), vy, "nenhum", alpha)
     if np.any(r.x < 0):
         raise ErroCurva("adicao_negativa")
     if r.b < 0:
         raise ErroCurva("adicao_inclinacao_negativa")
     xe = r.a / r.b
     var = (r.s / r.b) ** 2 * (1 / r.n + r.ym ** 2 / (r.b ** 2 * r.sxx))
-    if len(brancos) >= 2:
-        var += float(brancos.var(ddof=1)) / len(brancos) / r.b ** 2
+    if len(vb) >= 2:
+        var += float(vb.var(ddof=1)) / len(vb) / r.b ** 2
     ep = float(np.sqrt(var))
     h = r.t * ep
     return r, Estimativa(xe * diluicao, ep * diluicao, (xe - h) * diluicao, (xe + h) * diluicao, r.n, r.gl)
