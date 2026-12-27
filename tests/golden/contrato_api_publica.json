@@ -7522,6 +7522,28 @@
         "forma": "funcao"
       }
     },
+    "pacote": {
+      "ErroPacote": {
+        "bases": [
+          "ValueError"
+        ],
+        "forma": "classe",
+        "init": null,
+        "metodos_publicos": []
+      },
+      "conferir_pacote": {
+        "assinatura": "(arquivo: str) -> dict[str, list[str]]",
+        "forma": "funcao"
+      },
+      "criar_pacote": {
+        "assinatura": "(pasta: str, destino: str = '', dados: str = '') -> str",
+        "forma": "funcao"
+      },
+      "executar": {
+        "assinatura": "(args: Sequence[str]) -> int",
+        "forma": "funcao"
+      }
+    },
     "paleta_cores": {
       "ESTILOS_LINHA": {
         "forma": "constante",

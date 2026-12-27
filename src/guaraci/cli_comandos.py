@@ -19,7 +19,7 @@ __all__ = ["texto_ajuda", "SUBCOMANDOS", "subcomando"]
 
 #: Subcomandos tratados aqui (com argumentos proprios, antes da extracao de
 #: `--chave=valor` do main). `run`, `demo`, `perfis`, `doctor` e `web` seguem em guaraci.py.
-SUBCOMANDOS = ("anova", "vip", "monitorar", "relatorio", "transferir", "exemplo", "confianca", "assistente", "ajuda", "buscar", "manual", "checar", "pares")
+SUBCOMANDOS = ("anova", "vip", "monitorar", "relatorio", "transferir", "exemplo", "confianca", "assistente", "ajuda", "buscar", "manual", "checar", "pares", "pacote")
 
 _OPCOES_PT = """Opcoes (valem para os comandos de analise):
   --perfil=NOME     perfil da matriz analisada (padrao: generico). Define
@@ -330,6 +330,9 @@ def subcomando(nome: str, args: Sequence[str]) -> int:
     if nome == "monitorar":
         from guaraci import monitorar_cli
         return monitorar_cli.executar(list(args))
+    if nome == "pacote":
+        from guaraci import pacote
+        return pacote.executar(list(args))
     if nome == "relatorio":
         from guaraci import relatorio_cli
         return relatorio_cli.executar(list(args))

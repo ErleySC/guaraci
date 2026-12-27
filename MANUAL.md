@@ -518,6 +518,12 @@ conteúdo por categoria:
   `sha256sum arquivo` (Linux) ou `Get-FileHash arquivo` (PowerShell). Em modo de pasta entram todos os arquivos
   presentes, mesmo os que o leitor pulou. Só o terminal e a web gravam este registro (a API Python não, nem o
   `guaraci pares`).
+- **Pacote reprodutível:** `guaraci pacote PASTA_DA_EXECUCAO` (ou o campo "Pacote reprodutível" da tela `[5.2]`)
+  grava um `.eln` ao lado da pasta: um ZIP no formato de troca do ELN Consortium, com o SHA-256 de cada arquivo.
+  `--dados CAMINHO` inclui os dados originais, e é recusado se eles não forem os da execução.
+  `guaraci pacote --conferir ARQUIVO.eln` aponta arquivo alterado, ausente ou acrescentado. O pacote **não é
+  assinado**: quem trocar o arquivo e a lista passa na conferência. Ele leva nomes de amostra e o modelo
+  treinado; confira antes de compartilhar.
 
 Exemplo real (execução de Classificação com `tag="lote_a"`):
 

@@ -9,6 +9,13 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 
 ## Não publicado
 
+### Pacote reprodutível `.eln`
+
+- `guaraci pacote PASTA` junta uma execução num `.eln` (RO-Crate 1.2, formato do ELN Consortium) com o SHA-256 de
+  cada arquivo; `--dados` inclui os dados originais só se baterem com a impressão da execução;
+  `guaraci pacote --conferir X.eln` recalcula tudo. Também na tela de relatórios (`[5.2]`).
+- Limite: o pacote não é assinado; a conferência mostra integridade, não autoria.
+
 ### Impressão dos dados de entrada
 
 - Cada execução pelo terminal ou pela web grava `procedencia_entrada.json` (SHA-256 de cada arquivo de entrada e do

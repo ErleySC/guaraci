@@ -7265,6 +7265,12 @@ def _menu_relatorios(cfg: Optional[Config] = None) -> None:
         tf.Campo("instituicao", ("Instituicao", "Institution"), "texto", ajuda=("Opcional.", "Optional.")),
         tf.Campo("tipo", ("Tipo do documento", "Document type"), "texto", exemplo="laudo, artigo",
                  ajuda=("Opcional. Muda o modelo do texto.", "Optional. Changes the text template.")),
+        tf.Campo("pacote", ("Pacote reprodutivel (.eln)", "Reproducible bundle (.eln)"), "texto", padrao="n",
+                 exemplo="s / n",
+                 ajuda=("s: junta a pasta inteira num arquivo .eln ao lado dela, com o SHA-256 de cada arquivo. Leva nomes de "
+                        "amostra e o modelo; os dados brutos nao entram (para incluir: guaraci pacote PASTA --dados CAMINHO).",
+                        "y: bundles the whole folder into an .eln file next to it, with a SHA-256 per file. It holds sample "
+                        "names and the model; raw data is not included (to include it: guaraci pacote FOLDER --dados PATH).")),
     ]
     acoes = [("Gerar os relatorios", "Write the reports", "Gera os arquivos escolhidos dentro da pasta da execucao.",
               "Writes the chosen files inside the run folder.")]
@@ -7277,6 +7283,9 @@ def _menu_relatorios(cfg: Optional[Config] = None) -> None:
         if v.get(chave):
             args += [f"{flag}={v[chave]}"]
     relatorio_cli.executar(args)
+    if str(v.get("pacote", "")).strip().lower() in ("s", "sim", "y", "yes"):
+        from guaraci import pacote
+        pacote.executar([v["pasta"]])     # depois dos relatorios, para eles entrarem no pacote
     _pause()
 
 
