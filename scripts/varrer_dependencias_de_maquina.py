@@ -46,6 +46,7 @@ DECISOES: Dict[Tuple[str, str], Tuple[str, str]] = {
     ("tests/test_guaraci_cli.py", "caminho"): ("legitimo", "texto de entrada de um teste de truncamento de saida (caminho ficticio)"),
     ("tests/test_web_fluxo_completo.py", "caminho"): ("legitimo", "valor de campo de formulario; o arquivo nunca e' aberto"),
     ("tests/test_verificar_hash_final.py", "caminho"): ("legitimo", "conversao Windows->WSL de um caminho ficticio (usuario `alguem`)"),
+    ("tests/test_web_do_pacote.py", "rede"): ("isolado", "socket local em porta livre escolhida pelo sistema, so em 127.0.0.1"),
     ("tests/test_assistente_duvidas.py", "rede"): ("bloqueado", "o socket e' substituido por uma funcao que falha: prova que o assistente nao usa rede"),
     ("tests/test_hsi_offline_prova.py", "rede"): ("bloqueado", "o socket e' bloqueado durante o pipeline HSI: prova de operacao offline"),
     ("tests/test_app_logic.py", "caminho"): ("legitimo", "confere que o upload usa a pasta temporaria do sistema, qualquer que seja ela"),
@@ -58,10 +59,10 @@ DECISOES: Dict[Tuple[str, str], Tuple[str, str]] = {
 #: Ambiente: arquivos que herdam `os.environ` e o sobrescrevem explicitamente (HOME/USERPROFILE isolados, MPLBACKEND, PYTHONPATH...) ou
 #: leem uma chave opt-in (GUARACI_REGRAVAR_GOLDEN).
 for _arq in ("test_amostragem_ativa_cli", "test_contrato_api_publica", "test_contrato_saida_tabular", "test_correcoes_locais_opt_in",
-             "test_golden_valores", "test_graficos_motor", "test_monitorar_cli", "test_notebook_5_minutos",
+             "test_golden_valores", "test_graficos_motor", "test_monitorar_cli", "test_notebook_5_minutos", "test_padrao_sem_idioma",
              "test_parafac_cow_relatorio_cli", "test_perfis_objetivo_rigor", "test_pipeline_import_sem_efeito_global",
              "test_revisao_cega_r5", "test_saida_sem_caminho_da_maquina", "test_tarefas_cli",
-             "test_idioma_console", "test_tempo_ate_o_menu", "test_transferir_linearidade_robustez", "test_web_fluxo_completo"):
+             "test_idioma_console", "test_defeitos_dados_publicos", "test_tempo_ate_o_menu", "test_transferir_linearidade_robustez", "test_web_fluxo_completo"):
     DECISOES[(f"tests/{_arq}.py", "ambiente")] = ("isolado", "herda o ambiente e sobrescreve o que importa (HOME, PYTHONPATH, MPLBACKEND...) ou le uma chave opt-in")
 for _arq in ("test_contrato_api_publica", "test_contrato_saida_tabular", "test_golden_valores"):
     DECISOES[(f"tests/{_arq}.py", "ambiente")] = ("legitimo", "chave opt-in GUARACI_REGRAVAR_GOLDEN: regravar o golden e' decisao explicita")

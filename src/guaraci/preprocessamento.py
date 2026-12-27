@@ -12,7 +12,6 @@ alteração.
 """
 from __future__ import annotations
 
-import re
 from typing import TYPE_CHECKING, List, Optional, Tuple
 
 import numpy as np
@@ -22,6 +21,9 @@ from scipy.signal import savgol_filter
 from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
+
+from guaraci.faixas import (NORMALIZACOES, _como_faixas, _faixa_de_texto, _fundir,  # noqa: F401
+                            formatar_faixas, interpretar_faixas, interpretar_janela)
 
 if TYPE_CHECKING:
     from guaraci.pipeline import Config
@@ -71,6 +73,24 @@ class SNV(BaseEstimator, TransformerMixin):
         return (X - mu) / sd
 
 
+def _folga_de_arredondamento(e: np.ndarray, d: np.ndarray) -> float:
+    """Um eixo gravado arredondado (428, 429, 431...) alterna passos de 1 e 2 sem ter buraco nenhum.
+    Se os passos normais variam e o eixo e' multiplo de uma casa decimal, um passo dessa casa a mais
+    e' arredondamento, nao lacuna. Eixo de passo exato: folga zero."""
+    passos = d[d > 0]
+    if not passos.size:
+        return 0.0
+    normais = passos[passos <= 3 * np.median(passos)]
+    mediana = np.median(normais)
+    if np.sum(np.abs(normais - mediana) > 1e-6 * mediana) < 3:    # um ou outro passo diferente e' lacuna
+        return 0.0
+    for casas in range(5):
+        escala = e * 10 ** casas
+        if np.allclose(escala, np.round(escala), rtol=0.0, atol=1e-6):
+            return 10.0 ** -casas
+    return 0.0
+
+
 def segmentos_do_eixo(eixo, razao: float = 1.5) -> Optional[Tuple[int, ...]]:
     """Comprimentos dos trechos CONTIGUOS do eixo (None = um trecho so').
 
@@ -82,11 +102,12 @@ def segmentos_do_eixo(eixo, razao: float = 1.5) -> Optional[Tuple[int, ...]]:
     if e.size < 3 or not np.all(np.isfinite(e)):
         return None
     d = np.abs(np.diff(e))
+    folga = _folga_de_arredondamento(e, d)
     cortes = []
     for i in range(d.size):
         viz = np.concatenate([d[max(0, i - 2):i], d[i + 1:i + 3]])
         viz = viz[viz > 0]
-        if viz.size and d[i] > razao * float(np.median(viz)):
+        if viz.size and d[i] > razao * float(np.median(viz)) + folga:
             cortes.append(i + 1)
     if not cortes:
         return None
@@ -640,72 +661,6 @@ class RemocaoRaiosCosmicos(BaseEstimator, TransformerMixin):
 # (`ims_rip_janela`). Funcoes puras, sem estado: o MESMO codigo roda no treino
 # (pipeline), na predicao do .joblib e na do JSON portatil.
 # ---------------------------------------------------------------------------
-_NUM = r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)"
-_RE_FAIXA = re.compile(rf"^\s*({_NUM})\s*-\s*({_NUM})\s*$")
-
-#: valores aceitos em `normalizacao` (opt-in; "nenhuma" = comportamento anterior).
-NORMALIZACOES = ("nenhuma", "rip", "area")
-
-
-def _faixa_de_texto(item) -> Tuple[float, float]:
-    texto = str(item).strip().replace(",", ".")
-    m = _RE_FAIXA.match(texto)
-    if m is None:
-        raise ValueError(
-            f"faixa {str(item)!r} invalida: use \"a-b\" na unidade do eixo, com ponto decimal "
-            f"(ex.: 4.5-5.0 ou -0.5-0.5)")
-    a, b = float(m.group(1)), float(m.group(2))
-    if not (np.isfinite(a) and np.isfinite(b)):
-        raise ValueError(f"faixa {str(item)!r} invalida: valores nao finitos")
-    if not a < b:
-        raise ValueError(
-            f"faixa {str(item)!r} invalida: o inicio ({a:g}) deve ser MENOR que o fim ({b:g}); "
-            f"escreva {b:g}-{a:g} se queria o contrario")
-    return a, b
-
-
-def _fundir(pares) -> List[Tuple[float, float]]:
-    fundidas: List[Tuple[float, float]] = []
-    for a, b in sorted(pares):
-        if fundidas and a <= fundidas[-1][1]:
-            fundidas[-1] = (fundidas[-1][0], max(fundidas[-1][1], b))
-        else:
-            fundidas.append((a, b))
-    return fundidas
-
-
-def interpretar_faixas(itens) -> List[Tuple[float, float]]:
-    """Lista de textos "a-b" (ou texto unico separado por `;` ou `,`) -> [(a, b)], ordenada e SEM
-    sobreposicao (faixas que se tocam sao fundidas). Levanta ValueError com a faixa culpada."""
-    if itens is None:
-        return []
-    if isinstance(itens, str):
-        itens = [x for x in (itens.split(";") if ";" in itens else itens.split(",")) if x.strip()]
-    return _fundir(_faixa_de_texto(x) for x in itens if str(x).strip())
-
-
-def formatar_faixas(faixas) -> Tuple[str, ...]:
-    """[(a, b)] -> ("a-b", ...) na forma canonica (a que o config.yaml grava)."""
-    return tuple(f"{a:g}-{b:g}" for a, b in faixas)
-
-
-def _como_faixas(faixas) -> List[Tuple[float, float]]:
-    """Aceita textos "a-b" ou pares (a, b) ja' numericos."""
-    if faixas is None:
-        return []
-    if not isinstance(faixas, str) and len(faixas) and all(
-            isinstance(f, (tuple, list)) and len(f) == 2 for f in faixas):
-        return _fundir((float(a), float(b)) for a, b in faixas)
-    return interpretar_faixas(faixas)
-
-
-def interpretar_janela(valor) -> Optional[Tuple[float, float]]:
-    """Texto "a-b" (uma unica janela) -> (a, b), ou None se vazio."""
-    if valor is None or not str(valor).strip():
-        return None
-    return _faixa_de_texto(valor)
-
-
 def mascara_fora_das_faixas(eixo, faixas) -> np.ndarray:
     """True nas posicoes do eixo que FICAM (fora de todas as faixas, extremos incluidos)."""
     eixo = np.asarray(eixo, dtype=float)

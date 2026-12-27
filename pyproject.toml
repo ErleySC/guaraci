@@ -3,10 +3,12 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "guaraci-chemometrics"
-version = "1.0.0"
-description = "GUARACI — chemometrics platform with leakage-safe validation by default"
-readme = "README.md"
+name = "guaraci-lab"
+version = "1.0.1"
+description = "GUARACI — chemometrics (quimiometria) for NIR, MIR, Raman and other spectra, with leakage-safe validation by default"
+# O README do PyPI e' o README.md com os links relativos trocados por links do GitHub fixos no commit do build
+# (setup.py, `readme_para_o_pypi`): no PyPI um link relativo como `SECURITY.md` vira pagina 404.
+dynamic = ["readme"]
 license = "GPL-3.0-or-later"
 # Texto da GPL e avisos de terceiros (BSD-3 do porte do leitor .sp) entram no wheel e no sdist
 # em *.dist-info/licenses/ (PEP 639).
@@ -50,7 +52,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-web = ["streamlit>=1.54,<2.0", "psutil>=5.9,<8.0"]
+web = ["streamlit>=1.54,<2.0", "psutil>=5.9,<8.0", "plotly>=5.24,<8.0"]
 reports = [
     "fpdf2>=2.8.8,<3.0",
     "python-docx>=1.1,<2.0",
@@ -99,11 +101,14 @@ cores = ["glasbey>=0.2", "colorcet>=3.0"]
 # MATLAB .mat v7.3 e HDF5 (.h5) -- arquivo_matrizes.py (modos hsi e csv). BSD-3,
 # compativel com GPL-3.0-or-later. O .mat v4-v7 usa so' o scipy (base).
 hdf5 = ["h5py>=3.8,<4.0"]
-all = ["guaraci-chemometrics[web,reports,benchmark,imagem,robusto,opus,spc,rmn,hplc,multiway,cores,hdf5]"]
+# `benchmark` (xgboost + shap) fica FORA de `all` (2026-12-26): puxa numba/llvmlite e, no Linux, a biblioteca CUDA
+# nvidia-nccl (~400 MB juntos) para uma comparacao opcional com SVM/RF/XGBoost que `run_benchmark` deixa desligada.
+# Quem quer: `pip install ".[all,benchmark]"`.
+all = ["guaraci-lab[web,reports,imagem,robusto,opus,spc,rmn,hplc,multiway,cores,hdf5]"]
 # Dev-only -- NUNCA em requirements.txt (manifesto de deploy do Streamlit
 # Cloud): nada disto roda em producao. Ferramentas de teste e dos gates da CI
 # (pytest, xdist, cobertura, hypothesis, ruff, mypy, bandit), com faixas
-# fechadas: `pip install -e ".[all,dev]"` reproduz o ambiente do CONTRIBUTING.
+# fechadas: `pip install -e ".[all,benchmark,dev]"` reproduz o ambiente do CONTRIBUTING.
 # Faixas = as versoes verificadas (requirements-lock.txt) ate' a proxima menor.
 dev = [
     "hypothesis>=6.100,<7.0",
@@ -114,11 +119,15 @@ dev = [
     "mypy>=2.3.1,<2.5",
     "bandit>=1.9.4,<2",
     "build>=1.2,<2",            # testes que constroem o wheel/sdist de verdade (auditoria do pacote)
-    "pypdf>=6.21.4,<7",  # testes que leem o texto dos PDFs gerados (idioma dos relatorios); piso 6.21.4 = ultima correcao de seguranca apontada pelo pip-audit (2026-11-11)
+    "pypdf>=7.2,<8",  # testes que leem o texto dos PDFs gerados (idioma dos relatorios); piso 7.2 = correcao do CVE-2026-150312 apontado pelo pip-audit (2026-12-26)
 ]
 
 [project.scripts]
 guaraci = "guaraci.guaraci:main"
+# Mesmo programa com o nome da distribuicao: `uvx guaraci-lab` e `pipx run guaraci-lab`
+# procuram um comando com o nome do pacote no PyPI. O modulo continua `guaraci` (`import guaraci`): trocar o nome
+# do modulo quebraria todo modelo `.joblib` ja' salvo, que guarda o caminho `guaraci.<modulo>` das classes.
+guaraci-lab = "guaraci.guaraci:main"
 
 [project.urls]
 Homepage      = "https://github.com/ErleySC/guaraci"
@@ -141,14 +150,19 @@ Changelog     = "https://github.com/ErleySC/guaraci/blob/master/CHANGELOG.md"
 # real revela. Ao criar um subpacote novo, adicionar aqui.
 [tool.setuptools]
 package-dir = { "" = "src" }
-packages = ["guaraci", "guaraci.app_tabs"]
+# assets, dados_docs e perfis_matriz sao pastas de DADOS (sem __init__.py), mas o setuptools as ve como pacotes de
+# namespace e avisava "Package would be ignored" a cada instalacao: listadas aqui, com os dados por subpacote abaixo.
+packages = ["guaraci", "guaraci.app_tabs", "guaraci.assets", "guaraci.dados_docs", "guaraci.perfis_matriz"]
 
 # Os perfis de matriz sao DADOS do pacote, nao codigo: sem esta linha eles
 # ficam de fora da wheel e `guaraci perfis` lista zero perfis num ambiente
 # instalado por pip -- exatamente o cenario de quem nunca viu o projeto.
 # Achado testando instalacao limpa em 2026-08-18.
 [tool.setuptools.package-data]
-guaraci = ["perfis_matriz/*.yaml", "dados_docs/*.md", "assets/*.png", "_commit_arquivo.txt"]
+guaraci = ["_commit_arquivo.txt"]
+"guaraci.perfis_matriz" = ["*.yaml"]
+"guaraci.dados_docs" = ["*.md"]
+"guaraci.assets" = ["*.png"]
 
 # Type-checking APENAS nos módulos de cálculo puro (item de
 # qualidade de codigo). Escopo deliberadamente estreito: são os módulos sem I/O, sem UI e

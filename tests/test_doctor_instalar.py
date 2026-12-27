@@ -11,11 +11,12 @@ REQUIRES = [
     "numpy<3.0,>=1.24",
     'streamlit<2.0,>=1.54; extra == "web"',
     'psutil<8.0,>=5.9; extra == "web"',
+    'plotly<8.0,>=5.24; extra == "web"',
     'fpdf2<3.0,>=2.8.8; extra == "reports"',
     'brukeropus<2.0,>=1.4; extra == "opus"',
     'rainbow-api<2.0,>=1.5; (python_version < "3.14") and extra == "hplc"',
     'xgboost<5.0,>=1.7; extra == "benchmark"',
-    'guaraci-chemometrics[web,opus]; extra == "all"',
+    'guaraci-lab[web,opus]; extra == "all"',
 ]
 
 
@@ -26,7 +27,7 @@ def metadados(monkeypatch):
 
 
 def test_requisitos_do_extra_filtra_por_extra_e_ignora_o_all(metadados):
-    assert ex.requisitos_do_extra("web") == ["streamlit<2.0,>=1.54", "psutil<8.0,>=5.9"]
+    assert ex.requisitos_do_extra("web") == ["streamlit<2.0,>=1.54", "psutil<8.0,>=5.9", "plotly<8.0,>=5.24"]
     assert ex.requisitos_do_extra("opus") == ["brukeropus<2.0,>=1.4"]
     assert ex.requisitos_do_extra("all") == []          # o extra `all` so' aponta para os outros
     assert ex.requisitos_do_extra("inexistente") == []
@@ -54,11 +55,11 @@ def test_sem_metadados_do_pacote_devolve_vazio(monkeypatch):
 def test_plano_so_inclui_o_que_falta_e_deixa_benchmark_de_fora(metadados, monkeypatch):
     import importlib.util as iu
     real = iu.find_spec
-    faltam = {"streamlit", "psutil", "brukeropus", "rainbow"}
+    faltam = {"streamlit", "psutil", "plotly", "brukeropus", "rainbow"}
     monkeypatch.setattr(iu, "find_spec", lambda m, *a, **k: None if m.split(".")[0] in faltam else real(m, *a, **k))
     plano = ex.plano_instalacao()
     assert "web" in plano and "opus" in plano and "benchmark" not in plano
-    assert plano["web"] == ["streamlit<2.0,>=1.54", "psutil<8.0,>=5.9"]
+    assert plano["web"] == ["streamlit<2.0,>=1.54", "psutil<8.0,>=5.9", "plotly<8.0,>=5.24"]
     assert "benchmark" in ex.plano_instalacao(incluir_benchmark=True) or True      # xgboost pode estar instalado
 
 
@@ -115,3 +116,18 @@ def test_instalar_quando_nada_falta(monkeypatch, capsys):
     monkeypatch.setattr(ex, "plano_instalacao", lambda incluir_benchmark=False: {})
     G._doctor_instalar()
     assert "Nada a instalar" in capsys.readouterr().out
+
+
+def test_instalar_sem_pip_manda_reinstalar_pelo_pipx_ou_uv(monkeypatch, capsys):
+    """Ambiente de `pipx`/`uv tool` (caminho do Linux com Python do sistema, PEP 668) nao tem pip: em vez de rodar um
+    pip que falha com "No module named pip" e culpar a conexao, diz o comando que funciona ali."""
+    import importlib.util as iu
+    real = iu.find_spec
+    monkeypatch.setattr(iu, "find_spec", lambda m, *a, **k: None if m == "pip" else real(m, *a, **k))
+    monkeypatch.setattr(ex, "plano_instalacao", lambda incluir_benchmark=False: {"web": ["streamlit>=1.54"]})
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: (_ for _ in ()).throw(AssertionError("rodou o pip")))
+    with pytest.raises(SystemExit) as ei:
+        G._doctor_instalar(sim=True)
+    assert ei.value.code == 1
+    out = capsys.readouterr().out.replace("\n", "")
+    assert 'pipx install --force ".[all]"' in out and 'uv tool install --force ".[all]"' in out

@@ -88,9 +88,9 @@ def test_escolher_rodada_recusa_pasta_sem_resumo_e_aceita_voltar(tmp_path, monke
     assert g._escolher_rodada(Config()) == ""
 
 
-def test_explicacao_diz_o_que_e_o_termo_e_o_motivo_nos_dois_idiomas():
-    x = SimpleNamespace(id="rpd", nivel="medio", titulo="Erro relativo (RPD)", numero="RPD 2,1", criterio="faixa de uso",
-                        fonte="Williams", texto="", figuras=[])
+def test_explicacao_usa_o_texto_da_pre_interpretacao_nos_dois_idiomas():
+    x = SimpleNamespace(id="rpd", nivel="medio", titulo="RPD", numero="RPD 2,1", porque="RPD entre 2 e 3",
+                        criterio="faixa de uso", fonte="Williams", texto="", figuras=[])
     pt, en = op.explicar_item(x), op.explicar_item(x, "", "EN")
-    assert "rpd:" in pt and "Por quê: faixa de uso" in pt and "Why: faixa de uso" in en and "O que é" not in en
-    assert op.o_que_e("Amostras acima do limite de DModX", "EN")[0].startswith("DModX: distance")
+    assert "RPD é quantas vezes" in pt and "Por que esta marca: RPD entre 2 e 3" in pt
+    assert "RPD is how many times" in en and "Why this mark" in en and "O que é" not in en

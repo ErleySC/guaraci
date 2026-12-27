@@ -55,3 +55,10 @@ def test_menu_principal_e_telas_de_configuracao_nao_carregam_o_motor():
 def test_a_execucao_continua_importando_o_motor_so_quando_precisa():
     corpo = "import guaraci.guaraci as g\ng.pq.executar"
     assert "guaraci.pipeline" in _pesados_carregados(corpo)
+
+
+def test_validar_faixas_do_config_nao_carrega_o_motor():
+    corpo = ("from guaraci.config_io import _coagir_valor\n"
+             "_coagir_valor({'key': 'faixas_excluir', 'tipo': 'lista', 'validar': 'faixas'}, ['4.5-5.0'])\n"
+             "_coagir_valor({'key': 'ims_rip_janela', 'tipo': 'str', 'validar': 'janela'}, '7-8')")
+    assert _pesados_carregados(corpo) == []

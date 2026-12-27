@@ -153,6 +153,9 @@ def test_dados_no_modo_local_salva_recarrega_e_avisa_campo_com_erro(app_local, t
 
 def test_dados_no_modo_local_com_campo_invalido_nao_salva(app_local):
     at = _ir(app_local, "dados")
+    # os campos de ICP so' aparecem no modo multielementar (a tela Dados esconde o que nao se aplica ao modo)
+    _set(at, "w_modo_entrada", "multielementar")
+    at.run()
     try:
         _set(at, "w_icp_limiar_censura", 9.0)
     except Exception:  # noqa: BLE001 -- o widget pode recusar o valor fora da faixa

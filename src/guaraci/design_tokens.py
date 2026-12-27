@@ -9,7 +9,7 @@ arrastar nenhuma biblioteca extra.
 Tokens SEMANTICOS (bg, surface, text, primary...), nao widget-a-widget. Um tema
 novo = adicionar uma chave em TOKENS; nada mais precisa mudar. Derivados da
 mesma paleta de identidade (laranja/dourado, extraida por amostragem real de
-pixel da mascote em assets/guaraci_icon.png -- ver docs/projeto/identidade_visual.md) usada pelo
+pixel da mascote em assets/guaraci_icon.png -- ver o guia de identidade visual) usada pelo
 terminal, para que CLI, web e graficos pareçam o mesmo produto. `success`/
 `warn`/`error` continuam verde/ambar/vermelho -- migrar a cor de marca nao
 muda o significado das cores de status.

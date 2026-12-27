@@ -228,6 +228,8 @@ def test_valores_numericos_nao_mudaram(valores_run):
             if versoes_golden.get(lib) != versoes_agora.get(lib)}
     if difs:
         detalhe = "; ".join(f"{lib}: golden={a} != atual={b}" for lib, (a, b) in difs.items())
+        if os.environ.get("GUARACI_GOLDEN_ESTRITO") == "1":
+            pytest.fail("job com versoes fixadas, mas o ambiente difere do golden: " + detalhe)
         pytest.skip(
             "comparacao estrita pulada — ambiente difere do golden (" + detalhe + "). "
             "Nao e' regressao de codigo: o pipeline produz numeros diferentes com "

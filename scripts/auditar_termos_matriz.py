@@ -46,9 +46,12 @@ CONTEXTO = {"olive": r"\bolive\s+oils?\b|\bolives?\s+(?:and|or)\s+\w+\s+oils?\b"
 
 #: Onde a matriz e' permitida (prefixos de caminho).
 PERMITIDO = (
-    "docs/cientifico/referencias_verificadas.yaml", "CITATION.cff", "paper/paper.bib",
+    "docs/cientifico/referencias_verificadas.yaml", "CITATION.cff",
     # o proprio auditor carrega o lexico de termos (e seu teste)
     "scripts/auditar_termos_matriz.py", "tests/test_auditar_termos_matriz.py",
+    # o roteiro de publicacao precisa nomear o arquivo de software (Zenodo) onde o proprio GUARACI recebe DOI;
+    # nao e' fonte de dado de terceiros
+    "docs/contribuir/publicar_release.md",
 )
 #: Arquivos que nao sao produto nem documentacao do produto (historico e dados de teste).
 IGNORAR_PREFIXOS = ("CHANGELOG.md", "docs/revisao_pares_", "tests/fixtures/")

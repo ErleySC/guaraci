@@ -589,7 +589,8 @@ def fig_asca(decomposicao: Mapping[str, Any], fatores: Mapping[str, Any], eixo, 
             ax_s.set_ylabel(f"Effect PC1 ({ve[0]:.1f}%)")
         ax_s.axhline(0, color="0.85", lw=0.5)
         p_txt = ""
-        if permutacao is not None and nm in permutacao:
+        if (permutacao is not None and nm in permutacao
+                and np.isfinite(float(permutacao[nm]["p_value"]))):
             p_txt = f", permutation p = {float(permutacao[nm]['p_value']):.3g}"
         ax_s.set_title(f"{nm}: {float(ef['fracao_ss_total']) * 100:.1f}% of total SS"
                        f"{p_txt}", loc="left")

@@ -17,7 +17,7 @@ import time
 from dataclasses import dataclass
 from typing import Any, List, Optional, Sequence, Tuple
 
-__all__ = ["Rodada", "Passo", "achar_rodadas", "eh_rodada", "plano", "plano_sem_rodada", "dicas", "o_que_e", "explicar_item"]
+__all__ = ["Rodada", "Passo", "achar_rodadas", "eh_rodada", "plano", "plano_sem_rodada", "dicas", "explicar_item"]
 
 _PROFUNDIDADE = 3
 
@@ -204,57 +204,17 @@ def dicas(cfg: Any, pi: Optional[Any] = None, lang: str = "PT") -> List[str]:
 
 
 # ------------------------------------------------------------------ "o que e' isto?" (sob demanda, na ajuda ?)
-# Termos que o glossario do catalogo nao tem (os demais vem de `assistente.explicar`).
-_TERMOS_EXTRA = {
-    "DModX": ("distância de uma amostra ao modelo: quanto do espectro dela o modelo não consegue descrever.",
-              "distance of a sample to the model: how much of its spectrum the model cannot describe."),
-    "T²": ("quão longe a amostra está do centro, dentro do modelo (amostra extrema).",
-           "how far the sample is from the centre, inside the model (extreme sample)."),
-    "Q": ("o que sobra do espectro depois do modelo (resíduo): algo que o modelo não viu.",
-          "what is left of the spectrum after the model (residual): something the model has not seen."),
-    "R²": ("fração da variação do teor que o modelo explica; 1 é tudo, 0 é o mesmo que prever a média.",
-           "fraction of the content variation the model explains; 1 is all, 0 is no better than the mean."),
-    "PCA": ("resumo dos espectros em poucos eixos, sem usar as classes; mostra agrupamentos, não classifica.",
-            "summary of the spectra in a few axes, without using the classes; shows groupings, does not classify."),
-}
-# trecho do titulo do item -> termo do glossario
-_NO_TITULO = (("DModX", "DModX"), ("T²", "T²"), (" Q ", "Q"), ("R²", "R²"), ("R2", "R²"), ("RPD", "rpd"), ("LOQ", "loq"),
-              ("RMSEP", "rmsep"), ("RMSECV", "rmsecv"), ("PCA", "PCA"), ("holdout", "holdout"), ("PLS-DA", "PLS-DA"),
-              ("validação cruzada", "validacao cruzada"), ("cross-validation", "validacao cruzada"))
-
-
-def o_que_e(titulo: str, lang: str = "PT") -> List[str]:
-    """Explicacao curta dos termos que aparecem no titulo de um item (glossario do catalogo + os que faltam nele)."""
-    from guaraci import assistente as ass
-    en = str(lang).upper() == "EN"
-    out: List[str] = []
-    texto = f" {titulo} "
-    for trecho, termo in _NO_TITULO:
-        if trecho.lower() not in texto.lower():
-            continue
-        if termo in _TERMOS_EXTRA:
-            linha = f"{termo}: {_TERMOS_EXTRA[termo][1 if en else 0]}"
-        else:
-            e = ass.explicar(termo, "EN" if en else "PT")
-            if e is None:
-                continue
-            linha = ass.formatar_explicacao(e).splitlines()[0]
-        if linha not in out:
-            out.append(linha)
-    return out
-
-
 def explicar_item(x: Any, pasta: str = "", lang: str = "PT") -> str:
-    """Texto da ajuda de um item lido: o que e', o numero, por que o veredito (criterio e fonte) e onde ver."""
-    from guaraci.pre_interpretacao import NIVEIS
+    """Texto da ajuda de um item lido. As explicacoes dos termos, do veredito e do motivo sao as da
+    pre-interpretacao (mesmo texto do relatorio e da web)."""
+    from guaraci.pre_interpretacao import NIVEIS, SIGNIFICADO_NIVEL, explicar
     en = str(lang).upper() == "EN"
     _s, pt_nivel, en_nivel = NIVEIS[x.nivel]
+    veredito = f"{en_nivel if en else pt_nivel}: {SIGNIFICADO_NIVEL[x.nivel][1 if en else 0]}"
     partes: List[str] = []
-    termos = o_que_e(x.titulo, lang)
-    if termos:
-        partes.append(("What it is: " if en else "O que é: ") + "\n".join(termos))
-    for rot_pt, rot_en, valor in (("Veredito", "Verdict", en_nivel if en else pt_nivel), ("Número", "Number", x.numero),
-                                  ("Por quê", "Why", x.criterio), ("O que indica", "What it indicates", x.texto),
+    for rot_pt, rot_en, valor in (("O que é isso?", "What is this?", explicar(x.id, not en)), ("Veredito", "Verdict", veredito),
+                                  ("Por que esta marca", "Why this mark", x.porque), ("Número", "Number", x.numero),
+                                  ("Critério", "Criterion", x.criterio), ("O que indica", "What it indicates", x.texto),
                                   ("Fonte", "Source", x.fonte),
                                   ("Onde ver", "Where to look", ", ".join(os.path.join(pasta, f) for f in x.figuras))):
         if valor:
