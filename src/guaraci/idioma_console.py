@@ -195,6 +195,10 @@ _TABELA: List[Tuple[str, _Repl]] = [
      r"\1Balanced accuracy  NAIVE (fixed n_opt=\2, reported up to \3)"),
     (r"^(\s*)Balanced accuracy  ANINHADA \(n_opt por fold, honesta, reportada a partir da (\S+)\)",
      r"\1Balanced accuracy  NESTED (n_opt per fold, honest, reported since \2)"),
+    (r"^(\s*)\[ATENCAO\] LVs otimas \((\d+)\) no teto imposto pelo tamanho dos dados \((\d+)\): poucas amostras para "
+     r"mais componentes -- mais amostras ajudariam\.$",
+     r"\1[ATTENTION] Optimal LVs (\2) at the ceiling imposed by the data size (\3): too few samples for more "
+     r"components -- more samples would help."),
     (r"^(\s*)\[ATENCAO\] LVs otimas \((\d+)\) == max_lvs \((\d+)\): RMSECV ainda nao atingiu plateau\. Aumente "
      r"max_lvs \(ex: (\d+)\) e rode novamente\.$",
      r"\1[ATTENTION] Optimal LVs (\2) == max_lvs (\3): RMSECV has not reached a plateau yet. Raise max_lvs "

@@ -139,7 +139,7 @@ lista as do Python). Dados sintéticos em todos os casos.
 Diferenças achadas, todas registradas nos testes:
 
 - **DD-SIMCA, padrão do Guaraci.** O Q de calibração de cada espectro de treino é leave-one-out
-  (leave-one-group-out com `mae_id`), e Nh/Nq não são arredondados. As referências usam o Q in-sample e
+  (leave-one-group-out com `mae_id`; acima de 500 grupos, 100 blocos de grupos inteiros), e Nh/Nq não são arredondados. As referências usam o Q in-sample e
   N inteiro em [1, 250]. Nos 8 pares caso × componentes contra o `ddsimca`, a decisão sobre 30 objetos
   de teste difere em 2, 1, 4, 0, 11, 12, 0 e 4. Trocar só o arredondamento não muda nenhuma; trocar só
   o Q zera todas. Com p ≫ n (20 espectros, 200 variáveis, 3 e 4 componentes) a referência aceita 3 de 15

@@ -90,6 +90,7 @@ Todo documento versionado aparece uma vez, no destino a que pertence (menos os `
 | [`docs/qualidade/anova/recomendacao_simulacao.json`](../qualidade/anova/recomendacao_simulacao.json) | Dados da simulação da recomendação do ANOVA. |
 | [`docs/qualidade/anova/recomendacao_simulacao.md`](../qualidade/anova/recomendacao_simulacao.md) | Simulação da recomendação automática de método do ANOVA. |
 | [`docs/qualidade/anova_blindagem.md`](../qualidade/anova_blindagem.md) | Relatório de blindagem do ANOVA: oráculos independentes, mutação e cobertura. |
+| [`docs/qualidade/cenarios_imperfeitos.md`](../qualidade/cenarios_imperfeitos.md) | Dados sinteticos com defeitos conhecidos: o que cobrem, como rodar e o que so dado real comprova |
 | [`docs/qualidade/cobertura/mutacao_cobertura_excecoes.json`](../qualidade/cobertura/mutacao_cobertura_excecoes.json) | Teste de mutação da guarda de exclusões de cobertura (`scripts/cobertura_excecoes.py`), primeira rodada. |
 | [`docs/qualidade/cobertura/mutacao_cobertura_excecoes_2.json`](../qualidade/cobertura/mutacao_cobertura_excecoes_2.json) | Teste de mutação da guarda de exclusões de cobertura, nova rodada só dos sobreviventes. |
 | [`docs/qualidade/cobertura_lacunas.md`](../qualidade/cobertura_lacunas.md) | Linhas e ramos que a suíte não cobre, por camada, com a categoria de cada lacuna e as exclusões registradas (gerado da cobertura medida). |
@@ -119,6 +120,8 @@ Todo documento versionado aparece uma vez, no destino a que pertence (menos os `
 | [`docs/qualidade/mutacao/selecao_variaveis__1225-1228.json`](../qualidade/mutacao/selecao_variaveis__1225-1228.json) | Resultado do teste de mutação de `selecao_variaveis.py`, linhas 1225-1228 (para `mutacao_linhas_alteradas.md`). |
 | [`docs/qualidade/mutacao/selecao_variaveis__508.json`](../qualidade/mutacao/selecao_variaveis__508.json) | Resultado do teste de mutação de `selecao_variaveis.py`, linhas 508 (para `mutacao_linhas_alteradas.md`). |
 | [`docs/qualidade/mutacao_linhas_alteradas.md`](../qualidade/mutacao_linhas_alteradas.md) | Teste de mutação nas linhas alteradas desde a última verificação completa: mortos, sobreviventes classificados e módulos não executados (gerado). |
+| [`docs/qualidade/nucleo_congelado.json`](../qualidade/nucleo_congelado.json) | Manifesto do núcleo que produz ou valida um número, com o SHA-256 de cada arquivo. |
+| [`docs/qualidade/nucleo_congelado.json`](../qualidade/nucleo_congelado.json) | Manifesto do núcleo que produz ou valida um número, com o SHA-256 de cada arquivo. |
 | [`docs/qualidade/nucleo_congelado.json`](../qualidade/nucleo_congelado.json) | Manifesto do núcleo que produz ou valida um número, com o SHA-256 de cada arquivo. |
 | [`docs/qualidade/politicas_anova_simulacao.json`](../qualidade/politicas_anova_simulacao.json) | Dados da simulação das políticas do ANOVA. |
 | [`docs/qualidade/politicas_anova_simulacao.md`](../qualidade/politicas_anova_simulacao.md) | Simulação das políticas de comparação múltipla do ANOVA: erro tipo I e poder. |

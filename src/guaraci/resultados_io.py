@@ -15,7 +15,7 @@ from __future__ import annotations
 import os
 import re
 from datetime import datetime
-from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
+from typing import TYPE_CHECKING, Any, Dict, List, Mapping, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -77,6 +77,33 @@ def save_design_audit(pasta: str, achados: List[Dict[str, str]]) -> None:
     except OSError as e:
         logging.getLogger(__name__).warning(
             "auditoria de delineamento nao persistida em JSON: %s", e)
+
+
+#: abaixo disto o teste externo sozinho nao sustenta um numero (heuristica do programa, nao norma)
+_TESTE_MINIMO, _R2CV_MINIMO = 10, 0.5
+
+
+def motivo_teste_nao_publicavel(holdout: Optional[Mapping[str, Any]], r2cv: Any = None,
+                                lang: Optional[str] = None) -> str:
+    """Por que o RMSEP do holdout NAO deve ser apresentado como o numero publicavel ('' se nada impede).
+
+    Achado com cenario sintetico (2026-12-27): Raman com fluorescencia, R2cv negativo e 3 amostras de teste com
+    R2 = 0,96 saia rotulado "numero publicavel"."""
+    from guaraci.idioma_relatorio import t as _t
+    if not holdout:
+        return ""
+    motivos = []
+    n = holdout.get("n")
+    if n is not None and int(n) < _TESTE_MINIMO:
+        motivos.append(_t(f"o teste tem so {int(n)} amostras", f"the test set has only {int(n)} samples", lang))
+    try:
+        cv = float(r2cv)
+    except (TypeError, ValueError):
+        cv = float("nan")
+    if np.isfinite(cv) and cv < _R2CV_MINIMO:
+        motivos.append(_t(f"a validacao cruzada nao sustenta o modelo (R2cv = {cv:.2f})",
+                          f"cross-validation does not support the model (R2cv = {cv:.2f})", lang))
+    return "; ".join(motivos)
 
 
 def alerta_holdout_regressao(holdout: Optional[Dict[str, Any]], rmsecv: Any = None,
@@ -661,10 +688,16 @@ def append_regression_summary(
         linhas.append("    (RMSEP acima = validacao INTERNA: split 70/30 dos dados de")
         linhas.append("     treino, n pequeno; nao e' o numero publicavel.)")
         if holdout is not None:
+            _fraco = motivo_teste_nao_publicavel(holdout, pooled.get('r2cv'))
             linhas.append(
                 f"    RMSEP (holdout) : {_fmt(holdout.get('rmsep'))}"
                 f"   n={holdout.get('n')}  R2={_fmt(holdout.get('r2'), 3)}  "
-                f"bias={_fmt(holdout.get('bias'), 3)}   <- numero publicavel")
+                f"bias={_fmt(holdout.get('bias'), 3)}"
+                + ("" if _fraco else "   <- numero publicavel"))
+            if _fraco:
+                from guaraci.idioma_relatorio import t as _t
+                _rot = _t("NAO PUBLICAVEL", "NOT PUBLISHABLE")
+                linhas.append(f"      [{_rot}] {_fraco}")
             _alerta = alerta_holdout_regressao(holdout, pooled.get('rmsecv'))
             if _alerta:
                 linhas.append(f"      [{'ALERT' if _alerta.startswith('THE') else 'ALERTA'}] {_alerta}")
@@ -1586,9 +1619,12 @@ def append_regression_model_card(
                "R2val (single pooled model, internal validation)"), _fmt(pooled.get("r2v"), 4)),
         ]
         if holdout is not None:
+            _fraco = motivo_teste_nao_publicavel(holdout, pooled.get("r2cv"))
+            _selo_pt = f"NAO publicavel: {_fraco}" if _fraco else "numero publicavel"
+            _selo_en = f"NOT publishable: {_fraco}" if _fraco else "publishable number"
             _linhas_pooled.append(
-                (T(f"RMSEP (HOLDOUT, n={holdout.get('n')}) -- numero publicavel",
-                   f"RMSEP (HOLDOUT, n={holdout.get('n')}) -- publishable number"),
+                (T(f"RMSEP (HOLDOUT, n={holdout.get('n')}) -- {_selo_pt}",
+                   f"RMSEP (HOLDOUT, n={holdout.get('n')}) -- {_selo_en}"),
                  _fmt(holdout.get("rmsep"), 3)))
             _linhas_pooled.append(
                 (T("R2 (holdout)", "R2 (holdout)"), _fmt(holdout.get("r2"), 3)))

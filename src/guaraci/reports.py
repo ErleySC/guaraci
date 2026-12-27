@@ -28,6 +28,7 @@ from guaraci import idioma_relatorio as _i18n
 from guaraci.config import NOME_TABELAS, pasta_execucao
 # Parsing do resumo_modelo.txt centralizado (item 19): _ex e o dicionario de
 # metricas eram duplicados nos 5 geradores; agora vem de resumo_parse.
+from guaraci.resultados_io import motivo_teste_nao_publicavel
 from guaraci.resumo_parse import (MODO_QUANTIFICACAO, avisos_do_modelo, extract_metric, modo_do_resumo,
                                   parse_model_metrics, parse_regressao)
 
@@ -109,7 +110,9 @@ def _criterios_quantificacao() -> List[str]:
         _T("O RMSEP do holdout (amostras que o modelo nunca viu) é o número publicável; RMSECV e "
            "RMSEP interno (divisão 70/30 do treino) são otimistas, sobretudo com n pequeno.",
            "The external-holdout RMSEP (samples the model never saw) is the publishable number; RMSECV and "
-           "the internal RMSEP (70/30 split of the training set) are optimistic, especially with small n."),
+           "the internal RMSEP (70/30 split of the training set) are optimistic, especially with small n.")
+        + " " + _T("Com menos de 10 amostras de teste ou R²cv abaixo de 0,5, o holdout não é publicável.",
+                   "With fewer than 10 test samples or R²cv below 0.5 the holdout is not publishable."),
         _T("R2cv e RMSECV só valem com validação agrupada pela amostra física; sem isso, réplicas da mesma "
            "amostra em treino e teste inflam os dois.",
            "R2cv and RMSECV only hold with validation grouped by physical sample; otherwise replicates of the "
@@ -250,7 +253,12 @@ def _sumario_executivo(resumo_raw: str, default: str = "-") -> Dict[str, Any]:
         out["criterios"] = _criterios_quantificacao()
         out["titulo_criterios"] = _T("Como ler a quantificação (PLS-R — literatura):",
                                      "How to read the quantification (PLS-R — literature):")
-        b_ho = _T("holdout (número publicável)", "holdout (publishable number)")
+        _fraco = motivo_teste_nao_publicavel(ho, po.get("r2cv"))
+        b_ho = (_T("holdout (NÃO publicável)", "holdout (NOT publishable)") if _fraco else
+                _T("holdout (número publicável)", "holdout (publishable number)"))
+        if _fraco:
+            out["avisos"].append(_T("O RMSEP do holdout não é publicável: ", "The holdout RMSEP is not publishable: ")
+                                 + _fraco + ".")
         b_cv = _T("validação cruzada interna", "internal cross-validation")
         b_cal = _T("calibração (no treino, otimista)", "calibration (on training data, optimistic)")
         b_int = _T("validação interna 70/30 (n pequeno)", "internal 70/30 validation (small n)")
@@ -2805,8 +2813,12 @@ def generate_pptx_report(pasta: str, projeto: Dict,
                 f"Model: PLS regression per species (LVs: {_lvs_esp})") if _lvs_esp else
              _T("Modelo: regressão PLS", "Model: PLS regression")),
             _val_cv,
-            (_T(f"Validação externa: holdout com n = {_ho['n']} (RMSEP do holdout é o número publicável)",
-                f"External validation: holdout with n = {_ho['n']} (the holdout RMSEP is the publishable number)")
+            (_T(f"Validação externa: holdout com n = {_ho['n']}",
+                f"External validation: holdout with n = {_ho['n']}")
+             + (_T(" (não publicável: ", " (not publishable: ")
+                + motivo_teste_nao_publicavel(_ho, _reg["pooled"].get("r2cv")) + ")"
+                if motivo_teste_nao_publicavel(_ho, _reg["pooled"].get("r2cv")) else
+                _T(" (RMSEP do holdout é o número publicável)", " (the holdout RMSEP is the publishable number)"))
              if _ho else
              _T("Sem holdout nesta execução: o RMSEP vem da validação interna",
                 "No holdout in this run: the RMSEP comes from the internal validation")),

@@ -234,6 +234,10 @@ aparecer depois de separar o holdout, a análise para com "Validação cruzada i
 mostra as classes e oferece retirá-las e rodar de novo. No objetivo **Exploratório** nada é
 retirado (seção 2.2).
 
+**Classe com duas unidades.** O holdout não leva nenhuma delas: as duas ficam no treino, porque a validação
+cruzada precisa de duas, e o programa avisa que essa classe não é testada no holdout. A validação fica com 2
+dobras para todas as classes.
+
 ### 1.2 Painel de acompanhamento em tempo real (terminal)
 
 Ao rodar pelo assistente de terminal, a execução é acompanhada por um painel
@@ -769,6 +773,10 @@ os números como exploratórios.
 `coluna_grupo` para a coluna de ID da amostra. `--sem-preflight` roda assim mesmo, e o resultado sai marcado como sem
 validação agrupada. O objetivo `exploratorio` (só PCA/HCA, sem divisão treino/teste) não exige o grupo.
 
+Nos modos de um arquivo por medida (`opus`, `spc`, `sp`, `spa`, `rmn`, `hplc`, `gcms`, `eem`) a mesma regra vale
+(`grupo_nao_declarado_arquivos`), e o único jeito de declarar o grupo é `arquivo_grupos` (CSV com o nome do arquivo sem
+extensão, ou da pasta em RMN e HPLC, e a amostra física); `coluna_grupo` não se aplica.
+
 **O `##TITLE=` do JCAMP-DX é opcional.** O GUARACI reconhece uma convenção de título (`COD-DD-MM-AAAA[_AD-x-N%]_Tn`, com `COD` de 2 a 4
 letras) que preenche espécie, teor e réplica (`mae_id`) sozinha. O trecho `DD-MM-AAAA` é usado só como **código de amostra**: o
 GUARACI não o interpreta como data, e ele pode ser a data da coleta, o lote do fornecedor ou outra marca do laboratório. A
@@ -779,6 +787,10 @@ um trecho `N,NN%` (por exemplo `trat_5%_01.dx`) é lido como teor (`dx_teor_no_n
 
 **Como informar o grupo sem renomear nada.** Crie um CSV com duas colunas, `arquivo` (nome do arquivo sem a extensão) e `grupo`
 (o mesmo valor para as réplicas da mesma amostra), e aponte `arquivo_grupos` para ele (campo "Arquivo de grupos" na tela de Dados):
+
+No terminal, a ação **Grupos de réplicas** da tela Dados faz isso sem editar YAML: informa um arquivo que você já tem, grava
+um modelo `grupos.csv` na pasta dos dados com uma linha por medida (coluna `amostra` vazia, para preencher) ou, com sua
+confirmação de que não há réplicas, um grupo por medida.
 
 ```csv
 arquivo,grupo
@@ -877,8 +889,8 @@ sempre. A ESTRUTURA do token (1 letra + dígitos no último segmento)
 continua fixa; só o dicionário letra→nome é parametrizável.
 
 **Faixa espectral (`faixa_min_cm`, `faixa_max_cm`).** O padrão (4000 a 10000) é de NIR em número de
-onda. Se o eixo dos dados não cruza essa faixa (por exemplo, NIR em nm, Raman ou índice de coluna), o
-programa usa o eixo inteiro e registra o ajuste, em vez de recusar a análise. Se o eixo cruza só em
+onda. Se o eixo dos dados não cruza essa faixa (por exemplo, NIR em nm ou Raman), ou é só um número de
+ponto (1, 2, 3...), o programa usa o eixo inteiro e registra o ajuste, em vez de recusar a análise. Se o eixo cruza só em
 parte, nada muda, e quem quer outro recorte escreve os dois campos. O eixo inteiro é uma saída para a
 análise rodar, não a melhor faixa: ele inclui bordas ruidosas e regiões sem informação (em Raman, a
 região perto de 0 cm⁻¹), e o resultado costuma melhorar com a faixa escolhida por quem conhece a técnica. Isso vale para os modos
@@ -1326,6 +1338,8 @@ provavelmente baixo demais. É uma conferência de coerência, não a correção
 
 Regras que mantêm o texto coerente com o resto do programa:
 
+- o RMSEP de teste só é chamado de publicável com pelo menos 10 amostras de teste e R²cv de 0,5 ou mais (limites do
+  programa, não de norma); com R²cv até zero o cartão de resultado diz para não citar;
 - os achados de resultado são os mesmos das regras do assistente (a "Leitura do resultado" do terminal) e entram
   com o texto delas; a faixa do RPD e o alerta de holdout são as mesmas funções que escrevem o `resumo_modelo.txt`;
 - um problema **crítico** da auditoria de delineamento (§5.4) põe teto na leitura: nenhum item sai como ✓ e a manchete
@@ -1839,7 +1853,9 @@ a ele (`+` mostra todas).
   validação, deixando uma amostra de transferência de fora, quando você não o passa; um valor fixo
   não serve a todas as escalas (em absorbância, `alpha = 1` zerava a transformação). Com poucas
   amostras de transferência (menos de 3) a validação é impossível e o programa usa um valor quase sem
-  regularização.
+  regularização. A diferença mostrada mede o quanto os espectros se parecem, **não** o erro de
+  predição: o DS com menos amostras que variáveis pode diminuir essa diferença e piorar muito a
+  predição. Compare `ds` e `pds` em amostras com valor de referência antes de usar.
 - `guaraci relatorio PASTA_DA_EXECUCAO [--formato pdf,docx,xlsx,tex,pptx | todos]`: relatório de uma
   execução já feita (extras `[reports]`). Tela `Z`.
 - `guaraci confianca [METODO]`: selo (`validado`, `em validação`, `limitado`, `sem validação
