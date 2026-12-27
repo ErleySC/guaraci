@@ -78,8 +78,8 @@ def carta_ewma(diferencas: Sequence[float], sigma: float, *, lam: float = 0.2, L
     for i, v in enumerate(x):
         anterior = lam * v + (1 - lam) * anterior
         z[i] = anterior
-    i = np.arange(1, x.size + 1)
-    meia = L * sigma * np.sqrt(lam / (2 - lam) * (1 - (1 - lam) ** (2 * i)))
+    ordem = np.arange(1, x.size + 1)
+    meia = L * sigma * np.sqrt(lam / (2 - lam) * (1 - (1 - lam) ** (2 * ordem)))
     return {"z": z, "lic": alvo - meia, "lsc": alvo + meia,
             "alarmes": np.flatnonzero(np.abs(z - alvo) > meia)}
 
