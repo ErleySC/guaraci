@@ -1436,6 +1436,7 @@ def pls_regression_by_species(
             "lod": _fom["lod"], "loq": _fom["loq"],
             "lod_min": _fom["lod_min"], "loq_min": _fom["loq_min"],
             "erro_referencia": _fom["erro_referencia"],
+            "erro_concentracao_usado": _fom["erro_concentracao_usado"],
             "lod_ic_baixo": _fom["lod_ic_baixo"],
             "lod_ic_alto": _fom["lod_ic_alto"],
             "loq_ic_baixo": _fom["loq_ic_baixo"],
@@ -1458,7 +1459,7 @@ def pls_regression_by_species(
             # junto com o pipeline -- sem isso, `quantify_sample` (que so
             # recebe UMA amostra nova, sem dado de calibracao/replicas) nao
             # teria como categorizar o teor predito em faixa de decisao.
-            "lod": _fom["lod"], "loq": _fom["loq"],
+            "lod": _fom["lod"], "loq": _fom["loq"], "lod_min": _fom["lod_min"],
             # T1: margem de predicao conforme persistida junto com o
             # pipeline -- `quantify_sample` so' recebe UMA amostra nova,
             # sem dado de calibracao, entao a margem precisa vir pronta.
@@ -1760,8 +1761,10 @@ def pls_regressao_pooled(
             f"LOD over sample background: {_fom_reg['lod_min']:.2f} to {_fom_reg['lod']:.2f}"))
         if cfg.erro_referencia <= 0:
             log.info("  " + _idioma_t(
-                "Erro do metodo de referencia NAO informado (chave erro_referencia): o LOD/LOQ tende a sair baixo.",
-                "Reference method error NOT stated (key erro_referencia): LOD/LOQ tend to come out low."))
+                "Erro do metodo de referencia NAO informado (chave erro_referencia): usado o erro de calibracao "
+                f"(RMSEC = {_fom_reg['erro_concentracao_usado']:.2f}).",
+                "Reference method error NOT stated (key erro_referencia): calibration error used instead "
+                f"(RMSEC = {_fom_reg['erro_concentracao_usado']:.2f})."))
         log.info(f"  SEN    : {_fom_reg['sensibilidade']:.3g}  |  "
               f"gamma: {_fom_reg['sensibilidade_analitica']:.2f}  |  "
               f"SEL: {_fom_reg['seletividade_media']:.3f}")

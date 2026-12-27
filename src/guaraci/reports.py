@@ -116,10 +116,10 @@ def _criterios_quantificacao() -> List[str]:
            "same sample in training and test inflate both."),
         _T("LOD/LOQ calculados só com o ruído de réplica podem ficar abaixo do RMSEP: nesse caso use o RMSEP "
            "como piso do que o modelo distingue. O LOD segue Allegrini & Olivieri (2014) e é o limite superior da faixa; "
-           "sem o erro do método de referência informado (erro_referencia), sai mais baixo.",
+           "sem o erro do método de referência informado (erro_referencia), usa o erro de calibração (RMSEC).",
            "LOD/LOQ computed from replicate noise alone can fall below the RMSEP: in that case use the RMSEP "
            "as the floor of what the model can tell apart. The LOD follows Allegrini & Olivieri (2014) and is the upper "
-           "end of the range; without the reference-method error (erro_referencia) it comes out lower."),
+           "end of the range; without the reference-method error (erro_referencia) it uses the calibration error (RMSEC)."),
         _T("RPD, quando presente, só vale com a faixa de uso ao lado, e essa faixa é convenção de NIR agrícola, "
            "não regra geral; intervalo de predição só com grupos de validação suficientes (mínimo 19 para "
            "alpha = 0,05).",
@@ -2310,7 +2310,7 @@ Performance was assessed by:
 \\begin{{itemize}}
     \\item \\textbf{{Holdout}}: samples never used in calibration or in choosing the number of latent variables (RMSEP, prediction $R^2$ and bias);
     \\item \\textbf{{Cross-validation}}: RMSECV and $R^2_{{cv}}$ \\citep{{wold1978}};
-    \\item \\textbf{{Figures of merit}}: LOD, LOQ, sensitivity and selectivity \\citep{{valderrama2009}}. LOD/LOQ follow \\citep{{allegrini2014}} (upper limit of the range; reference-method error included only if stated); their confidence interval reflects the uncertainty of the replicate-noise estimate.
+    \\item \\textbf{{Figures of merit}}: LOD, LOQ, sensitivity and selectivity \\citep{{valderrama2009}}. LOD/LOQ follow \\citep{{allegrini2014}} (upper limit of the range; calibration error used when the reference-method error is not stated); their confidence interval reflects the uncertainty of the replicate-noise estimate.
 \\end{{itemize}}
 
 %% ── Results and Discussion ──────────────────────────────────────────────
@@ -2376,7 +2376,7 @@ O desempenho foi avaliado por:
 \\begin{{itemize}}
     \\item \\textbf{{Holdout}}: amostras nunca usadas na calibracao nem na escolha do numero de variaveis latentes (RMSEP, $R^2$ de predicao e vies);
     \\item \\textbf{{Validacao cruzada}}: RMSECV e $R^2_{{cv}}$ \\citep{{wold1978}};
-    \\item \\textbf{{Figuras de merito}}: LOD, LOQ, sensibilidade e seletividade \\citep{{valderrama2009}}. LOD/LOQ seguem \\citep{{allegrini2014}} (limite superior da faixa; erro do metodo de referencia so se informado); o intervalo de confianca reflete a incerteza da estimativa do ruido de replica.
+    \\item \\textbf{{Figuras de merito}}: LOD, LOQ, sensibilidade e seletividade \\citep{{valderrama2009}}. LOD/LOQ seguem \\citep{{allegrini2014}} (limite superior da faixa; sem o erro do metodo de referencia, usa o erro de calibracao); o intervalo de confianca reflete a incerteza da estimativa do ruido de replica.
 \\end{{itemize}}
 
 %% ── Resultados e Discussao ──────────────────────────────────────────────

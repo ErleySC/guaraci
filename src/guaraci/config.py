@@ -485,7 +485,7 @@ class Config:
 
     frac_cal: float = 0.70
     # Desvio-padrao do metodo de referencia (mesma unidade do teor). Entra no LOD/LOQ
-    # (Allegrini & Olivieri 2014). 0 = nao informado: o termo fica fora e o LOD sai mais baixo.
+    # (Allegrini & Olivieri 2014). 0 = nao informado: usa o erro de calibracao (RMSEC), como o artigo.
     erro_referencia: float = 0.0
     # Metodo de split calibracao/validacao da regressao PLS (N2/N3):
     # 'aleatoria' (default, comportamento historico -- GroupShuffleSplit

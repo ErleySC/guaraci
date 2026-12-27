@@ -30,7 +30,8 @@ def test_uma_variavel_e_o_lod_univariado_classico():
     x = (0.2 * c + rng.normal(0, 0.01, c.size))[:, None]
     modelo = PLSRegression(n_components=1, scale=False).fit(x, c)
     grupos = [np.array([[v], [v + 0.01], [v - 0.01]]) for v in x[:, 0]]
-    r = regression_figures_of_merit(modelo, x, grupos, y_cal=c)
+    # formula classica nao tem termo de concentracao: valor desprezivel para nao cair no RMSEC
+    r = regression_figures_of_merit(modelo, x, grupos, y_cal=c, erro_referencia=1e-12)
     delta, b, n = 0.01, float(np.ravel(modelo.coef_)[0]), c.size
     h_branco = c.mean() ** 2 / np.sum((c - c.mean()) ** 2)
     esperado = 3.3 * delta * abs(b) * np.sqrt(1 + 1 / n + h_branco)     # formula classica da IUPAC
@@ -54,11 +55,15 @@ def test_contem_a_dispersao_de_brancos_simulados(erro_ref):
     assert 0.9 * np.mean(baixos) <= dp <= 1.1 * np.mean(altos), (np.mean(baixos), dp, np.mean(altos))
 
 
-def test_erro_da_referencia_aumenta_o_lod_e_zero_o_omite():
+def test_erro_informado_aumenta_o_lod_e_sem_ele_usa_o_rmsec():
     X, y, modelo, reps = _calibracao(np.random.default_rng(2))
     sem = regression_figures_of_merit(modelo, X, reps, y_cal=y)
     com = regression_figures_of_merit(modelo, X, reps, y_cal=y, erro_referencia=0.5)
     assert com["lod"] > sem["lod"] > 0
+    rmsec = np.sqrt(np.sum((y - np.ravel(modelo.predict(X))) ** 2) / (y.size - 2 - 1))
+    assert sem["erro_concentracao_origem"] == "rmsec" and com["erro_concentracao_origem"] == "informado"
+    assert sem["erro_concentracao_usado"] == pytest.approx(rmsec)
+    assert com["erro_concentracao_usado"] == 0.5
     assert sem["lod_formula"] == "allegrini_olivieri" and sem["lod_min"] <= sem["lod"]
 
 
@@ -86,3 +91,29 @@ def test_sem_teores_de_calibracao_declara_que_e_so_ruido():
     r = regression_figures_of_merit(modelo, X, reps)
     assert r["lod_formula"] == "so_ruido"
     assert r["lod"] == pytest.approx(3.3 * r["delta_x_ruido"] / r["sensibilidade"])
+
+
+# Tabela 1 do artigo (sistema simulado, secao "Simulated Data"): ruido no sinal, incerteza da concentracao,
+# LODmin e LODmax publicados. As linhas com incerteza de concentracao 0,01 e sinal 0 ou 0,01 ficam de fora:
+# os valores publicados nao escalam com a de 0,005 como a eq. 12 exige (ver docs/cientifico/metodo_lod.md).
+@pytest.mark.parametrize("sx, sy, lod_min, lod_max", [
+    (0.005, 0.0, 0.0067, 0.0069), (0.0, 0.005, 0.0033, 0.0052), (0.005, 0.005, 0.0075, 0.0086),
+    (0.01, 0.0, 0.013, 0.014), (0.008, 0.001, 0.0106, 0.0108)])
+def test_reproduz_a_tabela_1_do_artigo(sx, sy, lod_min, lod_max):
+    j = np.arange(1, 101)
+    puros = np.vstack([np.exp(-4 * np.log(2) * ((j - c) / 24) ** 2) for c in (50, 40, 20)])
+    rng = np.random.default_rng(1)
+    baixos, altos = [], []
+    for _ in range(100):
+        conc = rng.uniform(0, 1, (100, 3))
+        limpo = conc @ puros
+        X = limpo + rng.normal(0, sx, limpo.shape)
+        y = conc[:, 0] + rng.normal(0, sy, 100)
+        modelo = PLSRegression(3, scale=False).fit(X, y)
+        reps = [x + rng.normal(0, max(sx, 1e-9), (3, 100)) for x in limpo]
+        # sy=0 no artigo quer dizer sem incerteza: informa um valor desprezivel para nao cair no RMSEC
+        r = regression_figures_of_merit(modelo, X, reps, y_cal=y, erro_referencia=max(sy, 1e-9))
+        baixos.append(r["lod_min"])
+        altos.append(r["lod"])
+    assert np.mean(baixos) == pytest.approx(lod_min, rel=0.07)
+    assert np.mean(altos) == pytest.approx(lod_max, rel=0.07)

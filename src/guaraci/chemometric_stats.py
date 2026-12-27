@@ -744,7 +744,7 @@ def interpret_rpd(rpd: float) -> str:
 
 def _leverage_do_branco(modelo: PLSRegression, X_cal: np.ndarray, y_cal: np.ndarray,
                         grupos_cal: Optional[np.ndarray]) -> Optional[Dict[str, float]]:
-    """h0min, h0max e I de `regression_figures_of_merit` (Allegrini & Olivieri 2014).
+    """h0min, h0max, I e RMSEC de `regression_figures_of_merit` (Allegrini & Olivieri 2014).
     None se nao ha' variacao de teor ou amostras suficientes."""
     X = np.asarray(X_cal, dtype=float)
     y = np.asarray(y_cal, dtype=float).reshape(-1)
@@ -762,7 +762,9 @@ def _leverage_do_branco(modelo: PLSRegression, X_cal: np.ndarray, y_cal: np.ndar
     h = np.sum((T @ np.linalg.pinv(T.T @ T)) * T, axis=1)
     h0_min = float(y.mean() ** 2 / soma)
     h0_max = float(max(h0_min, np.max(h + h0_min - yc ** 2 / soma)))
-    return {"h0_min": h0_min, "h0_max": h0_max, "n": float(n)}
+    residuo = y - np.ravel(modelo.predict(X))
+    rmsec = float(np.sqrt(residuo @ residuo / (n - T.shape[1] - 1)))
+    return {"h0_min": h0_min, "h0_max": h0_max, "n": float(n), "rmsec": rmsec}
 
 
 def regression_figures_of_merit(modelo: PLSRegression, X_cal: np.ndarray,
@@ -801,14 +803,16 @@ def regression_figures_of_merit(modelo: PLSRegression, X_cal: np.ndarray,
     h_i e' a leverage nos escores PLS; I e' o numero de amostras de calibracao
     independentes (com `grupos_cal`, replicas viram a media: repetir a leitura
     nao aumenta I). var_x/SEN^2 = ruido na predicao (ver abaixo); var_y = `erro_referencia`^2 (desvio-padrao
-    do metodo de referencia, na unidade do teor; 0 = nao informado, termo omitido).
+    do metodo de referencia, na unidade do teor). Com 0 (nao informado) usa o erro medio de calibracao
+    (RMSEC), como o artigo faz nesse caso (secao "Experimental Data"). O valor usado sai em
+    `erro_concentracao_usado` e a origem em `erro_concentracao_origem` ("informado" ou "rmsec").
+    A LOQ = LOD*10/3,3 e' convencao; o artigo nao define LOQ.
     `lod`/`loq` sao o extremo SUPERIOR (h0max), o valor conservador; o inferior sai
     em `lod_min`/`loq_min`. `lod_formula` = "allegrini_olivieri" ou, sem `y_cal`,
     "so_ruido" (3,3*delta_x/SEN, a aproximacao antiga).
 
-    As equacoes foram transcritas de fontes secundarias e conferidas por duas
-    vias independentes (reducao ao LOD univariado classico e simulacao de Monte
-    Carlo, `tests/test_lod_allegrini_olivieri.py`), NAO contra o PDF do artigo.
+    Equacoes 5, 6 e 9-13 conferidas contra o artigo publicado; a Tabela 1 (sistema
+    simulado) e' reproduzida em `tests/test_lod_allegrini_olivieri.py`.
     ADAPTACAO NOSSA ao artigo: o termo de ruido e' a variancia pooled de b.d (d =
     replica menos a media do seu grupo), nao var_x/SEN^2. As duas coincidem com
     ruido independente; derivada e suavizacao correlacionam o ruido e ai' a forma
@@ -864,6 +868,8 @@ def regression_figures_of_merit(modelo: PLSRegression, X_cal: np.ndarray,
         "h0_max": float("nan"),
         "n_amostras_cal": 0.0,
         "erro_referencia": float(erro_referencia),
+        "erro_concentracao_usado": float("nan"),
+        "erro_concentracao_origem": "",
         "lod_formula": "so_ruido",
     }
     if norm_b < 1e-12:
@@ -929,13 +935,21 @@ def regression_figures_of_merit(modelo: PLSRegression, X_cal: np.ndarray,
             if h0 is None:
                 sigma_pred = delta_x * norm_b
 
+            erro_conc = float(erro_referencia)
+            if h0 is not None:
+                origem = "informado"
+                if erro_conc <= 0:
+                    erro_conc, origem = h0["rmsec"], "rmsec"
+                resultado["erro_concentracao_usado"] = erro_conc
+                resultado["erro_concentracao_origem"] = origem
+
             def _lod(fator: float = 1.0, h: str = "h0_max") -> float:
                 """LOD com o ruido escalado por `fator`; h escolhe o extremo do intervalo."""
                 ruido = fator * sigma_pred
                 if h0 is None:
                     return 3.3 * ruido
                 lev = h0[h] + 1.0 / h0["n"]
-                return 3.3 * float(np.sqrt(ruido ** 2 * (1.0 + lev) + lev * erro_referencia ** 2))
+                return 3.3 * float(np.sqrt(ruido ** 2 * (1.0 + lev) + lev * erro_conc ** 2))
 
             fator_loq = 10.0 / 3.3
             if h0 is not None:
