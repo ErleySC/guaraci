@@ -95,3 +95,26 @@ def test_tela_do_menu_passa_os_campos_para_o_comando(monkeypatch):
     monkeypatch.setattr(cr, "executar", lambda args: chamadas.append(args) or 0)
     g._menu_vies()
     assert chamadas == [["c.csv", "--ref", "r", "--pred", "p", "--sep", "0.4"]]
+
+
+@pytest.mark.parametrize("semente", [0, 1, 2, 3])
+def test_elipse_conjunta_contra_statsmodels(semente):
+    """A referencia independente e' o teste F conjunto (const = 0, x = 1) do statsmodels."""
+    sm = pytest.importorskip("statsmodels.api")
+    rng = np.random.default_rng(semente)
+    x = rng.uniform(1, 15, 20)
+    y = 0.3 * semente + (1 - 0.02 * semente) * x + rng.normal(0, 0.3, 20)
+    conj = cr.regiao_conjunta(x, y)
+    teste = sm.OLS(y, sm.add_constant(x)).fit().f_test((np.eye(2), np.array([0.0, 1.0])))
+    assert conj["F"] == pytest.approx(float(teste.fvalue), rel=1e-10)
+    assert conj["p"] == pytest.approx(float(teste.pvalue), rel=1e-8)
+
+
+def test_elipse_pega_erro_proporcional_e_fixo_que_se_cancelam():
+    """Vies medio zero (os dois erros se compensam), mas o ponto (0, 1) fica fora da elipse."""
+    x = np.linspace(1, 15, 30)
+    y = 1.6 + 0.8 * x + np.random.default_rng(5).normal(0, 0.1, 30)
+    r = cr.vies_e_inclinacao(x, y)
+    assert abs(r["vies"]) < 0.1 and r["p_vies"] > 0.05
+    assert r["conjunta"]["p"] < 1e-6
+    assert cr.regiao_conjunta(np.ones(10), y[:10]) is None

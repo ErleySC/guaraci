@@ -53,6 +53,7 @@ def vies_e_inclinacao(referencia: Sequence[float], predito: Sequence[float], *, 
         "n": n, "vies": vies, "sep": sep, "ic_vies": (vies - t_crit * ep, vies + t_crit * ep), "p_vies": p_vies,
         "vies_detectavel": detectavel, "rmsep": float(np.sqrt(np.mean(d ** 2))), "alfa": alfa,
         "inclinacao": None, "intercepto": None, "p_inclinacao": None, "ic_inclinacao": None,
+        "conjunta": regiao_conjunta(y, p, alfa=alfa),
     }
     sxx = float(np.sum((p - p.mean()) ** 2))
     if sxx > 0:
@@ -64,6 +65,31 @@ def vies_e_inclinacao(referencia: Sequence[float], predito: Sequence[float], *, 
                    p_inclinacao=float(2 * stats.t.sf(abs(b - 1) / eb, n - 2)) if eb > 0
                    else (1.0 if b == 1 else 0.0))
     return res
+
+
+def regiao_conjunta(referencia: Any, predito: Any, *,
+                    alfa: float = 0.05) -> Optional[Dict[str, Any]]:
+    """Regiao de confianca conjunta (elipse, EJCR) de predito = a + b * referencia: o metodo passa se o ponto
+    (a, b) = (0, 1) esta' dentro. Minimos quadrados comuns: supoe o erro da referencia desprezivel.
+    `None` se todas as referencias forem iguais."""
+    x = np.asarray(referencia, dtype=float)
+    y = np.asarray(predito, dtype=float)
+    n = x.size
+    sxx = float(np.sum((x - x.mean()) ** 2))
+    if n < 3 or sxx == 0:
+        return None
+    b = float(np.sum((x - x.mean()) * (y - y.mean())) / sxx)
+    a = float(y.mean() - b * x.mean())
+    s2 = float(np.sum((y - a - b * x) ** 2) / (n - 2))
+    da, db = a, b - 1.0
+    forma = n * da ** 2 + 2 * x.sum() * da * db + np.sum(x ** 2) * db ** 2
+    f = float(forma / (2 * s2)) if s2 > 0 else (0.0 if forma == 0 else float("inf"))
+    f_crit = float(stats.f.ppf(1 - alfa, 2, n - 2))
+    # sombra da elipse em cada eixo: o quanto de intercepto e inclinacao o teste ainda aceita
+    meia_a = float(np.sqrt(2 * f_crit * s2 * np.sum(x ** 2) / (n * sxx)))
+    meia_b = float(np.sqrt(2 * f_crit * s2 / sxx))
+    return {"intercepto": a, "inclinacao": b, "F": f, "p": float(stats.f.sf(f, 2, n - 2)),
+            "faixa_intercepto": (a - meia_a, a + meia_a), "faixa_inclinacao": (b - meia_b, b + meia_b)}
 
 
 def carta_ewma(diferencas: Sequence[float], sigma: float, *, lam: float = 0.2, L: float = 3.0,
@@ -186,6 +212,22 @@ def _relatorio(r: Dict[str, Any], sep_ref: Optional[float], ewma: Any, cusum: An
             alarme = True
             print(_pt("  [ALERTA] a inclinacao difere de 1: o erro muda com o teor.",
                       "  [ALERT] the slope differs from 1: the error changes with the content."))
+    conj = r.get("conjunta")
+    if conj is not None:
+        dentro = conj["p"] >= r["alfa"]
+        (a0, a1), (b0, b1) = conj["faixa_intercepto"], conj["faixa_inclinacao"]
+        print(_pt(f"  exatidao, teste conjunto (EJCR, predito x referencia): intercepto {conj['intercepto']:.4g}, "
+                  f"inclinacao {conj['inclinacao']:.4g}, p = {conj['p']:.3g}",
+                  f"  accuracy, joint test (EJCR, predicted vs reference): intercept {conj['intercepto']:.4g}, "
+                  f"slope {conj['inclinacao']:.4g}, p = {conj['p']:.3g}"))
+        print(_pt(f"    a elipse aceita intercepto de {a0:.3g} a {a1:.3g} e inclinacao de {b0:.3g} a {b1:.3g}; "
+                  "elipse larga passa mesmo com modelo ruim",
+                  f"    the ellipse allows intercept {a0:.3g} to {a1:.3g} and slope {b0:.3g} to {b1:.3g}; "
+                  "a wide ellipse passes even with a poor model"))
+        if not dentro:
+            alarme = True
+            print(_pt("  [ALERTA] o ponto (0, 1) esta' fora da elipse: ha' erro sistematico.",
+                      "  [ALERT] the point (0, 1) is outside the ellipse: there is systematic error."))
     if n < N_RECOMENDADO:
         print(_pt(f"  [ATENCAO] menos de {N_RECOMENDADO} amostras: os testes enxergam pouco.",
                   f"  [WARNING] fewer than {N_RECOMENDADO} samples: the tests have little power."))

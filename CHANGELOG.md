@@ -42,6 +42,8 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 - Compara a predição com o método de referência: viés (teste t, intervalo e o menor viés que o teste enxergaria com
   aquele número de amostras), inclinação contra 1, SEP e, com o erro da validação em `--sep`, cartas EWMA e CUSUM.
   O `monitorar` olha só o espectro e deixa passar um desvio pequeno na direção do analito.
+- Teste conjunto de intercepto e inclinação (elipse EJCR, predito × referência), com a faixa que a elipse aceita.
+  Fora da elipse é alerta (código 1). Supõe o erro da referência desprezível.
 - Limites: "não detectado" não prova ausência de viés; sem `--sep` não há cartas; réplicas entram como média.
 
 ### Pacote reprodutível `.eln`
