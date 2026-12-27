@@ -16,7 +16,7 @@
   "src/guaraci/config.py": "97eb40091ff21fe89448c1df6b554b364204220c27fe9154ce9595e822fb017e",
   "src/guaraci/config_io.py": "f95467e25d64ae7864fccde3ba3be6d152e1ddbd6f4b846842c6e3bc6ee630f4",
   "src/guaraci/conformal.py": "ee4f94ec8036f1f6f726bcc544d664f2d884b3334cf6b1bfd7a3a6ac918b4985",
-  "src/guaraci/csv_robusto.py": "3b44c97381b93c2b315f4c3cb4c44268a4d336a76a37cf41788d4107ace07e9c",
+  "src/guaraci/csv_robusto.py": "50409e37e55554e5a436ba901665bb87708059f706d34610bdae99230d9c2f68",
   "src/guaraci/dados_imagem.py": "53b4cc8d35cd08ef48990ec4154b2aab16db7e73ab70455fcd43896bc6c6bf58",
   "src/guaraci/dados_io.py": "d094bdc3a406dbce2c12a84be199cdf4df3f300ac2b125b205dade2d2e7f64a3",
   "src/guaraci/deriva_qc.py": "18557c95c7776dd2399304ec0fcbfda6bcdbdee47c1003fd80a28d7353e44e9d",
