@@ -79,7 +79,7 @@ def adulterant_from_mae_id(mae_id: Optional[str],
                             ) -> Optional[str]:
     """Nome do adulterante a partir do mae_id, ou None.
 
-    O mae_id de uma amostra ADULTERADA termina no token '{letra}{teor}':
+    O mae_id de uma amostra ADULTERADA termina em '-{letra}{teor com duas casas}':
         real       'ESB-03-01-2099-A1.03' -> 'A' -> 'adulterante A' (mapa default)
         sintetico  'ESA-S05.00'           -> 'S' -> 'adulterante S' (mapa default)
     Amostras PURAS ('ESB-03-01-2099') e orfaos ('orfao_...') nao tem esse
@@ -92,13 +92,16 @@ def adulterant_from_mae_id(mae_id: Optional[str],
     persistido muda de forma). Uma matriz nova pode declarar seu PROPRIO
     mapa via `MatrixProfile.codigos_adulterante` em vez de editar este
     modulo -- so' o MAPA letra->nome e' parametrizavel, a ESTRUTURA do
-    token (1 letra + digitos no ultimo segmento) continua fixa (e' a
+    token (prefixo, '-', 1 letra + digitos) continua fixa (e' a
     convencao de `mae_id` deste projeto, nao da matriz)."""
     if mae_id is None:
         return None
     mapa = mapa_adulterante if mapa_adulterante is not None else ADULTERANTE_NOME
-    ultimo = str(mae_id).split("-")[-1]
-    m = re.match(r"^([A-Za-z])[0-9]", ultimo)
+    partes = str(mae_id).split("-")
+    # Codigo de grupo do usuario ('A000', 'S001', 'lote-A12') nao e' adulterante: o token vem depois de um prefixo e,
+    # sem mapa declarado no perfil, com o teor em duas casas, como o ##TITLE e o gerador sintetico escrevem.
+    padrao = r"^([A-Za-z])[0-9]+\.[0-9]{2}$" if mapa_adulterante is None else r"^([A-Za-z])[0-9]"
+    m = re.match(padrao, partes[-1]) if len(partes) > 1 else None
     if not m:
         return None
     letra = m.group(1).upper()
