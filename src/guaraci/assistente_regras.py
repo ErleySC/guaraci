@@ -464,7 +464,7 @@ REGRAS: Tuple[Regra, ...] = (
           refs=("guo2017", "kapoor2023")),
     # .dx: o grupo sai do ##TITLE= do projeto. Arquivo seu, sem esse padrao, vira grupo de um so' e replicas vazam.
     Regra("grupo_nao_declarado_dx", "config", "critico",
-          lambda c: (lambda s, t: s > 0 and s >= t)(*_dx_sem_titulo(c)),
+          lambda c: _dx_sem_titulo(c)[0] > 0 and _dx_sem_titulo(c)[0] >= _dx_sem_titulo(c)[1],
           ("Nenhum .dx diz no ##TITLE= de que amostra fisica veio: declare em `arquivo_grupos`, senao replicas podem "
            "cair em treino e em teste ao mesmo tempo.",
            "No .dx says in ##TITLE= which physical sample it came from: declare it in `arquivo_grupos`, otherwise "
@@ -476,7 +476,7 @@ REGRAS: Tuple[Regra, ...] = (
            "Make a two-column CSV (file name without extension; sample). With no replicates, repeat the name in both."),
           refs=("guo2017", "kapoor2023")),
     Regra("grupo_parcial_dx", "config", "aviso",
-          lambda c: (lambda s, t: 0 < s < t)(*_dx_sem_titulo(c)),
+          lambda c: 0 < _dx_sem_titulo(c)[0] < _dx_sem_titulo(c)[1],
           ("{n} arquivo(s) .dx sem amostra legivel no ##TITLE= contam cada um como amostra propria.",
            "{n} .dx file(s) with no readable sample in ##TITLE= each count as a separate sample."),
           ("Se algum deles for replica, ela pode cair em treino e em teste.",

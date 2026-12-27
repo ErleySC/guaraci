@@ -8749,6 +8749,24 @@
         "forma": "funcao"
       }
     },
+    "requisitos": {
+      "gravar_modelo_de_grupos": {
+        "assinatura": "(cfg: Any, destino: str, sem_replicas: bool = False) -> int",
+        "forma": "funcao"
+      },
+      "listar_medidas": {
+        "assinatura": "(cfg: Any) -> list[str]",
+        "forma": "funcao"
+      },
+      "precisa_de_grupos": {
+        "assinatura": "(cfg: Any) -> bool",
+        "forma": "funcao"
+      },
+      "requisitos": {
+        "assinatura": "(cfg: Any, lang: str = 'PT') -> list[tuple[Union[None, bool], str]]",
+        "forma": "funcao"
+      }
+    },
     "resultados_io": {
       "MARCADOR_DADOS_SINTETICOS": {
         "forma": "constante",

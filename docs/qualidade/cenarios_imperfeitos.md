@@ -32,18 +32,18 @@ python scripts/cenarios_imperfeitos.py --pasta saida --nivel dificil controle
 
 | Técnica | Sintético hoje | Aplicações típicas | Prioridade para validar com dado real |
 |---|---|---|---|
-| NIR | todos os defeitos e teores | sólidos, solos, alimentos, fármacos | 1: há dado público já testado |
+| NIR | todos os defeitos e teores | sólidos, sedimentos, alimentos, fármacos | 1: há fonte aberta para conferir |
 | MIR/FTIR | forma de sinal (classes e teor) | adulterantes, fármacos, polímeros | 2 |
 | Raman | forma de sinal (classes e teor) | fármacos, alimentos, contaminantes | 2: pré-processamento padrão vai mal com fluorescência |
 | UV-Vis | forma de sinal (classes e teor) | água, fármacos | 3 |
 | HPLC e GC (cromatograma) | forma de sinal; arquivo GC-MS cortado; alinhamento na matriz da CLI | contaminantes, fármacos, alimentos | 2: sem dado real de HPLC ou LC-MS testado |
 | RMN | forma de sinal (classes e teor) | metabolômica, alimentos | 3 |
-| ICP (multielementar) | elemento censurado | água, solos, alimentos | 2 |
-| Fluorescência EEM | arquivo cortado | água, óleos e bebidas | 3 |
+| ICP (multielementar) | elemento censurado | água, sedimentos, alimentos | 2 |
+| Fluorescência EEM | arquivo cortado | água, líquidos e bebidas | 3 |
 | HSI e fotos | arquivo cortado | alimentos, sólidos | 3 |
 | IMS | nenhum | - | 4 |
 
-Água com contaminante em traço é o caso `teor_traco`; controle de qualidade de fármaco é o `teor_faixa_estreita`.
+Água com contaminante em traço é o caso `teor_traco`; controle de qualidade de medicamento é o `teor_faixa_estreita`.
 
 ## O que só dado real comprova
 

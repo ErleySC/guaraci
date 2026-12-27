@@ -115,8 +115,8 @@ def test_manchete_exploratoria_nao_diz_que_faltam_numeros(pt, trecho):
 
 
 @pytest.mark.parametrize("titulos,esperado", [(("minha", "minha"), "grupo_nao_declarado_dx"),
-                                             (("AND-01-02-2025_T1", "minha"), "grupo_parcial_dx"),
-                                             (("AND-01-02-2025_T1", "AND-03-02-2025_T1"), None)])
+                                             (("AND-01-02-2099_T1", "minha"), "grupo_parcial_dx"),
+                                             (("AND-01-02-2099_T1", "AND-03-02-2099_T1"), None)])
 def test_dx_sem_amostra_no_titulo_exige_grupo(tmp_path, pq, titulos, esperado):
     from guaraci import assistente_regras as r
     (tmp_path / "A").mkdir()
@@ -128,3 +128,21 @@ def test_dx_sem_amostra_no_titulo_exige_grupo(tmp_path, pq, titulos, esperado):
     cfg.mode, cfg.input_folder, cfg.group_file = "dx", str(tmp_path), ""
     ids = {x.id for x in r.REGRAS if x.id.endswith("_dx") and x.quando(r.Caso(cfg=cfg))}
     assert ids == ({esperado} if esperado else set())
+
+
+def test_modelo_de_grupos_sai_vazio_e_requisito_aparece(tmp_path, pq):
+    from guaraci import dados_io, requisitos as rq
+    (tmp_path / "A").mkdir()
+    for nome in ("s1.spa", "s2.spa"):
+        (tmp_path / "A" / nome).write_bytes(b"x")
+    cfg = pq.Config()
+    cfg.mode, cfg.input_folder, cfg.group_file = "spa", str(tmp_path), ""
+    assert any(e is False for e, _ in rq.requisitos(cfg, "PT"))
+    destino = str(tmp_path / "grupos.csv")
+    assert rq.gravar_modelo_de_grupos(cfg, destino) == 2
+    with pytest.raises(ValueError):          # coluna amostra vazia: recusado ate' preencher
+        dados_io.carregar_mapa_grupos(destino)
+    with pytest.raises(FileExistsError):     # nunca apaga o que o usuario preencheu
+        rq.gravar_modelo_de_grupos(cfg, destino)
+    cfg.group_file = destino
+    assert all(e is not False for e, _ in rq.requisitos(cfg, "EN"))

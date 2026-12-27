@@ -40,6 +40,13 @@ Muda número em dois casos, ambos descritos abaixo: conjuntos escolhidos por **D
   não mudou e o programa não detecta o caso sozinho: confira em amostras de referência.
 - **Pré-interpretação da exploratória** não diz mais "não há números suficientes" quando há descrição dos dados.
 
+### Requisitos visíveis no menu do terminal
+
+- A tela Dados e o checklist antes de rodar mostram o que a leitura e o objetivo exigem (grupos de réplicas, amostras
+  por classe, quando o erro de teste é publicável, faixa do eixo), em português e inglês.
+- Nova ação **Grupos de réplicas** na tela Dados: informar o arquivo, criar um modelo para preencher ou declarar que
+  não há réplicas. O modelo sai com a coluna `amostra` vazia, e o programa o recusa até ser preenchido.
+
 ### Modos de um arquivo por medida sem `arquivo_grupos` (também na v1.0.0)
 
 - **`opus`, `spc`, `sp`, `spa`, `rmn`, `hplc`, `gcms` e `eem` agora são recusados no pré-voo** quando o objetivo valida

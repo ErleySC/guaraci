@@ -788,6 +788,10 @@ um trecho `N,NN%` (por exemplo `trat_5%_01.dx`) é lido como teor (`dx_teor_no_n
 **Como informar o grupo sem renomear nada.** Crie um CSV com duas colunas, `arquivo` (nome do arquivo sem a extensão) e `grupo`
 (o mesmo valor para as réplicas da mesma amostra), e aponte `arquivo_grupos` para ele (campo "Arquivo de grupos" na tela de Dados):
 
+No terminal, a ação **Grupos de réplicas** da tela Dados faz isso sem editar YAML: informa um arquivo que você já tem, grava
+um modelo `grupos.csv` na pasta dos dados com uma linha por medida (coluna `amostra` vazia, para preencher) ou, com sua
+confirmação de que não há réplicas, um grupo por medida.
+
 ```csv
 arquivo,grupo
 amostra_01,A
