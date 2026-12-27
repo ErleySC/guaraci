@@ -13,6 +13,12 @@ Primeira versão com etiqueta nunca movida e a primeira pensada para Release com
 Muda número, como descrito abaixo, no LOD e no LOQ, nos conjuntos escolhidos por **DUPLEX** e nas execuções com CSV **sem**
 `coluna_grupo`, que agora são recusadas no pré-voo. O Python mínimo continua 3.11.
 
+### Resíduo Q sem espaço de resíduo (2026-12-27)
+
+- Com tantas componentes quanto variáveis (poucas variáveis, como no perfil multielementar) o Q é zero por
+  construção, mas saía como erro de arredondamento e pesava na decisão dentro/fora do domínio e nos alertas de Q.
+  Agora vale zero e o domínio decide só pelo T². Existe desde a 1.0.0; **retreine** os modelos nessa situação.
+
 ### Código de amostra deixa de ser lido como adulterante (2026-12-27)
 
 - Código de grupo como `A000`, `S001` ou `lote-A12` (CSV ou arquivo de grupos) era lido como código de adulterante. O

@@ -384,13 +384,14 @@ def predict_portable(portable: Dict[str, Any], X_new_raw: np.ndarray,
         saida["saturado"] = _sat[1].tolist()
     ad = portable.get("dominio_aplicabilidade")
     if ad:
+        from guaraci.chemometric_stats import sem_ruido_numerico
         mean = np.asarray(ad["pca_mean"], dtype=float)
         P = np.asarray(ad["pca_components"], dtype=float)
         var_t = np.asarray(ad["var_t"], dtype=float)
         Xc = X - mean
         T = Xc @ P.T
         t2 = np.sum(T ** 2 / var_t, axis=1)
-        q = np.sum((Xc - T @ P) ** 2, axis=1)
+        q = sem_ruido_numerico(np.sum((Xc - T @ P) ** 2, axis=1), Xc)
         f = (t2 / max(ad["h0"], 1e-12)) * ad["Nh"] + (q / max(ad["q0"], 1e-12)) * ad["Nq"]
         saida["AD_f"] = np.round(f, 3).tolist()
         saida["AD_f_crit"] = round(float(ad["f_crit"]), 3)
