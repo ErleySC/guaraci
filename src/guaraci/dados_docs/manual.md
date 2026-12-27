@@ -2114,7 +2114,8 @@ guaraci vies conferencias.csv --ref referencia --pred predito --amostra amostra 
   Pega um erro fixo e um proporcional que se compensam e deixam o viés médio perto de zero. O programa mostra
   também a faixa de intercepto e inclinação que a elipse aceita: faixa larga quer dizer que passar no teste prova
   pouco. Usa mínimos quadrados comuns, ou seja, supõe o erro do método de referência desprezível; se ele não for,
-  o teste pode reprovar um modelo bom. O teste F é conferido contra o statsmodels.
+  o teste pode reprovar um modelo bom. O teste F é conferido contra a
+  comparação de modelos aninhados.
 - **Cartas EWMA (Roberts) e CUSUM tabular (Page)** das diferenças, só com `--sep`, o erro da validação do modelo.
   Limites tirados das próprias conferências esconderiam o desvio. `--figura cartas.png` grava o gráfico.
 - Use uma linha por amostra física (`--amostra` faz a média das réplicas). Com menos de 20 amostras o programa
