@@ -39,12 +39,27 @@ def listar_medidas(cfg: Any) -> List[str]:
     return sorted(set(nomes))
 
 
+def _nomes_repetidos(cfg: Any) -> List[str]:
+    """Mesmo nome em pastas diferentes: o arquivo de grupos so' tem o nome, e juntaria medidas que nao sao a mesma."""
+    raiz = str(getattr(cfg, "input_folder", "") or "")
+    vistos: dict = {}
+    for p in glob.glob(os.path.join(raiz, "**", "*"), recursive=True):
+        nome = os.path.basename(p) if os.path.isdir(p) else os.path.splitext(os.path.basename(p))[0]
+        vistos[nome] = vistos.get(nome, 0) + 1
+    return [n for n in listar_medidas(cfg) if vistos.get(n, 0) > 1]
+
+
 def gravar_modelo_de_grupos(cfg: Any, destino: str, sem_replicas: bool = False) -> int:
     """CSV `arquivo,amostra` com uma linha por medida. `sem_replicas` repete o nome (cada medida e' uma amostra);
     senao a coluna `amostra` sai VAZIA, e o programa recusa o arquivo ate' ser preenchida (nunca adivinha)."""
     nomes = listar_medidas(cfg)
     if not nomes:
         raise ValueError("nenhuma medida encontrada na pasta de dados / no measurement found in the data folder")
+    repetidos = _nomes_repetidos(cfg)
+    if repetidos:
+        ex = ", ".join(repetidos[:5])
+        raise ValueError(f"nomes repetidos em pastas diferentes ({ex}): renomeie os arquivos antes / "
+                         f"names repeated across folders ({ex}): rename the files first")
     with open(destino, "x", encoding="utf-8", newline="") as f:     # "x": nunca apaga um arquivo ja preenchido
         w = csv.writer(f)
         w.writerow(["arquivo", "amostra"])

@@ -40,6 +40,13 @@ Muda número em dois casos, ambos descritos abaixo: conjuntos escolhidos por **D
   não mudou e o programa não detecta o caso sozinho: confira em amostras de referência.
 - **Pré-interpretação da exploratória** não diz mais "não há números suficientes" quando há descrição dos dados.
 
+### Web e exemplos
+
+- Na interface web, só uma análise roda por vez no servidor: duas abas ou duas pessoas ao mesmo tempo misturavam log,
+  paleta e figuras. A segunda recebe um aviso.
+- Os exemplos de EEM e GC-MS dão a cada arquivo um nome único entre as classes, para o arquivo de grupos não juntar
+  amostras de classes diferentes. Ao criar o arquivo de grupos, nomes repetidos entre pastas são recusados.
+
 ### Requisitos visíveis no menu do terminal
 
 - A tela Dados e o checklist antes de rodar mostram o que a leitura e o objetivo exigem (grupos de réplicas, amostras

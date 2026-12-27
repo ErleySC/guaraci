@@ -93,7 +93,14 @@ def _escrever(pasta: str, nome: str, texto: str) -> str:
 
 def _grupos_um_por_arquivo(pasta: str, dados: str) -> str:
     """Os dados sinteticos nao tem replicas: cada arquivo e' a sua propria amostra (exigido nos modos por arquivo)."""
-    nomes = sorted(os.path.splitext(f)[0] for _r, _d, fs in os.walk(dados) for f in fs)
+    nomes = []
+    for raiz, _d, arquivos in os.walk(dados):
+        classe = os.path.basename(raiz)
+        for f in sorted(arquivos):     # o arquivo de grupos usa o nome sem a pasta: tem de ser unico entre classes
+            novo = f if f.startswith(classe + "_") else f"{classe}_{f}"
+            os.replace(os.path.join(raiz, f), os.path.join(raiz, novo))
+            nomes.append(os.path.splitext(novo)[0])
+    nomes.sort()
     return _escrever(pasta, "grupos.csv", "arquivo,amostra\n" + "".join(f"{n},{n}\n" for n in nomes))
 
 
