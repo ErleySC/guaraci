@@ -484,6 +484,9 @@ class Config:
     n_repeats_cv: int = 3
 
     frac_cal: float = 0.70
+    # Desvio-padrao do metodo de referencia (mesma unidade do teor). Entra no LOD/LOQ
+    # (Allegrini & Olivieri 2014). 0 = nao informado: o termo fica fora e o LOD sai mais baixo.
+    erro_referencia: float = 0.0
     # Metodo de split calibracao/validacao da regressao PLS (N2/N3):
     # 'aleatoria' (default, comportamento historico -- GroupShuffleSplit
     # group-aware por mae_id, ou permutacao simples sem mae_id) |

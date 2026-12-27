@@ -18,6 +18,7 @@ Preset padrao: MSC -> SG -> MC (FT-NIR difuso com espalhamento forte).
 
 # __version__ e _NIVEL_NOME sao a fonte unica em config.py (modulo sem
 # dependencias); reexportados aqui p/ `pipeline.__version__` e `pq._NIVEL_NOME`.
+from guaraci.idioma_relatorio import t as _idioma_t
 from guaraci.config import __version__, _NIVEL_NOME, NIVEL_NOME, _NIVEL_SLUG_PASTA  # noqa: F401,E402
 from guaraci.config import (   # noqa: F401,E402
     NOME_GRAFICOS,
@@ -1393,7 +1394,9 @@ def pls_regression_by_species(
         _grupos_rep = _agrupar_replicas_processadas(
             Xc, mae_c[ic] if mae_c is not None else None, _preproc_ajustado)
         _fom = regression_figures_of_merit(
-            pipe_final.named_steps["pls"], _X_cal_proc, _grupos_rep)
+            pipe_final.named_steps["pls"], _X_cal_proc, _grupos_rep,
+            y_cal=np.ravel(Yc), grupos_cal=mae_c[ic] if mae_c is not None else None,
+            erro_referencia=cfg.erro_referencia)
 
         # T1 (rodada multiagente 2026-09-10): margem de predicao conforme
         # para o teor de adulterante, fechando a lacuna #10 (Quantificacao
@@ -1431,6 +1434,8 @@ def pls_regression_by_species(
             "rmsecv": float(erros_reg[n_opt_reg - 1]),
             "rmsep": rmsep_c, "r2val": r2v_c,
             "lod": _fom["lod"], "loq": _fom["loq"],
+            "lod_min": _fom["lod_min"], "loq_min": _fom["loq_min"],
+            "erro_referencia": _fom["erro_referencia"],
             "lod_ic_baixo": _fom["lod_ic_baixo"],
             "lod_ic_alto": _fom["lod_ic_alto"],
             "loq_ic_baixo": _fom["loq_ic_baixo"],
@@ -1730,7 +1735,9 @@ def pls_regressao_pooled(
         Xc_raw, mae_id[ic] if mae_id is not None else None,
         _preproc_ajustado_reg)
     _fom_reg = regression_figures_of_merit(
-        pipe_final.named_steps["pls"], _X_cal_proc_reg, _grupos_rep_reg)
+        pipe_final.named_steps["pls"], _X_cal_proc_reg, _grupos_rep_reg,
+        y_cal=np.ravel(Yc), grupos_cal=mae_id[ic] if mae_id is not None else None,
+        erro_referencia=cfg.erro_referencia)
     # Figura de merito dedicada (auditoria jul/2026, item 5): caminho
     # single-especie so' tem 1 modelo pooled, entao a "tabela" tem 1 linha.
     _especies_unicas_reg = np.unique(rotulos)
@@ -1743,10 +1750,18 @@ def pls_regressao_pooled(
             "seletividade_media": _fom_reg["seletividade_media"],
         }], cfg, pasta)
     if np.isfinite(_fom_reg["lod"]):
-        log.info(f"  LOD    : {_fom_reg['lod']:.2f}  |  "
-              f"LOQ: {_fom_reg['loq']:.2f}  (unidade do teor; aproximado: so' o ruido de "
-              f"replica; sem leverage nem erro de referencia -> tende a "
-              f"SUBestimar)")
+        log.info("  " + _idioma_t(
+            f"LOD    : {_fom_reg['lod']:.2f}  |  LOQ: {_fom_reg['loq']:.2f}  (unidade do teor; limite superior, "
+            "Allegrini & Olivieri 2014)",
+            f"LOD    : {_fom_reg['lod']:.2f}  |  LOQ: {_fom_reg['loq']:.2f}  (content unit; upper limit, "
+            "Allegrini & Olivieri 2014)"))
+        log.info("  " + _idioma_t(
+            f"LOD conforme o fundo da amostra: {_fom_reg['lod_min']:.2f} a {_fom_reg['lod']:.2f}",
+            f"LOD over sample background: {_fom_reg['lod_min']:.2f} to {_fom_reg['lod']:.2f}"))
+        if cfg.erro_referencia <= 0:
+            log.info("  " + _idioma_t(
+                "Erro do metodo de referencia NAO informado (chave erro_referencia): o LOD/LOQ tende a sair baixo.",
+                "Reference method error NOT stated (key erro_referencia): LOD/LOQ tend to come out low."))
         log.info(f"  SEN    : {_fom_reg['sensibilidade']:.3g}  |  "
               f"gamma: {_fom_reg['sensibilidade_analitica']:.2f}  |  "
               f"SEL: {_fom_reg['seletividade_media']:.3f}")
@@ -1755,7 +1770,7 @@ def pls_regressao_pooled(
         if _fom_reg["lod"] < rmsep:
             log.warning(
                 f"  [!] LOD ({_fom_reg['lod']:.2f}) esta ABAIXO do RMSEP "
-                f"({rmsep:.2f}): o LOD calculado so' com ruido de replica e' "
+                f"({rmsep:.2f}): esse LOD e' "
                 f"irreal. NAO o cite como limite de deteccao; use o RMSEP como "
                 f"piso do que o modelo distingue.")
     else:

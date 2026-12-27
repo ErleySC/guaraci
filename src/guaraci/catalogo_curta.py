@@ -154,6 +154,7 @@ CURTA: Dict[str, Tuple[str, str]] = {
     'holdout_preservar_puras': ('Mantem amostras puras no treino', 'Keeps pure samples in training'),
     'semente_holdout': ('Fixa o sorteio do holdout', 'Fixes the holdout draw'),
     'fracao_calibracao': ('Define a fracao de calibracao da regressao', 'Sets the regression calibration fraction'),
+    'erro_referencia': ('Informa o erro do metodo de referencia', 'States the reference method error'),
     'divisao_calibracao': ('Escolhe o metodo de divisao da calibracao', 'Chooses the calibration split method'),
     'monte_carlo_fracao_teste': ('Define a fracao de teste do Monte Carlo', 'Sets the Monte Carlo test fraction'),
     'sintetico_n_por_classe': ('Define as amostras por classe sinteticas', 'Sets synthetic samples per class'),

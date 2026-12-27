@@ -7,6 +7,16 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 `guaraci.__version__` (hoje `1.0.1`). A política de compatibilidade está em
 `docs/contribuir/compatibilidade_da_api.md`.
 
+## Ainda não publicado
+
+### LOD e LOQ pela fórmula de Allegrini & Olivieri (2026-12-27)
+
+**Muda número:** LOD e LOQ, e por consequência a faixa "não detectável / zona cinzenta / quantificado" na predição.
+Modelo e predições de teor não mudam. Ver `docs/cientifico/metodo_lod.md`.
+- O LOD leva a alavancagem e, com a nova chave `erro_referencia`, o erro do método de referência; é o limite superior
+  da faixa (o inferior sai como "LOD mínimo"). O ruído passa a ser medido na predição (pega ruído correlacionado).
+- Núcleo congelado alterado: `chemometric_stats.py`, `pipeline.py`, `config.py`, `config_io.py`.
+
 ## v1.0.1 — 2026-12-26
 
 Primeira versão com etiqueta nunca movida e a primeira pensada para Release com DOI e para o PyPI (`guaraci-lab`).

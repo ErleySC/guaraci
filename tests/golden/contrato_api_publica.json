@@ -330,6 +330,13 @@
       "opcoes": null,
       "tipo": "int"
     },
+    "erro_referencia": {
+      "attr": "erro_referencia",
+      "max": 1000000.0,
+      "min": 0.0,
+      "opcoes": null,
+      "tipo": "float"
+    },
     "espectro_max_pontos": {
       "attr": "espectro_max_pontos",
       "max": 10000000,
@@ -2763,7 +2770,7 @@
         "forma": "funcao"
       },
       "regression_figures_of_merit": {
-        "assinatura": "(modelo: sklearn.PLSRegression, X_cal: numpy.ndarray, grupos_replicas: list[numpy.ndarray], alpha_ic: float = 0.05) -> dict[str, float]",
+        "assinatura": "(modelo: sklearn.PLSRegression, X_cal: numpy.ndarray, grupos_replicas: list[numpy.ndarray], alpha_ic: float = 0.05, y_cal: Union[None, numpy.ndarray] = None, grupos_cal: Union[None, numpy.ndarray] = None, erro_referencia: float = 0.0) -> dict[str, Any]",
         "forma": "funcao"
       },
       "rmse_flat": {
@@ -3465,6 +3472,11 @@
           },
           {
             "nome": "frac_cal",
+            "tem_default": true,
+            "tipo": "float"
+          },
+          {
+            "nome": "erro_referencia",
             "tem_default": true,
             "tipo": "float"
           },
@@ -5752,6 +5764,11 @@
           },
           {
             "nome": "frac_cal",
+            "tem_default": true,
+            "tipo": "float"
+          },
+          {
+            "nome": "erro_referencia",
             "tem_default": true,
             "tipo": "float"
           },

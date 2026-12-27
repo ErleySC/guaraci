@@ -574,6 +574,11 @@ def anexar_bloco_modelo(pasta: str, titulo: Tuple[str, str],
             print(f"  [AVISO] Nao foi possivel anexar '{titulo[0]}' ao model card: {e}")
 
 
+def _texto(pt: str, en: str) -> str:
+    from guaraci.idioma_relatorio import t as _t
+    return _t(pt, en)
+
+
 def ressalva_lod(lod: Any, *erros: Any, lang: Optional[str] = None) -> Optional[str]:
     """Frase de ressalva quando o LOD fica abaixo do erro de predicao (RMSECV, RMSEP ou RMSEP do holdout):
     o modelo nao distingue teores menores que o proprio erro, entao esse LOD nao pode ser citado. None se nao ha' caso."""
@@ -701,6 +706,12 @@ def append_regression_summary(
                     f"validacao: [{_fmt(t.get('validacao_teor_min'), 2)}, "
                     f"{_fmt(t.get('validacao_teor_max'), 2)}] "
                     f"DP={_fmt(t.get('validacao_teor_dp'), 2)}")
+                _er = _fmt(t.get('erro_referencia'), 3) if t.get('erro_referencia') else None
+                linhas.append("      " + _texto(
+                    f"Faixa do LOD conforme o fundo: {_fmt(t.get('lod_min'), 2)} a {_fmt(t.get('lod'), 2)}; "
+                    f"erro de referencia: {_er or 'nao informado'}",
+                    f"LOD range over sample background: {_fmt(t.get('lod_min'), 2)} to {_fmt(t.get('lod'), 2)}; "
+                    f"reference error: {_er or 'not stated'}"))
             _ressalva = ressalva_lod(t.get("lod"), t.get("rmsecv"), t.get("rmsep"))
             if _ressalva:
                 linhas.append(f"      [!] {_ressalva}")
@@ -723,6 +734,9 @@ def append_regression_summary(
         linhas.append("")
         linhas.append("  Figures of merit (single pooled model):")
         linhas.append(f"    LOD .......: {_fmt(fom_pooled.get('lod'), 2)}")
+        _er = _fmt(fom_pooled.get('erro_referencia'), 3) if fom_pooled.get('erro_referencia') else None
+        linhas.append("    " + _texto(f"LOD minimo: {_fmt(fom_pooled.get('lod_min'), 2)}  (erro de referencia: {_er or 'nao informado'})",
+                                      f"Lower LOD: {_fmt(fom_pooled.get('lod_min'), 2)}  (reference error: {_er or 'not stated'})"))
         linhas.append(f"    LOQ .......: {_fmt(fom_pooled.get('loq'), 2)}")
         linhas.append(f"    SEN .......: {_fmtg(fom_pooled.get('sensibilidade'))}")
         linhas.append(f"    gamma .....: {_fmt(fom_pooled.get('sensibilidade_analitica'), 2)}")
@@ -1593,12 +1607,15 @@ def append_regression_model_card(
                     f"{_fmt(t.get('validacao_teor_max'), 2)}] "
                     f"({T('DP', 'SD')}={_fmt(t.get('validacao_teor_dp'), 2)})")
 
-        linhas += ["", T("**Figuras de merito por especie "
-                         "(Valderrama, Braga & Poppi, 2009). LOD/LOQ so' com o ruido de replica, sem "
-                         "alavancagem nem erro de referencia; o IC e' a incerteza desse ruido:**",
-                         "**Figures of merit per species "
-                         "(Valderrama, Braga & Poppi, 2009). LOD/LOQ from replicate noise only, without "
-                         "leverage or reference error; the CI is the uncertainty of that noise:**"), "",
+        artigo = any(np.isfinite(float(str(t.get("lod_min", "nan")))) for t in tabela_especie)
+        nota_pt = ("LOD/LOQ: limite superior de Allegrini & Olivieri, 2014" if artigo
+                   else "LOD/LOQ so' com o ruido de replica, sem alavancagem nem erro de referencia")
+        nota_en = ("LOD/LOQ: upper limit of Allegrini & Olivieri, 2014" if artigo
+                   else "LOD/LOQ from replicate noise only, without leverage or reference error")
+        linhas += ["", T(f"**Figuras de merito por especie (SEN/SEL: Valderrama, Braga & Poppi, 2009; {nota_pt}; "
+                         "o IC e' a incerteza do ruido de replica):**",
+                         f"**Figures of merit per species (SEN/SEL: Valderrama, Braga & Poppi, 2009; {nota_en}; "
+                         "the CI is the uncertainty of the replicate noise):**"), "",
                    _md_tabela([
                        (str(t.get("especie", "")), _linha_especie(t))
                        for t in tabela_especie
