@@ -668,6 +668,12 @@ def parse_cromatograma_hplc(pasta: str, detector: str = "UV") -> Tuple[np.ndarra
     arquivo = arquivos[0]
     X = np.asarray(arquivo.xlabels, dtype=float)
     Y = np.asarray(arquivo.data[:, 0], dtype=float)
+    ylabels = getattr(arquivo, "ylabels", None)
+    rotulos = [] if ylabels is None else list(ylabels)
+    if len(arquivos) > 1 or len(rotulos) > 1:
+        print(f"[INFO] {os.path.basename(os.path.normpath(pasta))}: lido {getattr(arquivo, 'name', detector)}, canal "
+              f"{rotulos[0] if rotulos else 1} (de {len(rotulos) or 1} canais em {len(arquivos)} arquivo(s) {detector}). "
+              f"Para outro, use cromatografia_canal.")
     if X.shape != Y.shape or X.size == 0:
         raise ValueError(
             f"{pasta}: eixo/intensidade inconsistentes "
