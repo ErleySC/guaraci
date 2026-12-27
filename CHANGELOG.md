@@ -13,6 +13,16 @@ Primeira versão com etiqueta nunca movida e a primeira pensada para Release com
 Muda número em dois casos, ambos descritos abaixo: conjuntos escolhidos por **DUPLEX** e execuções com CSV **sem**
 `coluna_grupo`, que agora são recusadas no pré-voo. O Python mínimo continua 3.11.
 
+### ASCA em delineamento desbalanceado (também na v1.0.0)
+
+- Com grupos de tamanhos diferentes, o ASCA podia marcar como significativo um fator sem efeito (em simulação com
+  grupos 16/4 e um segundo fator forte, em todas as repetições). Agora cada fator é ajustado pelos outros (ASCA+,
+  soma de quadrados parcial, permutação de Freedman-Lane); no mesmo cenário o falso positivo fica em cerca de 5 %.
+  Em delineamento balanceado a decomposição é a mesma de antes, mas o p-valor pode mudar, porque o teste agora
+  compara com o resíduo. Quem usou o ASCA com grupos desiguais deve refazer.
+- Fatores totalmente confundidos saem sem p-valor, e um fator que muda entre réplicas da mesma amostra passa a ser
+  recusado (antes valia o nível da primeira réplica, sem aviso).
+
 ### Três defeitos achados com conjuntos públicos (também na v1.0.0)
 
 - Eixo gravado arredondado (428, 429, 431...) era lido como dezenas de lacunas e a derivada saía errada sem aviso

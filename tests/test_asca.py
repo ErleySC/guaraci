@@ -3,8 +3,7 @@
 
 Referências: Smilde et al. (2005), Bioinformatics 21:3043-3048,
 DOI 10.1093/bioinformatics/bti476; Thiel, Féraud & Govaerts (2017),
-J. Chemometrics 31:e2895, DOI 10.1002/cem.2895 (ASCA+, não implementada
-aqui -- ver docstring do módulo).
+J. Chemometrics 31:e2895, DOI 10.1002/cem.2895 (ASCA+).
 """
 from __future__ import annotations
 
@@ -125,3 +124,66 @@ def test_permutation_p_value_nunca_e_zero():
     X, fatores = _dataset_2_fatores_balanceado(n_por_celula=15)
     r = asca_permutation_test(X, fatores, n_perm=50, seed=0)
     assert r["A"]["p_value"] > 0.0
+
+
+# ── delineamento desbalanceado (ASCA+) ───────────────────────────────────
+
+_CELAS = {("a1", "b1"): 11, ("a1", "b2"): 3, ("a2", "b1"): 4,
+          ("a2", "b2"): 9, ("a3", "b1"): 6, ("a3", "b2"): 2}
+
+
+def _desbalanceado(seed, p, efeito_a, efeito_b, celas=_CELAS):
+    a = np.concatenate([[k[0]] * n for k, n in celas.items()])
+    b = np.concatenate([[k[1]] * n for k, n in celas.items()])
+    X = np.random.default_rng(seed).normal(size=(a.size, p))
+    X += efeito_a * (a == "a2")[:, None] + efeito_b * (b == "b2")[:, None]
+    return X, {"A": a, "B": b}
+
+
+def test_somas_parciais_batem_com_statsmodels():
+    """Referência externa: statsmodels `anova_lm(typ=3)` com `C(A, Sum) +
+    C(B, Sum)`, somado sobre as 3 colunas (rodado em 2026-12-27)."""
+    X, fatores = _desbalanceado(5, 3, 1.0, 0.6)
+    dec = asca_decompose(X, fatores)
+    assert dec["efeitos"]["A"]["soma_quadrados"] == pytest.approx(25.57689085382364, rel=1e-9)
+    assert dec["efeitos"]["B"]["soma_quadrados"] == pytest.approx(16.92539025016007, rel=1e-9)
+    assert dec["ss_residuo"] == pytest.approx(69.21701754251907, rel=1e-9)
+
+
+def test_identidade_dos_efeitos_no_desbalanceado():
+    X, fatores = _desbalanceado(1, 6, 1.0, 1.0)
+    dec = asca_decompose(X, fatores)
+    soma = dec["media_geral"] + sum(e["matriz"] for e in dec["efeitos"].values()) + dec["residuo"]
+    assert soma == pytest.approx(X)
+
+
+def test_fator_nulo_nao_herda_o_efeito_do_outro():
+    """O defeito: grupos 16/4 e A forte faziam B (sem efeito) sair sempre
+    significativo. 100 repetições; nominal 5 %."""
+    celas = {("a", "x"): 16, ("a", "y"): 4, ("b", "x"): 4, ("b", "y"): 16}
+    falsos = 0
+    for s in range(100):
+        X, f = _desbalanceado(s, 20, 0.0, 0.0, celas)
+        X = X + (f["A"] == "b")[:, None] * 1.5
+        falsos += asca_permutation_test(X, f, n_perm=99, seed=s)["B"]["p_value"] <= 0.05
+    assert falsos <= 12
+
+
+def test_fator_real_continua_detectado_no_desbalanceado():
+    X, fatores = _desbalanceado(3, 20, 1.0, 0.0)
+    assert asca_permutation_test(X, fatores, n_perm=199, seed=0)["A"]["p_value"] < 0.02
+
+
+def test_fatores_confundidos_saem_sem_p_valor():
+    a = np.repeat(["a1", "a2"], 10)
+    X = np.random.default_rng(0).normal(size=(20, 4))
+    r = asca_permutation_test(X, {"A": a, "B": a.copy()}, n_perm=20)
+    assert np.isnan(r["A"]["p_value"]) and np.isnan(r["B"]["p_value"])
+
+
+def test_fator_que_muda_dentro_da_unidade_e_recusado():
+    unidade = np.repeat(np.arange(6), 2)
+    sessao = np.tile(["s1", "s2"], 6)
+    X = np.random.default_rng(0).normal(size=(12, 4))
+    with pytest.raises(ValueError, match="dentro de uma mesma unidade"):
+        asca_permutation_test(X, {"sessao": sessao}, unidade_permutacao=unidade, n_perm=10)
