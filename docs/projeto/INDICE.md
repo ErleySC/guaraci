@@ -89,6 +89,7 @@ Todo documento versionado aparece uma vez, no destino a que pertence (menos os `
 | [`docs/qualidade/anova/recomendacao_simulacao.json`](../qualidade/anova/recomendacao_simulacao.json) | Dados da simulação da recomendação do ANOVA. |
 | [`docs/qualidade/anova/recomendacao_simulacao.md`](../qualidade/anova/recomendacao_simulacao.md) | Simulação da recomendação automática de método do ANOVA. |
 | [`docs/qualidade/anova_blindagem.md`](../qualidade/anova_blindagem.md) | Relatório de blindagem do ANOVA: oráculos independentes, mutação e cobertura. |
+| [`docs/qualidade/cenarios_imperfeitos.md`](../qualidade/cenarios_imperfeitos.md) | Dados sinteticos com defeitos conhecidos: o que cobrem, como rodar e o que so dado real comprova |
 | [`docs/qualidade/cobertura/mutacao_cobertura_excecoes.json`](../qualidade/cobertura/mutacao_cobertura_excecoes.json) | Teste de mutação da guarda de exclusões de cobertura (`scripts/cobertura_excecoes.py`), primeira rodada. |
 | [`docs/qualidade/cobertura/mutacao_cobertura_excecoes_2.json`](../qualidade/cobertura/mutacao_cobertura_excecoes_2.json) | Teste de mutação da guarda de exclusões de cobertura, nova rodada só dos sobreviventes. |
 | [`docs/qualidade/cobertura_lacunas.md`](../qualidade/cobertura_lacunas.md) | Linhas e ramos que a suíte não cobre, por camada, com a categoria de cada lacuna e as exclusões registradas (gerado da cobertura medida). |
