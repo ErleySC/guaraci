@@ -1342,6 +1342,8 @@ Regras que mantêm o texto coerente com o resto do programa:
   programa, não de norma); com R²cv até zero o cartão de resultado diz para não citar;
 - os achados de resultado são os mesmos das regras do assistente (a "Leitura do resultado" do terminal) e entram
   com o texto delas; a faixa do RPD e o alerta de holdout são as mesmas funções que escrevem o `resumo_modelo.txt`;
+- se uma etapa principal não rodou (a rodada grava `ETAPAS_COM_FALHA.txt`, por exemplo quando faltam teores para a
+  quantificação), a pré-interpretação e o cartão de resultado dizem para não citar a rodada;
 - um problema **crítico** da auditoria de delineamento (§5.4) põe teto na leitura: nenhum item sai como ✓ e a manchete
   diz para não citar os números;
 - quando o cartão de resultado da interface existe, a manchete abre com o veredito dele, salvo quando há item ✗ que o

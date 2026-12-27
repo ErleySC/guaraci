@@ -13,6 +13,12 @@ Primeira versão com etiqueta nunca movida e a primeira pensada para Release com
 Muda número, como descrito abaixo, no LOD e no LOQ, nos conjuntos escolhidos por **DUPLEX** e nas execuções com CSV **sem**
 `coluna_grupo`, que agora são recusadas no pré-voo. O Python mínimo continua 3.11.
 
+### Rodada sem o resultado principal não sai mais como "utilizável" (2026-12-27)
+
+- Quando a quantificação não rodava (poucos teores, teores iguais, vazios ou negativos), a pré-interpretação e o
+  cartão de resultado podiam dizer "Utilizável com ressalvas". Agora dizem para não citar a rodada e mostram o
+  motivo registrado em `ETAPAS_COM_FALHA.txt`.
+
 ### Referências conferidas uma a uma (2026-12-27)
 
 - Corrigidos periódico, páginas ou autoria de: Robertson & Zaragoza (BM25), Immerkaer, Gadaleta, a curva DET

@@ -2441,8 +2441,12 @@
         "forma": "constante",
         "tipo": "dict"
       },
+      "ler_falhas_etapa": {
+        "assinatura": "(pasta: str) -> list[str]",
+        "forma": "funcao"
+      },
       "montar_cartao": {
-        "assinatura": "(resumo: str, achados: Union[None, list[dict[str, str]]] = None, lang: str = 'PT') -> dict[str, Any]",
+        "assinatura": "(resumo: str, achados: Union[None, list[dict[str, str]]] = None, lang: str = 'PT', falhas: Union[None, list[str]] = None) -> dict[str, Any]",
         "forma": "funcao"
       }
     },
