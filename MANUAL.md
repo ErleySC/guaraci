@@ -637,15 +637,16 @@ dados/Puro/foto1.jpg
 dados/Puro/foto2.jpg
 ```
 
-**Duas configurações obrigatórias ao usar `mode="imagem"`:**
-1. `pre_processamento` deve ser `autoscaling` ou `mc` — **nunca** um preset
-   com Savitzky-Golay (`msc_sg_mc`/`snv_sg_mc`), que pressupõe um sinal
-   espectral contínuo, sem sentido para um vetor curto de estatísticas de
-   cor discretas.
-2. `faixa_min_cm`/`faixa_max_cm` devem cobrir o intervalo `0` a
-   `n_features-1` (por exemplo, `-1` a `100`) — o eixo de variáveis aqui é
-   um índice simbólico, não um número de onda real, e os padrões de fábrica
-   (4000–10000) descartariam todas as variáveis.
+**Configuração:** `modo_entrada: imagem` e `pre_processamento: Autoscaling` (ou `Mean-centering`), **nunca** um preset
+com Savitzky-Golay, que pressupõe um sinal contínuo. O eixo das variáveis de cor é um índice; a faixa é ajustada sozinha.
+
+**Fotos novas com um modelo salvo:** na tela de predição da linha de comando, informe no campo do CSV uma foto ou uma
+pasta de fotos. O mesmo recorte, cartão e segmentação do treino são aplicados; a coluna `aviso_foto` aponta cartão
+estourado ou não uniforme e objeto não separado do fundo. A interface web ainda não recebe fotos.
+
+**Antes de confiar:** leia [o que acontece em condições ruins](docs/qualidade/condicoes_ruins.md). Em resumo: mesma luz,
+mesmo celular, mesma distância; use um cartão cinza ou branco (`imagem_referencia`) e limite `max_lvs`; leia a coluna
+`aceito`, não a porcentagem de confiança. O modo só classifica, não quantifica.
 
 Sem caso de uso específico ainda amarrado (protótipo genérico) — cabe ao
 usuário definir a região de interesse via `imagem_recorte` no `config.yaml` (`[x0, y0, x1, y1]` em fração da foto; no código, `image_crop`) antes da extração.

@@ -5040,10 +5040,12 @@ def _menu_prediction(cfg: Optional[Config] = None) -> None:
         tf.Campo("modelo", ("Modelo salvo (.joblib)", "Saved model (.joblib)"), "arquivo", exemplo="meu_modelo.joblib",
                  obrigatorio=True,
                  ajuda=("O modelo exportado por uma rodada do Guaraci.", "The model exported by a Guaraci run.")),
-        tf.Campo("csv", ("CSV dos espectros novos", "New spectra CSV"), "arquivo", exemplo="amostras_novas.csv",
-                 obrigatorio=True,
-                 ajuda=("Colunas = numeros de onda, uma amostra por linha, sem coluna de classe.",
-                        "Columns = wavenumbers, one sample per row, no class column.")),
+        tf.Campo("csv", ("CSV dos espectros novos (ou foto/pasta de fotos)", "New spectra CSV (or photo/photo folder)"),
+                 "arquivo", exemplo="amostras_novas.csv", obrigatorio=True, aceita_pasta=True,
+                 ajuda=("Colunas = numeros de onda, uma amostra por linha, sem coluna de classe. Modelo de fotos: "
+                        "informe uma foto ou uma pasta.",
+                        "Columns = wavenumbers, one sample per row, no class column. Photo model: give a photo or "
+                        "a folder.")),
         tf.Campo("saida", ("CSV dos resultados", "Results CSV"), "texto", exemplo="amostras_novas_predicao.csv",
                  ajuda=("Vazio: grava ao lado do CSV de entrada, com o sufixo _predicao.",
                         "Empty: written next to the input CSV with the _predicao suffix.")),
@@ -5090,7 +5092,12 @@ def _menu_prediction(cfg: Optional[Config] = None) -> None:
         pkg = _carregar_modelo_cli(cam_modelo, is_pt)
         with console.status(f"[{PA}]{status_msg}[/{PA}]"):
             _pred.validate_model_package(pkg)
-            X_new, wn_new, meta_df = _pred.load_prediction_csv(cam_csv)
+            if pkg.get("imagem") and not cam_csv.lower().endswith((".csv", ".txt", ".tsv", ".xlsx", ".xls")):
+                X_new, wn_new, meta_df = _pred.load_prediction_photos(pkg, cam_csv, ingles=not is_pt)
+                from guaraci.dados_imagem import nota_de_captura
+                console.print(f"  [{PA}]{escape(nota_de_captura(not is_pt, bool(pkg['imagem'].get('referencia'))))}[/{PA}]")
+            else:
+                X_new, wn_new, meta_df = _pred.load_prediction_csv(cam_csv)
             # Bloco 9b (D6): estende a predicao existente com o fluxo
             # completo Detectar -> Identificar -> Quantificar quando o
             # pacote traz o ensemble de identificacao (modelos exportados

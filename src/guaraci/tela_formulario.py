@@ -39,6 +39,7 @@ class Campo:
     minimo: Optional[float] = None
     maximo: Optional[float] = None
     visivel: Optional[Callable[[Mapping[str, Any]], bool]] = None   # depende de outros campos
+    aceita_pasta: bool = False                     # arquivo: uma pasta existente tambem vale
 
     def __post_init__(self) -> None:
         if self.tipo not in TIPOS:
@@ -83,7 +84,7 @@ def converter(campo: Campo, bruto: str, en: bool = False) -> Tuple[bool, Any, st
             return False, None, ("Folder not found: " if en else "Pasta nao encontrada: ") + s
         return True, s, ""
     if t == "arquivo":
-        if campo.existe and not os.path.isfile(s):
+        if campo.existe and not (os.path.isfile(s) or (campo.aceita_pasta and os.path.isdir(s))):
             return False, None, ("File not found: " if en else "Arquivo nao encontrado: ") + s
         return True, s, ""
     if t in ("numero", "inteiro"):

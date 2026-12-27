@@ -106,6 +106,7 @@ __all__ = [
     "segmentar_objeto",
     "extrair_features_foto",
     "parametros_imagem_de_config",
+    "nota_de_captura",
     "SEGMENTACOES_IMAGEM",
 ]
 
@@ -121,6 +122,16 @@ _NOMES_FEATURES_COR: Tuple[str, ...] = (
 _NOMES_FEATURES_TEXTURA: Tuple[str, ...] = (
     "GLCM_contraste", "GLCM_homogeneidade", "GLCM_energia", "GLCM_correlacao",
 )
+
+
+_EXTENSOES_NAO_LIDAS = (".heic", ".heif", ".avif", ".webp", ".dng", ".gif")
+
+
+def fotos_em_formato_nao_lido(pasta: str) -> List[str]:
+    """Fotos na pasta que o programa NAO le (o iPhone grava HEIC por padrao): sem esta lista
+    elas ficavam de fora da analise sem nenhuma mensagem."""
+    return sorted(a for d, _s, nomes in os.walk(pasta) for a in nomes
+                  if a.lower().endswith(_EXTENSOES_NAO_LIDAS))
 
 
 def load_image_file(caminho: str) -> np.ndarray:
@@ -192,8 +203,11 @@ def normalizar_por_referencia(img: np.ndarray, caixa: Tuple[float, float, float,
         "cv": float(lum.std() / lum.mean()) if lum.mean() > 0 else 0.0,
         "saturado": bool(float(media.max()) >= 250.0),
     }
-    out = np.clip(np.round(img.astype(np.float64) / media * NIVEL_REFERENCIA), 0, 255)
-    return out.astype(np.uint8), info
+    # tabela de 256 niveis por canal: mesma conta, sem a foto inteira em float na memoria
+    niveis = np.arange(256, dtype=np.float64)[:, None]
+    tabela = np.clip(np.round(niveis / media * NIVEL_REFERENCIA), 0, 255).astype(np.uint8)
+    out = np.stack([tabela[:, c][img[..., c]] for c in range(3)], axis=-1)
+    return out, info
 
 
 def _luminancia(img: np.ndarray) -> np.ndarray:
@@ -237,13 +251,23 @@ def _limpar_mascara(m: np.ndarray) -> np.ndarray:
     return m
 
 
-def segmentar_objeto(img: np.ndarray, metodo: str
+def _sem_o_cartao(obj: np.ndarray, cartao: np.ndarray) -> np.ndarray:
+    """Tira da mascara os componentes que tocam a regiao do cartao. O usuario marca uma
+    regiao DENTRO do cartao, entao o resto do cartao tambem precisa sair; sem isto o
+    cartao entrava nas estatisticas de cor junto com o objeto, sem aviso."""
+    from scipy import ndimage as ndi
+    rot, _n = ndi.label(ndi.binary_opening(obj, iterations=1))
+    return obj & ~np.isin(rot, np.unique(rot[cartao & (rot > 0)])) & ~cartao
+
+
+def segmentar_objeto(img: np.ndarray, metodo: str, excluir: Optional[np.ndarray] = None
                      ) -> Tuple[Optional[np.ndarray], Dict[str, object]]:
     """Mascara booleana (True = objeto) por `otsu` (luminancia) ou `distancia_fundo`
     (distancia de cor ao fundo estimado nas bordas). O lado que domina a borda e'
     o fundo. Devolve (mascara | None, info): None quando a segmentacao nao se
     sustenta (objeto < 0,5% ou > 99,5% da foto, ou sem contraste com o fundo) --
-    quem chama usa a foto inteira e avisa."""
+    quem chama usa a foto inteira e avisa. `excluir` (bool, H x W): regiao do
+    cartao de referencia; todo objeto detectado que a toca fica fora da mascara."""
     from guaraci.hsi_segmentation import otsu_threshold
     if metodo not in ("otsu", "distancia_fundo"):
         raise ValueError(f"segmentacao '{metodo}' desconhecida; use {list(SEGMENTACOES_IMAGEM)}")
@@ -251,11 +275,12 @@ def segmentar_objeto(img: np.ndarray, metodo: str
     peq, f = _reduzir(img)
     hp, wp = peq.shape[:2]
     borda = _mascara_borda(hp, wp)
+    fora = None if excluir is None or not excluir.any() else excluir[::f, ::f]
     if metodo == "otsu":
         y = _luminancia(peq)
         if float(np.ptp(y)) < 8.0:
             return None, {"motivo": "sem contraste de luminancia"}
-        acima = y > otsu_threshold(y.ravel())
+        acima = y > otsu_threshold(y.ravel() if fora is None else y[~fora])
         fundo_e_acima = float(np.mean(acima[borda])) >= 0.5
         obj = ~acima if fundo_e_acima else acima
     else:
@@ -263,7 +288,9 @@ def segmentar_objeto(img: np.ndarray, metodo: str
         d = np.sqrt(((peq[..., :3].astype(np.float64) - fundo) ** 2).sum(axis=-1))
         if float(d.max()) < 25.0:
             return None, {"motivo": "objeto sem contraste de cor com o fundo"}
-        obj = d > otsu_threshold(d.ravel())
+        obj = d > otsu_threshold(d.ravel() if fora is None else d[~fora])
+    if fora is not None:
+        obj = _sem_o_cartao(obj, fora)
     obj = _limpar_mascara(obj)
     frac = float(obj.mean())
     if frac < 0.005 or frac > 0.995:
@@ -289,6 +316,22 @@ def _fundo_dominante(img: np.ndarray) -> Optional[Dict[str, object]]:
     return {"cor": fundo["cor"], "fracao_fundo": 1.0 - frac_obj}
 
 
+def nota_de_captura(ingles: bool = False, com_cartao: bool = False) -> str:
+    """Limites da colorimetria por foto, ditos no ponto de uso (medidos em dados sinteticos
+    e em fotos publicas; ver docs/qualidade/imagem_condicoes.md)."""
+    if ingles:
+        base = ("Photo colorimetry only holds under the capture conditions used in training: same light, "
+                "camera or phone, distance and framing; lock exposure and white balance, avoid shadow and glare. "
+                "Always read the 'aceito' (accepted) column: the confidence percentage stays high on wrong answers. ")
+        return base + ("The card corrects exposure and colour cast, not shadows or glare." if com_cartao else
+                       "No reference card is set: another light or phone may get a photo rejected or, worse, a wrong answer accepted.")
+    base = ("Colorimetria por foto so' vale nas condicoes de captura do treino: mesma luz, camera ou celular, "
+            "distancia e enquadramento; trave exposicao e balanco de branco, sem sombra nem reflexo. "
+            "Leia sempre a coluna 'aceito': a porcentagem de confianca continua alta em resposta errada. ")
+    return base + ("O cartao corrige exposicao e cor da luz, nao sombra nem reflexo." if com_cartao else
+                   "Sem cartao de referencia: outra luz ou outro celular podem rejeitar a foto ou, pior, aceitar uma resposta errada.")
+
+
 def parametros_imagem_de_config(cfg) -> Dict[str, object]:
     """Parametros de extracao de cor desta execucao, para gravar no modelo exportado e
     reaplicar IGUAL em fotos novas (`extrair_features_foto(..., **params)`)."""
@@ -309,12 +352,16 @@ def extrair_features_foto(
     segmentacao -> estatisticas de cor (+ textura). Mesmo caminho do treino, para a
     predicao de fotos novas. Devolve (features, info) com os diagnosticos."""
     info: Dict[str, Any] = {}
+    cartao = None
     if referencia:
         img, info["referencia"] = normalizar_por_referencia(img, tuple(referencia))   # type: ignore[arg-type]
+        cartao = np.zeros(img.shape[:2], dtype=bool)
+        recortar_relativo(cartao, tuple(referencia))[...] = True   # type: ignore[arg-type]
+        cartao = recortar_relativo(cartao, tuple(recorte))   # type: ignore[arg-type]
     img = recortar_relativo(img, tuple(recorte))   # type: ignore[arg-type]
     mascara = None
     if segmentacao and segmentacao != "nenhuma":
-        mascara, info["segmentacao"] = segmentar_objeto(img, segmentacao)
+        mascara, info["segmentacao"] = segmentar_objeto(img, segmentacao, cartao)
     elif tuple(recorte) == (0.0, 0.0, 1.0, 1.0):
         info["fundo"] = _fundo_dominante(img)
     feats = extract_color_features(img, mascara)
@@ -373,6 +420,9 @@ def _rgb_para_lab(img_rgb01: np.ndarray) -> np.ndarray:
     return np.stack([L, a, b_], axis=-1)
 
 
+_PIXELS_POR_BLOCO = 1_000_000
+
+
 def extract_color_features(img: np.ndarray, mascara: Optional[np.ndarray] = None
                            ) -> Dict[str, float]:
     """Media e desvio-padrao por canal em RGB, HSV e Lab — 18 features no
@@ -384,30 +434,43 @@ def extract_color_features(img: np.ndarray, mascara: Optional[np.ndarray] = None
         img = np.stack([img] * 3, axis=-1)
     if mascara is not None:
         img = img[np.asarray(mascara, dtype=bool)][:, None, :]    # (N, 1, 3): as contas sao por pixel
-    img01 = img[..., :3].astype(np.float64) / 255.0
-
-    hsv = _rgb_para_hsv(img01)
-    lab = _rgb_para_lab(img01)
+    # Em blocos: converter a foto inteira para float custava ~2 GB de RAM numa foto de
+    # 12 MP (celular comum) e ~8 GB numa de 48 MP. Media e dp saem das somas acumuladas.
+    px = img[..., :3].reshape(-1, 1, 3)
+    n = 0
+    media = np.zeros(8)                # R, G, B, S, V, L, a, b
+    m2 = np.zeros(8)
+    cs = np.zeros(2)                   # soma de cos e sin do matiz
+    for i in range(0, len(px), _PIXELS_POR_BLOCO):
+        img01 = px[i:i + _PIXELS_POR_BLOCO].astype(np.float64) / 255.0
+        hsv = _rgb_para_hsv(img01)
+        lab = _rgb_para_lab(img01)
+        v = np.concatenate([img01, hsv[..., 1:], lab], axis=-1).reshape(-1, 8)
+        k = len(v)
+        med_k = v.mean(axis=0)
+        delta = med_k - media
+        m2 += ((v - med_k) ** 2).sum(axis=0) + delta ** 2 * (n * k / (n + k))
+        media += delta * (k / (n + k))
+        n += k
+        ang = 2.0 * np.pi * hsv[..., 0]
+        cs += (float(np.cos(ang).sum()), float(np.sin(ang).sum()))
+    dp = np.sqrt(m2 / n)
 
     feats: Dict[str, float] = {}
-    for nome, canal in zip(("R", "G", "B"), range(3)):
-        feats[f"{nome}_media"] = float(np.mean(img01[..., canal])) * 255.0
-        feats[f"{nome}_dp"] = float(np.std(img01[..., canal])) * 255.0
+    for j, nome in enumerate(("R", "G", "B")):
+        feats[f"{nome}_media"] = float(media[j]) * 255.0
+        feats[f"{nome}_dp"] = float(dp[j]) * 255.0
     # Matiz e' ANGULAR (0 e 1 sao o mesmo vermelho): media/dp aritmeticos de
     # um objeto vermelho com pixels em 0.99 e 0.01 dao ~0.5 (ciano). Usa media
     # circular e dp circular sqrt(-2 ln R) (Fisher 1993, Statistical Analysis
     # of Circular Data), ambos em fracao de volta.
-    ang = 2.0 * np.pi * hsv[..., 0]
-    c, s_ = float(np.mean(np.cos(ang))), float(np.mean(np.sin(ang)))
+    c, s_ = cs / n
     r = min(1.0, float(np.hypot(c, s_)))
     feats["H_media"] = float((np.arctan2(s_, c) / (2.0 * np.pi)) % 1.0)
     feats["H_dp"] = float(np.sqrt(-2.0 * np.log(r)) / (2.0 * np.pi)) if r > 1e-12 else 0.5
-    for nome, canal in zip(("S", "V"), (1, 2)):
-        feats[f"{nome}_media"] = float(np.mean(hsv[..., canal]))
-        feats[f"{nome}_dp"] = float(np.std(hsv[..., canal]))
-    for nome, canal in zip(("L", "a", "b"), range(3)):
-        feats[f"{nome}_media"] = float(np.mean(lab[..., canal]))
-        feats[f"{nome}_dp"] = float(np.std(lab[..., canal]))
+    for j, nome in enumerate(("S", "V", "L", "a", "b"), start=3):
+        feats[f"{nome}_media"] = float(media[j])
+        feats[f"{nome}_dp"] = float(dp[j])
     return {k: feats[k] for k in _NOMES_FEATURES_COR}
 
 
@@ -656,6 +719,10 @@ def load_images(
     metadados_df.attrs["grouping_guarantee"] = nivel_agrupamento
     avisos = _avisos_da_leitura(infos_ok, np.array(rotulos, dtype=str), referencia, segmentacao,
                                 caixa_recorte)
+    fora = fotos_em_formato_nao_lido(pasta)
+    if fora:
+        avisos.append(f"{len(fora)} foto(s) em formato nao lido ficaram DE FORA da analise (ex.: {fora[0]}): "
+                      f"converta para JPG ou PNG (no iPhone, Camera > Formatos > Mais compativel).")
     for a in avisos:
         print(f"[AVISO] imagem: {a}")
     metadados_df.attrs["avisos"] = avisos
