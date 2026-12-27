@@ -17,6 +17,7 @@ quimicos parecidos passam). Material com um espectro so' nao contribui para o li
 from __future__ import annotations
 
 import argparse
+import csv
 import sys
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
@@ -108,7 +109,10 @@ def _ler_espectros(caminho: str, classe: str) -> Tuple[pd.DataFrame, np.ndarray,
     x = np.asarray(eixo, dtype=float)[ordem]
     if np.any(np.diff(x) == 0):
         raise ValueError(_pt(f"{caminho}: eixo com valores repetidos", f"{caminho}: repeated axis values"))
-    X = t[[colunas[i] for i in ordem]].to_numpy(dtype=float)
+    cru = t[[colunas[i] for i in ordem]].apply(lambda s: s.astype(str).str.strip().str.replace(",", ".", regex=False))
+    X = cru.to_numpy(dtype=float)     # planilha em pt-BR escreve 0,027
+    if not np.isfinite(X).all():
+        raise ValueError(_pt(f"{caminho}: ha' valor vazio no espectro", f"{caminho}: empty value in a spectrum"))
     return t, x, X
 
 
@@ -164,7 +168,7 @@ def executar(args: Sequence[str]) -> int:
                            **{f"material_{j + 1}": m for j, (m, _s) in enumerate(r["candidatos"])},
                            **{f"semelhanca_{j + 1}": s for j, (_m, s) in enumerate(r["candidatos"])}}
                           for i, r in enumerate(respostas)]).to_csv(a.saida, index=False)
-    except (ValueError, OSError) as e:
+    except (ValueError, OSError, csv.Error) as e:   # csv.Error: arquivo vazio
         print(_pt(f"Erro: {e}", f"Error: {e}"), file=sys.stderr)
         return 2
     return 0 if all(r["aceito"] for r in respostas) else 1

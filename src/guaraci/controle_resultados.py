@@ -16,6 +16,7 @@ Uma linha por amostra fisica: replicas da mesma amostra nao sao conferencias ind
 from __future__ import annotations
 
 import argparse
+import csv
 import sys
 from typing import Any, Dict, Optional, Sequence
 
@@ -239,7 +240,7 @@ def executar(args: Sequence[str]) -> int:
             if a.figura:
                 _figura(a.figura, d, a.sep, ewma, cusum)
         codigo = _relatorio(r, a.sep, ewma, cusum)
-    except (ValueError, OSError) as e:
+    except (ValueError, OSError, csv.Error) as e:   # csv.Error: arquivo vazio
         print(_pt(f"Erro: {e}", f"Error: {e}"), file=sys.stderr)
         return 2
     return codigo

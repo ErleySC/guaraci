@@ -16,6 +16,7 @@ As amostras precisam ser independentes da calibracao; o programa nao tem como ve
 from __future__ import annotations
 
 import argparse
+import csv
 import sys
 from typing import Any, Dict, List, Optional, Sequence
 
@@ -202,6 +203,6 @@ def executar(args: Sequence[str]) -> int:
             raise ValueError(_pt(f"coluna {a.sessao} nao existe", f"column {a.sessao} not found"))
         t = _ler(a.tabela, a.ref, a.pred, "", a.amostra)     # ordenar pela amostra tambem confere que ela existe
         return _imprimir(avaliar(t, a.ref, a.pred, a.amostra, a.sessao, a.limite_deteccao), a)
-    except (ValueError, OSError) as e:
+    except (ValueError, OSError, csv.Error) as e:   # csv.Error: arquivo vazio
         print(_pt(f"Erro: {e}", f"Error: {e}"), file=sys.stderr)
         return 2

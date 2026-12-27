@@ -14,6 +14,7 @@ fatorial fracionado e planejamento de misturas nao estao aqui; um otimo fora da 
 from __future__ import annotations
 
 import argparse
+import csv
 import itertools
 import sys
 from typing import Any, Dict, List, Sequence, Tuple
@@ -248,6 +249,6 @@ def executar(args: Sequence[str]) -> int:
         if a.centrais is not None and not 0 <= a.centrais <= 50:
             raise ValueError(_pt("--centrais precisa estar entre 0 e 50", "--centrais must be between 0 and 50"))
         return _gerar(a) if a.acao == "gerar" else _analisar(a)
-    except (ValueError, OSError) as e:
+    except (ValueError, OSError, csv.Error) as e:   # csv.Error: arquivo vazio
         print(_pt(f"Erro: {e}", f"Error: {e}"), file=sys.stderr)
         return 2
