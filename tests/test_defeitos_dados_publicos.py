@@ -146,3 +146,38 @@ def test_modelo_de_grupos_sai_vazio_e_requisito_aparece(tmp_path, pq):
         rq.gravar_modelo_de_grupos(cfg, destino)
     cfg.group_file = destino
     assert all(e is not False for e, _ in rq.requisitos(cfg, "EN"))
+
+
+def test_web_roda_uma_analise_por_vez():
+    import threading
+    pytest.importorskip("streamlit")
+    from guaraci.app_logic import LogThreadSafe
+    from guaraci.app_tabs import modelo
+    solta, chamadas = threading.Event(), []
+
+    class Pq:
+        def executar(self, cfg):
+            solta.wait(20)
+
+    def args():
+        return (Pq(), object(), LogThreadSafe(), {"fim": False}, "EN")
+
+    primeiro = modelo._iniciar_com_trava(lambda: chamadas.append(1), args())
+    assert primeiro is not None
+    assert modelo._iniciar_com_trava(lambda: chamadas.append(2), args()) is None and chamadas == [1]
+    solta.set()
+    primeiro.join(20)
+    segundo = modelo._iniciar_com_trava(lambda: None, args())
+    assert segundo is not None
+    segundo.join(20)
+
+
+def test_nome_repetido_entre_classes_nao_vira_o_mesmo_grupo(tmp_path, pq):
+    from guaraci import requisitos as rq
+    for classe in ("A", "B"):
+        (tmp_path / classe).mkdir()
+        (tmp_path / classe / "s1.spa").write_bytes(b"x")
+    cfg = pq.Config()
+    cfg.mode, cfg.input_folder = "spa", str(tmp_path)
+    with pytest.raises(ValueError, match="repetidos"):
+        rq.gravar_modelo_de_grupos(cfg, str(tmp_path / "grupos.csv"), sem_replicas=True)

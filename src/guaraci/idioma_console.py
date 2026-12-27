@@ -629,7 +629,7 @@ FRASES_CONSOLE: List[Tuple[str, str]] = [
     (r"Especies modeladas: (\d+)", r"Species modelled: \1"),
     (r"DModY critico \(SIMCA\): (.*?)\s+\|\s+amostras fora: (\d+)", r"Critical DModY (SIMCA): \1  |  samples outside: \2"),
     (r"\[Modelo\] Atualizado com regressao por especie \((\d+) especies\) -> (.*)",
-     r"[Modelo] Updated with regression by species (\1 species) -> \2"),
+     r"[Model] Updated with regression by species (\1 species) -> \2"),
     (r"Faixa de validacao: (.*?)\s+DP=(.*)", r"Validation range: \1  SD=\2"),
     (r"Linearidade \(falta de ajuste\): (.*)", r"Linearity (lack of fit): \1"),
     (r"\[RESSALVA\] rejeicao NAO conclusiva: erro puro estimado so' de replicas tecnicas do mesmo mae_id "
