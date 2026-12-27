@@ -95,6 +95,11 @@ def requisitos(cfg: Any, lang: str = "PT") -> List[Tuple[Optional[bool], str]]:
     if objetivo == QUANTIFICACAO:
         itens.append((None, t("O erro de teste so' e' publicavel com 10 ou mais amostras de teste e R²cv de 0,5 ou mais.",
                               "The test error is publishable only with 10+ test samples and R²cv of 0.5 or more.")))
+        if not getattr(cfg, "erro_referencia", 0.0):
+            itens.append((None, t("Para o LOD/LOQ completo informe o erro do metodo de referencia (campo "
+                                  "erro_referencia); sem ele entra o erro de calibracao.",
+                                  "For the full LOD/LOQ give the reference method error (field erro_referencia); "
+                                  "without it the calibration error is used.")))
     else:
         itens.append((None, t("Cada classe precisa de 2 ou mais amostras fisicas; com so' 2, ela nao entra no teste.",
                               "Each class needs 2+ physical samples; with only 2 it is not tested.")))

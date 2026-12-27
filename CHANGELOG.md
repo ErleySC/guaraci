@@ -7,7 +7,11 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 `guaraci.__version__` (hoje `1.0.1`). A política de compatibilidade está em
 `docs/contribuir/compatibilidade_da_api.md`.
 
-## Ainda não publicado
+## v1.0.1 — 2026-12-26
+
+Primeira versão com etiqueta nunca movida e a primeira pensada para Release com DOI e para o PyPI (`guaraci-lab`).
+Muda número, como descrito abaixo, no LOD e no LOQ, nos conjuntos escolhidos por **DUPLEX** e nas execuções com CSV **sem**
+`coluna_grupo`, que agora são recusadas no pré-voo. O Python mínimo continua 3.11.
 
 ### LOD e LOQ pela fórmula de Allegrini & Olivieri (2026-12-27)
 
@@ -18,12 +22,6 @@ Modelo e predições de teor não mudam. Ver `docs/cientifico/metodo_lod.md`.
 - Sem `erro_referencia`, usa o erro de calibração (RMSEC), como o artigo. "Não detectável" só abaixo do LOD mínimo.
 - Equações conferidas contra o artigo publicado; a Tabela 1 dele é reproduzida em teste (5 de 7 linhas).
 - Núcleo congelado alterado: `chemometric_stats.py`, `pipeline.py`, `config.py`, `config_io.py`.
-
-## v1.0.1 — 2026-12-26
-
-Primeira versão com etiqueta nunca movida e a primeira pensada para Release com DOI e para o PyPI (`guaraci-lab`).
-Muda número em dois casos, ambos descritos abaixo: conjuntos escolhidos por **DUPLEX** e execuções com CSV **sem**
-`coluna_grupo`, que agora são recusadas no pré-voo. O Python mínimo continua 3.11.
 
 ### Três defeitos achados com conjuntos públicos (também na v1.0.0)
 
