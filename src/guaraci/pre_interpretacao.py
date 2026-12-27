@@ -190,6 +190,7 @@ _CHECAGENS = {
     "grupo_em_varias_classes": ("grupo presente em mais de uma classe", "group present in more than one class"),
     "classe_unica": ("uma classe só", "single class"),
     "duplicatas": ("espectros duplicados", "duplicate spectra"),
+    "sinal_suspeito": ("espectro sem sinal ou com valor absurdo", "dead spectrum or absurd value"),
     "n_insuficiente": ("poucas unidades independentes", "too few independent units"),
     "faixa_validacao_uso": ("faixa calibrada comparada com a faixa de uso", "calibrated range against the working range"),
     "validacao_externa": ("falta de validação externa sua", "your own external validation is missing"),

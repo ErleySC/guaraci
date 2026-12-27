@@ -503,6 +503,7 @@ from guaraci.preprocessamento import (   # noqa: E402
 #  Extraidos para chemometric_stats.py (Fase H — modularizacao). Reexportados
 #  aqui para nao quebrar `pipeline.vip_scores(...)` nem as chamadas internas.
 # =========================================================================
+from guaraci.faixa_bruta import referencia_do_treino  # noqa: E402
 from guaraci.saturacao import MODOS_COM_SATURACAO, detectar_saturacao  # noqa: E402
 from guaraci.chemometric_stats import (   # noqa: E402
     vip_scores,
@@ -2809,6 +2810,8 @@ def _etapa_exportar_modelo(*, Q, T2, X_processed, X_raw, _G, cfg, conc, conforma
             # Teto de saturacao do treino (None = nada detectado): a predicao avisa/bloqueia
             # espectro novo no teto. Pacotes antigos nao tem a chave e seguem como antes.
             "saturacao":      _saturacao_do_pacote(cfg),
+            # Faixa do sinal bruto do treino: o pre-processamento apaga escala/deslocamento (ver faixa_bruta).
+            "faixa_bruta":    referencia_do_treino(X_raw),
             # Conversao do sinal bruto (None = absorbancia): a predicao reaplica a mesma.
             "sinal_entrada":  _cs_info_pacote(getattr(cfg, "sinal_info", None)),
             # Faixas excluidas e normalizacao por espectro (a predicao reaplica as MESMAS):

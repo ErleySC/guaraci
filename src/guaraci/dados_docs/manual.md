@@ -1099,6 +1099,12 @@ confiabilidade:
   o modelo foi salvo por uma versão do pipeline que exporta esses artefatos
   (retrocompatível — modelos antigos continuam predizendo normalmente, só
   sem essas colunas extras).
+- **Sinal bruto** (coluna `sinal_fora_do_treino`) — conferido antes do pré-processamento, que removeria escala e
+  deslocamento. Fica fora (`aceito = False`, `AD_dentro_dominio = False`, sem teor) o espectro constante, o invertido,
+  o de intensidade abaixo da metade ou acima do dobro da faixa do treino e o de nível médio afastado dela por mais que
+  a própria variação do treino ou o desvio padrão do espectro médio. É uma heurística do GUARACI para erro grosseiro
+  (unidade, arquivo, sinal); desvio pequeno passa. A inversão e a escala só são conferidas quando os espectros de treino
+  têm forma comum. Só em modelos salvos a partir desta versão.
 
 Disponível em dois lugares, com a **mesma lógica científica**
 (`predicao.py`, compartilhado, sem duplicação):
@@ -1279,6 +1285,7 @@ espalhadas — antes espalhadas em várias partes do código:
 |---|---|
 | `agrupamento` | `cfg.grouping_guarantee` — se a validação tem proteção real contra vazamento de réplica. |
 | `confundimento_classe_sessao` | Se alguma classe está confinada a **1 único código de amostra** ("sessão": data, lote ou outra marca; `session_from_mae_id`) enquanto o dataset tem múltiplas sessões — deriva instrumental daquela sessão fica indistinguível de efeito de classe. |
+| `sinal_suspeito` | Espectro zerado ou constante (crítico); ponto muito fora de todos os outros espectros (aviso). Mostra a posição da amostra. |
 | `duplicatas` | Reaproveita `pipeline.validate_input` — duplicatas exatas/aproximadas (risco de vazamento treino/teste). |
 | `n_insuficiente` | Quantas sessões independentes cada classe tem, frente ao mínimo do gate conformal (`conformal.n_minimum_for_alpha`). |
 | `faixa_validacao_uso` | Faixa de teor **observada** na calibração vs. faixa de trabalho **declarada** no perfil da matriz (`perfil_matriz.outside_working_range`) — extrapolação silenciosa. |

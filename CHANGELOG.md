@@ -13,6 +13,16 @@ Primeira versão com etiqueta nunca movida e a primeira pensada para Release com
 Muda número, como descrito abaixo, no LOD e no LOQ, nos conjuntos escolhidos por **DUPLEX** e nas execuções com CSV **sem**
 `coluna_grupo`, que agora são recusadas no pré-voo. O Python mínimo continua 3.11.
 
+### Sinal bruto conferido na predição e no treino (2026-12-27)
+
+- Um modelo salvo aceitava como válido o espectro com sinal invertido, 100 ou 1000 vezes maior, 100 vezes menor ou
+  deslocado em +5, porque o pré-processamento remove escala e deslocamento antes do domínio de aplicabilidade. O pacote
+  do modelo passa a guardar a faixa do sinal bruto do treino; o espectro fora dela sai com `aceito = False`, sem teor e
+  com o motivo na coluna `sinal_fora_do_treino`. **Modelos salvos antes precisam ser retreinados** para ter a conferência.
+- É uma heurística do GUARACI para erro grosseiro: não detecta desvio pequeno (por exemplo, caminho óptico 25 % maior).
+- Espectro zerado ou constante no treino passa a ser achado crítico da auditoria de delineamento (o veredito diz para
+  não citar a rodada); ponto muito fora de todos os outros espectros vira aviso, com a posição da amostra.
+
 ### Rodada sem o resultado principal não sai mais como "utilizável" (2026-12-27)
 
 - Quando a quantificação não rodava (poucos teores, teores iguais, vazios ou negativos), a pré-interpretação e o

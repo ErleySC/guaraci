@@ -209,6 +209,8 @@ def export_portable_json(pkg: Dict[str, Any]) -> Dict[str, Any]:
         "ims_rip_janela": pkg.get("ims_rip_janela"),
         # Teto de saturacao do treino (opcional; ausente = nada detectado ou modelo antigo).
         **({"saturacao": pkg["saturacao"]} if pkg.get("saturacao") else {}),
+        # Faixa do sinal bruto do treino (opcional; ausente = modelo antigo, sem a conferencia).
+        **({"faixa_bruta": pkg["faixa_bruta"]} if pkg.get("faixa_bruta") else {}),
         # Conversao do sinal bruto do treino (opcional; ausente = absorbancia).
         **({"sinal_entrada": pkg["sinal_entrada"]} if pkg.get("sinal_entrada") else {}),
         "passos_preprocessamento": passos,
@@ -352,6 +354,8 @@ def predict_portable(portable: Dict[str, Any], X_new_raw: np.ndarray,
     X, _ = aplicar_no_eixo_do_modelo(
         X_interp, wn_ref, portable.get("faixas_excluir") or [],
         portable.get("normalizacao", "nenhuma"), portable.get("ims_rip_janela"))
+    from guaraci.faixa_bruta import motivos_fora_da_faixa
+    _fora = motivos_fora_da_faixa(portable.get("faixa_bruta"), X)
     for passo in portable["passos_preprocessamento"]:
         X = _aplicar_passo(passo, X)
 
@@ -391,4 +395,8 @@ def predict_portable(portable: Dict[str, Any], X_new_raw: np.ndarray,
         saida["AD_f"] = np.round(f, 3).tolist()
         saida["AD_f_crit"] = round(float(ad["f_crit"]), 3)
         saida["AD_dentro_dominio"] = (f <= ad["f_crit"]).tolist()
+    if _fora is not None:
+        saida["sinal_fora_do_treino"] = _fora
+        if "AD_dentro_dominio" in saida:
+            saida["AD_dentro_dominio"] = [d and not m for d, m in zip(saida["AD_dentro_dominio"], _fora)]
     return saida
