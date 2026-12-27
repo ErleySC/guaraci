@@ -53,8 +53,7 @@ def rodada(tmp_path_factory):
     finally:
         mp.undo()
     modelo = glob.glob(str(pasta / "**" / "modelo_plsda.joblib"), recursive=True)[0]
-    pkg = P.load_model(modelo, confiar=True)
-    return pasta, modelo, dict(pkg, identification_ensemble={})
+    return pasta, modelo, P.load_model(modelo, confiar=True)
 
 
 def _prever(pkg, df_novo, tmp_path):
@@ -65,6 +64,7 @@ def _prever(pkg, df_novo, tmp_path):
 
 def test_pacote_guarda_faixa_de_teor_e_erro_de_classe(rodada):
     _, _, pkg = rodada
+    assert not pkg.get("identification_ensemble")   # ids de grupo "A000" nao viram adulterante
     for info in pkg["regressao_por_especie"].values():
         assert info["teor_min"] <= 0.0 < info["teor_max"] <= 30.0
     erro = pkg["erro_de_classe_no_treino"]
