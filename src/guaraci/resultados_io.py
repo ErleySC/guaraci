@@ -170,8 +170,10 @@ def pls_model_metrics(modelo: PLSRegression, X: np.ndarray, Y: np.ndarray,
 def save_identifiers(rotulos: np.ndarray, pred_lab: np.ndarray,
                             scores_pls: np.ndarray, T2: np.ndarray,
                             Q: np.ndarray, t2_lim: float, q_lim: float,
-                            pasta: str) -> None:
-    """Table with IDs, true/predicted classes and per-sample diagnostics."""
+                            pasta: str, prefixo: str = "LV") -> None:
+    """Table with IDs, true/predicted classes and per-sample diagnostics.
+
+    `prefixo` nomeia as colunas de scores: "LV" (PLS-DA) ou "PC" (uma unica classe, T2/Q na PCA)."""
     n = len(rotulos)
     n_lvs_save = min(3, scores_pls.shape[1])
     dados = {
@@ -182,7 +184,7 @@ def save_identifiers(rotulos: np.ndarray, pred_lab: np.ndarray,
         "correto":        rotulos == pred_lab,
     }
     for k in range(n_lvs_save):
-        dados[f"LV{k+1}"] = scores_pls[:, k]
+        dados[f"{prefixo}{k+1}"] = scores_pls[:, k]
     dados["T2"]          = T2
     dados["T2_outlier"]  = T2 > t2_lim
     dados["Q"]           = Q

@@ -8823,7 +8823,7 @@
         "forma": "funcao"
       },
       "save_identifiers": {
-        "assinatura": "(rotulos: numpy.ndarray, pred_lab: numpy.ndarray, scores_pls: numpy.ndarray, T2: numpy.ndarray, Q: numpy.ndarray, t2_lim: float, q_lim: float, pasta: str) -> None",
+        "assinatura": "(rotulos: numpy.ndarray, pred_lab: numpy.ndarray, scores_pls: numpy.ndarray, T2: numpy.ndarray, Q: numpy.ndarray, t2_lim: float, q_lim: float, pasta: str, prefixo: str = 'LV') -> None",
         "forma": "funcao"
       },
       "save_identifiers_pca": {

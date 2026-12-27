@@ -668,6 +668,7 @@ def _leituras_outliers(r: Dict[str, Any], figs: List[str], pt: bool, pasta: str 
         return out
     itens = (("N outliers T2", "T²", "fig3_outliers"), ("N outliers Q", "Q", "fig3_outliers"),
              ("N samples outside DModX", "DModX", "fig3_outliers"))
+    espaco = "PCA" if r.get("Espaco de T2/Q") else "PLS-DA"   # uma unica classe: T2/Q vem da PCA
     for chave, nome, pref in itens:
         k = _num(r.get(chave))
         if k is None:
@@ -678,7 +679,8 @@ def _leituras_outliers(r: Dict[str, Any], figs: List[str], pt: bool, pasta: str 
         nivel = "medio" if p < _P_EXCESSO else "ok"
         out.append(Leitura(
             f"fora_{nome}", "outliers", nivel,
-            _t(pt, f"Amostras acima do limite de {nome} (95 %, modelo PLS-DA)", f"Samples above the {nome} limit (95 %, PLS-DA model)"),
+            _t(pt, f"Amostras acima do limite de {nome} (95 %, modelo {espaco})",
+               f"Samples above the {nome} limit (95 %, {espaco} model)"),
             _t(pt, f"{k} de {n} ({_pct(k / n, pt)}); esperado por acaso ~{_fmt(esperado, pt, 1)}; {_p(p, pt)}",
                f"{k} of {n} ({_pct(k / n, pt)}); expected by chance ~{_fmt(esperado, pt, 1)}; {_p(p, pt)}"),
             _t(pt, f"um limite de 95 % deixa ~5 % das amostras fora por acaso; excesso quando P(≥ {k}) < {_fmt(_P_EXCESSO, pt)} (binomial)",

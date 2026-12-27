@@ -39,6 +39,18 @@ Nenhum número do modelo muda; a rodada grava dois arquivos a mais.
 - **`Tabelas/pca_resumo.json`**: variância explicada por componente e separação das classes no plano PC1 × PC2, os
   números que o gráfico de scores e o scree desenham.
 
+### Dois resultados que não valiam (2026-12-26)
+
+- **Conjunto de uma única classe** (por exemplo, quantificação de uma só espécie): o PLS-DA não tem o que separar, os
+  scores saíam zerados e o **T² valia zero para toda amostra**, no relatório e na predição de amostra nova. T² e Q
+  passam a ser calculados na PCA (PCs até 95 % da variância, mínimo 2), o resumo diz isso em `Espaço de T2/Q`, a tabela
+  por amostra traz colunas `PC` e o modelo exportado leva esse espaço. Com duas classes ou mais nada muda. Um modelo
+  de uma classe treinado antes precisa ser treinado de novo.
+- **DD-SIMCA sem amostra de treino** (N2 em modo `puros` sem amostra pura): todas as amostras saíam como
+  "desconhecidas". Agora o resumo diz que o DD-SIMCA **não foi calibrado** (o resto da rodada sai normalmente).
+  Classe sem modelo, quando outras têm, ganha um aviso próprio. O exemplo sintético de autenticação não tem amostra
+  pura, então é o caso que ele mostra hoje.
+
 ### O modo exploratório roda só PCA (2026-12-26)
 
 Muda o que o objetivo `exploratorio` grava. Classificação e quantificação não mudam.

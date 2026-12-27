@@ -285,6 +285,14 @@ nomes amigáveis; internamente são identificados como N1/N2/N3.
   independente não há validação possível. A especificidade (rejeição de
   adulterados) permanece uma medida externa legítima.
 
+  Sem amostra de treino (modo `puros` e nenhuma amostra pura), o DD-SIMCA **não
+  é calibrado**: o resumo diz isso e nenhuma amostra é aceita ou rejeitada.
+
+- **Uma única classe no conjunto** (qualquer nível, por exemplo quantificação de
+  uma só espécie): o PLS-DA não tem o que separar, então **T² e Q são calculados
+  na PCA** (o resumo mostra `Espaço de T2/Q`), inclusive para amostras novas
+  preditas com o modelo exportado.
+
 - **N3 — Quantificação (% de adulterante).**
   Estima o teor de adulterante por **regressão PLS calibrada por espécie**
   (`pls_regression_by_species`). Reporta também as **figuras de mérito
