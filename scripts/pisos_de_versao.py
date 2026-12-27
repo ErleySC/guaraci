@@ -24,7 +24,7 @@ def pisos(pyproject: Path) -> list[str]:
     projeto = dados["project"]
     reqs = list(projeto.get("dependencies", []))
     for extra, lista in projeto.get("optional-dependencies", {}).items():
-        reqs += [r for r in lista if not r.startswith("guaraci-chemometrics")]
+        reqs += [r for r in lista if not r.startswith("guaraci-lab")]
     saida = {}
     for r in reqs:
         if "@" in r:          # dependencia por URL (ex.: spcfile @ git+...)

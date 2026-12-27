@@ -15,7 +15,7 @@ from __future__ import annotations
 import os
 import re
 from datetime import datetime
-from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
+from typing import TYPE_CHECKING, Any, Dict, List, Mapping, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -33,6 +33,8 @@ if TYPE_CHECKING:
 __all__ = [
     "pls_model_metrics",
     "save_identifiers",
+    "save_identifiers_pca",
+    "generate_pca_model_card",
     "save_model_summary",
     "append_regression_summary",
     "anexar_bloco_modelo",
@@ -75,6 +77,33 @@ def save_design_audit(pasta: str, achados: List[Dict[str, str]]) -> None:
     except OSError as e:
         logging.getLogger(__name__).warning(
             "auditoria de delineamento nao persistida em JSON: %s", e)
+
+
+#: abaixo disto o teste externo sozinho nao sustenta um numero (heuristica do programa, nao norma)
+_TESTE_MINIMO, _R2CV_MINIMO = 10, 0.5
+
+
+def motivo_teste_nao_publicavel(holdout: Optional[Mapping[str, Any]], r2cv: Any = None,
+                                lang: Optional[str] = None) -> str:
+    """Por que o RMSEP do holdout NAO deve ser apresentado como o numero publicavel ('' se nada impede).
+
+    Achado com cenario sintetico (2026-12-27): Raman com fluorescencia, R2cv negativo e 3 amostras de teste com
+    R2 = 0,96 saia rotulado "numero publicavel"."""
+    from guaraci.idioma_relatorio import t as _t
+    if not holdout:
+        return ""
+    motivos = []
+    n = holdout.get("n")
+    if n is not None and int(n) < _TESTE_MINIMO:
+        motivos.append(_t(f"o teste tem so {int(n)} amostras", f"the test set has only {int(n)} samples", lang))
+    try:
+        cv = float(r2cv)
+    except (TypeError, ValueError):
+        cv = float("nan")
+    if np.isfinite(cv) and cv < _R2CV_MINIMO:
+        motivos.append(_t(f"a validacao cruzada nao sustenta o modelo (R2cv = {cv:.2f})",
+                          f"cross-validation does not support the model (R2cv = {cv:.2f})", lang))
+    return "; ".join(motivos)
 
 
 def alerta_holdout_regressao(holdout: Optional[Dict[str, Any]], rmsecv: Any = None,
@@ -155,7 +184,8 @@ def pls_model_metrics(modelo: PLSRegression, X: np.ndarray, Y: np.ndarray,
 
     Y = np.asarray(Y, dtype=float)
     Y_cv = np.asarray(Y_cv, dtype=float)
-    Y_hat = np.asarray(modelo.predict(X), dtype=float)
+    predizer = getattr(modelo, "predict_pls", modelo.predict)   # PLS-LDA: a regressao, nao a LDA
+    Y_hat = np.asarray(predizer(X), dtype=float)
     ss_total = float(np.sum((Y - Y.mean(axis=0)) ** 2))
     if ss_total <= 0:
         return r2x, 0.0, 0.0
@@ -167,8 +197,10 @@ def pls_model_metrics(modelo: PLSRegression, X: np.ndarray, Y: np.ndarray,
 def save_identifiers(rotulos: np.ndarray, pred_lab: np.ndarray,
                             scores_pls: np.ndarray, T2: np.ndarray,
                             Q: np.ndarray, t2_lim: float, q_lim: float,
-                            pasta: str) -> None:
-    """Table with IDs, true/predicted classes and per-sample diagnostics."""
+                            pasta: str, prefixo: str = "LV") -> None:
+    """Table with IDs, true/predicted classes and per-sample diagnostics.
+
+    `prefixo` nomeia as colunas de scores: "LV" (PLS-DA) ou "PC" (uma unica classe, T2/Q na PCA)."""
     n = len(rotulos)
     n_lvs_save = min(3, scores_pls.shape[1])
     dados = {
@@ -179,7 +211,7 @@ def save_identifiers(rotulos: np.ndarray, pred_lab: np.ndarray,
         "correto":        rotulos == pred_lab,
     }
     for k in range(n_lvs_save):
-        dados[f"LV{k+1}"] = scores_pls[:, k]
+        dados[f"{prefixo}{k+1}"] = scores_pls[:, k]
     dados["T2"]          = T2
     dados["T2_outlier"]  = T2 > t2_lim
     dados["Q"]           = Q
@@ -188,6 +220,37 @@ def save_identifiers(rotulos: np.ndarray, pred_lab: np.ndarray,
         os.path.join(pasta, "amostras_identificadores.csv"),
         index=False, sep=";", decimal=",")
 
+
+def save_identifiers_pca(rotulos: np.ndarray, scores: np.ndarray, T2: np.ndarray, Q: np.ndarray,
+                         t2_lim: float, q_lim: float, pasta: str) -> None:
+    """A mesma tabela por amostra, para uma execucao so' de PCA: scores em PCs, sem classe predita."""
+    n = len(rotulos)
+    dados = {"ID": [f"S{i:03d}" for i in range(n)], "indice": np.arange(n), "classe_real": rotulos}
+    for k in range(scores.shape[1]):
+        dados[f"PC{k + 1}"] = scores[:, k]
+    dados["T2"] = T2
+    dados["T2_outlier"] = T2 > t2_lim
+    dados["Q"] = Q
+    dados["Q_outlier"] = Q > q_lim
+    pd.DataFrame(dados).to_csv(os.path.join(pasta, "amostras_identificadores.csv"),
+                               index=False, sep=";", decimal=",")
+
+
+#: Notas metodologicas de uma execucao exploratoria (so' PCA): (titulo, nota), em ingles e em portugues.
+_NOTAS_PCA: List[Tuple[str, str]] = [
+    ("Scope", "Unsupervised exploration. No model was trained to predict classes or contents, so this run "
+     "has no accuracy, cross-validation, holdout or p-value. Visual grouping in the scores is not evidence "
+     "that samples can be classified."),
+    ("T2 and Q limits", "95% limits computed on the same samples used to fit the PCA (in-sample), so Q tends "
+     "to be optimistic for new samples. A point above a limit is a sample to inspect, not to delete."),
+]
+_NOTAS_PCA_PT: List[Tuple[str, str]] = [
+    ("Alcance", "Exploracao nao supervisionada. Nenhum modelo foi treinado para prever classe ou teor, entao "
+     "esta execucao nao tem acuracia, validacao cruzada, holdout nem p-valor. Agrupamento visto nos scores "
+     "nao e' prova de que as amostras possam ser classificadas."),
+    ("Limites de T2 e Q", "Limites de 95% calculados com as mesmas amostras que ajustaram a PCA, entao o Q "
+     "tende a ser otimista para amostras novas. Ponto acima do limite e' amostra para conferir, nao para apagar."),
+]
 
 #: Notas metodologicas de transparencia (Methods section de artigo) --
 #: compartilhadas por save_model_summary (.txt) e generate_model_card (.md),
@@ -335,7 +398,9 @@ def _texto_resumo(info: Dict[str, object], lang: Optional[str] = None) -> str:
             return f"{v:.4f}" if isinstance(v, float) else str(v)
         return _i.valor_resumo(v, lang)
 
+    so_pca = info.get("Method") == "PCA"
     linhas: List[str] = ["=" * 60,
+                         T("  Resumo da PCA", "  PCA Summary", "  PCA Summary") if so_pca else
                          T("  Resumo do modelo PLS-DA", "  PLS-DA Model Summary", "  PLS-DA Model Summary"),
                          "=" * 60, ""]
     # R5-S3/M-19(b) (revisao cega 2026-09-26): o que importa para NAO citar
@@ -350,27 +415,41 @@ def _texto_resumo(info: Dict[str, object], lang: Optional[str] = None) -> str:
 
     linhas.append(T("  LEIA PRIMEIRO", "  READ FIRST", "  LEIA PRIMEIRO"))
     if _crit:
-        linhas.append(T(f"  {len(_crit)} problema(s) CRITICO(s) de delineamento -- nao cite as",
-                        f"  {len(_crit)} CRITICAL design problem(s) -- do not cite the",
-                        f"  {len(_crit)} problema(s) CRITICO(s) de delineamento -- nao cite as"))
-        linhas.append(T("  metricas abaixo antes de resolver:", "  metrics below before fixing them:",
-                        "  metricas abaixo antes de resolver:"))
+        if so_pca:
+            linhas.append(T(f"  {len(_crit)} problema(s) CRITICO(s) de delineamento (resolver antes de concluir):",
+                            f"  {len(_crit)} CRITICAL design problem(s) (fix before concluding anything):",
+                            f"  {len(_crit)} problema(s) CRITICO(s) de delineamento (resolver antes de concluir):"))
+        else:
+            linhas.append(T(f"  {len(_crit)} problema(s) CRITICO(s) de delineamento -- nao cite as",
+                            f"  {len(_crit)} CRITICAL design problem(s) -- do not cite the",
+                            f"  {len(_crit)} problema(s) CRITICO(s) de delineamento -- nao cite as"))
+            linhas.append(T("  metricas abaixo antes de resolver:", "  metrics below before fixing them:",
+                            "  metricas abaixo antes de resolver:"))
         for a in _crit:
             linhas.append(f"    - {a.get('nome', '?')}: {msg(a)}")
     else:
         linhas.append(T("  Nenhum problema critico de delineamento detectado.",
                         "  No critical design problem detected.",
                         "  Nenhum problema critico de delineamento detectado."))
-    linhas += [T("  Como ler: o desempenho fora da amostra e' o do HOLDOUT",
-                 "  How to read: out-of-sample performance is the HOLDOUT",
-                 "  Como ler: o desempenho fora da amostra e' o do HOLDOUT"),
-               T("  (linhas 'Holdout ...'); a validacao cruzada (VC) e' otimista se a",
-                 "  ('Holdout ...' lines); cross-validation (CV) is optimistic if the",
-                 "  (linhas 'Holdout ...'); a validacao cruzada (CV) e' otimista se a"),
-               T("  garantia de agrupamento for 'media' ou 'nenhuma'. Ressalvas: model_card.md.",
-                 "  grouping guarantee is 'medium' or 'none'. Caveats: model_card.md.",
-                 "  garantia de agrupamento for 'medium' ou 'none'. Ressalvas: model_card.md."),
-               ""]
+    if so_pca:
+        linhas += [T("  Analise exploratoria: so' PCA. Nao ha' modelo de classificacao nem de teor,",
+                     "  Exploratory analysis: PCA only. There is no classification or content model,",
+                     "  Analise exploratoria: so' PCA. Nao ha' modelo de classificacao nem de teor,"),
+                   T("  e nada aqui mede desempenho. Ressalvas: model_card.md.",
+                     "  and nothing here measures performance. Caveats: model_card.md.",
+                     "  e nada aqui mede desempenho. Ressalvas: model_card.md."),
+                   ""]
+    else:
+        linhas += [T("  Como ler: o desempenho fora da amostra e' o do HOLDOUT",
+                     "  How to read: out-of-sample performance is the HOLDOUT",
+                     "  Como ler: o desempenho fora da amostra e' o do HOLDOUT"),
+                   T("  (linhas 'Holdout ...'); a validacao cruzada (VC) e' otimista se a",
+                     "  ('Holdout ...' lines); cross-validation (CV) is optimistic if the",
+                     "  (linhas 'Holdout ...'); a validacao cruzada (CV) e' otimista se a"),
+                   T("  garantia de agrupamento for 'media' ou 'nenhuma'. Ressalvas: model_card.md.",
+                     "  grouping guarantee is 'medium' or 'none'. Caveats: model_card.md.",
+                     "  garantia de agrupamento for 'medium' ou 'none'. Ressalvas: model_card.md."),
+                   ""]
     escalares = [(k, v) for k, v in info.items() if not isinstance(v, (dict, list))]
     estruturados = {k: v for k, v in info.items() if isinstance(v, (dict, list))}
     if canonico:
@@ -414,7 +493,10 @@ def _texto_resumo(info: Dict[str, object], lang: Optional[str] = None) -> str:
                     "  Methodological Notes (for article peer review)",
                     "  Methodological Notes (for article peer review)"))
     linhas.append("-" * 60)
-    notas = _NOTAS_METODOLOGICAS_PT if (not canonico and not en) else _NOTAS_METODOLOGICAS
+    if so_pca:
+        notas = _NOTAS_PCA_PT if (not canonico and not en) else _NOTAS_PCA
+    else:
+        notas = _NOTAS_METODOLOGICAS_PT if (not canonico and not en) else _NOTAS_METODOLOGICAS
     for title, note in notas:
         linhas.append("")
         linhas.append(f"  [{title}]")
@@ -519,6 +601,42 @@ def anexar_bloco_modelo(pasta: str, titulo: Tuple[str, str],
             print(f"  [AVISO] Nao foi possivel anexar '{titulo[0]}' ao model card: {e}")
 
 
+def _texto(pt: str, en: str) -> str:
+    from guaraci.idioma_relatorio import t as _t
+    return _t(pt, en)
+
+
+def _origem_erro(fom: Dict[str, Any], lang: str) -> str:
+    """Diz de onde veio o erro de concentracao que entrou no LOD."""
+    informado = float(fom.get("erro_referencia") or 0.0)
+    if informado > 0:
+        return (f"erro de referencia informado: {informado:.3g}" if lang == "pt"
+                else f"stated reference error: {informado:.3g}")
+    usado = float(fom.get("erro_concentracao_usado", float("nan")))
+    if not np.isfinite(usado):
+        return "erro de referencia: nao informado" if lang == "pt" else "reference error: not stated"
+    return (f"erro de referencia nao informado; usado o RMSEC: {usado:.3g}" if lang == "pt"
+            else f"reference error not stated; RMSEC used: {usado:.3g}")
+
+
+def ressalva_lod(lod: Any, *erros: Any, lang: Optional[str] = None) -> Optional[str]:
+    """Frase de ressalva quando o LOD fica abaixo do erro de predicao (RMSECV, RMSEP ou RMSEP do holdout):
+    o modelo nao distingue teores menores que o proprio erro, entao esse LOD nao pode ser citado. None se nao ha' caso."""
+    def _f(v: Any) -> float:
+        try:
+            x = float(v)
+        except (TypeError, ValueError):
+            return float("nan")
+        return x if np.isfinite(x) else float("nan")
+    validos = [e for e in (_f(v) for v in erros) if not np.isnan(e)]
+    if np.isnan(_f(lod)) or not validos or _f(lod) >= max(validos):
+        return None
+    from guaraci.idioma_relatorio import t as _t
+    return _t(f"LOD {_f(lod):.3g} abaixo do erro de predicao ({max(validos):.3g}): nao o cite como limite de deteccao.",
+              f"LOD {_f(lod):.3g} is below the prediction error ({max(validos):.3g}): do not cite it as a detection limit.",
+              lang)
+
+
 def append_regression_summary(
         pasta: str,
         pooled: Optional[Dict[str, object]] = None,
@@ -570,10 +688,16 @@ def append_regression_summary(
         linhas.append("    (RMSEP acima = validacao INTERNA: split 70/30 dos dados de")
         linhas.append("     treino, n pequeno; nao e' o numero publicavel.)")
         if holdout is not None:
+            _fraco = motivo_teste_nao_publicavel(holdout, pooled.get('r2cv'))
             linhas.append(
                 f"    RMSEP (holdout) : {_fmt(holdout.get('rmsep'))}"
                 f"   n={holdout.get('n')}  R2={_fmt(holdout.get('r2'), 3)}  "
-                f"bias={_fmt(holdout.get('bias'), 3)}   <- numero publicavel")
+                f"bias={_fmt(holdout.get('bias'), 3)}"
+                + ("" if _fraco else "   <- numero publicavel"))
+            if _fraco:
+                from guaraci.idioma_relatorio import t as _t
+                _rot = _t("NAO PUBLICAVEL", "NOT PUBLISHABLE")
+                linhas.append(f"      [{_rot}] {_fraco}")
             _alerta = alerta_holdout_regressao(holdout, pooled.get('rmsecv'))
             if _alerta:
                 linhas.append(f"      [{'ALERT' if _alerta.startswith('THE') else 'ALERTA'}] {_alerta}")
@@ -611,8 +735,8 @@ def append_regression_summary(
                 f"{_fmt(t.get('lod'), 2):>7s} {_fmt(t.get('loq'), 2):>7s} "
                 f"{_fmtg(t.get('sensibilidade')):>7s} "
                 f"{_fmt(t.get('seletividade_media'), 3):>6s}")
-            # Bloco 12: LOD/LOQ nunca isolado -- IC (Allegrini & Olivieri
-            # 2014, ver chemometric_stats.regression_figures_of_merit) +
+            # Bloco 12: LOD/LOQ nunca isolado -- IC do ruido (construcao do GUARACI,
+            # ver chemometric_stats.regression_figures_of_merit) +
             # faixa/desvio-padrao do conjunto de VALIDACAO logo abaixo.
             _lod = t.get("lod")
             if t.get("lod_ic_baixo") is not None and isinstance(_lod, (int, float, np.number)) \
@@ -628,6 +752,14 @@ def append_regression_summary(
                     f"validacao: [{_fmt(t.get('validacao_teor_min'), 2)}, "
                     f"{_fmt(t.get('validacao_teor_max'), 2)}] "
                     f"DP={_fmt(t.get('validacao_teor_dp'), 2)}")
+                linhas.append("      " + _texto(
+                    f"Faixa do LOD conforme o fundo: {_fmt(t.get('lod_min'), 2)} a {_fmt(t.get('lod'), 2)}; "
+                    f"{_origem_erro(t, 'pt')}",
+                    f"LOD range over sample background: {_fmt(t.get('lod_min'), 2)} to {_fmt(t.get('lod'), 2)}; "
+                    f"{_origem_erro(t, 'en')}"))
+            _ressalva = ressalva_lod(t.get("lod"), t.get("rmsecv"), t.get("rmsep"))
+            if _ressalva:
+                linhas.append(f"      [!] {_ressalva}")
             # T1 (rodada multiagente 2026-09-10, Passo 202): margem de
             # predicao conforme por especie (conformal.conformal_margin_
             # regression) -- so' reporta numero quando alcancavel; senao
@@ -647,11 +779,17 @@ def append_regression_summary(
         linhas.append("")
         linhas.append("  Figures of merit (single pooled model):")
         linhas.append(f"    LOD .......: {_fmt(fom_pooled.get('lod'), 2)}")
+        linhas.append("    " + _texto(f"LOD minimo: {_fmt(fom_pooled.get('lod_min'), 2)}  ({_origem_erro(fom_pooled, 'pt')})",
+                                      f"Lower LOD: {_fmt(fom_pooled.get('lod_min'), 2)}  ({_origem_erro(fom_pooled, 'en')})"))
         linhas.append(f"    LOQ .......: {_fmt(fom_pooled.get('loq'), 2)}")
         linhas.append(f"    SEN .......: {_fmtg(fom_pooled.get('sensibilidade'))}")
         linhas.append(f"    gamma .....: {_fmt(fom_pooled.get('sensibilidade_analitica'), 2)}")
         linhas.append(f"    SEL .......: {_fmt(fom_pooled.get('seletividade_media'), 3)}")
         linhas.append(f"    delta_x ...: {_fmtg(fom_pooled.get('delta_x_ruido'))}")
+        _ressalva = ressalva_lod(fom_pooled.get("lod"), (pooled or {}).get("rmsecv"), (pooled or {}).get("rmsep"),
+                                 (holdout or {}).get("rmsep"))
+        if _ressalva:
+            linhas.append(f"    [!] {_ressalva}")
     linhas.append("")
     linhas.append("  LOD, LOQ, RMSEP and the validation range are in the unit of the reference concentration.")
     linhas.append("  Note: LOD/LOQ/SEN require physical replicates (mae_id) to")
@@ -869,6 +1007,140 @@ def _md_tabela(linhas: List[Tuple[str, str]],
     for k, v in linhas:
         out.append(f"| {_esc(k)} | {_esc(v)} |")
     return "\n".join(out)
+
+
+def _bloco_amostras_excluidas(cfg: Any, T: Any) -> List[str]:
+    """Aviso do model card quando `excluir_amostras` tirou amostras a mao (tela Explorar amostras do web).
+    Vazio quando nada foi excluido. Os ids sao `#posicao@impressao` (impressao = hash curto do espectro), nunca nomes de arquivo."""
+    info = getattr(cfg, "exclusao_amostras_info", None) or {}
+    ids = list(info.get("ids") or [])
+    if not ids:
+        return []
+    lista = ", ".join(ids[:30]) + (" ..." if len(ids) > 30 else "")
+    return [
+        T("> ## ⚠️ AMOSTRAS EXCLUIDAS A MAO", "> ## ⚠️ SAMPLES EXCLUDED BY HAND"),
+        ">",
+        T(f"> {len(ids)} de {info.get('n_total', '?')} espectros sairam da analise antes da particao "
+          f"(`excluir_amostras`): {lista}. Motivo declarado: {info.get('motivo', '-')}.",
+          f"> {len(ids)} of {info.get('n_total', '?')} spectra left the analysis before the split "
+          f"(`excluir_amostras`): {lista}. Stated reason: {info.get('motivo', '-')}."),
+        ">",
+        T("> Excluir amostras depois de ver um resultado e' risco de vies de selecao: as metricas abaixo valem para "
+          "o conjunto que sobrou, e quem le precisa saber quando e por que a exclusao foi feita.",
+          "> Excluding samples after seeing a result risks selection bias: the metrics below hold for the remaining "
+          "set, and readers need to know when and why the exclusion was made."),
+        "",
+    ]
+
+
+def generate_pca_model_card(pasta: str, cfg: "Config", resumo: Dict[str, object],
+                            hw: Dict[str, Any], classes_unicas: np.ndarray) -> None:
+    """`model_card.md` de uma execucao so' de PCA: descreve a exploracao, sem algoritmo supervisionado,
+    metricas de desempenho ou uso preditivo."""
+    from guaraci import idioma_relatorio as _i18n
+    from guaraci.perfil_matriz import cfg_profile
+    lang = _i18n.idioma()
+
+    def T(pt: str, en: str) -> str:
+        return _i18n.t(pt, en, lang)
+
+    def R(chave: str) -> str:
+        return _i18n.rotulo_linha_resumo(chave, lang).strip()
+
+    perfil = cfg_profile(cfg)
+    voc = _i18n.vocabulario(perfil.vocabulario, lang)
+    matriz = re.sub(r"^(a|o|as|os|the)\s+", "", voc["matriz"].strip(), flags=re.IGNORECASE)
+    faixa_rot, faixa_val = _faixa_do_resumo(resumo)
+    if lang == "en":
+        faixa_rot = faixa_rot.replace("Faixa espectral", "Spectral range")
+    linhas: List[str] = [
+        f"# Model Card -- GUARACI v{__version__}",
+        "",
+        T(f"*Gerado automaticamente em {datetime.now():%Y-%m-%d %H:%M}. Descreve UMA execucao exploratoria "
+          "(PCA); nao ha' modelo preditivo nesta pasta.*",
+          f"*Generated automatically on {datetime.now():%Y-%m-%d %H:%M}. Describes ONE exploratory run (PCA); "
+          "there is no predictive model in this folder.*"),
+        "",
+    ]
+    if cfg.mode == "sintetico":
+        linhas += [f"> ## ⚠️ {T('EXECUTADO COM', 'RUN ON')} "
+                   f"{T(MARCADOR_DADOS_SINTETICOS, MARCADOR_DADOS_SINTETICOS_EN)}",
+                   ">",
+                   T("> Espectros gerados pelo programa, nao medidos. Use apenas para testar o funcionamento.",
+                     "> Spectra generated by the program, not measured. Use only to check that it runs."),
+                   ""]
+    linhas += _bloco_amostras_excluidas(cfg, T)
+    achados = resumo.get("auditoria_delineamento")
+    achados = [a for a in achados if isinstance(a, dict)] if isinstance(achados, list) else []
+    criticos = [a for a in achados if a.get("severidade") == "critico"]
+    linhas += [T(MARCADOR_LEIA_PRIMEIRO, MARCADOR_LEIA_PRIMEIRO_EN), ""]
+    if criticos:
+        linhas += [T(f"**{len(criticos)} problema(s) CRITICO(s) no delineamento — resolva antes de concluir:**",
+                     f"**{len(criticos)} CRITICAL design problem(s) — fix before concluding anything:**"), ""]
+        linhas += [f"- **`{a['nome']}`**: {_i18n.achado(a['mensagem'], lang)}" for a in criticos]
+    else:
+        linhas += [T("Nenhum problema critico de delineamento detectado.", "No critical design problem detected.")]
+    linhas += [
+        "",
+        T("## 1. Detalhes da analise", "## 1. Analysis details"),
+        "",
+        _md_tabela([
+            (T("Versao", "Version"), __version__),
+            (T("Tipo de analise", "Analysis type"), T("Exploratoria (nao supervisionada)",
+                                                      "Exploratory (unsupervised)")),
+            (T("Algoritmo", "Algorithm"), T("PCA (analise de componentes principais)",
+                                            "PCA (Principal Component Analysis)")),
+            (T("Pre-processamento", "Pre-processing"),
+             _i18n.preprocessamento(resumo.get("Pre-processamento", "-"), lang)),
+            (T("Perfil de tecnica", "Technique profile"), _perfil_txt(perfil, lang)),
+            (T("Matriz", "Matrix"), matriz),
+            (faixa_rot, faixa_val),
+            *([(T("Saturacao do detector", "Detector saturation"), str(resumo["Saturacao do detector"]))]
+              if resumo.get("Saturacao do detector") else []),
+            (T("Tag de execucao", "Run tag"), str(resumo.get("Tag", "-"))),
+            (T("Licenca", "License"), "GPL-3.0-or-later"),
+            (T("Repositorio", "Repository"), REPO_URL.split("://", 1)[1]),
+        ]),
+        "",
+        T("## 2. Uso pretendido", "## 2. Intended use"),
+        "",
+        T("Ver como as amostras se distribuem, quais variaveis explicam essa distribuicao e quais amostras "
+          "destoam. Nao serve para classificar, autenticar ou quantificar amostras novas.",
+          "To see how samples spread, which variables explain that spread and which samples stand out. It "
+          "cannot classify, authenticate or quantify new samples."),
+        "",
+        T("## 3. Resultado da PCA", "## 3. PCA results"),
+        "",
+        _md_tabela([(R(k), f"{v:.4g}" if isinstance(v, float) else str(v)) for k, v in resumo.items()
+                    if k.startswith(("PCs ", "Variancia ", "Hotelling", "Q-residual", "N outliers"))]),
+        "",
+        T("## 4. Dados", "## 4. Data"),
+        "",
+        _md_tabela([(T("Classes/especies", "Classes/species"), ", ".join(str(c) for c in classes_unicas))]
+                   + [(R(k), str(resumo.get(k, "-")))
+                      for k in ("Total samples", "Total variables", "Total classes", "NaN integrity",
+                                "Integridade Inf", "Constant variables", "Exact duplicates")]),
+    ]
+    if achados:
+        icone = ({"ok": "OK", "aviso": "WARNING", "critico": "CRITICAL", "silenciado": "SILENCED"}
+                 if lang == "en" else
+                 {"ok": "OK", "aviso": "AVISO", "critico": "CRITICO", "silenciado": "SILENCIADO"})
+        linhas += ["", T("## Auditoria de Delineamento", "## Design Audit"), "",
+                   _md_tabela([(f"`{a['nome']}`",
+                                f"[{icone.get(a['severidade'], a['severidade'].upper())}] "
+                                f"{_i18n.achado(a['mensagem'], lang)}") for a in achados],
+                              cabecalho=(T("Checagem", "Check"), T("Resultado", "Result")))]
+    linhas += ["", T("## Ressalvas", "## Caveats"), ""]
+    for titulo, nota in (_NOTAS_PCA if lang == "en" else _NOTAS_PCA_PT):
+        linhas.append(f"- **{titulo}:** {nota}")
+    ef = resumo.get("parametros_efetivos")
+    if isinstance(ef, dict) and ef:
+        linhas += ["", T("## Parametros efetivos desta execucao", "## Effective parameters of this run"), "",
+                   _md_tabela([(f"`{k}`", _valor_parametro(v, lang)) for k, v in ef.items()
+                               if k != "ajustes_hardware"],
+                              cabecalho=(T("Parametro", "Parameter"), T("Valor", "Value")))]
+    with open(os.path.join(pasta, "model_card.md"), "w", encoding="utf-8") as f:
+        f.write("\n".join(linhas) + "\n")
 
 
 def generate_model_card(pasta: str, cfg: "Config", resumo: Dict[str, object],
@@ -1124,6 +1396,7 @@ def generate_model_card(pasta: str, cfg: "Config", resumo: Dict[str, object],
             (R("Imbalance ratio"), f"{resumo.get('Imbalance ratio', 'n/a')}"),
         ]),
         "",
+        *_bloco_amostras_excluidas(cfg, T),
         T("## 4. Metricas de Desempenho (validacao cruzada)",
           "## 4. Performance Metrics (cross-validation)"),
         "",
@@ -1346,9 +1619,12 @@ def append_regression_model_card(
                "R2val (single pooled model, internal validation)"), _fmt(pooled.get("r2v"), 4)),
         ]
         if holdout is not None:
+            _fraco = motivo_teste_nao_publicavel(holdout, pooled.get("r2cv"))
+            _selo_pt = f"NAO publicavel: {_fraco}" if _fraco else "numero publicavel"
+            _selo_en = f"NOT publishable: {_fraco}" if _fraco else "publishable number"
             _linhas_pooled.append(
-                (T(f"RMSEP (HOLDOUT, n={holdout.get('n')}) -- numero publicavel",
-                   f"RMSEP (HOLDOUT, n={holdout.get('n')}) -- publishable number"),
+                (T(f"RMSEP (HOLDOUT, n={holdout.get('n')}) -- {_selo_pt}",
+                   f"RMSEP (HOLDOUT, n={holdout.get('n')}) -- {_selo_en}"),
                  _fmt(holdout.get("rmsep"), 3)))
             _linhas_pooled.append(
                 (T("R2 (holdout)", "R2 (holdout)"), _fmt(holdout.get("r2"), 3)))
@@ -1368,8 +1644,8 @@ def append_regression_model_card(
                 return base
             _conf = t.get("lod_ic_confianca")
             _conf_txt = f"{_conf * 100:.0f}%" if _conf is not None else "?"
-            # Bloco 12: LOD/LOQ nunca isolado -- IC (Allegrini & Olivieri
-            # 2014) + faixa/desvio-padrao do conjunto de VALIDACAO juntos.
+            # Bloco 12: LOD/LOQ nunca isolado -- IC do ruido (construcao do GUARACI,
+            # 2014 nao e' esta formula) + faixa/desvio-padrao da VALIDACAO juntos.
             return (f"{base} | {T('IC', 'CI')}({_conf_txt})=[{_fmt(t.get('lod_ic_baixo'), 2)}-"
                     f"{_fmt(t.get('lod_ic_alto'), 2)}]/"
                     f"[{_fmt(t.get('loq_ic_baixo'), 2)}-"
@@ -1378,12 +1654,15 @@ def append_regression_model_card(
                     f"{_fmt(t.get('validacao_teor_max'), 2)}] "
                     f"({T('DP', 'SD')}={_fmt(t.get('validacao_teor_dp'), 2)})")
 
-        linhas += ["", T("**Figuras de merito por especie "
-                         "(Valderrama, Braga & Poppi, 2009; IC do LOD/LOQ: "
-                         "Allegrini & Olivieri, 2014):**",
-                         "**Figures of merit per species "
-                         "(Valderrama, Braga & Poppi, 2009; LOD/LOQ CI: "
-                         "Allegrini & Olivieri, 2014):**"), "",
+        artigo = any(np.isfinite(float(str(t.get("lod_min", "nan")))) for t in tabela_especie)
+        nota_pt = ("LOD/LOQ: limite superior de Allegrini & Olivieri, 2014" if artigo
+                   else "LOD/LOQ so' com o ruido de replica, sem alavancagem nem erro de referencia")
+        nota_en = ("LOD/LOQ: upper limit of Allegrini & Olivieri, 2014" if artigo
+                   else "LOD/LOQ from replicate noise only, without leverage or reference error")
+        linhas += ["", T(f"**Figuras de merito por especie (SEN/SEL: Valderrama, Braga & Poppi, 2009; {nota_pt}; "
+                         "o IC e' a incerteza do ruido de replica):**",
+                         f"**Figures of merit per species (SEN/SEL: Valderrama, Braga & Poppi, 2009; {nota_en}; "
+                         "the CI is the uncertainty of the replicate noise):**"), "",
                    _md_tabela([
                        (str(t.get("especie", "")), _linha_especie(t))
                        for t in tabela_especie
@@ -1394,6 +1673,14 @@ def append_regression_model_card(
             ("LOQ", _fmt(fom_pooled.get('loq'), 2)),
             (T("Sensibilidade (SEN)", "Sensitivity (SEN)"), _fmt(fom_pooled.get("sensibilidade"), 3)),
         ]))
+
+    avisos = [f"{t.get('especie', '')}: {r}" for t in (tabela_especie or [])
+              if (r := ressalva_lod(t.get("lod"), t.get("rmsecv"), t.get("rmsep")))]
+    if fom_pooled is not None:
+        r = ressalva_lod(fom_pooled.get("lod"), (pooled or {}).get("rmsecv"), (pooled or {}).get("rmsep"),
+                         (holdout or {}).get("rmsep"))
+        avisos += [r] if r else []
+    linhas += ["", *(f"**[!]** {a}" for a in avisos)] if avisos else []
 
     try:
         with open(caminho, "a", encoding="utf-8") as f:

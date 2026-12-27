@@ -14,6 +14,9 @@
 # .json — trocar de versão pode mudar valores numéricos (ver docs/cientifico/validacao_numerica.md
 # sobre o Q2 e o scikit-learn).
 #
+# 2026-12-26: colorcet, colorspacious e glasbey (extra `cores`) entraram a mao; a resolucao foi
+# conferida com `pip install --dry-run`, sem rodar a suite neste lock.
+#
 # Citar como: "Resultados obtidos com Guaraci vX.Y.Z no ambiente descrito em
 # requirements-lock.txt." Regenerar a cada corte de versão citável.
 #
@@ -38,6 +41,8 @@ charset-normalizer==3.5.1
 click==8.5.0
 cloudpickle==3.1.2
 colorama==0.4.6
+colorcet==3.2.1
+colorspacious==1.1.2
 contourpy==1.3.3
 coverage==7.16.0
 cycler==0.12.1
@@ -45,6 +50,7 @@ defusedxml==0.7.1
 et_xmlfile==2.0.0
 fonttools==4.64.0
 fpdf2==2.8.8
+glasbey==0.4.0
 h11==0.16.0
 h5py==3.16.0
 httptools==0.8.0

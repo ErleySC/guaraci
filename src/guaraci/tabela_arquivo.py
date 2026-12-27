@@ -59,6 +59,10 @@ def _ler_excel(caminho: str, planilha: str, nrows: Optional[int]) -> pd.DataFram
                 print(f"[INFO] {base}: {len(nomes)} planilhas ({', '.join(nomes)}); lida a primeira, '{alvo}'. "
                       f"Para outra, use arquivo_variavel_dados.")
         df = pd.read_excel(xl, sheet_name=alvo, nrows=nrows)
+        cab = pd.read_excel(xl, sheet_name=alvo, header=None, nrows=1)
+        if len(cab):
+            from guaraci.csv_robusto import recusar_repetidos
+            recusar_repetidos([_cabecalho(c) for c in cab.iloc[0].tolist()])
     df.columns = [_cabecalho(c) for c in df.columns]
     return df
 

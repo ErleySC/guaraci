@@ -6,7 +6,8 @@ com pedacos em portugues. Agora o texto fixo dos relatorios passa por aqui e sai
 da sessao:
 
 - `idioma()` -- "pt" ou "en": a variavel GUARACI_IDIOMA (que o menu grava ao trocar o idioma com
-  [I]); sem ela, portugues.
+  [I]); sem ela, o idioma escolhido com [I]; sem ele, portugues se o sistema estiver em portugues,
+  senao ingles.
 - `t(pt, en)` -- escolhe a frase.
 - `rotulo_resumo(chave)` -- rotulo das chaves do resumo_modelo.txt (que continuam as mesmas: sao
   lidas por regex por outros modulos e por execucoes antigas).
@@ -26,7 +27,7 @@ from pathlib import Path
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
-__all__ = ["idioma", "t", "rotulo_resumo", "valor", "achado", "contrair", "vocabulario", "preprocessamento",
+__all__ = ["idioma", "idioma_do_sistema", "t", "rotulo_resumo", "valor", "achado", "contrair", "vocabulario", "preprocessamento",
            "titulo_figura", "TITULOS_FIGURA",
            "ROTULOS_RESUMO", "PALAVRAS_SO_PT", "PALAVRAS_SO_EN", "vazamentos"]
 
@@ -40,15 +41,33 @@ def idioma_escolhido() -> Optional[str]:
     return {"EN": "en", "PT": "pt"}.get(bruto.upper())
 
 
+def idioma_do_sistema() -> Optional[str]:
+    """'pt' quando o sistema esta' em portugues (LC_ALL, LC_MESSAGES, LANG ou o locale do Python, que no Windows
+    vem como 'Portuguese_Brazil'); senao None. Usado so' quando ninguem escolheu idioma: antes o padrao era sempre
+    ingles, mesmo num Linux Mint ou Windows em portugues."""
+    import locale
+    candidatos = [os.environ.get(v, "") for v in ("LC_ALL", "LC_MESSAGES", "LANG")]
+    try:
+        candidatos.append(str(locale.getlocale()[0] or ""))
+    except (ValueError, TypeError):  # locale malformado no ambiente: ignora, cai no proximo criterio
+        pass
+    for c in candidatos:
+        c = c.strip().lower()
+        if not c or c in ("c", "posix") or c.startswith("c."):
+            continue
+        return "pt" if (c.startswith("pt") or c.startswith("portuguese")) else None
+    return None
+
+
 def idioma(lang: Optional[str] = None) -> str:
     """'pt' ou 'en', o mesmo para menu, mensagens, relatorios e figuras.
 
     `lang` explicito vence; senao GUARACI_IDIOMA; senao o idioma escolhido com [I] no menu; senao
-    ingles -- o mesmo padrao do menu, para quem nunca escolheu nao ver menu num idioma e relatorio
-    em outro."""
+    o idioma do sistema quando ele e' portugues; senao ingles -- o mesmo padrao do menu, para quem
+    nunca escolheu nao ver menu num idioma e relatorio em outro."""
     bruto = lang if lang is not None else os.environ.get("GUARACI_IDIOMA", "")
     if not str(bruto or "").strip():
-        bruto = idioma_escolhido() or "en"
+        bruto = idioma_escolhido() or idioma_do_sistema() or "en"
     return "en" if str(bruto).strip().lower().startswith("en") else "pt"
 
 
@@ -117,7 +136,7 @@ def rotulo_resumo(chave: str, lang: Optional[str] = None) -> str:
 _HOLDOUT_BCA: Dict[str, Tuple[str, str]] = {"Bal.acc": ("Acuracia balanceada", "Balanced accuracy"),
                                             "Accuracy": ("Acuracia", "Accuracy")}
 
-_VALORES: Dict[str, str] = {"sim": "yes", "nao": "no", "não": "no", "nenhuma": "none",
+_VALORES: Dict[str, str] = {"exploratorio": "exploratory", "sim": "yes", "nao": "no", "não": "no", "nenhuma": "none",
                             "nenhum": "none", "faixa toda util": "whole range usable"}
 _VALORES_PT: Dict[str, str] = {"yes": "sim", "no": "nao", "none": "nenhuma",
                                "true": "sim", "false": "nao"}
@@ -488,6 +507,10 @@ _ROTULOS_SO_RESUMO: Dict[str, Tuple[str, str]] = {
     "Input mode": ("Modo de entrada", "Input mode"),
     "Grouping guarantee": ("Garantia de agrupamento", "Grouping guarantee"),
     "Method": ("Metodo", "Method"),
+    "Objetivo": ("Objetivo", "Objective"),
+    "PCs calculados": ("PCs calculados", "PCs computed"),
+    "Variancia acumulada (%)": ("Variancia acumulada (%)", "Cumulative variance (%)"),
+    "PCs usados em T2/Q": ("PCs usados em T2/Q", "PCs used for T2/Q"),
     "Pre-processamento": ("Pre-processamento", "Preprocessing"),
     "Tecnica (perfil)": ("Tecnica (perfil)", "Technique (profile)"),
     "Faixas excluidas": ("Faixas excluidas", "Excluded ranges"),
@@ -520,6 +543,8 @@ _ROTULOS_SO_RESUMO: Dict[str, Tuple[str, str]] = {
     "Conformal classif. alcancavel": ("Conformal (classificacao) alcancavel", "Conformal (classification) reachable"),
     "Conformal classif. cobertura": ("Conformal (classificacao): cobertura", "Conformal (classification): coverage"),
     "Conformal classif. n_grupos": ("Conformal (classificacao): grupos", "Conformal (classification): groups"),
+    "DD-SIMCA": ("DD-SIMCA", "DD-SIMCA"),
+    "Espaco de T2/Q": ("Espaco de T2/Q", "T2/Q space"),
     "DD-SIMCA n_components": ("DD-SIMCA: componentes", "DD-SIMCA: components"),
     "DD-SIMCA n_desconhecidos": ("DD-SIMCA: desconhecidas", "DD-SIMCA: unknown"),
     "DD-SIMCA n_ambiguos": ("DD-SIMCA: ambiguas", "DD-SIMCA: ambiguous"),
@@ -555,6 +580,7 @@ _ROTULOS_SO_RESUMO: Dict[str, Tuple[str, str]] = {
 #: chaves montadas com o nome da classe: (regex, PT, EN) com \1 = classe.
 _ROTULOS_DINAMICOS: List[Tuple[str, str, str]] = [
     (r"^(\s*)AUC (.+)$", r"\1AUC \2", r"\1AUC \2"),
+    (r"^Variancia PC(\d+) \(%\)$", r"Variancia PC\1 (%)", r"Variance PC\1 (%)"),
     (r"^(\s*)Acc (.+)$", r"\1Acuracia \2", r"\1Accuracy \2"),
     (r"^(\s*)T2-outliers (.+)$", r"\1Outliers T2 \2", r"\1T2 outliers \2"),
     (r"^DD-SIMCA (.+) sens\(LOGO\)/esp$", r"DD-SIMCA \1: sens. (LOGO) / esp.", r"DD-SIMCA \1: sens. (LOGO) / spec."),
@@ -634,6 +660,18 @@ _VALORES_RESUMO: List[Tuple[str, str, str]] = [
     (r"Applicability domain calibrated with few grupos \(amostras fisicas\) per",
      "Applicability domain calibrated with few groups (physical samples) per",
      "Applicability domain calibrated with few groups (physical samples) per"),
+    (r"^PCA, (\d+) PCs \(uma unica classe: o PLS-DA nao separa nada\)$", r"\g<0>",
+     r"PCA, \1 PCs (a single class: PLS-DA has nothing to separate)"),
+    (r"^NAO calibrado: nenhuma classe tem (amostras puras|amostras) suficientes para treinar o modelo; nenhuma "
+     r"amostra foi autenticada nem rejeitada\.$", r"\g<0>",
+     r"NOT calibrated: no class has enough \1 to train the model; no sample was authenticated or rejected."),
+    (r"^NOT calibrated: no class has enough amostras puras ", "NOT calibrated: no class has enough pure samples ",
+     "NOT calibrated: no class has enough pure samples "),
+    (r"^NOT calibrated: no class has enough amostras ", "NOT calibrated: no class has enough samples ",
+     "NOT calibrated: no class has enough samples "),
+    (r"^sem modelo \(amostras de treino insuficientes\): as amostras desta classe nao foram autenticadas nem "
+     r"rejeitadas$", r"\g<0>",
+     "no model (too few training samples): samples of this class were neither authenticated nor rejected"),
     (r"^(N\d) \((.+)\)$", r"\1 (\2)", r"\1 (\2)"),   # nivel: o nome vem de _NIVEL_NOME (tratado abaixo)
     (r"(\d+) vars \| (\d+) LVs", r"\1 variaveis | \2 VLs", r"\1 vars | \2 LVs"),
     (r"\((\d+) vars, ", r"(\1 variaveis, ", r"(\1 vars, "),

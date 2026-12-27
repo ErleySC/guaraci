@@ -650,6 +650,16 @@ def predict_samples(pkg: Dict, X_new_raw: np.ndarray,
         X_q = X_proc
     Q_new  = np.sum((X_q - X_rec) ** 2, axis=1)
 
+    # Treino de UMA unica classe: o PLS-DA e' degenerado (T2 sempre zero); o pipeline calibrou T2/Q na PCA.
+    espaco = pkg.get("t2q_pca")
+    if espaco is not None:
+        media = np.asarray(espaco["media"], dtype=float)
+        cargas = np.asarray(espaco["cargas"], dtype=float)
+        var_t = np.asarray(espaco["var_t"], dtype=float)
+        T_pc = (X_proc - media) @ cargas.T
+        T2_new = np.sum((T_pc ** 2) / var_t, axis=1)
+        Q_new = np.sum((X_proc - media - T_pc @ cargas) ** 2, axis=1)
+
     # UCL do pacote (gerado pelo pipeline v25+). O T2 tem fallback legitimo
     # -- e' derivavel dos scores de TREINO, que viajam dentro do modelo.
     t2_ucl = float(pkg.get("t2_ucl", np.percentile(
@@ -950,7 +960,11 @@ def quantify_sample(pkg: Dict[str, Any], X_interp_amostra: np.ndarray,
     # pipeline desta especie (ver pipeline.pls_regression_by_species) --
     # `.get` porque pacotes salvos ANTES do Bloco 24 nao tem essas chaves.
     lod, loq = info.get("lod"), info.get("loq")
-    faixa = (_faixa_decisao(teor, lod, loq)
+    # "Nao detectavel" so' abaixo do LOD minimo: entre o minimo e o maximo o artigo (Allegrini &
+    # Olivieri 2014, "Decision Rules") nao decide. Pacotes antigos nao tem lod_min.
+    lod_min = info.get("lod_min")
+    limiar = lod_min if lod_min is not None and np.isfinite(lod_min) else lod
+    faixa = (_faixa_decisao(teor, limiar, loq)
              if lod is not None and loq is not None else None)
 
     # T1: intervalo de predicao conforme, persistido por especie em

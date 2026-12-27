@@ -330,6 +330,13 @@
       "opcoes": null,
       "tipo": "int"
     },
+    "erro_referencia": {
+      "attr": "erro_referencia",
+      "max": 1000000.0,
+      "min": 0.0,
+      "opcoes": null,
+      "tipo": "float"
+    },
     "espectro_max_pontos": {
       "attr": "espectro_max_pontos",
       "max": 10000000,
@@ -351,6 +358,27 @@
         "osc"
       ],
       "tipo": "list"
+    },
+    "excluir_amostras": {
+      "attr": "exclude_samples",
+      "max": null,
+      "min": null,
+      "opcoes": null,
+      "tipo": "list"
+    },
+    "excluir_amostras_motivo": {
+      "attr": "exclude_samples_reason",
+      "max": null,
+      "min": null,
+      "opcoes": null,
+      "tipo": "str"
+    },
+    "excluir_amostras_total": {
+      "attr": "exclude_samples_total",
+      "max": 10000000,
+      "min": 0,
+      "opcoes": null,
+      "tipo": "int"
     },
     "excluir_classes": {
       "attr": "exclude_classes",
@@ -2408,6 +2436,16 @@
         "forma": "funcao"
       }
     },
+    "cartao_resultado": {
+      "VEREDITOS": {
+        "forma": "constante",
+        "tipo": "dict"
+      },
+      "montar_cartao": {
+        "assinatura": "(resumo: str, achados: Union[None, list[dict[str, str]]] = None, lang: str = 'PT') -> dict[str, Any]",
+        "forma": "funcao"
+      }
+    },
     "catalogo": {
       "COMANDOS": {
         "forma": "constante",
@@ -2676,7 +2714,7 @@
         "forma": "funcao"
       },
       "dmodx": {
-        "assinatura": "(Q: numpy.ndarray, n_variaveis: int, n_componentes: int, n_amostras: int, alpha: float = 0.05) -> dict[str, object]",
+        "assinatura": "(Q: numpy.ndarray, n_variaveis: int, n_componentes: int, n_amostras: int, alpha: float = 0.05, q_lim: Union[None, float] = None) -> dict[str, object]",
         "forma": "funcao"
       },
       "dmody": {
@@ -2732,7 +2770,7 @@
         "forma": "funcao"
       },
       "regression_figures_of_merit": {
-        "assinatura": "(modelo: sklearn.PLSRegression, X_cal: numpy.ndarray, grupos_replicas: list[numpy.ndarray], alpha_ic: float = 0.05) -> dict[str, float]",
+        "assinatura": "(modelo: sklearn.PLSRegression, X_cal: numpy.ndarray, grupos_replicas: list[numpy.ndarray], alpha_ic: float = 0.05, y_cal: Union[None, numpy.ndarray] = None, grupos_cal: Union[None, numpy.ndarray] = None, erro_referencia: float = 0.0) -> dict[str, Any]",
         "forma": "funcao"
       },
       "rmse_flat": {
@@ -3438,6 +3476,11 @@
             "tipo": "float"
           },
           {
+            "nome": "erro_referencia",
+            "tem_default": true,
+            "tipo": "float"
+          },
+          {
             "nome": "cal_val_split",
             "tem_default": true,
             "tipo": "str"
@@ -3616,6 +3659,21 @@
             "nome": "exclude_classes",
             "tem_default": true,
             "tipo": "Tuple[str, ...]"
+          },
+          {
+            "nome": "exclude_samples",
+            "tem_default": true,
+            "tipo": "Tuple[str, ...]"
+          },
+          {
+            "nome": "exclude_samples_reason",
+            "tem_default": true,
+            "tipo": "str"
+          },
+          {
+            "nome": "exclude_samples_total",
+            "tem_default": true,
+            "tipo": "int"
           },
           {
             "nome": "executar_etapa4",
@@ -4543,6 +4601,10 @@
         "assinatura": "(fig: Any, estilo: Union[None, dict[str, Any]] = None) -> None",
         "forma": "funcao"
       },
+      "aplicar_textos": {
+        "assinatura": "(fig: Any, nome: Union[None, str] = None, estilo: Union[None, dict[str, Any]] = None) -> None",
+        "forma": "funcao"
+      },
       "ativar": {
         "assinatura": "(estilo: Union[None, dict[str, Any]]) -> None",
         "forma": "funcao"
@@ -4575,6 +4637,20 @@
       },
       "listar": {
         "assinatura": "() -> list[str]",
+        "forma": "funcao"
+      }
+    },
+    "exploracao": {
+      "carregar_para_explorar": {
+        "assinatura": "(cfg: Any) -> dict[str, Any]",
+        "forma": "funcao"
+      },
+      "ids_das_amostras": {
+        "assinatura": "(n: int) -> list[str]",
+        "forma": "funcao"
+      },
+      "pca_exploratoria": {
+        "assinatura": "(X: numpy.ndarray, n_comp: int = 5, incluir: Union[None, numpy.ndarray] = None, alpha: float = 0.05) -> dict[str, Any]",
         "forma": "funcao"
       }
     },
@@ -4685,6 +4761,24 @@
         "forma": "funcao"
       }
     },
+    "faixas": {
+      "NORMALIZACOES": {
+        "forma": "constante",
+        "tipo": "tuple"
+      },
+      "formatar_faixas": {
+        "assinatura": "(faixas) -> tuple[str, Ellipsis]",
+        "forma": "funcao"
+      },
+      "interpretar_faixas": {
+        "assinatura": "(itens) -> list[tuple[float, float]]",
+        "forma": "funcao"
+      },
+      "interpretar_janela": {
+        "assinatura": "(valor) -> Union[None, tuple[float, float]]",
+        "forma": "funcao"
+      }
+    },
     "figuras": {
       "MAX_PAINEIS_POR_FIGURA": {
         "forma": "constante",
@@ -4719,7 +4813,7 @@
         "forma": "funcao"
       },
       "fig3_outliers": {
-        "assinatura": "(T_scores, P_loadings, X_processed, rotulos, mapa_cores, n_lv, cfg, pasta, gerar_figura: bool = True, q_treino = None, x_mean = None)",
+        "assinatura": "(T_scores, P_loadings, X_processed, rotulos, mapa_cores, n_lv, cfg, pasta, gerar_figura: bool = True, q_treino = None, x_mean = None, componentes: str = 'LVs')",
         "forma": "funcao"
       },
       "fig4_confusao": {
@@ -5128,6 +5222,10 @@
         "assinatura": "(base: str, pt: str, en: str, lang: Union[None, str] = None) -> str",
         "forma": "funcao"
       },
+      "restringir_leiame": {
+        "assinatura": "(base: str, grupos: tuple[str, Ellipsis]) -> None",
+        "forma": "funcao"
+      },
       "subpasta_da_serie": {
         "assinatura": "(nome: str, lang: Union[None, str] = None) -> str",
         "forma": "funcao"
@@ -5137,7 +5235,7 @@
         "forma": "funcao"
       },
       "texto_leiame": {
-        "assinatura": "(lang: Union[None, str] = None) -> str",
+        "assinatura": "(lang: Union[None, str] = None, grupos: Union[None, tuple[str, Ellipsis]] = None) -> str",
         "forma": "funcao"
       }
     },
@@ -5670,6 +5768,11 @@
             "tipo": "float"
           },
           {
+            "nome": "erro_referencia",
+            "tem_default": true,
+            "tipo": "float"
+          },
+          {
             "nome": "cal_val_split",
             "tem_default": true,
             "tipo": "str"
@@ -5848,6 +5951,21 @@
             "nome": "exclude_classes",
             "tem_default": true,
             "tipo": "Tuple[str, ...]"
+          },
+          {
+            "nome": "exclude_samples",
+            "tem_default": true,
+            "tipo": "Tuple[str, ...]"
+          },
+          {
+            "nome": "exclude_samples_reason",
+            "tem_default": true,
+            "tipo": "str"
+          },
+          {
+            "nome": "exclude_samples_total",
+            "tem_default": true,
+            "tipo": "int"
           },
           {
             "nome": "executar_etapa4",
@@ -6957,7 +7075,7 @@
         "forma": "funcao"
       },
       "traduzir_figura": {
-        "assinatura": "(fig: Any, lang: Union[None, str] = None) -> None",
+        "assinatura": "(fig: Any, lang: Union[None, str] = None, nome: Union[None, str] = None) -> None",
         "forma": "funcao"
       },
       "traduzir_texto": {
@@ -6996,6 +7114,10 @@
       },
       "idioma": {
         "assinatura": "(lang: Union[None, str] = None) -> str",
+        "forma": "funcao"
+      },
+      "idioma_do_sistema": {
+        "assinatura": "() -> Union[None, str]",
         "forma": "funcao"
       },
       "idioma_escolhido": {
@@ -7389,6 +7511,10 @@
       },
       "figure_plan": {
         "assinatura": "(cfg: Config) -> list[str]",
+        "forma": "funcao"
+      },
+      "graficos_do_objetivo": {
+        "assinatura": "(objetivo: str) -> list[str]",
         "forma": "funcao"
       },
       "resolve_objective": {
@@ -8025,6 +8151,144 @@
         "forma": "funcao"
       }
     },
+    "pre_interpretacao": {
+      "Leitura": {
+        "campos": [
+          {
+            "nome": "id",
+            "tem_default": false,
+            "tipo": "str"
+          },
+          {
+            "nome": "secao",
+            "tem_default": false,
+            "tipo": "str"
+          },
+          {
+            "nome": "nivel",
+            "tem_default": false,
+            "tipo": "str"
+          },
+          {
+            "nome": "titulo",
+            "tem_default": false,
+            "tipo": "str"
+          },
+          {
+            "nome": "numero",
+            "tem_default": false,
+            "tipo": "str"
+          },
+          {
+            "nome": "criterio",
+            "tem_default": false,
+            "tipo": "str"
+          },
+          {
+            "nome": "fonte",
+            "tem_default": false,
+            "tipo": "str"
+          },
+          {
+            "nome": "texto",
+            "tem_default": false,
+            "tipo": "str"
+          },
+          {
+            "nome": "figuras",
+            "tem_default": true,
+            "tipo": "List[str]"
+          },
+          {
+            "nome": "porque",
+            "tem_default": true,
+            "tipo": "str"
+          }
+        ],
+        "forma": "dataclass"
+      },
+      "NIVEIS": {
+        "forma": "constante",
+        "tipo": "dict"
+      },
+      "NOME_ARQUIVO": {
+        "forma": "constante",
+        "tipo": "str"
+      },
+      "NOME_RESUMO_PCA": {
+        "forma": "constante",
+        "tipo": "str"
+      },
+      "PreInterpretacao": {
+        "campos": [
+          {
+            "nome": "pasta",
+            "tem_default": false,
+            "tipo": "str"
+          },
+          {
+            "nome": "tipo",
+            "tem_default": false,
+            "tipo": "str"
+          },
+          {
+            "nome": "manchete",
+            "tem_default": false,
+            "tipo": "str"
+          },
+          {
+            "nome": "nivel_geral",
+            "tem_default": false,
+            "tipo": "str"
+          },
+          {
+            "nome": "leituras",
+            "tem_default": false,
+            "tipo": "List[Leitura]"
+          },
+          {
+            "nome": "conversas",
+            "tem_default": false,
+            "tipo": "List[str]"
+          },
+          {
+            "nome": "limites",
+            "tem_default": false,
+            "tipo": "List[str]"
+          },
+          {
+            "nome": "lang",
+            "tem_default": true,
+            "tipo": "str"
+          }
+        ],
+        "forma": "dataclass"
+      },
+      "formatar_markdown": {
+        "assinatura": "(pi: guaraci.PreInterpretacao) -> str",
+        "forma": "funcao"
+      },
+      "formatar_terminal": {
+        "assinatura": "(pi: guaraci.PreInterpretacao, maximo: int = 8) -> str",
+        "forma": "funcao"
+      },
+      "gravar_pre_interpretacao": {
+        "assinatura": "(pasta: str, lang: str = 'PT') -> tuple[str, guaraci.PreInterpretacao]",
+        "forma": "funcao"
+      },
+      "gravar_resumo_pca": {
+        "assinatura": "(scores: Any, var_pct: Any, rotulos: Any, cfg: Any) -> Union[None, str]",
+        "forma": "funcao"
+      },
+      "interpretar_execucao": {
+        "assinatura": "(pasta: str, lang: str = 'PT') -> guaraci.PreInterpretacao",
+        "forma": "funcao"
+      },
+      "resumo_pca": {
+        "assinatura": "(scores: Any, var_pct: Any, rotulos: Any) -> dict[str, Any]",
+        "forma": "funcao"
+      }
+    },
     "predicao": {
       "BlindPredictionResult": {
         "campos": [
@@ -8524,6 +8788,24 @@
         "forma": "funcao"
       }
     },
+    "requisitos": {
+      "gravar_modelo_de_grupos": {
+        "assinatura": "(cfg: Any, destino: str, sem_replicas: bool = False) -> int",
+        "forma": "funcao"
+      },
+      "listar_medidas": {
+        "assinatura": "(cfg: Any) -> list[str]",
+        "forma": "funcao"
+      },
+      "precisa_de_grupos": {
+        "assinatura": "(cfg: Any) -> bool",
+        "forma": "funcao"
+      },
+      "requisitos": {
+        "assinatura": "(cfg: Any, lang: str = 'PT') -> list[tuple[Union[None, bool], str]]",
+        "forma": "funcao"
+      }
+    },
     "resultados_io": {
       "MARCADOR_DADOS_SINTETICOS": {
         "forma": "constante",
@@ -8581,6 +8863,10 @@
         "assinatura": "(pasta: str, cfg: guaraci.Config, resumo: dict[str, object], hw: dict[str, Any], classes_unicas: numpy.ndarray) -> None",
         "forma": "funcao"
       },
+      "generate_pca_model_card": {
+        "assinatura": "(pasta: str, cfg: guaraci.Config, resumo: dict[str, object], hw: dict[str, Any], classes_unicas: numpy.ndarray) -> None",
+        "forma": "funcao"
+      },
       "load_design_audit": {
         "assinatura": "(pasta: str) -> list[dict[str, str]]",
         "forma": "funcao"
@@ -8594,7 +8880,11 @@
         "forma": "funcao"
       },
       "save_identifiers": {
-        "assinatura": "(rotulos: numpy.ndarray, pred_lab: numpy.ndarray, scores_pls: numpy.ndarray, T2: numpy.ndarray, Q: numpy.ndarray, t2_lim: float, q_lim: float, pasta: str) -> None",
+        "assinatura": "(rotulos: numpy.ndarray, pred_lab: numpy.ndarray, scores_pls: numpy.ndarray, T2: numpy.ndarray, Q: numpy.ndarray, t2_lim: float, q_lim: float, pasta: str, prefixo: str = 'LV') -> None",
+        "forma": "funcao"
+      },
+      "save_identifiers_pca": {
+        "assinatura": "(rotulos: numpy.ndarray, scores: numpy.ndarray, T2: numpy.ndarray, Q: numpy.ndarray, t2_lim: float, q_lim: float, pasta: str) -> None",
         "forma": "funcao"
       },
       "save_model_summary": {
@@ -9179,7 +9469,7 @@
         "forma": "funcao"
       },
       "gerar_cenario": {
-        "assinatura": "(cen: guaraci.CenarioSintetico, kw:n_pontos: int, kw:n_por_classe: int, kw:n_replicas: int, kw:adulterantes: Sequence[str] = (), kw:seed: int = 42, kw:classes: Sequence[str] = ('Esp_A', 'Esp_B', 'Esp_C'), kw:codigos: Union[None, dict[str, str]] = None) -> tuple[numpy.ndarray, numpy.ndarray, numpy.ndarray, numpy.ndarray, numpy.ndarray, numpy.ndarray]",
+        "assinatura": "(cen: guaraci.CenarioSintetico, kw:n_pontos: int, kw:n_por_classe: int, kw:n_replicas: int, kw:adulterantes: Sequence[str] = (), kw:seed: int = 42, kw:classes: Sequence[str] = ('Esp_A', 'Esp_B', 'Esp_C'), kw:codigos: Union[None, dict[str, str]] = None, kw:teores: Union[None, Sequence[float]] = None) -> tuple[numpy.ndarray, numpy.ndarray, numpy.ndarray, numpy.ndarray, numpy.ndarray, numpy.ndarray]",
         "forma": "funcao"
       }
     },

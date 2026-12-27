@@ -5,7 +5,7 @@
 <p>
   <img alt="Python" src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Licença: GPLv3" src="https://img.shields.io/badge/Licen%C3%A7a-GPLv3-2F7A48">
-  <img alt="Versão" src="https://img.shields.io/badge/version-1.0.0-C24A00">
+  <img alt="Versão" src="https://img.shields.io/badge/version-1.0.1-C24A00">
   <img alt="Interface" src="https://img.shields.io/badge/UI-Rich%20CLI%20%2B%20Streamlit-2F7A48">
   <img alt="Idiomas" src="https://img.shields.io/badge/idioma-PT%20%C2%B7%20EN-686868">
 </p>
@@ -58,8 +58,9 @@ aplicativo web (Streamlit) fala português e inglês.
 | Execução reprodutível (sementes fixas, pasta de saída versionada) | Por sua conta | Possível por script | **Padrão** |
 
 **Quando outra ferramenta é melhor escolha.** Se você usa R, o `mdatools` é a referência madura e
-publicada para PCA, PLS e DD-SIMCA; o DD-SIMCA do GUARACI está só parcialmente verificado
-(`guaraci confianca`). Se você usa Python e só precisa de pré-processamento ou de um estimador, o
+publicada para PCA, PLS e DD-SIMCA; o DD-SIMCA do GUARACI bate com as implementações de referência `ddsimca` e `mdatools` quando usa as
+convenções delas, mas o padrão (Q de calibração leave-one-out) difere de propósito e a sensibilidade por
+grupo segue só parcialmente verificada (`guaraci confianca`). Se você usa Python e só precisa de pré-processamento ou de um estimador, o
 `chemotools` e o scikit-learn são menores e mais consolidados. O GUARACI serve para conduzir o estudo
 inteiro (auditoria do delineamento, validação agrupada, holdout, relatório) sem programar.
 
@@ -78,8 +79,11 @@ inteiro (auditoria do delineamento, validação agrupada, holdout, relatório) s
 **Cenários sintéticos prontos** (`guaraci exemplo <cenário>`): `explorar`, `classificar`, `quantificar`, `multielementar`, `comparar`, `imagem`, `hsi`, `transferir`, `monitorar`, `pares`, `fluorescencia_eem`, `cromatograma_gcms`, `vip`.
 <!-- guaraci:tecnicas:fim -->
 
-Estar nesta lista quer dizer que a técnica tem perfil, cenário sintético e testes; **não** quer dizer que ela foi
-conferida com dado real daquela técnica. Quais foram está em [O que já rodou com dado real](#o-que-já-rodou-com-dado-real).
+Estar nesta lista quer dizer que a técnica tem uma entrada no catálogo de técnicas (`tecnica_analitica: raman` no
+`config.yaml`, ou a tela [2.4]: faixa e unidade do eixo, pré-processamento recomendado, formatos aceitos) e testes.
+Perfis de matriz prontos (`perfil_matriz`, listados por `guaraci perfis`) existem só para 8 configurações de NIR, Vis-NIR
+e imagem; as outras técnicas usam a entrada do catálogo ou o perfil `generico`. Os cenários sintéticos são um por tarefa
+(lista acima), não um por técnica. Nada disso quer dizer que a técnica foi conferida com dado real dela. Quais foram está em [O que já rodou com dado real](#o-que-já-rodou-com-dado-real).
 
 O mapa técnica × tarefa × comando × exemplo sintético × teste é gerado do catálogo em
 [`docs/qualidade/mapa_tecnica_tarefa.md`](docs/qualidade/mapa_tecnica_tarefa.md).
@@ -171,6 +175,12 @@ python -m guaraci demo
 
 Em outras distribuições, instale o pacote equivalente de `python3-venv`.
 
+No Ubuntu, no Debian e no Linux Mint, um `pip install` fora do ambiente falha com `externally-managed-environment`
+(PEP 668): ative o `.venv` antes, como acima, e nunca use `sudo pip` nem `--break-system-packages`. Para instalar como
+aplicativo, sem ambiente para ativar: `sudo apt install pipx && pipx ensurepath` e depois, dentro da pasta,
+`pipx install ".[all]"`. Nos dois casos, `./iniciar_guaraci.sh` abre o menu (`./iniciar_guaraci.sh web` abre o app no
+navegador) sem ativar nada.
+
 ### Depois de instalar
 
 Em cada nova sessão do terminal, abra a pasta do GUARACI, ative o ambiente de novo (`.venv\Scripts\Activate.ps1` no Windows, `source .venv/bin/activate` no Mac e Linux) e use:
@@ -182,13 +192,13 @@ python -m guaraci        # menu no terminal
 
 ### Avisos
 
-- **Não rode `pip install guaraci`.** Esse nome no PyPI pertence a outro projeto, sem relação com este. Instale sempre de dentro da pasta baixada, como acima.
+- **Não rode `pip install guaraci`.** Esse nome no PyPI pertence a outro projeto, sem relação com este. O GUARACI ainda não está no PyPI; quando estiver, o pacote se chamará `guaraci-lab` (o comando continua `guaraci`, e `import guaraci` não muda). Até lá, instale de dentro da pasta baixada, como acima. Nunca instale os dois no mesmo ambiente: o outro projeto também instala um módulo e um comando chamados `guaraci`, e o que for instalado por último sobrescreve o outro.
 - **Versão do Python:** use a 3.12. O GUARACI exige 3.11 ou mais nova; 3.11 a 3.13 são testados na CI, e o 3.14 no Windows. No 3.14 o programa roda, mas o leitor de pastas `.D` da Agilent/Waters não instala.
 - Deu erro ou travou? Veja o [guia completo de instalação](docs/usuario/instalacao.md) (requisitos, WSL, mensagens de erro comuns). Em terminal de fundo claro, defina `GUARACI_TERMINAL=claro`.
 
 ### Extras opcionais e desenvolvimento
 
-O comando `python -m guaraci doctor --instalar` acima já instala o que falta (navegador, relatórios e os leitores de instrumento disponíveis para o seu Python), depois da sua confirmação. Sem um extra o programa roda, mas o formato correspondente não abre: a tela [2.4] marca o formato com `(extra: pip install ...)`, e `guaraci doctor` e `guaraci checar` listam o que falta. Leitores avulsos: `opus`, `spc`, `rmn`, `hplc`; análises: `multiway` (PARAFAC), `imagem`, `robusto` (PCV do DD-SIMCA). Fica de fora o `benchmark` (`xgboost` e `shap`, grandes): `pip install ".[benchmark]"` (no Mac, antes: `brew install libomp`). `pip install ".[all]"` instala tudo, e no 3.14 termina **sem** o leitor de HPLC/GC, sem avisar.
+O comando `python -m guaraci doctor --instalar` acima já instala o que falta (navegador, relatórios e os leitores de instrumento disponíveis para o seu Python), depois da sua confirmação. Sem um extra o programa roda, mas o formato correspondente não abre: a tela [2.4] marca o formato com `(extra: pip install ...)`, e `guaraci doctor` e `guaraci checar` listam o que falta. Leitores avulsos: `opus`, `spc`, `rmn`, `hplc`; análises: `multiway` (PARAFAC), `imagem`, `robusto` (PCV do DD-SIMCA). Fica de fora o `benchmark` (`xgboost` e `shap`, grandes): `pip install ".[benchmark]"` (no Mac, antes: `brew install libomp`). `pip install ".[all]"` instala tudo menos o `benchmark`, e no 3.14 termina **sem** o leitor de HPLC/GC, sem avisar.
 
 Para desenvolver (a partir de um clone): `pip install -e ".[all]"`. O código mora no pacote `guaraci` em `src/`.
 
@@ -317,13 +327,13 @@ Metadados legíveis por máquina em [`CITATION.cff`](CITATION.cff). Não há DOI
 **APA**
 
 > Costa, Erley Silva da. (2026). *GUARACI: Plataforma quimiométrica com validação anti-vazamento por padrão*
-> (v1.0.0) [Software].
+> (v1.0.1) [Software].
 > https://github.com/ErleySC/guaraci
 
 **ABNT (NBR 6023:2018)**
 
 > COSTA, Erley Silva da. **GUARACI: Plataforma quimiométrica com validação anti-vazamento por padrão**.
-> Versão 1.0.0. 2026. Disponível em:
+> Versão 1.0.1. 2026. Disponível em:
 > <https://github.com/ErleySC/guaraci>.
 
 **BibTeX**
@@ -332,7 +342,7 @@ Metadados legíveis por máquina em [`CITATION.cff`](CITATION.cff). Não há DOI
 @software{guaraci_2026,
   author      = {Costa, Erley Silva da},
   title       = {{GUARACI: Plataforma quimiométrica com validação anti-vazamento por padrão}},
-  version     = {1.0.0},
+  version     = {1.0.1},
   year        = {2026},
   url         = {https://github.com/ErleySC/guaraci},
   license     = {GPL-3.0-or-later}

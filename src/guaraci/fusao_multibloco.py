@@ -10,7 +10,7 @@ modelo. "Fusao multibloco" significa combinar >=2 blocos medidos na
 MESMA amostra fisica num unico modelo. Este modulo implementa o nivel 1
 (o unico que corresponde a' literatura de "fusao multibloco"
 propriamente dita -- PLS multibloco/MB-PLS, SO-PLS, ComDim; ver
-`docs/projeto/escopo_fusao_multibloco_e_mspc.md` secao 1.1): concatenacao de
+`o escopo de fusao multibloco e MSPC` secao 1.1): concatenacao de
 baixo nivel, cada bloco pre-processado SEPARADAMENTE antes de
 concatenar.
 

@@ -66,6 +66,10 @@ EXTRAS: Tuple[ExtraOpcional, ...] = (
                   ("arquivos MATLAB .mat v7.3 e HDF5 (.h5)", "MATLAB .mat v7.3 and HDF5 (.h5) files")),
     ExtraOpcional("prcv", "prcv", "robusto", (), (),
                   ("diagnostico PCV do DD-SIMCA", "DD-SIMCA PCV diagnostic"), flag_cfg="ddsimca_pcv"),
+    ExtraOpcional("glasbey", "glasbey", "cores", (), (),
+                  ("cores distintas para muitas classes nos graficos", "distinct colours for many classes in figures")),
+    ExtraOpcional("colorcet", "colorcet", "cores", (), (),
+                  ("paletas perceptualmente uniformes nos graficos", "perceptually uniform palettes in figures")),
 )
 
 
@@ -168,11 +172,11 @@ def aviso_de_recurso(e: ExtraOpcional, lang: str = "PT") -> str:
 #: Os de formato/recurso vem de `EXTRAS`; `benchmark` (xgboost, shap) fica de fora do plano padrao: e' grande e so'
 #: serve a comparacao com outros algoritmos.
 EXTRAS_DE_CONFORTO: Dict[str, Tuple[str, ...]] = {
-    "web": ("streamlit", "psutil"),
+    "web": ("streamlit", "psutil", "plotly"),
     "reports": ("fpdf", "docx", "openpyxl", "pptx"),
 }
 
-_NOME_DISTRIBUICAO = "guaraci-chemometrics"
+_NOME_DISTRIBUICAO = "guaraci-lab"
 
 
 def requisitos_do_extra(extra: str) -> List[str]:

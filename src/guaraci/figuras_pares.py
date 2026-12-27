@@ -173,9 +173,19 @@ def fig_r2cv_r2teste(linhas: Sequence[Dict[str, Any]], saida: str, cfg: Any = No
                    label=t(f"R² teste abaixo de {piso:g} (na borda)", f"Test R² below {piso:g} (at the edge)"))
     lista: List[Tuple[int, Dict[str, Any]]] = []
     if len(rs) <= MAX_ROTULOS:
+        # pontos praticamente no mesmo lugar (dois pares com R2 iguais) dividem um rotulo, um nome por linha:
+        # escritos um sobre o outro nenhum dos dois se le
+        grupos: List[Tuple[float, float, List[str]]] = []
         for xi, yi, r in zip(x, yv, rs):
-            ax.annotate(_rotulo(r, nomes_adulterantes), (xi, yi), fontsize=7, xytext=(5, 3),
-                        textcoords="offset points")
+            nome = _rotulo(r, nomes_adulterantes)
+            for px, py, nomes_g in grupos:
+                if abs(px - xi) < 0.02 * (1.05 - lo_x) and abs(py - yi) < 0.03 * (1.05 - lo_y):
+                    nomes_g.append(nome)
+                    break
+            else:
+                grupos.append((float(xi), float(yi), [nome]))
+        for px, py, nomes_g in grupos:
+            ax.annotate("\n".join(nomes_g), (px, py), fontsize=7, xytext=(5, 3), textcoords="offset points")
     else:
         # numera so' os pares divergentes, com a lista num quadro: 30 nomes no grafico nao se leem
         div = pares_divergentes(rs)

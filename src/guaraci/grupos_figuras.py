@@ -21,7 +21,7 @@ ORGANIZAR = False
 __all__ = ["GRUPOS_FIGURAS", "DESCRICAO_GRUPOS", "SUBPASTAS_REMAPEADAS", "SERIES_FIGURAS",
            "subpasta_do_grupo", "base_da_serie", "subpasta_da_serie", "nomes_da_serie",
            "nomes_do_grupo", "pasta_local", "GRUPOS_EN", "DESCRICAO_GRUPOS_EN", "chave_ordem_figura", "texto_leiame",
-           "gravar_leiame", "compactar_graficos", "MIN_ARQUIVOS_SERIE"]
+           "gravar_leiame", "restringir_leiame", "compactar_graficos", "MIN_ARQUIVOS_SERIE"]
 
 #: (prefixo do nome, subpasta). Primeiro prefixo que casa vence.
 GRUPOS_FIGURAS: Tuple[Tuple[str, str], ...] = (
@@ -230,7 +230,7 @@ def chave_ordem_figura(caminho: str) -> str:
     return os.sep.join(saida)
 
 
-def texto_leiame(lang: Optional[str] = None) -> str:
+def texto_leiame(lang: Optional[str] = None, grupos: Optional[Tuple[str, ...]] = None) -> str:
     """Conteudo do README.txt gravado em Graficos/ com a chave ligada, no idioma da sessao."""
     from guaraci.idioma_relatorio import idioma
     if idioma(lang) == "en":
@@ -239,6 +239,8 @@ def texto_leiame(lang: Optional[str] = None) -> str:
                   "A series with one file per species/class/element (name_01, name_02...) has its own "
                   "subfolder inside the group.", ""]
         for pasta, descr in DESCRICAO_GRUPOS_EN.items():
+            if grupos is not None and pasta not in grupos:
+                continue
             linhas.append(f"{GRUPOS_EN.get(pasta, pasta)}/: {descr}")
         linhas += ["", "Figures without a known group stay loose in this folder; "
                    "hsi/ holds the hyperspectral map."]
@@ -248,6 +250,8 @@ def texto_leiame(lang: Optional[str] = None) -> str:
                   "Uma serie com um arquivo por especie/classe/elemento (nome_01, nome_02...) tem "
                   "subpasta propria dentro do grupo.", ""]
         for pasta, descr in DESCRICAO_GRUPOS.items():
+            if grupos is not None and pasta not in grupos:
+                continue
             linhas.append(f"{pasta}/: {descr}")
         linhas += ["", "Figuras sem grupo conhecido ficam soltas nesta pasta; "
                    "hsi/ guarda o mapa hiperespectral."]
@@ -264,6 +268,15 @@ def gravar_leiame(base: str) -> None:
             fh.write(texto_leiame())
     except OSError:
         pass   # README e' so' ajuda; nao derruba o salvamento da figura
+
+
+def restringir_leiame(base: str, grupos: Tuple[str, ...]) -> None:
+    """Reescreve a legenda ja' gravada listando so' `grupos` (execucao que nao gera os outros)."""
+    caminho = os.path.join(base, _ARQUIVO_LEIAME)
+    if not os.path.isfile(caminho):
+        return
+    with open(caminho, "w", encoding="utf-8") as fh:
+        fh.write(texto_leiame(grupos=grupos))
 
 
 #: Uma serie (nome_01, nome_02...) so' fica em subpasta propria a partir deste numero de arquivos.

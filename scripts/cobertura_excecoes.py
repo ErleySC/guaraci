@@ -30,7 +30,8 @@ CATEGORIAS = ("A", "B", "C", "D")
 PADROES_DO_COVERAGE = (r"#\s*(pragma|PRAGMA)[:\s]?\s*(no|NO)\s*(cover|COVER)",
                        r"^\s*(((async )?def .*?)?[\])]+(\s*->.*?)?:\s*)?\.\.\.\s*(#|$)",
                        r"if (typing\.)?TYPE_CHECKING:",
-                       r"^\s*if (typing\.)?TYPE_CHECKING:")   # grafia do coverage 7.17+ (mesmo efeito, outra regex)
+                       r"^\s*if (typing\.)?TYPE_CHECKING:",    # grafia do coverage 7.17+ (mesmo efeito, outra regex)
+                       r"(?i:#\s*pragma[:\s]?\s*no\s*cover)")  # grafia do coverage 7.18+ (o pragma, sem caixa)
 _PRAGMA = re.compile("|".join(f"(?:{p})" for p in PADROES_DO_COVERAGE + (r"#\s*pragma:\s*no\s*cover",)), re.I)
 
 Chave = Tuple[str, str]

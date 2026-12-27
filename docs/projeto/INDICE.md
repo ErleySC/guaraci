@@ -32,6 +32,7 @@ Todo documento versionado aparece uma vez, no destino a que pertence (menos os `
 |---|---|
 | [`docs/cientifico/glossario_referencias_no_codigo.md`](../cientifico/glossario_referencias_no_codigo.md) | Glossário único dos rótulos que aparecem em comentários e docstrings (Passo, Bloco, achados). |
 | [`docs/cientifico/limitacoes.md`](../cientifico/limitacoes.md) | O que o projeto não garante, com a evidência de cada limitação. |
+| [`docs/cientifico/metodo_lod.md`](../cientifico/metodo_lod.md) | LOD e LOQ: formula usada, calibracao exigida, cenarios e limitacoes |
 | [`docs/cientifico/numeros_publicos.yaml`](../cientifico/numeros_publicos.yaml) | Contagens próprias do repositório citadas nos READMEs (sem número de conjunto de dados). |
 | [`docs/cientifico/referencias.md`](../cientifico/referencias.md) | Tabela única de referências (fonte, DOI, data de conferência, onde é citada), gerada do registro. |
 | [`docs/cientifico/referencias_verificadas.yaml`](../cientifico/referencias_verificadas.yaml) | Tabela única de referências: fonte, DOI, data de conferência e onde é citada. |
@@ -55,20 +56,15 @@ Todo documento versionado aparece uma vez, no destino a que pertence (menos os `
 | [`docs/api/validacao_estatistica.md`](../api/validacao_estatistica.md) | Referência da API: validação estatística. |
 | [`docs/contribuir/arquitetura.md`](../contribuir/arquitetura.md) | Mapa dos módulos do pacote e de como se encaixam. |
 | [`docs/contribuir/compatibilidade_da_api.md`](../contribuir/compatibilidade_da_api.md) | Contrato da API pública e política de compatibilidade entre versões. |
+| [`docs/contribuir/publicar_release.md`](../contribuir/publicar_release.md) | Como sai uma versão: etiqueta, Release com DOI, TestPyPI/PyPI (guaraci-lab) e Software Heritage. |
 
 ## Projeto
 
 | documento | o que é |
 |---|---|
 | [`docs/POLITICA_DE_DOCUMENTACAO.md`](../POLITICA_DE_DOCUMENTACAO.md) | O que vive onde, o que nunca entra em arquivo versionado e como isso é verificado. |
-| [`docs/projeto/FASE_DESIGN.md`](../projeto/FASE_DESIGN.md) | Fase de design depois do núcleo congelado: o que entra, o que não entra e como verificar. |
 | [`docs/projeto/INDICE.md`](../projeto/INDICE.md) | Este índice (gerado). |
 | [`docs/projeto/MAPA_DE_MIGRACAO.md`](../projeto/MAPA_DE_MIGRACAO.md) | De onde cada documento veio: caminho antigo, caminho novo. |
-| [`docs/projeto/ROADMAP.md`](../projeto/ROADMAP.md) | Roteiro por fase, da v1.0.0 à v1.1+: o que entra, o que não entra, critério de pronto e dependência. |
-| [`docs/projeto/escopo_fusao_multibloco_e_mspc.md`](../projeto/escopo_fusao_multibloco_e_mspc.md) | Escopo da fusão multibloco e do controle estatístico multivariado de processo. |
-| [`docs/projeto/estudo_novas_tecnicas.md`](../projeto/estudo_novas_tecnicas.md) | Estudo de viabilidade de seis técnicas candidatas (UV-Vis, ICP-OES, MIP-OES, FAAS, GFAAS, DMA), sem código. |
-| [`docs/projeto/identidade_visual.md`](../projeto/identidade_visual.md) | Identidade visual e padrões de interface (terminal e web). |
-| [`docs/projeto/roteiro_v1_1.md`](../projeto/roteiro_v1_1.md) | Roteiro de técnicas e capacidades previstas para a v1.1 e depois. |
 
 ## Qualidade (gerado por script)
 
@@ -88,6 +84,7 @@ Todo documento versionado aparece uma vez, no destino a que pertence (menos os `
 | [`docs/qualidade/anova/recomendacao_simulacao.json`](../qualidade/anova/recomendacao_simulacao.json) | Dados da simulação da recomendação do ANOVA. |
 | [`docs/qualidade/anova/recomendacao_simulacao.md`](../qualidade/anova/recomendacao_simulacao.md) | Simulação da recomendação automática de método do ANOVA. |
 | [`docs/qualidade/anova_blindagem.md`](../qualidade/anova_blindagem.md) | Relatório de blindagem do ANOVA: oráculos independentes, mutação e cobertura. |
+| [`docs/qualidade/cenarios_imperfeitos.md`](../qualidade/cenarios_imperfeitos.md) | Dados sinteticos com defeitos conhecidos: o que cobrem, como rodar e o que so dado real comprova |
 | [`docs/qualidade/cobertura/mutacao_cobertura_excecoes.json`](../qualidade/cobertura/mutacao_cobertura_excecoes.json) | Teste de mutação da guarda de exclusões de cobertura (`scripts/cobertura_excecoes.py`), primeira rodada. |
 | [`docs/qualidade/cobertura/mutacao_cobertura_excecoes_2.json`](../qualidade/cobertura/mutacao_cobertura_excecoes_2.json) | Teste de mutação da guarda de exclusões de cobertura, nova rodada só dos sobreviventes. |
 | [`docs/qualidade/cobertura_lacunas.md`](../qualidade/cobertura_lacunas.md) | Linhas e ramos que a suíte não cobre, por camada, com a categoria de cada lacuna e as exclusões registradas (gerado da cobertura medida). |

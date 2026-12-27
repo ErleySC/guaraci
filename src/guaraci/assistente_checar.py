@@ -5,7 +5,8 @@
     python -m guaraci.assistente_checar config.yaml --resultado PASTA_DA_EXECUCAO [--ficha]
 
 `--resultado` le PASTA/Relatorios/resumo_modelo.txt (ou logs/, do layout antigo, ou o proprio arquivo).
-`--ficha` imprime a ficha anti-vazamento em Markdown. Saida 1 se ha achado critico, 0 caso contrario. Nada e' alterado.
+`--ficha` imprime a ficha anti-vazamento em Markdown. `--interpretar` (com `--resultado PASTA`) grava e imprime a
+pre-interpretacao da rodada (Relatorios/pre_interpretacao.md; ver `pre_interpretacao`), util para rodadas antigas. Saida 1 se ha achado critico, 0 caso contrario. Nada e' alterado.
 """
 from __future__ import annotations
 
@@ -83,6 +84,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument("--dados", action="store_true", help="carrega os dados e aplica as regras de dados")
     ap.add_argument("--resultado", metavar="PASTA", help="pasta da execucao ou resumo_modelo.txt")
     ap.add_argument("--ficha", action="store_true", help="imprime a ficha anti-vazamento")
+    ap.add_argument("--interpretar", action="store_true",
+                    help="com --resultado PASTA: grava e imprime a pre-interpretacao da rodada (pre_interpretacao.md)")
     ap.add_argument("--idioma", default=None, choices=("PT", "EN", "pt", "en"))
     a = ap.parse_args(argv)
     # Sem --idioma vale o idioma da sessao (GUARACI_IDIOMA, escolha do menu, ingles), o mesmo do `guaraci run`:
@@ -120,6 +123,15 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if a.ficha:
         print()
         print(vazamento.ficha(cfg, dados, resultado, lang))
+    if a.interpretar:
+        print()
+        if not (a.resultado and os.path.isdir(a.resultado)):
+            print("--interpretar needs --resultado RUN_FOLDER" if lang == "EN" else "--interpretar precisa de --resultado PASTA_DA_EXECUCAO")
+        else:
+            from guaraci.pre_interpretacao import formatar_markdown, gravar_pre_interpretacao
+            destino, pre = gravar_pre_interpretacao(a.resultado, lang)
+            print(formatar_markdown(pre))
+            print(("Written: " if lang == "EN" else "Gravado: ") + destino)
     return 1 if any(x.severidade == "critico" for x in achados) else 0
 
 

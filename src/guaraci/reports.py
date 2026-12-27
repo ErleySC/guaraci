@@ -9,6 +9,7 @@ A UI (app_quimiometria.py) apenas as chama e envolve o resultado em
 """
 from __future__ import annotations
 
+import glob
 import io
 import logging
 import os
@@ -27,6 +28,7 @@ from guaraci import idioma_relatorio as _i18n
 from guaraci.config import NOME_TABELAS, pasta_execucao
 # Parsing do resumo_modelo.txt centralizado (item 19): _ex e o dicionario de
 # metricas eram duplicados nos 5 geradores; agora vem de resumo_parse.
+from guaraci.resultados_io import motivo_teste_nao_publicavel
 from guaraci.resumo_parse import (MODO_QUANTIFICACAO, avisos_do_modelo, extract_metric, modo_do_resumo,
                                   parse_model_metrics, parse_regressao)
 
@@ -108,16 +110,19 @@ def _criterios_quantificacao() -> List[str]:
         _T("O RMSEP do holdout (amostras que o modelo nunca viu) é o número publicável; RMSECV e "
            "RMSEP interno (divisão 70/30 do treino) são otimistas, sobretudo com n pequeno.",
            "The external-holdout RMSEP (samples the model never saw) is the publishable number; RMSECV and "
-           "the internal RMSEP (70/30 split of the training set) are optimistic, especially with small n."),
+           "the internal RMSEP (70/30 split of the training set) are optimistic, especially with small n.")
+        + " " + _T("Com menos de 10 amostras de teste ou R²cv abaixo de 0,5, o holdout não é publicável.",
+                   "With fewer than 10 test samples or R²cv below 0.5 the holdout is not publishable."),
         _T("R2cv e RMSECV só valem com validação agrupada pela amostra física; sem isso, réplicas da mesma "
            "amostra em treino e teste inflam os dois.",
            "R2cv and RMSECV only hold with validation grouped by physical sample; otherwise replicates of the "
            "same sample in training and test inflate both."),
         _T("LOD/LOQ calculados só com o ruído de réplica podem ficar abaixo do RMSEP: nesse caso use o RMSEP "
-           "como piso do que o modelo distingue (Valderrama, Braga & Poppi, 2009; Allegrini & Olivieri, 2014).",
+           "como piso do que o modelo distingue. O LOD segue Allegrini & Olivieri (2014) e é o limite superior da faixa; "
+           "sem o erro do método de referência informado (erro_referencia), usa o erro de calibração (RMSEC).",
            "LOD/LOQ computed from replicate noise alone can fall below the RMSEP: in that case use the RMSEP "
-           "as the floor of what the model can tell apart (Valderrama, Braga & Poppi, 2009; "
-           "Allegrini & Olivieri, 2014)."),
+           "as the floor of what the model can tell apart. The LOD follows Allegrini & Olivieri (2014) and is the upper "
+           "end of the range; without the reference-method error (erro_referencia) it uses the calibration error (RMSEC)."),
         _T("RPD, quando presente, só vale com a faixa de uso ao lado, e essa faixa é convenção de NIR agrícola, "
            "não regra geral; intervalo de predição só com grupos de validação suficientes (mínimo 19 para "
            "alpha = 0,05).",
@@ -125,6 +130,41 @@ def _criterios_quantificacao() -> List[str]:
            "agricultural-NIR convention, not a general rule; prediction interval only with enough validation "
            "groups (minimum 19 for alpha = 0.05)."),
     ]
+
+
+def _metodos_executados(resumo_raw: str, pasta: str) -> Dict[str, bool]:
+    """Quais metodos ESTA execucao rodou, lido do resumo e dos arquivos gravados. E' o que decide
+    quais referencias (e frases de metodo) um relatorio pode trazer: nada se cita sem ter sido calculado."""
+    nomes = [os.path.basename(f).lower() for f in glob.glob(os.path.join(glob.escape(pasta), "**", "*"), recursive=True)]
+    return {
+        "opls": "OPLS-DA n_ortho" in resumo_raw,
+        "ddsimca": "DD-SIMCA n_" in resumo_raw,
+        "cv_anova": "CV-ANOVA" in resumo_raw,
+        "bca": "BCa" in resumo_raw,
+        "t2": "Hotelling" in resumo_raw,
+        "vip": any("vip" in n for n in nomes),
+        "sr": any("selectivity" in n for n in nomes),
+        "permutacao": bool(re.search(r"(Permutacoes validas|Valid permutations|Permutation n_validos)\s*:\s*[1-9]", resumo_raw)),
+    }
+
+
+def _so_bibitens_citados(tex: str) -> str:
+    """Remove do thebibliography as entradas que o texto nao cita."""
+    ini, fim = tex.find("\\begin{thebibliography}"), tex.find("\\end{thebibliography}")
+    if ini < 0 or fim < 0:
+        return tex
+    citadas = {c.strip() for m in re.finditer(r"\\cite[tp]?\{([^}]*)\}", tex) for c in m.group(1).split(",")}
+    cabeca, *itens = tex[ini:fim].split("\\bibitem{")
+    mantidos = "".join("\\bibitem{" + i for i in itens if i.split("}", 1)[0] in citadas)
+    return tex[:ini] + cabeca + mantidos + tex[fim:]
+
+
+def _filtrar_refs(refs: List[str], resumo_raw: str, pasta: str) -> List[str]:
+    """Tira da lista de referencias de um relatorio o que a execucao nao calculou."""
+    ex = _metodos_executados(resumo_raw, pasta)
+    exige = {"Bylesjo": "opls", "Pomerantsev": "ddsimca", "Eriksson": "cv_anova", "Efron": "bca",
+             "Tracy": "t2", "Chong": "vip", "Rajalahti": "sr"}
+    return [r for r in refs if ex.get(exige.get(r.split(",")[0], ""), True)]
 
 
 #: referencias citadas pelo sumario de quantificacao (sem DOI quando nao ha certeza do numero).
@@ -213,7 +253,12 @@ def _sumario_executivo(resumo_raw: str, default: str = "-") -> Dict[str, Any]:
         out["criterios"] = _criterios_quantificacao()
         out["titulo_criterios"] = _T("Como ler a quantificação (PLS-R — literatura):",
                                      "How to read the quantification (PLS-R — literature):")
-        b_ho = _T("holdout (número publicável)", "holdout (publishable number)")
+        _fraco = motivo_teste_nao_publicavel(ho, po.get("r2cv"))
+        b_ho = (_T("holdout (NÃO publicável)", "holdout (NOT publishable)") if _fraco else
+                _T("holdout (número publicável)", "holdout (publishable number)"))
+        if _fraco:
+            out["avisos"].append(_T("O RMSEP do holdout não é publicável: ", "The holdout RMSEP is not publishable: ")
+                                 + _fraco + ".")
         b_cv = _T("validação cruzada interna", "internal cross-validation")
         b_cal = _T("calibração (no treino, otimista)", "calibration (on training data, optimistic)")
         b_int = _T("validação interna 70/30 (n pequeno)", "internal 70/30 validation (small n)")
@@ -843,6 +888,12 @@ def _pdf_blocos(pdf: Any, blocos: List[tuple], _a: Any) -> None:
 
 def _pdf_hsi(pasta: str, projeto: Dict) -> io.BytesIO:
     """PDF da execucao HSI (blocos de `_blocos_hsi`, mesma capa e rodape dos outros PDFs)."""
+    return _pdf_de_blocos(pasta, projeto, _blocos_hsi(pasta),
+                          _T("Imageamento hiperespectral (HSI)", "Hyperspectral imaging (HSI)"))
+
+
+def _pdf_de_blocos(pasta: str, projeto: Dict, blocos: List[tuple], subtitulo: str) -> io.BytesIO:
+    """PDF de um relatorio em blocos neutros: capa, cabecalho e rodape iguais aos outros PDFs."""
     import unicodedata
     from fpdf import FPDF
 
@@ -853,7 +904,6 @@ def _pdf_hsi(pasta: str, projeto: Dict) -> io.BytesIO:
             t = t.replace(de, para)
         return unicodedata.normalize("NFC", t).encode("latin-1", "ignore").decode("latin-1")
 
-    blocos = _blocos_hsi(pasta)
     nome = projeto.get("nome") or os.path.basename(os.path.normpath(pasta))
 
     class _PDF(FPDF):
@@ -891,7 +941,7 @@ def _pdf_hsi(pasta: str, projeto: Dict) -> io.BytesIO:
     pdf.cell(0, 12, _a(_T("Plataforma de Quimiometria", "Chemometrics Platform")), align="C", new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("Helvetica", "", 13)
     pdf.set_xy(15, 30)
-    pdf.cell(0, 8, _a(_T("Imageamento hiperespectral (HSI)", "Hyperspectral imaging (HSI)")), align="C")
+    pdf.cell(0, 8, _a(subtitulo), align="C")
     pdf.set_text_color(0, 0, 0)
     pdf.set_xy(15, 65)
     pdf.set_font("Helvetica", "B", 17)
@@ -963,10 +1013,14 @@ def _docx_blocos(doc: Any, blocos: List[tuple]) -> None:
 
 def _docx_hsi(pasta: str, projeto: Dict) -> io.BytesIO:
     """Word da execucao HSI (blocos de `_blocos_hsi`)."""
+    return _docx_de_blocos(pasta, projeto, _blocos_hsi(pasta))
+
+
+def _docx_de_blocos(pasta: str, projeto: Dict, blocos: List[tuple]) -> io.BytesIO:
+    """Word de um relatorio em blocos neutros, com a mesma capa dos outros."""
     from docx import Document
     from docx.shared import Pt, RGBColor
 
-    blocos = _blocos_hsi(pasta)
     doc = Document()
     for i, size in enumerate((20, 16, 13)):
         st = cast(Any, doc.styles[f"Heading {i + 1}"])
@@ -1063,6 +1117,152 @@ def _tex_hsi(pasta: str) -> bytes:
     return renderizar_tex(_blocos_hsi(pasta, img_base=rel)).encode("utf-8")
 
 
+# ──────────────────────────────────────────────────────────────────────────
+# Execucao exploratoria (so' PCA): os relatorios nao tem nada de modelo, validacao ou PLS-DA
+# ──────────────────────────────────────────────────────────────────────────
+def _e_execucao_pca(pasta: str) -> bool:
+    """True para a pasta de uma execucao so' de PCA (o resumo diz "Method : PCA")."""
+    return extract_metric(_ler_resumo(pasta) or "", r"^\s*Method\s*[:=]\s*(\S+)", "") == "PCA"
+
+
+def _blocos_pca(pasta: str, img_base: str = "") -> List[tuple]:
+    """Relatorio da PCA como blocos neutros: o que foi feito, variancia por componente, T2/Q, dados, auditoria e
+    figuras. `img_base` != "" grava os caminhos das figuras relativos a ele."""
+    from guaraci.config import NOME_RELATORIOS
+    from guaraci.resultados_io import load_design_audit
+    resumo = _ler_resumo(pasta) or ""
+    campos: Dict[str, str] = {}
+    for linha in resumo.splitlines():
+        m = re.match(r"^  (\S.*?)\s*: (.*)$", linha)
+        if m:
+            campos.setdefault(m.group(1), m.group(2).strip())
+
+    def _tabela(chaves: List[str]) -> tuple:
+        return ("table", [_T("Item", "Item"), _T("Valor", "Value")],
+                [[_i18n.rotulo_linha_resumo(k).strip(), _i18n.valor_resumo(campos[k])] for k in chaves if k in campos])
+
+    n_pc = int(float(campos.get("PCs calculados", "0") or 0))
+    B: List[tuple] = [
+        ("h1", _T("Relatório da análise exploratória (PCA)", "Exploratory analysis (PCA) report")),
+        ("p", _T("Análise de componentes principais, não supervisionada. Nenhum modelo foi treinado para prever "
+                 "classe ou teor: não há acurácia, validação cruzada, holdout nem p-valor, e agrupamento visto nos "
+                 "scores não é prova de que as amostras possam ser classificadas.",
+                 "Principal component analysis, unsupervised. No model was trained to predict classes or contents: "
+                 "there is no accuracy, cross-validation, holdout or p-value, and grouping seen in the scores is not "
+                 "evidence that samples can be classified.")),
+        ("h2", _T("1. Dados e pré-processamento", "1. Data and pre-processing")),
+        _tabela(["Total samples", "Total classes", "Total variables", "Pre-processamento", "Faixa espectral",
+                 "Faixas excluidas", "Normalizacao por espectro", "Saturacao do detector"]),
+        ("h2", _T("2. Variância explicada", "2. Explained variance")),
+        ("table", [_T("Componente", "Component"), _T("Variância (%)", "Variance (%)")],
+         [[f"PC{i}", campos.get(f"Variancia PC{i} (%)", "-")] for i in range(1, n_pc + 1)]
+         + [[_T("Acumulada", "Cumulative"), campos.get("Variancia acumulada (%)", "-")]]),
+        ("h2", _T("3. Amostras fora do padrão (T2 e Q)", "3. Unusual samples (T2 and Q)")),
+        _tabela(["PCs usados em T2/Q", "Hotelling T2 (95%)", "Q-residual (95%)", "N outliers T2", "N outliers Q"]),
+        ("p", _T("Limites de 95% calculados com as mesmas amostras da PCA. Ponto acima do limite é amostra para "
+                 "conferir, não para apagar. As amostras estão em Tabelas/amostras_identificadores.csv.",
+                 "95% limits computed on the same samples as the PCA. A point above a limit is a sample to inspect, "
+                 "not to delete. Samples are listed in Tables/amostras_identificadores.csv.")),
+    ]
+    try:
+        auditoria = load_design_audit(pasta_execucao(pasta, NOME_RELATORIOS)) or []
+    except (OSError, ValueError):
+        auditoria = []
+    if auditoria:
+        sev = {"ok": _T("ok", "ok"), "aviso": _T("aviso", "warning"), "critico": _T("crítico", "critical"),
+               "silenciado": _T("silenciado", "silenced")}
+        B += [("h2", _T("4. Checagem dos dados", "4. Data checks")),
+              ("table", [_T("Estado", "Status"), _T("Checagem", "Check"), _T("Resultado", "Result")],
+               [[sev.get(a.get("severidade", ""), a.get("severidade", "")), a.get("nome", ""),
+                 _i18n.achado(a.get("mensagem", ""))] for a in auditoria])]
+    imgs = _list_figures(pasta)
+    if imgs:
+        B.append(("h2", _T("5. Figuras", "5. Figures")))
+        for im in imgs[:14]:
+            B.append(("img", os.path.relpath(im, img_base).replace("\\", "/") if img_base else im,
+                      _legenda_figura(im)))
+    return B
+
+
+def _xlsx_pca(pasta: str) -> io.BytesIO:
+    """Excel da PCA: uma aba com as tabelas do relatorio e outra com as amostras (scores, T2, Q)."""
+    import openpyxl
+    from openpyxl.styles import Alignment, Font
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    assert ws is not None
+    ws.title = _T("Resumo", "Summary")
+    r = 1
+    for b in _blocos_pca(pasta):
+        if b[0] in ("h1", "h2", "h3"):
+            ws.cell(r, 1, b[1]).font = Font(bold=True, size=12)
+            r += 1
+        elif b[0] in ("p", "aviso"):
+            ws.cell(r, 1, b[1]).alignment = Alignment(wrap_text=True, vertical="top")
+            r += 1
+        elif b[0] == "table":
+            for j, c in enumerate(b[1], 1):
+                ws.cell(r, j, c).font = Font(bold=True)
+            for linha in b[2]:
+                r += 1
+                for j, c in enumerate(linha, 1):
+                    ws.cell(r, j, c).alignment = Alignment(wrap_text=True, vertical="top")
+            r += 2
+    ws.column_dimensions["A"].width = 55
+    ws.column_dimensions["B"].width = 45
+    ws.column_dimensions["C"].width = 90
+    caminho = os.path.join(pasta_execucao(pasta, NOME_TABELAS), "amostras_identificadores.csv")
+    if os.path.isfile(caminho):
+        df = pd.read_csv(caminho, sep=";", decimal=",")
+        w2 = wb.create_sheet(_T("Amostras", "Samples"))
+        w2.append([str(c) for c in df.columns])
+        for linha_df in df.itertuples(index=False):
+            w2.append([v.item() if hasattr(v, "item") else v for v in linha_df])
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    return buf
+
+
+def _pptx_pca(pasta: str, projeto: Dict, max_figuras: int) -> io.BytesIO:
+    """Apresentacao da PCA: capa, o que foi feito, variancia e uma figura por slide."""
+    from pptx import Presentation
+    from pptx.util import Inches, Pt
+    blocos = _blocos_pca(pasta)
+    prs = Presentation()
+    capa = prs.slides.add_slide(prs.slide_layouts[0])
+    capa.shapes.title.text = projeto.get("nome") or os.path.basename(os.path.normpath(pasta))
+    cast(Any, capa.placeholders[1]).text = _T("Análise exploratória (PCA)", "Exploratory analysis (PCA)")
+
+    def _texto(titulo: str, linhas: List[str]) -> None:
+        sl = prs.slides.add_slide(prs.slide_layouts[1])
+        sl.shapes.title.text = titulo
+        quadro = cast(Any, sl.placeholders[1]).text_frame
+        quadro.word_wrap = True
+        quadro.text = "\n".join(linhas)
+        for par in quadro.paragraphs:
+            par.font.size = Pt(14)
+
+    _texto(_T("O que foi feito", "What was done"), [b[1] for b in blocos if b[0] == "p"][:1])
+    tabelas = [b for b in blocos if b[0] == "table"]
+    _texto(_T("Variância explicada", "Explained variance"), [f"{a}: {v}" for a, v in tabelas[1][2]])
+    _texto(_T("Amostras fora do padrão (T2 e Q)", "Unusual samples (T2 and Q)"),
+           [f"{a}: {v}" for a, v in tabelas[2][2]])
+    for b in [b for b in blocos if b[0] == "img"][:max_figuras]:
+        sl = prs.slides.add_slide(prs.slide_layouts[5])
+        sl.shapes.title.text = str(b[2])
+        pic = sl.shapes.add_picture(b[1], Inches(0.5), Inches(1.6), width=Inches(9.0))
+        limite = Inches(5.6)
+        if pic.height > limite:   # figura alta: encolhe mantendo a proporcao e centraliza
+            pic.width = int(pic.width * limite / pic.height)
+            pic.height = limite
+        pic.left = int((prs.slide_width - pic.width) / 2)
+    buf = io.BytesIO()
+    prs.save(buf)
+    buf.seek(0)
+    return buf
+
+
 def generate_pdf_report(pasta: str, projeto: Dict,
                           max_figuras: int = 14) -> io.BytesIO:
     """
@@ -1072,6 +1272,9 @@ def generate_pdf_report(pasta: str, projeto: Dict,
     """
     if _e_execucao_hsi(pasta):
         return _pdf_hsi(pasta, projeto)
+    if _e_execucao_pca(pasta):
+        return _pdf_de_blocos(pasta, projeto, _blocos_pca(pasta),
+                              _T("Análise exploratória (PCA)", "Exploratory analysis (PCA)"))
     import unicodedata
     from fpdf import FPDF
 
@@ -1138,7 +1341,8 @@ def generate_pdf_report(pasta: str, projeto: Dict,
     pdf.set_font("Helvetica", "", 13)
     pdf.set_xy(15, 30)
     pdf.cell(0, 8, "PLS-R  |  PCA" if sumario["modo"] == MODO_QUANTIFICACAO
-             else "PLS-DA  |  PCA  |  OPLS-DA  |  DD-SIMCA", align="C")
+             else "  |  ".join(["PLS-DA", "PCA"] + [n for n, k in (("OPLS-DA", "opls"), ("DD-SIMCA", "ddsimca"))
+                                            if _metodos_executados(resumo_raw, pasta)[k]]), align="C")
 
     pdf.set_text_color(0, 0, 0)
     pdf.set_xy(15, 65)
@@ -1397,6 +1601,7 @@ def generate_pdf_report(pasta: str, projeto: Dict,
     ]
     if sumario["modo"] == MODO_QUANTIFICACAO:
         refs = _REFS_QUANTIFICACAO
+    refs = _filtrar_refs(refs, resumo_raw, pasta)
     if icp:   # autoscaling de uma tabela de elementos nao e' o pre-processamento NIR de Rinnan
         refs = [r for r in refs if not r.startswith("Rinnan")] + _REFS_MULTIELEMENTAR_EXTRA
     for i, ref in enumerate(refs, 1):
@@ -1424,6 +1629,8 @@ def generate_word_report(pasta: str, projeto: Dict,
     """
     if _e_execucao_hsi(pasta):
         return _docx_hsi(pasta, projeto)
+    if _e_execucao_pca(pasta):
+        return _docx_de_blocos(pasta, projeto, _blocos_pca(pasta))
     from docx import Document
     from docx.image.exceptions import UnrecognizedImageError
     from docx.shared import Inches, Pt, RGBColor
@@ -1592,6 +1799,7 @@ def generate_word_report(pasta: str, projeto: Dict,
     ]
     if sumario["modo"] == MODO_QUANTIFICACAO:
         refs = _REFS_QUANTIFICACAO
+    refs = _filtrar_refs(refs, resumo_raw, pasta)
     if icp:
         refs = [r for r in refs if not r.startswith("Rinnan")] + _REFS_MULTIELEMENTAR_EXTRA
     for i, ref in enumerate(refs, 1):
@@ -1620,6 +1828,8 @@ def generate_excel_report(pasta: str) -> io.BytesIO:
     """
     if _e_execucao_hsi(pasta):
         return _xlsx_hsi(pasta)
+    if _e_execucao_pca(pasta):
+        return _xlsx_pca(pasta)
     import openpyxl
     from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 
@@ -1820,6 +2030,11 @@ def generate_latex_template(pasta: str, projeto: Dict) -> bytes:
     """
     if _e_execucao_hsi(pasta):
         return _tex_hsi(pasta)
+    if _e_execucao_pca(pasta):
+        from guaraci.config import NOME_RELATORIOS
+        from guaraci.relatorio_blocos import renderizar_tex
+        rel = pasta_execucao(pasta, NOME_RELATORIOS)
+        return renderizar_tex(_blocos_pca(pasta, img_base=rel)).encode("utf-8")
     T = _T
     en = _i18n.idioma() == "en"
 
@@ -1929,11 +2144,11 @@ def generate_latex_template(pasta: str, projeto: Dict) -> bytes:
             f"selecionadas por validacao cruzada agrupada "
             f"({_esc(met['cv_label'])}, agrupando as replicas tecnicas pelo "
             f"ponto de amostragem fisico para evitar vazamento de dados) "
-            f"\\citep{{chong2005}}",
+            f"\\citep{{wold1978}}",
             f"selected by group-aware cross-validation "
             f"({_esc(met['cv_label'])}, grouping technical replicates by "
             f"physical sampling point to prevent data leakage) "
-            f"\\citep{{chong2005}}")
+            f"\\citep{{wold1978}}")
     elif met["group_aware"].strip().lower() == "nao":
         frase_validacao = T(
             f"selecionadas por {_esc(met['cv_label'])}. "
@@ -1978,8 +2193,32 @@ def generate_latex_template(pasta: str, projeto: Dict) -> bytes:
     ]
     tabela = "\n".join(linhas_met)
     # Barra invertida nao pode ficar dentro de expressao de f-string no Python 3.11.
-    cite_rinnan_en = "" if icp else " according to \\citet{rinnan2009}"
-    cite_rinnan_pt = "" if icp else ", conforme \\citet{rinnan2009}"
+    cite_rinnan = "" if icp else " \\citep{rinnan2009}"
+    feito = _metodos_executados(resumo_raw, pasta)
+    lista_metodos = ["PLS-DA", "PCA"] + (["OPLS-DA"] if feito["opls"] else []) + (["DD-SIMCA"] if feito["ddsimca"] else [])
+
+    def _itens_validacao(pt: bool) -> str:
+
+        def t(a: str, b: str) -> str:
+            return a if pt else b
+
+        itens = []
+        if feito["permutacao"]:
+            itens.append(f"\\textbf{{{t('Permutacao de Y', 'Y-randomization')}}} ({_esc(met['n_perm'])} "
+                         f"{t('permutacoes', 'permutations')}), {t('com interceptos', 'with intercepts')} $R^2Y$/$Q^2Y$ "
+                         "\\citep{westerhuis2008}")
+        if feito["cv_anova"]:
+            itens.append(f"\\textbf{{CV-ANOVA}} {t('(formula adaptada a Y em colunas de classe)', '(formula adapted to one-hot class Y)')} "
+                         "\\citep{eriksson2008}")
+        if feito["bca"]:
+            itens.append(f"\\textbf{{Bootstrap BCa}} 95\\% {t('para a acuracia balanceada', 'for balanced accuracy')} "
+                         "\\citep{efron1993}")
+        if not itens:
+            return t("Nenhum teste estatistico de robustez foi executado nesta rodada.",
+                     "No statistical robustness test was run.")
+        corpo_itens = "".join(f"\n    \\item {i};" for i in itens).rstrip(";") + "."
+        return (t("A robustez foi avaliada por:", "Robustness was assessed by:")
+                + "\n\\begin{itemize}" + corpo_itens + "\n\\end{itemize}")
     extra_icp = ""
     if icp:
         from guaraci.relatorio_blocos import renderizar_tex_corpo
@@ -2079,7 +2318,7 @@ Performance was assessed by:
 \\begin{{itemize}}
     \\item \\textbf{{Holdout}}: samples never used in calibration or in choosing the number of latent variables (RMSEP, prediction $R^2$ and bias);
     \\item \\textbf{{Cross-validation}}: RMSECV and $R^2_{{cv}}$ \\citep{{wold1978}};
-    \\item \\textbf{{Figures of merit}}: LOD, LOQ, sensitivity and selectivity \\citep{{valderrama2009}}, with confidence intervals for LOD/LOQ \\citep{{allegrini2014}}.
+    \\item \\textbf{{Figures of merit}}: LOD, LOQ, sensitivity and selectivity \\citep{{valderrama2009}}. LOD/LOQ follow \\citep{{allegrini2014}} (upper limit of the range; calibration error used when the reference-method error is not stated); their confidence interval reflects the uncertainty of the replicate-noise estimate.
 \\end{{itemize}}
 
 %% ── Results and Discussion ──────────────────────────────────────────────
@@ -2145,7 +2384,7 @@ O desempenho foi avaliado por:
 \\begin{{itemize}}
     \\item \\textbf{{Holdout}}: amostras nunca usadas na calibracao nem na escolha do numero de variaveis latentes (RMSEP, $R^2$ de predicao e vies);
     \\item \\textbf{{Validacao cruzada}}: RMSECV e $R^2_{{cv}}$ \\citep{{wold1978}};
-    \\item \\textbf{{Figuras de merito}}: LOD, LOQ, sensibilidade e seletividade \\citep{{valderrama2009}}, com intervalos de confianca para LOD/LOQ \\citep{{allegrini2014}}.
+    \\item \\textbf{{Figuras de merito}}: LOD, LOQ, sensibilidade e seletividade \\citep{{valderrama2009}}. LOD/LOQ seguem \\citep{{allegrini2014}} (limite superior da faixa; sem o erro do metodo de referencia, usa o erro de calibracao); o intervalo de confianca reflete a incerteza da estimativa do ruido de replica.
 \\end{{itemize}}
 
 %% ── Resultados e Discussao ──────────────────────────────────────────────
@@ -2180,11 +2419,11 @@ As metricas de desempenho estao na Tabela~\\ref{{tab:metricas}}.
         corpo = f"""%% ── Abstract ─────────────────────────────────────────────────────────────
 \\begin{{abstract}}
 The sample classes were investigated by {tec_en}
-combined with chemometric methods (PLS-DA, PCA, OPLS-DA and DD-SIMCA).
+combined with chemometric methods ({', '.join(lista_metodos)}).
 The PLS-DA model with {_esc(met['lvs'])} latent variables and {_esc(met['preproc'])}
 preprocessing achieved a balanced accuracy of {met['bal_acc']}
 ($R^2Y = {met['r2y']}$; $Q^2Y = {met['q2y']}$; $p = {met['perm_p']}$,
-Y-randomization), evidencing significant discriminatory power.
+Y-randomization).
 % TODO: respect the abstract word limit of the target journal.
 \\end{{abstract}}
 
@@ -2194,9 +2433,6 @@ Y-randomization), evidencing significant discriminatory power.
 \\section{{Introduction}}
 % TODO: contextualize, justify the method and state the objective in ~3 paragraphs.
 % TODO: state the analytical problem and the sample type studied.
-Spectroscopy combined with chemometrics has shown potential as a rapid
-technique for sample classification and authentication
-\\citep{{bylesjo2006, eriksson2008}}.
 
 %% ── Material and Methods ──────────────────────────────────────────────────
 \\section{{Material and Methods}}
@@ -2207,20 +2443,13 @@ technique for sample classification and authentication
 {frase_faixa}
 
 \\subsection{{{'Preprocessing' if icp else 'Spectral preprocessing'}}}
-The {_esc(met['preproc'])} preprocessing was selected based on pipeline comparison
-(balanced accuracy in CV validation){cite_rinnan_en}.
+Preprocessing: {_esc(met['preproc'])}{cite_rinnan}.
 
 \\subsection{{PLS-DA modelling}}
 The PLS-DA model was calibrated with {met['lvs']} latent variables, {frase_validacao}.
 
 \\subsection{{Statistical validation}}
-Robustness was assessed by:
-\\begin{{itemize}}
-    \\item \\textbf{{Y-randomization}} ({_esc(met['n_perm'])} permutations) \\citep{{eriksson2008}};
-    \\item \\textbf{{Wold's test}} (intercepts $R^2Y < 0.40$ and $Q^2Y < 0.05$);
-    \\item \\textbf{{CV-ANOVA}} by Eriksson \\citep{{eriksson2008}};
-    \\item \\textbf{{BCa Bootstrap}} 95\\% for balanced accuracy \\citep{{efron1993}}.
-\\end{{itemize}}
+{_itens_validacao(False)}
 
 %% ── Results and Discussion ──────────────────────────────────────────────
 \\section{{Results and Discussion}}
@@ -2248,19 +2477,19 @@ Performance metrics are presented in Table~\\ref{{tab:metricas}}.
 %% ── Conclusion ───────────────────────────────────────────────────────────
 \\section{{Conclusion}}
 % TODO: summarise results and implications in 1-2 paragraphs.
-The PLS-DA model with {_esc(met['preproc'])} preprocessing achieved satisfactory
-performance ($Q^2Y = {met['q2y']}$; $p = {met['perm_p']}$), demonstrating the
-viability of {tec_en} for rapid classification of the studied samples.
+% The program does not judge whether this performance is enough for your purpose.
+The PLS-DA model with {_esc(met['preproc'])} preprocessing obtained $Q^2Y = {met['q2y']}$ and $p = {met['perm_p']}$
+in internal validation.
 """
     else:
         corpo = f"""%% ── Resumo ───────────────────────────────────────────────────────────────
 \\begin{{abstract}}
 As classes de amostras foram investigadas por {tec_pt}
-combinada a metodos quimiometricos (PLS-DA, PCA, OPLS-DA e DD-SIMCA).
+combinada a metodos quimiometricos ({', '.join(lista_metodos)}).
 O modelo PLS-DA com {_esc(met['lvs'])} variaveis latentes e pre-processamento
 {_esc(met['preproc'])} alcancou acuracia balanceada de {met['bal_acc']}
 ($R^2Y = {met['r2y']}$; $Q^2Y = {met['q2y']}$; $p = {met['perm_p']}$,
-permutacao de Y), evidenciando poder discriminante significativo.
+permutacao de Y).
 % TODO: respeite o limite de palavras do resumo da revista-alvo.
 \\end{{abstract}}
 
@@ -2270,9 +2499,6 @@ permutacao de Y), evidenciando poder discriminante significativo.
 \\section{{Introducao}}
 % TODO: contextualize, justifique o metodo e declare o objetivo em ~3 paragrafos.
 % TODO: descreva o problema analitico e o tipo de amostra estudado.
-A espectroscopia combinada a quimiometria tem mostrado potencial como tecnica
-rapida para classificacao e autenticacao de amostras
-\\citep{{bylesjo2006, eriksson2008}}.
 
 %% ── Material e Metodos ─────────────────────────────────────────────────────
 \\section{{Material e Metodos}}
@@ -2283,20 +2509,13 @@ rapida para classificacao e autenticacao de amostras
 {frase_faixa}
 
 \\subsection{{{'Pre-processamento' if icp else 'Pre-processamento espectral'}}}
-O pre-processamento {_esc(met['preproc'])} foi escolhido pela comparacao de pipelines
-(acuracia balanceada na validacao cruzada){cite_rinnan_pt}.
+Pre-processamento: {_esc(met['preproc'])}{cite_rinnan}.
 
 \\subsection{{Modelagem PLS-DA}}
 O modelo PLS-DA foi calibrado com {met['lvs']} variaveis latentes, {frase_validacao}.
 
 \\subsection{{Validacao estatistica}}
-A robustez foi avaliada por:
-\\begin{{itemize}}
-    \\item \\textbf{{Permutacao de Y}} ({_esc(met['n_perm'])} permutacoes) \\citep{{eriksson2008}};
-    \\item \\textbf{{Teste de Wold}} (interceptos $R^2Y < 0{{,}}40$ e $Q^2Y < 0{{,}}05$);
-    \\item \\textbf{{CV-ANOVA}} de Eriksson \\citep{{eriksson2008}};
-    \\item \\textbf{{Bootstrap BCa}} 95\\% para a acuracia balanceada \\citep{{efron1993}}.
-\\end{{itemize}}
+{_itens_validacao(True)}
 
 %% ── Resultados e Discussao ──────────────────────────────────────────────
 \\section{{Resultados e Discussao}}
@@ -2324,9 +2543,9 @@ As metricas de desempenho estao na Tabela~\\ref{{tab:metricas}}.
 %% ── Conclusao ────────────────────────────────────────────────────────────
 \\section{{Conclusao}}
 % TODO: resuma os resultados e as implicacoes em 1-2 paragrafos.
-O modelo PLS-DA com pre-processamento {_esc(met['preproc'])} teve desempenho
-satisfatorio ($Q^2Y = {met['q2y']}$; $p = {met['perm_p']}$), mostrando a
-viabilidade d{tec_pt_art} para a classificacao rapida das amostras estudadas.
+% O programa nao julga se este desempenho basta para o seu objetivo.
+O modelo PLS-DA com pre-processamento {_esc(met['preproc'])} obteve $Q^2Y = {met['q2y']}$ e $p = {met['perm_p']}$
+na validacao interna.
 """
 
     bib_quant = (
@@ -2391,6 +2610,11 @@ Bylesjo,~M. et~al. (2006).
 OPLS discriminant analysis: combining the strengths of PLS-DA and SIMCA.
 \\textit{{Journal of Chemometrics}}, 20(8--10), 341--351.
 
+\\bibitem{{westerhuis2008}}
+Westerhuis,~J.A. et~al. (2008).
+Assessment of PLSDA cross validation.
+\\textit{{Metabolomics}}, 4(1), 81--89. doi:10.1007/s11306-007-0099-6.
+
 \\bibitem{{chong2005}}
 Chong,~I.G. \\& Jun,~C.H. (2005).
 Performance of some variable selection methods when multicollinearity is present.
@@ -2434,6 +2658,7 @@ Cross-validatory estimation of the number of components.
 
 \\end{{document}}
 """
+    tex = _so_bibitens_citados(tex)
     if not en:
         tex = _acentuar(tex)
     return tex.encode("utf-8")
@@ -2455,6 +2680,9 @@ def generate_pptx_report(pasta: str, projeto: Dict,
     from pptx.util import Inches, Pt, Emu
     from pptx.dml.color import RGBColor
     from pptx.enum.text import PP_ALIGN
+
+    if _e_execucao_pca(pasta):
+        return _pptx_pca(pasta, projeto, max_figuras)
 
     # ── UI Pro Max — B2B Professional palette ──────────────────────────────
     _NAVY   = RGBColor(0x0F, 0x17, 0x2A)
@@ -2585,8 +2813,12 @@ def generate_pptx_report(pasta: str, projeto: Dict,
                 f"Model: PLS regression per species (LVs: {_lvs_esp})") if _lvs_esp else
              _T("Modelo: regressão PLS", "Model: PLS regression")),
             _val_cv,
-            (_T(f"Validação externa: holdout com n = {_ho['n']} (RMSEP do holdout é o número publicável)",
-                f"External validation: holdout with n = {_ho['n']} (the holdout RMSEP is the publishable number)")
+            (_T(f"Validação externa: holdout com n = {_ho['n']}",
+                f"External validation: holdout with n = {_ho['n']}")
+             + (_T(" (não publicável: ", " (not publishable: ")
+                + motivo_teste_nao_publicavel(_ho, _reg["pooled"].get("r2cv")) + ")"
+                if motivo_teste_nao_publicavel(_ho, _reg["pooled"].get("r2cv")) else
+                _T(" (RMSEP do holdout é o número publicável)", " (the holdout RMSEP is the publishable number)"))
              if _ho else
              _T("Sem holdout nesta execução: o RMSEP vem da validação interna",
                 "No holdout in this run: the RMSEP comes from the internal validation")),

@@ -13,9 +13,9 @@ import percorrer_ajuda_instalada as pai  # noqa: E402
 
 BOM_WHEEL = ["guaraci/__init__.py", "guaraci/dados_docs/manual.md", "guaraci/perfis_matriz/generico.yaml",
              "guaraci/app_web.py", "guaraci/assets/guaraci_icon.png",
-             "guaraci_chemometrics-1.0.0.dist-info/licenses/LICENSE",
-             "guaraci_chemometrics-1.0.0.dist-info/licenses/LICENSES/BSD-3-Clause-specio.txt",
-             "guaraci_chemometrics-1.0.0.dist-info/licenses/THIRD_PARTY_NOTICES.md"]
+             "guaraci_lab-1.0.0.dist-info/licenses/LICENSE",
+             "guaraci_lab-1.0.0.dist-info/licenses/LICENSES/BSD-3-Clause-specio.txt",
+             "guaraci_lab-1.0.0.dist-info/licenses/THIRD_PARTY_NOTICES.md"]
 
 
 def test_wheel_bom_nao_tem_problema():
