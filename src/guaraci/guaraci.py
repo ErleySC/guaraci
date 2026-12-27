@@ -81,6 +81,7 @@ from guaraci.app_logic import (
     figures_completed as _figures_completed,
     log_warnings as _avisos_do_log,
     log_progress as _progresso_do_log,
+    _etapa_em_portugues,
     fmt_time as _fmt_time,
 )
 
@@ -685,7 +686,7 @@ from guaraci.cli_logic import (  # noqa: E402
 )
 
 # Estado global da tecnica selecionada (persiste entre menus)
-_TECNICA_SELECIONADA: Dict[str, str] = {"key": "ft-nir", "nome": "FT-NIR"}
+_TECNICA_SELECIONADA: Dict[str, str] = {"key": "ft-nir", "nome": ""}   # nome vazio = nada escolhido nesta sessao
 
 # ---------------------------------------------------------------------------
 # Internacionalizacao — sem repeticao entre idiomas
@@ -2454,6 +2455,11 @@ def _assistente_uma_escolha(contexto: str, cfg: Optional[Config], tela: str) -> 
     return True
 
 
+#: Rotulo do cabecalho quando o modo de entrada ja' diz a tecnica e nenhuma foi declarada em [2.4].
+_NOME_POR_MODO = {"eem": "FLUORESCENCIA 3D", "gcms": "GC-MS", "hplc": "HPLC", "rmn": "RMN",
+                  "multielementar": "ICP / XRF", "opus": "FT-IR (OPUS)"}
+
+
 def _rotulo_tecnica_efetivo(cfg: Optional[Config]) -> str:
     """Nome de 'tecnica' a exibir nos cabecalhos, ajustado ao `cfg.mode`
     real -- achado do Passo 103 (INSTRUCAO_HSI_ROBUSTEZ_E_VALIDACAO.md):
@@ -2470,7 +2476,15 @@ def _rotulo_tecnica_efetivo(cfg: Optional[Config]) -> str:
         return "HSI"
     if modo == "imagem":
         return "Colorimetria digital" if _lang() == "PT" else "Digital colorimetry"
-    nome = _TECNICA_SELECIONADA.get("nome", "FT-NIR")
+    declarada = str(getattr(cfg, "technique", "") or "") if cfg is not None else ""
+    nome = declarada.upper() if declarada in _TECNICAS else str(_TECNICA_SELECIONADA.get("nome", ""))
+    if not nome:
+        if modo in _NOME_POR_MODO:
+            nome = _NOME_POR_MODO[modo]
+        elif modo in (None, "dx"):
+            nome = "FT-NIR"
+        else:   # tabela ou dados sinteticos sem tecnica declarada: dizer que nao foi declarada
+            return "nao informada (tela 2.4)" if _lang() == "PT" else "not declared (screen 2.4)"
     if _lang() == "EN":
         nome = {"IMAGEM": "IMAGE", "GENERICO": "GENERIC", "FLUORESCENCIA": "FLUORESCENCE"}.get(nome, nome)
     return nome
@@ -2506,6 +2520,17 @@ def _print_header(cfg: Optional[Config] = None) -> None:
 # ---------------------------------------------------------------------------
 # BARRA DE STATUS — compacta, 2 linhas
 # ---------------------------------------------------------------------------
+#: Modos cuja fonte de dados e' um arquivo (campo arquivo_csv), nao uma pasta.
+_MODOS_POR_ARQUIVO = ("csv", "multielementar")
+
+
+def _pasta_com_arquivos(pasta: str) -> bool:
+    try:
+        return os.path.isdir(pasta) and any(os.scandir(pasta))
+    except OSError:
+        return False
+
+
 def _fonte_de_dados_ok(cfg: Config) -> bool:
     """A fonte de dados do modo atual esta configurada? (R5-08: o rodape dizia
     'Configurar dados' com modo csv/sintetico validos, porque so' olhava a pasta
@@ -2513,9 +2538,13 @@ def _fonte_de_dados_ok(cfg: Config) -> bool:
     modo = str(getattr(cfg, "mode", "dx"))
     if modo == "sintetico":
         return True
-    if modo == "csv":
+    if modo in _MODOS_POR_ARQUIVO:
         csv = str(getattr(cfg, "csv_file", "") or "")
         return bool(csv) and os.path.isfile(csv)
+    if modo == "hsi":
+        return os.path.isdir(str(getattr(cfg, "hsi_dataset_folder", "") or ""))
+    if modo != "dx":   # imagem, eem, gcms...: a pasta existe e nao esta vazia (o [R] confere o formato)
+        return _pasta_com_arquivos(str(_cfgv(cfg, "pasta_dados", "dados") or ""))
     pasta = _cfgv(cfg, "pasta_dados", "dados")
     return bool(pasta) and os.path.isdir(str(pasta)) and _count_dx(pasta) > 0
 
@@ -2531,7 +2560,16 @@ def _print_status(cfg: Config) -> None:
     is_pt = lang == "PT"
     if _modo == "sintetico":
         dados_str = f"[g]{'dados sinteticos' if is_pt else 'synthetic data'}[/g]"
-    elif _modo == "csv":
+    elif _modo == "hsi" or (_modo not in _MODOS_POR_ARQUIVO and _modo != "dx"):
+        _fonte = str(getattr(cfg, "hsi_dataset_folder", "") or "") if _modo == "hsi" else str(pasta or "")
+        if _fonte_de_dados_ok(cfg):
+            _nome = os.path.basename(os.path.normpath(_fonte))
+            dados_str = f"[g]{'pasta' if is_pt else 'folder'}: {escape(_nome)}[/g]"
+        elif _fonte.strip() in ("", "dados"):
+            dados_str = f"[{PM}]{'pasta ainda nao escolhida' if is_pt else 'folder not chosen yet'}[/{PM}]"
+        else:
+            dados_str = f"[err]{'pasta vazia ou nao encontrada' if is_pt else 'folder empty or not found'}[/err]"
+    elif _modo in _MODOS_POR_ARQUIVO:
         # M-17c: com modo csv valido nao ha' "Pasta invalida" -- a fonte e' o arquivo.
         if _csv and os.path.isfile(_csv):
             dados_str = f"[g]CSV: {escape(os.path.basename(_csv))}[/g]"
@@ -2572,7 +2610,9 @@ def _print_status(cfg: Config) -> None:
 def _campo_da_fonte(cfg: Optional[Config]) -> str:
     """Campo que aponta os dados no modo atual: o arquivo (csv, multielementar) ou a pasta (os demais)."""
     modo = str(getattr(cfg, "mode", "") or "")
-    return "arquivo_csv" if modo in ("csv", "multielementar") else "pasta_dados"
+    if modo == "hsi":
+        return "hsi_pasta_dataset"
+    return "arquivo_csv" if modo in _MODOS_POR_ARQUIVO else "pasta_dados"
 
 
 def _tela_do_campo_da_fonte(cfg: Optional[Config]) -> Tuple[str, str]:
@@ -5356,6 +5396,16 @@ def _menu_prediction(cfg: Optional[Config] = None) -> None:
         title=f"[bold {PG}]{'Resultado' if is_pt else 'Result'}[/bold {PG}]",
         border_style=PG, box=rbox.ROUNDED, padding=(1, 2),
     ))
+    # Sem o ensemble de identificacao o fluxo cego nao roda, e o PLS-R por especie guardado no modelo
+    # nao e' aplicado: dizer isso aqui, para ninguem procurar no CSV um teor que nao esta' la'.
+    if pkg.get("regressao_por_especie") and not pkg.get("identification_ensemble"):
+        console.print(Text.from_markup(
+            f"  [{PR}]Este CSV nao traz o teor das amostras novas:[/{PR}] a predicao so' quantifica quando o modelo "
+            f"identifica o adulterante (fluxo cego), e este modelo nao tem essa identificacao. Os numeros de "
+            f"quantificacao da rodada continuam valendo para os dados dela." if is_pt else
+            f"  [{PR}]This CSV has no content for the new samples:[/{PR}] prediction only quantifies when the model "
+            f"identifies the adulterant (blind flow), and this model has no such identification. The quantification "
+            f"figures of the run still describe its own data."))
     console.print(f"  [{PM}]{'Salvo em' if is_pt else 'Saved to'}:[/{PM}] "
                   f"{escape(cam_saida)}")
     _pause()
@@ -7420,6 +7470,15 @@ def _item_da_tela(tid: str) -> Dict[str, Tuple[str, str]]:
     return out
 
 
+def _aviso_modo_imagem(cfg: Config, objetivo: str, en: bool) -> str:
+    """O perfil de imagem troca o modo de entrada e os outros nao o trocam de volta (os dados podem mesmo
+    ser fotos): quem sai dele para espectros precisa saber que o modo continua 'imagem'."""
+    if str(getattr(cfg, "mode", "")) != "imagem" or objetivo == "imagem":
+        return ""
+    return ("The input mode is still 'imagem' (photos). If your data are spectra, change it in [2.4]." if en else
+            "O modo de entrada continua 'imagem' (fotos). Se os seus dados sao espectros, mude em [2.4].")
+
+
 def _caso_perfil(cfg: Config, chave: str, objetivo: Optional[str] = None) -> str:
     """"No seu caso" de um item da tela de perfis: o que muda na configuracao atual se voce escolher
     o item, o que fica sem efeito e o que o assistente diz da configuracao resultante."""
@@ -7434,8 +7493,8 @@ def _caso_perfil(cfg: Config, chave: str, objetivo: Optional[str] = None) -> str
         return (f"{n} configuracao(oes) gravada(s)." if not en else f"{n} saved configuration(s).")
     if chave not in _cat.PERFIS_OBJETIVO and chave not in _cat.PERFIS_RIGOR:
         return ""
-    if _cat.PERFIS_OBJETIVO.get(chave, {}).get("comando"):
-        return "a sua configuracao nao muda." if not en else "your configuration does not change."
+    if _cat.PERFIS_OBJETIVO.get(chave, {}).get("tela"):
+        return "a sua configuracao nao muda ao abrir a tela." if not en else "opening the screen does not change your configuration."
     previa = copy.deepcopy(cfg)
     if chave in _cat.PERFIS_RIGOR:
         if not objetivo:
@@ -7456,6 +7515,9 @@ def _caso_perfil(cfg: Config, chave: str, objetivo: Optional[str] = None) -> str
                      "exploratorio": ("exploratorio", "exploratory")}
         o = nomes_obj.get(ctx.objetivo, (ctx.objetivo, ctx.objetivo))[1 if en else 0]
         partes.append((f"Objetivo efetivo: {o}." if not en else f"Effective goal: {o}."))
+        aviso_modo = _aviso_modo_imagem(previa, chave, en)
+        if aviso_modo:
+            partes.append(aviso_modo)
         if ctx.objetivo == "quantificacao":
             if ctx.modo_entrada == "csv" and not ctx.tem_concentracao:
                 partes.append(("No modo CSV falta `coluna_concentracao` (a coluna do teor), em [2.3] Dados; sem ela a "
@@ -7533,11 +7595,8 @@ def _menu_profiles(cfg: Config) -> None:
             return
         obj_escolhido[0] = obj
         po = _cat.PERFIS_OBJETIVO[obj]
-        if po.get("comando"):                      # transferir: e' um comando, nao uma configuracao
-            console.print(Panel(f"{escape(po['faz'][L])}\n\n  {escape(po['comando'])}\n  "
-                                f"{'(exemplo: guaraci exemplo transferir --rodar)' if is_pt else '(example: guaraci exemplo transferir --rodar)'}",
-                                border_style=PA, box=rbox.ROUNDED, padding=(1, 2), width=_W()))
-            _pause()
+        if po.get("tela"):                         # objetivo com tela propria: abrir, nao configurar
+            _abrir_tela(po["tela"], cfg)
             continue
         rig = _escolher(2, "quanto rigor" if is_pt else "how much rigour",
                         [(k, _cat.PERFIS_RIGOR[k]["nome"][L], _cat.PERFIS_RIGOR[k]["faz"][L]) for k in rig_ids])
@@ -7554,6 +7613,9 @@ def _menu_profiles(cfg: Config) -> None:
                       f"{'Com seus dados o tempo cresce com o numero de amostras e de variaveis.' if is_pt else 'With your data the time grows with the number of samples and variables.'}[/{PM}]")
     for k, antes, depois in mud:
         console.print(f"    {escape(_nome_campo(k))}: {escape(_fmt_yaml(antes))} -> [{PA}]{escape(_fmt_yaml(depois))}[/{PA}]")
+    aviso_modo = _aviso_modo_imagem(previa, obj, not is_pt)
+    if aviso_modo:
+        console.print(f"  [{PR}]! {escape(aviso_modo)}[/{PR}]")
     if not mud:
         console.print(f"  [{PM}]{'Nada muda: a configuracao atual ja e esta.' if is_pt else 'Nothing changes: the current configuration is already this one.'}[/{PM}]")
     if _input(f"  {'Aplicar? [S/n]' if is_pt else 'Apply? [Y/n]'} ").strip().lower() in ("n", "nao", "no"):
@@ -8302,7 +8364,7 @@ def _print_resumo(cfg: Config) -> None:
             t.add_row(lbl, Text.from_markup(texto) if "[" in texto
                             else Text(texto, style=PS))
 
-    row(_t("res_tecnica"),  _TECNICA_SELECIONADA.get("nome", "FT-NIR"))
+    row(_t("res_tecnica"),  _rotulo_tecnica_efetivo(cfg))
     row(_t("res_preproc"),  _cfgv(cfg, "pre_processamento", "—"))
     _fex = _cfgv(cfg, "faixas_excluir", ()) or ()
     if _fex:
@@ -8375,6 +8437,8 @@ def _montar_painel_execucao(texto_log: str, elapsed: float,
     modulo para ser testavel isoladamente (ver test_guaraci_cli.py) sem
     precisar rodar o pipeline de verdade nem simular entrada interativa."""
     frac, label = _progresso_do_log(texto_log, len(plano_figuras) or None)
+    if _lang() == "PT":
+        label = _etapa_em_portugues(label)
     figs = _figures_completed(texto_log)
     avisos = _avisos_do_log(texto_log)
     if _lang() == "EN":
@@ -8410,7 +8474,9 @@ def _montar_painel_execucao(texto_log: str, elapsed: float,
         Text(f"{_t('exec_eta')}: {eta_txt}   |   "
              f"{_fmt_time(elapsed)}", style=PW),
         Rule(style=PD),
-        Text(f"{_t('exec_figuras')} ({len(figs)}/{len(plano_figuras)} "
+        # o plano e' uma previsao: quando saem mais figuras que ele, "10/3 planejadas" confunde.
+        Text(f"{_t('exec_figuras')} ({len(figs)}):" if len(figs) > len(plano_figuras) else
+             f"{_t('exec_figuras')} ({len(figs)}/{len(plano_figuras)} "
              f"{'planejadas' if _lang() == 'PT' else 'planned'}):", style=f"bold {PM}"),
         # overflow="ellipsis" + no_wrap corta na largura; as figuras mais
         # recentes ficam visiveis e a linha nunca cresce em altura.

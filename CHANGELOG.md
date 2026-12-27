@@ -13,6 +13,20 @@ Primeira versão com etiqueta nunca movida e a primeira pensada para Release com
 Muda número, como descrito abaixo, no LOD e no LOQ, nos conjuntos escolhidos por **DUPLEX** e nas execuções com CSV **sem**
 `coluna_grupo`, que agora são recusadas no pré-voo. O Python mínimo continua 3.11.
 
+### Menu do terminal: acesso, perfis e clareza (2026-12-27)
+
+Nenhum número calculado muda.
+- Menu principal: em modo imagem, EEM, GC-MS, multielementar e HSI, o programa deixava de reconhecer os dados já
+  apontados e pedia para apontá-los de novo. A barra de status e o "Próximo passo" agora seguem o modo de entrada.
+- Cabeçalho e resumo da execução não chamam mais de "FT-NIR" dados de fotos, cromatografia, fluorescência, ICP ou
+  tabela sem técnica declarada.
+- `1.2 Perfis prontos`: cada rigor redefine as mesmas opções (antes "padrão" depois de "máximo" mantinha PDF e o
+  protocolo de robustez); o programa avisa quando o modo de entrada continua em "imagem"; novos objetivos que
+  abrem a tela própria (transferir, par, ANOVA, lotes, hiperespectral, técnicas especiais).
+- `3.3 Predição em lote`: a tela pede um CSV (dizia "pasta") e avisa quando o modelo não quantifica amostras novas.
+- Painel de execução: etapas em português na sessão em português e sem "10/3 planejadas".
+- Manual: a tabela de telas usava as teclas antigas (letras).
+
 ### Rodada sem o resultado principal não sai mais como "utilizável" (2026-12-27)
 
 - Quando a quantificação não rodava (poucos teores, teores iguais, vazios ou negativos), a pré-interpretação e o
