@@ -110,7 +110,7 @@ here it is the default, not an option you have to know to turn on.
 - **Preprocessing** (Rinnan et al. 2009 order): MSC/SNV → Savitzky-Golay → mean-centering. Presets: `MSC+SG+MC`, `SNV+SG+MC`, `Autoscaling`, `Mean-centering`.
 - **Models:** PLS-DA and PLS-LDA (`classificador: auto` picks PLS-LDA below 100 independent units; `plsda`/`plslda` fixes it), PLS regression, PCA, HCA (Ward), DD-SIMCA (one-class), OPLS-DA.
 - **Validation battery:** permutation test, Wold R²Y/Q²Y intercepts, CV-ANOVA, **BCa bootstrap CIs**, Hotelling T², Q-residuals, lack-of-fit F-test, and a robustness protocol reported as an interval (never pass/fail).
-- **Interpretation and selection:** VIP with fold-wise stability (`guaraci vip`, which shows stability and does not reduce variables), Selectivity Ratio, iPLS, sPLS-DA; variable selection in `guaraci run` is nested inside the validation so it cannot leak.
+- **Interpretation and selection:** VIP with fold-wise stability (`guaraci vip`, which shows stability and does not reduce variables), Selectivity Ratio, iPLS, sPLS-DA; variable selection in `guaraci run` is nested inside the validation, with the mask chosen in each fold (exceptions: [limitations](docs/cientifico/limitacoes.md), section 1).
 - **Group comparison on the independent unit** (`guaraci anova`): Tukey–Kramer, Games–Howell, Kruskal–Wallis with Dunn, assumption diagnostics, FDR across variables.
 - **Blind mode (default):** an unknown sample is classified, then quantified *from the predicted class* — never the true one — with conformal-calibrated open-set identification that reports a coverage guarantee instead of a bare label.
 - **Conformal prediction sets** for classification and regression; `NOT VALIDATED` instead of a fabricated set when the holdout lacks independent groups.
@@ -278,9 +278,12 @@ their readers follow the format specification; treat them as unvalidated until y
 **Readers checked with real public files** (reading only, no comparison with the vendor software): JCAMP-DX (142 public files: 111
 read, 31 refused with a reason; [record](docs/qualidade/leitores_publicos_jcamp.json)), MATLAB `.mat` (126 files, v4 to
 v7.3, shapes checked, values not compared), OPUS (4 files), Thermo OMNIC `.spa` (85 FT-IR
-files, intensities identical to an independent reader; one interferogram refused), ANDI-MS (8), Agilent/Waters (12
-folders), one Agilent GC-FID `.D` folder. SPC, PerkinElmer `.sp`, Bruker NMR, Horiba EEM and an HPLC folder were read
-from real instrument files only on the maintainer's machine (files not public; outcome in
+files, intensities identical to an independent reader; one interferogram refused), ANDI-MS (9 files, equal to the netCDF contents read directly), Agilent/Waters (12
+folders; that comparison is with `rainbow`, the decoder GUARACI itself uses, so it is not independent), one Agilent GC-FID `.D` folder.
+SPC (65 files against SpectroChemPy: 19 equal, 30 SpectroChemPy could not open, 6 refused, 10 differ), PerkinElmer `.sp`
+(2 files, equal to `specio`) and Bruker NMR (3, equal to `nmrglue`) have no record in the repository. **Horiba EEM has no
+independent check.** A HSI ENVI reader check against the `spectral` library used generated cubes, not instrument files.
+SPC, `.sp`, Bruker NMR, EEM and an HPLC folder were also read on 2026-11-20 on the maintainer's machine (readers changed since; files not public, outcome in
 [`docs/qualidade/rodada_local_formatos_reais.json`](docs/qualidade/rodada_local_formatos_reais.json)). CSV, Excel, `.mat` and JCAMP were also fed malformed files (decimal comma,
 `;`/TAB separators, latin-1, UTF-16, blank rows, empty columns, NaN/Inf, truncated and empty `.dx`): each one is either
 read, or refused with a message that says where the problem is. A file skipped inside a data folder is listed in
@@ -306,7 +309,7 @@ The full, evidence-backed list is in [`docs/cientifico/limitacoes.md`](docs/cien
 - **Small *n*:** the main metrics ship with confidence intervals, and conformal prediction refuses to produce a set when n is insufficient.
 - **Image mode without a grouping guarantee is a prototype** and the report stamps that.
 - **HSI** works with your own cubes offline and is still a prototype: treat its performance on your technique as untested until you test it.
-- **macOS and Docker are only checked by CI.** The full test suite passes on macOS (Python 3.11 and 3.13), and CI builds the Docker image and checks that the web app starts in server mode as a non-root user. Neither has been verified in real use, and analysis runs inside the container are not tested.
+- **macOS and Docker are only checked by CI.** CI runs the test suite on macOS (Python 3.11 and 3.13) only on pushes to `master`, not on pull requests, and CI builds the Docker image and checks that the web app starts in server mode as a non-root user. Neither has been verified in real use, and analysis runs inside the container are not tested.
 - **The assistant** answers from the built-in catalogue (offline search); it does not generate free-form answers.
 - **Interface language:** the terminal and the web app run in English or Portuguese; a few folder and column names (`dados`, `classe`) stay in Portuguese because they are what you type.
 

@@ -20,6 +20,8 @@ Muda número, como descrito abaixo, no LOD e no LOQ, nos conjuntos escolhidos po
 
 ### Leitura de arquivos: números errados sem aviso (2026-12-27)
 
+- Documentação: as afirmações sobre leitores, macOS, HSI e seleção de variáveis passaram a dizer só o que foi conferido (e o que não foi: EEM).
+
 Presentes também na 1.0.0.
 
 - Texto de duas colunas (`.txt`, `.csv`, `.spectrum` no modo `dx`) separado por vírgula com eixo inteiro:
