@@ -4765,6 +4765,24 @@
         "forma": "funcao"
       }
     },
+    "faixa_bruta": {
+      "espectros_constantes": {
+        "assinatura": "(X: Any) -> numpy.ndarray",
+        "forma": "funcao"
+      },
+      "motivos_fora_da_faixa": {
+        "assinatura": "(info: Union[None, dict[str, Any]], X_novo: Any) -> Union[None, list[str]]",
+        "forma": "funcao"
+      },
+      "picos_absurdos": {
+        "assinatura": "(X: Any) -> numpy.ndarray",
+        "forma": "funcao"
+      },
+      "referencia_do_treino": {
+        "assinatura": "(X: Any) -> Union[None, dict[str, Any]]",
+        "forma": "funcao"
+      }
+    },
     "faixas": {
       "NORMALIZACOES": {
         "forma": "constante",
