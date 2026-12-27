@@ -2096,6 +2096,28 @@ sintéticos de IMS mostraram** (RIP + produtos, ganho de injeção variável de 
   o analito. A janela do SG padrão (25 pontos, 1,25 ms a 20 kHz) é bem mais larga que os picos (0,16 a
   0,26 ms); se o modelo bater no teto de variáveis latentes, `SNV+MC` é a alternativa sem derivada.
 
+### 5.13 O modelo ainda acerta? (`guaraci vies`, tela `[4.3]`)
+
+A sentinela de deriva (§5.5) e o `monitorar` olham o **espectro**. Um desvio pequeno na direção do analito passa
+por eles. Meça algumas amostras também pelo método de referência e compare:
+
+```text
+guaraci vies conferencias.csv --ref referencia --pred predito --amostra amostra --sep 0.45
+```
+
+- **Viés** (predito − referência) com intervalo de confiança e teste t. Quando não há alerta, o programa informa
+  o menor viés que o teste enxergaria com aquele número de amostras: abaixo dele, "não detectado" não quer dizer
+  nada.
+- **Inclinação** da reta referência × predito, testada contra 1.
+- **Cartas EWMA (Roberts) e CUSUM tabular (Page)** das diferenças, só com `--sep`, o erro da validação do modelo.
+  Limites tirados das próprias conferências esconderiam o desvio. `--figura cartas.png` grava o gráfico.
+- Use uma linha por amostra física (`--amostra` faz a média das réplicas). Com menos de 20 amostras o programa
+  avisa que o poder é baixo.
+- O comando sai com código 1 quando há alerta. Os testes são conferidos contra o SciPy; não há, por enquanto,
+  validação desta rotina contra um conjunto real com desvio conhecido, nem contra o texto de uma norma.
+
+---
+
 ## 6 Fluxo típico na interface web
 
 A navegação é uma **barra lateral** (versões antigas tinham 8 abas

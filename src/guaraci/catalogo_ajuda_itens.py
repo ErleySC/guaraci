@@ -239,6 +239,7 @@ _EX_USE: Dict[str, T] = {
     "imagem": ("quiser classificar fotos pela cor.", "you want to classify photos by colour."),
     "hsi": ("tiver cubos hiperespectrais e quiser ver o fluxo antes.", "you have hyperspectral cubes and want to see the flow first."),
     "transferir": ("for levar um modelo de um aparelho para outro.", "you will move a model from one instrument to another."),
+    "vies": ("tiver predicoes e o valor de referencia das mesmas amostras.", "you have predictions and the reference value of the same samples."),
     "monitorar": ("quiser acompanhar lotes de um processo ao longo do tempo.", "you want to follow process lots over time."),
     "pares": ("quiser um modelo por par especie x adulterante, como no exemplo `pares`.", "you want one model per species x adulterant pair, as in the `pares` example."),
     "fluorescencia_eem": ("tiver matrizes de fluorescencia excitacao-emissao.", "you have excitation-emission fluorescence matrices."),

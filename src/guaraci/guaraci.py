@@ -2654,7 +2654,7 @@ _YAML_TOCADO = [False]   # 1.4/1.5 gravaram ou leram o YAML: o menu refaz a foto
 
 #: Telas de passos (pedem caminho, rodam e mostram o resultado). Antes, depois de rodar ou de um erro
 #: (arquivo nao encontrado), voltavam sozinhas para o grupo; agora a tela reabre e so' o voltar sai dela.
-_TELAS_DE_PASSOS = {"planejamento", "selecao_amostras", "pares", "predicao", "comparar", "monitorar", "hsi", "relatorios", "hardware"}
+_TELAS_DE_PASSOS = {"planejamento", "selecao_amostras", "pares", "predicao", "comparar", "monitorar", "vies", "hsi", "relatorios", "hardware"}
 _VOLTOU = [False]     # o ultimo prompt de tela recebeu a tecla de voltar
 
 
@@ -6704,6 +6704,44 @@ def _menu_audit(cfg: Optional[Config] = None) -> None:
         Text.from_markup(f"  {resumo_lbl}"),
         border_style=cor_resumo, box=rbox.ROUNDED, padding=(0, 2),
     ))
+    _pause()
+
+
+def _menu_vies(cfg: Optional[Config] = None) -> None:
+    """[4.3] Conferir o modelo em uso: formulario que chama `controle_resultados.executar` -- a mesma logica de
+    `guaraci vies`."""
+    from guaraci import controle_resultados as _cr
+    from guaraci import tela_formulario as tf
+    cfg = cfg or Config()
+    campos = [
+        tf.Campo("tabela", ("CSV das conferencias", "CSV of the checks"), "arquivo", exemplo="conferencias.csv", obrigatorio=True,
+                 ajuda=("Uma linha por amostra medida tambem pelo metodo de referencia.",
+                        "One row per sample also measured by the reference method.")),
+        tf.Campo("ref", ("Coluna do valor de referencia", "Reference value column"), "texto", exemplo="referencia",
+                 obrigatorio=True, ajuda=("O valor do metodo de referencia.", "The reference method value.")),
+        tf.Campo("pred", ("Coluna do valor predito", "Predicted value column"), "texto", exemplo="predito",
+                 obrigatorio=True, ajuda=("O valor que o modelo deu.", "The value the model gave.")),
+        tf.Campo("amostra", ("Coluna da amostra", "Sample column"), "texto", exemplo="amostra",
+                 ajuda=("Se cada amostra tem replicas, informe: entram como uma media. Replica nao e' conferencia independente.",
+                        "If samples have replicates, name it: they enter as one mean. A replicate is not an independent check.")),
+        tf.Campo("ordem", ("Coluna de ordem no tempo", "Time order column"), "texto", exemplo="data",
+                 ajuda=("Vazio: a ordem das linhas. So' as cartas dependem dela.", "Empty: row order. Only the charts depend on it.")),
+        tf.Campo("sep", ("Erro da validacao (SEP ou RMSEP)", "Validation error (SEP or RMSEP)"), "numero", minimo=0.0,
+                 exemplo="0.45", ajuda=("Do relatorio do modelo. Sem ele nao ha' cartas de controle.",
+                                        "From the model report. Without it there are no control charts.")),
+        tf.Campo("figura", ("Arquivo PNG das cartas", "PNG file for the charts"), "texto", exemplo="cartas.png",
+                 ajuda=("Opcional. Exige o erro da validacao.", "Optional. Needs the validation error.")),
+    ]
+    acoes = [("Conferir", "Check", "Testa vies e inclinacao e desenha as cartas.", "Tests bias and slope and draws the charts.")]
+    res = _formulario("vies", cfg, campos, acoes, chave="vies")
+    if res is None:
+        return
+    v = res[1]
+    args = [v["tabela"], "--ref", v["ref"], "--pred", v["pred"]]
+    for chave in ("amostra", "ordem", "sep", "figura"):
+        if v.get(chave) not in (None, ""):
+            args += [f"--{chave}", str(v[chave])]
+    _cr.executar(args)
     _pause()
 
 

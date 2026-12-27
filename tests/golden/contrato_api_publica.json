@@ -4063,6 +4063,24 @@
         "forma": "funcao"
       }
     },
+    "controle_resultados": {
+      "carta_cusum": {
+        "assinatura": "(diferencas: Sequence[float], sigma: float, kw:k: float = 0.5, kw:h: float = 5.0, kw:alvo: float = 0.0) -> dict[str, Any]",
+        "forma": "funcao"
+      },
+      "carta_ewma": {
+        "assinatura": "(diferencas: Sequence[float], sigma: float, kw:lam: float = 0.2, kw:L: float = 3.0, kw:alvo: float = 0.0) -> dict[str, Any]",
+        "forma": "funcao"
+      },
+      "executar": {
+        "assinatura": "(args: Sequence[str]) -> int",
+        "forma": "funcao"
+      },
+      "vies_e_inclinacao": {
+        "assinatura": "(referencia: Sequence[float], predito: Sequence[float], kw:alfa: float = 0.05, kw:poder: float = 0.8) -> dict[str, Any]",
+        "forma": "funcao"
+      }
+    },
     "conversao_sinal": {
       "SINAIS": {
         "forma": "constante",

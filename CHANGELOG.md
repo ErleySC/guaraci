@@ -9,6 +9,13 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 
 ## Não publicado
 
+### Conferir o modelo em uso (`guaraci vies`, tela `[4.3]`)
+
+- Compara a predição com o método de referência: viés (teste t, intervalo e o menor viés que o teste enxergaria com
+  aquele número de amostras), inclinação contra 1, SEP e, com o erro da validação em `--sep`, cartas EWMA e CUSUM.
+  O `monitorar` olha só o espectro e deixa passar um desvio pequeno na direção do analito.
+- Limites: "não detectado" não prova ausência de viés; sem `--sep` não há cartas; réplicas entram como média.
+
 ### Pacote reprodutível `.eln`
 
 - `guaraci pacote PASTA` junta uma execução num `.eln` (RO-Crate 1.2, formato do ELN Consortium) com o SHA-256 de

@@ -1,0 +1,97 @@
+"""Vies, inclinacao e cartas (controle_resultados.py), contra referencias independentes:
+`scipy.stats.ttest_1samp` e `linregress` para os testes; `scipy.signal.lfilter` para a recursao do EWMA; o CUSUM
+contra a sua forma fechada (maximo das somas de sufixo)."""
+import numpy as np
+import pytest
+from scipy import signal, stats
+
+from guaraci import controle_resultados as cr
+
+RNG = np.random.default_rng(7)
+Y = RNG.uniform(5, 20, 25)
+P = 0.3 + 1.02 * Y + RNG.normal(0, 0.4, 25)
+
+
+def test_vies_igual_ao_teste_t_de_uma_amostra():
+    r = cr.vies_e_inclinacao(Y, P)
+    ref = stats.ttest_1samp(P - Y, 0.0)
+    ic = ref.confidence_interval()
+    assert r["p_vies"] == pytest.approx(ref.pvalue, rel=1e-10)
+    assert r["ic_vies"] == pytest.approx((ic.low, ic.high), rel=1e-10)
+    assert r["sep"] == pytest.approx(np.std(P - Y, ddof=1))
+
+
+def test_inclinacao_igual_ao_linregress():
+    r = cr.vies_e_inclinacao(Y, P)
+    ref = stats.linregress(P, Y)
+    assert (r["inclinacao"], r["intercepto"]) == pytest.approx((ref.slope, ref.intercept), rel=1e-10)
+    t = (ref.slope - 1) / ref.stderr
+    assert r["p_inclinacao"] == pytest.approx(2 * stats.t.sf(abs(t), 23), rel=1e-10)
+
+
+def test_poder_do_vies_detectavel():
+    """O menor vies informado e' detectado em cerca de 80 % de repeticoes simuladas."""
+    n, sep = 20, 0.5
+    delta = cr.vies_e_inclinacao(np.zeros(n), sep * stats.zscore(np.arange(n), ddof=1))["vies_detectavel"]
+    rng = np.random.default_rng(1)
+    d = rng.normal(delta, sep, (20000, n))
+    poder = np.mean(stats.ttest_1samp(d, 0.0, axis=1).pvalue < 0.05)
+    assert 0.77 < poder < 0.83
+
+
+def test_ewma_e_cusum():
+    d = RNG.normal(0.2, 1.0, 40)
+    ewma = cr.carta_ewma(d, 1.0, lam=0.2)
+    assert ewma["z"] == pytest.approx(signal.lfilter([0.2], [1, -0.8], d))
+    assert ewma["lsc"][0] == pytest.approx(3 * 0.2)            # no primeiro ponto, L * lambda * sigma
+    cusum = cr.carta_cusum(d, 1.0)
+    for i in range(d.size):
+        assert cusum["alto"][i] == pytest.approx(max(0.0, max((d[j:i + 1] - 0.5).sum() for j in range(i + 1))))
+        assert cusum["baixo"][i] == pytest.approx(max(0.0, max((-d[j:i + 1] - 0.5).sum() for j in range(i + 1))))
+
+
+def test_entradas_recusadas():
+    with pytest.raises(ValueError):
+        cr.vies_e_inclinacao([1, 2], [1, 2])
+    with pytest.raises(ValueError):
+        cr.vies_e_inclinacao([1, 2, np.nan], [1, 2, 3])
+    with pytest.raises(ValueError):
+        cr.carta_cusum([1.0], 0.0)
+
+
+def _csv(tmp_path, linhas):
+    f = tmp_path / "c.csv"
+    f.write_text("amostra;ref;pred\n" + "".join(linhas), encoding="utf-8")
+    return str(f)
+
+
+def test_comando_alerta_vies_com_virgula_decimal_e_replicas(tmp_path, capsys, monkeypatch):
+    monkeypatch.setenv("GUARACI_IDIOMA", "pt")
+    linhas = [f"A{i};{str(v).replace('.', ',')};{str(round(v + 0.8 + 0.1 * (-1) ** i, 3)).replace('.', ',')}\n"
+              for i in range(10) for v in [5 + i] for _ in range(2)]
+    fig = tmp_path / "c.png"
+    rc = cr.executar([_csv(tmp_path, linhas), "--ref", "ref", "--pred", "pred", "--amostra", "amostra",
+                      "--sep", "0.3", "--figura", str(fig)])
+    saida = capsys.readouterr().out
+    assert rc == 1 and "10 amostra(s)" in saida and "ha' vies" in saida and "CUSUM: primeiro alarme" in saida
+    assert fig.stat().st_size > 10000
+
+
+def test_sem_sep_nao_desenha_carta(tmp_path, capsys, monkeypatch):
+    monkeypatch.setenv("GUARACI_IDIOMA", "en")
+    linhas = [f"A{i};{i};{i + 0.1 * (-1) ** i}\n" for i in range(8)]
+    assert cr.executar([_csv(tmp_path, linhas), "--ref", "ref", "--pred", "pred"]) == 0
+    saida = capsys.readouterr().out
+    assert "control charts: not drawn" in saida and "no bias detected" in saida
+    assert cr.executar([_csv(tmp_path, linhas), "--ref", "x", "--pred", "pred"]) == 2
+
+
+def test_tela_do_menu_passa_os_campos_para_o_comando(monkeypatch):
+    from guaraci import guaraci as g
+    chamadas = []
+    valores = {"tabela": "c.csv", "ref": "r", "pred": "p", "amostra": "", "ordem": "", "sep": 0.4, "figura": None}
+    monkeypatch.setattr(g, "_formulario", lambda *a, **k: (0, valores))
+    monkeypatch.setattr(g, "_pause", lambda: None)
+    monkeypatch.setattr(cr, "executar", lambda args: chamadas.append(args) or 0)
+    g._menu_vies()
+    assert chamadas == [["c.csv", "--ref", "r", "--pred", "p", "--sep", "0.4"]]
