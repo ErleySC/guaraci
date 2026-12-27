@@ -32,6 +32,7 @@ import unicodedata
 from typing import Callable, Dict, List, Optional, Sequence, Set, Tuple
 
 import numpy as np
+import numpy.typing as npt
 
 __all__ = ["texto_jcamp", "escrever_jcamp", "LEITORES_CONVERSAO", "converter_pasta", "executar"]
 
@@ -57,19 +58,19 @@ def _eixo_uniforme(x: np.ndarray) -> bool:
     return passo != 0 and bool(np.all(np.abs(d - passo) <= _TOL_UNIFORME * abs(passo)))
 
 
-def texto_jcamp(x: Sequence[float], y: Sequence[float], *, titulo: str, tipo_dado: str = "INFRARED SPECTRUM",
+def texto_jcamp(x: npt.ArrayLike, y: npt.ArrayLike, *, titulo: str, tipo_dado: str = "INFRARED SPECTRUM",
                 unidade_x: str = "1/CM", unidade_y: str = "ARBITRARY UNITS", origem: str = "", dono: str = "",
                 extras: Optional[Dict[str, str]] = None) -> str:
     """Devolve o texto JCAMP-DX 4.24 de UM espectro. `extras` vira rotulos `##$CHAVE=valor` (rotulo do usuario na 4.24).
 
     Levanta `ValueError` para eixo vazio, tamanhos diferentes, NaN/Inf ou eixo com dois pontos iguais."""
-    x = np.asarray(x, dtype=float).ravel()
-    y = np.asarray(y, dtype=float).ravel()
-    if x.size == 0 or x.size != y.size:
-        raise ValueError(f"eixo e intensidade precisam ter o mesmo tamanho, maior que zero (x={x.size}, y={y.size})")
-    if not (np.all(np.isfinite(x)) and np.all(np.isfinite(y))):
+    xa = np.asarray(x, dtype=float).ravel()
+    ya = np.asarray(y, dtype=float).ravel()
+    if xa.size == 0 or xa.size != ya.size:
+        raise ValueError(f"eixo e intensidade precisam ter o mesmo tamanho, maior que zero (x={xa.size}, y={ya.size})")
+    if not (np.all(np.isfinite(xa)) and np.all(np.isfinite(ya))):
         raise ValueError("o espectro tem NaN ou Inf; o JCAMP-DX gravado nao inventa nem esconde ponto faltante")
-    if x.size > 1 and np.any(np.diff(x) == 0):
+    if xa.size > 1 and np.any(np.diff(xa) == 0):
         raise ValueError("o eixo tem dois pontos com o mesmo valor")
     cab = [
         f"##TITLE={_ascii(titulo) or 'sem titulo'}",
@@ -81,28 +82,28 @@ def texto_jcamp(x: Sequence[float], y: Sequence[float], *, titulo: str, tipo_dad
     for chave, valor in (extras or {}).items():
         cab.append(f"##${_ascii(chave).upper()}={_ascii(valor)}")
     cab += [f"##XUNITS={_ascii(unidade_x)}", f"##YUNITS={_ascii(unidade_y)}", "##XFACTOR=1.0", "##YFACTOR=1.0",
-            f"##FIRSTX={_num(x[0])}", f"##LASTX={_num(x[-1])}", f"##NPOINTS={x.size}", f"##FIRSTY={_num(y[0])}"]
+            f"##FIRSTX={_num(xa[0])}", f"##LASTX={_num(xa[-1])}", f"##NPOINTS={xa.size}", f"##FIRSTY={_num(ya[0])}"]
     corpo: List[str] = []
-    if _eixo_uniforme(x):
-        if x.size > 1:
-            cab.append(f"##DELTAX={_num((x[-1] - x[0]) / (x.size - 1))}")
-        cab += [f"##MAXY={_num(y.max())}", f"##MINY={_num(y.min())}", "##XYDATA=(X++(Y..Y))"]
+    if _eixo_uniforme(xa):
+        if xa.size > 1:
+            cab.append(f"##DELTAX={_num((xa[-1] - xa[0]) / (xa.size - 1))}")
+        cab += [f"##MAXY={_num(ya.max())}", f"##MINY={_num(ya.min())}", "##XYDATA=(X++(Y..Y))"]
         i = 0
-        while i < y.size:
-            linha = _num(x[i])
+        while i < ya.size:
+            linha = _num(xa[i])
             j = i
-            while j < y.size and len(linha) + 1 + len(_num(y[j])) <= _LARGURA:
-                linha += " " + _num(y[j])
+            while j < ya.size and len(linha) + 1 + len(_num(ya[j])) <= _LARGURA:
+                linha += " " + _num(ya[j])
                 j += 1
             corpo.append(linha)
             i = j
     else:
         cab.append("##XYPOINTS=(XY..XY)")
-        corpo = [f"{_num(a)}, {_num(b)}" for a, b in zip(x, y)]
+        corpo = [f"{_num(a)}, {_num(b)}" for a, b in zip(xa, ya)]
     return "\n".join(cab + corpo + ["##END="]) + "\n"
 
 
-def escrever_jcamp(caminho: str, x: Sequence[float], y: Sequence[float], **kw) -> str:
+def escrever_jcamp(caminho: str, x: npt.ArrayLike, y: npt.ArrayLike, **kw) -> str:
     """Grava `texto_jcamp(x, y, **kw)` em `caminho` (ASCII, fim de linha LF) e devolve o caminho."""
     texto = texto_jcamp(x, y, **kw)
     with open(caminho, "w", encoding="ascii", newline="\n") as f:
