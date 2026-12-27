@@ -302,6 +302,11 @@ _ACHADOS_EN: List[Tuple[str, str]] = [
      "construction) and do NOT measure performance. Do not cite these numbers; use another level/objective "
      "or bring more classes."),
     (r"Nenhuma duplicata exata ou aproximada detectada\.", "No exact or approximate duplicate detected."),
+    (r"O eixo dos dados esta' em ordem\.", "The data axis is in order."),
+    (r"As colunas do eixo estao fora de ordem: derivada e suavizacao usam vizinhos errados\. "
+     r"Ordene as colunas pelo eixo e rode de novo\.",
+     "The axis columns are out of order: derivative and smoothing use the wrong neighbours. "
+     "Sort the columns by the axis and run again."),
     (r"Nenhum espectro sem sinal ou com valor absurdo\.", "No dead spectrum or absurd value."),
     (r"(\d+) espectro\(s\) sem sinal \(zero ou constante\), na\(s\) posicao\(oes\):",
      "\\1 spectrum(a) with no signal (zero or constant), at position(s):"),

@@ -434,6 +434,12 @@ def estado_opcoes(cfg: Any, lang: str = "PT") -> List[Dict[str, Any]]:
             obj = (" ou " if L == 0 else " or ").join(_OBJ_ROTULO.get(o, (o, o))[L] for o in SO_OBJETIVO[chave])
             atual = _OBJ_ROTULO.get(ctx.objetivo, (ctx.objetivo,) * 2)[L]
             motivo = (f"so' vale na {obj}; o objetivo agora e' {atual}", f"only applies to {obj}; the goal now is {atual}")[L]
+        elif (bool(valor) or not booleana) and PARAMETRO_DE.get(chave) == "ddsimca" and ctx.nivel == "N1" \
+                and mudou:
+            # o proprio ajuste desliga o DD-SIMCA no N1: mandar ligar `ddsimca: true` seria conselho errado
+            estado = "sem_efeito"
+            motivo = ("o nivel N1 (identificar a classe) nao usa o DD-SIMCA",
+                      "level N1 (identify the class) does not use DD-SIMCA")[L]
         elif (bool(valor) or not booleana) and chave in PARAMETRO_DE \
                 and PARAMETRO_SO_EM.get(chave, ctx.objetivo) == ctx.objetivo \
                 and not _ligada(PARAMETRO_DE[chave], efetiva):
