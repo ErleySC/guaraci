@@ -27,6 +27,21 @@ Nenhum número calculado muda.
 - Painel de execução: etapas em português na sessão em português e sem "10/3 planejadas".
 - Manual: a tabela de telas usava as teclas antigas (letras).
 
+### Nome de classe ou de amostra não vira fórmula na planilha (2026-12-27)
+
+- Um nome como `=1+1` era gravado cru nos CSV e XLSX e a planilha o executava. Agora sai com um apóstrofo na
+  frente (CSV) ou como texto (XLSX). Números e nomes comuns, inclusive os que começam com `-` ou `+`, não mudam.
+
+### Sinal bruto conferido na predição e no treino (2026-12-27)
+
+- Um modelo salvo aceitava como válido o espectro com sinal invertido, 100 ou 1000 vezes maior, 100 vezes menor ou
+  deslocado em +5, porque o pré-processamento remove escala e deslocamento antes do domínio de aplicabilidade. O pacote
+  do modelo passa a guardar a faixa do sinal bruto do treino; o espectro fora dela sai com `aceito = False`, sem teor e
+  com o motivo na coluna `sinal_fora_do_treino`. **Modelos salvos antes precisam ser retreinados** para ter a conferência.
+- É uma heurística do GUARACI para erro grosseiro: não detecta desvio pequeno (por exemplo, caminho óptico 25 % maior).
+- Espectro zerado ou constante no treino passa a ser achado crítico da auditoria de delineamento (o veredito diz para
+  não citar a rodada); ponto muito fora de todos os outros espectros vira aviso, com a posição da amostra.
+
 ### Rodada sem o resultado principal não sai mais como "utilizável" (2026-12-27)
 
 - Quando a quantificação não rodava (poucos teores, teores iguais, vazios ou negativos), a pré-interpretação e o

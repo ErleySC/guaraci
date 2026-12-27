@@ -18,6 +18,7 @@ Preset padrao: MSC -> SG -> MC (FT-NIR difuso com espalhamento forte).
 
 # __version__ e _NIVEL_NOME sao a fonte unica em config.py (modulo sem
 # dependencias); reexportados aqui p/ `pipeline.__version__` e `pq._NIVEL_NOME`.
+from guaraci import planilha_segura as _ps
 from guaraci.idioma_relatorio import t as _idioma_t
 from guaraci.config import __version__, _NIVEL_NOME, NIVEL_NOME, _NIVEL_SLUG_PASTA  # noqa: F401,E402
 from guaraci.config import (   # noqa: F401,E402
@@ -503,6 +504,7 @@ from guaraci.preprocessamento import (   # noqa: E402
 #  Extraidos para chemometric_stats.py (Fase H — modularizacao). Reexportados
 #  aqui para nao quebrar `pipeline.vip_scores(...)` nem as chamadas internas.
 # =========================================================================
+from guaraci.faixa_bruta import referencia_do_treino  # noqa: E402
 from guaraci.saturacao import MODOS_COM_SATURACAO, detectar_saturacao  # noqa: E402
 from guaraci.chemometric_stats import (   # noqa: E402
     vip_scores,
@@ -2809,6 +2811,8 @@ def _etapa_exportar_modelo(*, Q, T2, X_processed, X_raw, _G, cfg, conc, conforma
             # Teto de saturacao do treino (None = nada detectado): a predicao avisa/bloqueia
             # espectro novo no teto. Pacotes antigos nao tem a chave e seguem como antes.
             "saturacao":      _saturacao_do_pacote(cfg),
+            # Faixa do sinal bruto do treino: o pre-processamento apaga escala/deslocamento (ver faixa_bruta).
+            "faixa_bruta":    referencia_do_treino(X_raw),
             # Conversao do sinal bruto (None = absorbancia): a predicao reaplica a mesma.
             "sinal_entrada":  _cs_info_pacote(getattr(cfg, "sinal_info", None)),
             # Faixas excluidas e normalizacao por espectro (a predicao reaplica as MESMAS):
@@ -3827,7 +3831,7 @@ def _etapa_diagnosticos_e_figuras(*, P_pls, T_pls, X_processed, X_raw, Y_bin, Y_
             "significativo": martens["significativo"],
         })
         cam_martens = os.path.join(pasta_dados, "teste_martens.csv")
-        df_martens.to_csv(cam_martens, index=False, sep=";", decimal=",")
+        _ps.tabela(df_martens).to_csv(cam_martens, index=False, sep=";", decimal=",")
         log.info(f"  -> {cam_martens}")
 
     # DD-SIMCA — configurable training mode (v14).
@@ -4051,7 +4055,7 @@ def _etapa_diagnosticos_e_figuras(*, P_pls, T_pls, X_processed, X_raw, Y_bin, Y_
         comp = compare_pipelines(cfg, X_raw, Y_bin, y_int, cv_indices,
                                     max_lv=lv_cap)
         fig_extra_comparacao_pipelines(comp, cfg, pasta)
-        pd.DataFrame(comp).T.to_csv(
+        _ps.tabela(pd.DataFrame(comp).T).to_csv(
             os.path.join(pasta_dados, "comparacao_pipelines.csv"),
             sep=";", decimal=",")
 
@@ -5014,7 +5018,7 @@ def _etapa_carregar_e_validar(*, cfg):
         # pipeline precisa dele, e nunca vai para um arquivo que depois
         # viaja junto com os resultados. `grupo_replica` preserva o
         # agrupamento de forma anonima. Ver dados_io.sanitizar_metadados.
-        sanitizar_metadados(metadados_df).to_csv(
+        _ps.tabela(sanitizar_metadados(metadados_df)).to_csv(
             cam_meta, index=False, sep=";", decimal=",")
         log.info(f"[INFO] Metadados salvos: {cam_meta}")
     cfg.multielementar_resumo = {}

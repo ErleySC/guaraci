@@ -32,6 +32,8 @@ from typing import Any, Dict, List, Optional, Tuple, cast
 
 import numpy as np
 
+from guaraci.faixa_bruta import espectros_constantes, picos_absurdos
+
 from guaraci.conformal import n_minimum_for_alpha
 from guaraci.dados_io import session_from_mae_id
 
@@ -277,6 +279,24 @@ def check_duplicates(X: np.ndarray, wavenumbers: np.ndarray,
         "risco de vazamento treino/teste se cairem em folds diferentes.")
 
 
+def check_sinal(X: np.ndarray, mae_id: Optional[np.ndarray] = None) -> AuditFinding:
+    """Espectro sem sinal (zero/constante) e critico; ponto muito fora de todos os outros e' aviso."""
+    def _quais(indices: np.ndarray) -> str:
+        nomes = [f"{int(i) + 1}" + (f" ({mae_id[i]})" if mae_id is not None else "") for i in indices[:6]]
+        return ", ".join(nomes) + (f" (+{len(indices) - 6})" if len(indices) > 6 else "")
+
+    mortos, picos = espectros_constantes(X), picos_absurdos(X)
+    partes = []
+    if len(mortos):
+        partes.append(f"{len(mortos)} espectro(s) sem sinal (zero ou constante), na(s) posicao(oes): {_quais(mortos)}.")
+    if len(picos):
+        partes.append(f"{len(picos)} espectro(s) com valor muito fora dos demais, na(s) posicao(oes): {_quais(picos)}.")
+    if not partes:
+        return AuditFinding("sinal_suspeito", "ok", "Nenhum espectro sem sinal ou com valor absurdo.")
+    return AuditFinding("sinal_suspeito", "critico" if len(mortos) else "aviso",
+                        " ".join(partes) + " Confira a medicao e o arquivo antes de usar o resultado.")
+
+
 def check_insufficient_n(rotulos: np.ndarray,
                           mae_id: Optional[np.ndarray],
                           alpha_conformal_referencia: float = 0.05
@@ -455,6 +475,7 @@ def run_audit(X: np.ndarray, wavenumbers: np.ndarray,
             str(getattr(cfg, "grouping_guarantee", "high"))),
         check_duplicates(X, wavenumbers, rotulos, conc, mae_id),
         check_insufficient_n(rotulos, mae_id),
+        check_sinal(X, mae_id),
         check_validation_use_range(conc, cfg),
         check_external_validation(),
     ]

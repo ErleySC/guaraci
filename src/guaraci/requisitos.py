@@ -3,6 +3,8 @@
 Usado pela tela Dados e pelo checklist do terminal: o usuario ve o requisito antes, nao so' na recusa do pre-voo."""
 from __future__ import annotations
 
+from guaraci import planilha_segura as _ps
+
 import csv
 import glob
 import os
@@ -63,7 +65,7 @@ def gravar_modelo_de_grupos(cfg: Any, destino: str, sem_replicas: bool = False) 
     with open(destino, "x", encoding="utf-8", newline="") as f:     # "x": nunca apaga um arquivo ja preenchido
         w = csv.writer(f)
         w.writerow(["arquivo", "amostra"])
-        w.writerows([n, n if sem_replicas else ""] for n in nomes)
+        w.writerows(_ps.linha([n, n if sem_replicas else ""]) for n in nomes)
     return len(nomes)
 
 

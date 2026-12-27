@@ -12,6 +12,8 @@ Rich 15.0+ necessario (pip install rich).
 
 from __future__ import annotations
 
+from guaraci import planilha_segura as _ps
+
 import contextlib
 import logging
 import json
@@ -4814,9 +4816,9 @@ def _menu_encoding(cfg: Config) -> None:
                 w = _csv.writer(fh)
                 w.writerow(["codigo", "especie", "origem"])
                 for cod, esp in CODIGOS_BASE.items():
-                    w.writerow([cod, esp, "pipeline"])
+                    w.writerow(_ps.linha([cod, esp, "pipeline"]))
                 for cod, esp in cod_usr.items():
-                    w.writerow([cod, esp, "usuario"])
+                    w.writerow(_ps.linha([cod, esp, "usuario"]))
             msg = (f"Exportado para: {destino}" if lang=="PT"
                    else f"Exported to: {destino}")
             console.print(f"  [g]✓ {escape(msg)}[/g]")
@@ -5141,7 +5143,7 @@ def _menu_prediction(cfg: Optional[Config] = None) -> None:
                 df_res = _pred.predict_samples(pkg, X_new, wn_new)
             if len(meta_df.columns) > 0 and len(meta_df) == len(df_res):
                 df_res = _pred.anexar_metadados(meta_df, df_res)
-            df_res.to_csv(cam_saida, index=False, sep=";", decimal=",")
+            _ps.tabela(df_res).to_csv(cam_saida, index=False, sep=";", decimal=",")
     except Exception as e:  # noqa: BLE001 -- multi-etapa (joblib.load +
         # validacao do pacote + parsing CSV + predicao + escrita); erro
         # exibido ao usuario, tela volta ao menu sem crashar a CLI.
@@ -5960,7 +5962,7 @@ def _menu_selecao_amostras(cfg: Optional[Config] = None) -> None:
             console.print(f"  [{PM}]{_t('cancelado')}[/{PM}]"); _pause(); return
 
     try:
-        df_saida.to_csv(cam_saida, index=False)
+        _ps.tabela(df_saida).to_csv(cam_saida, index=False)
     except OSError as e:
         console.print(f"  [{PR}]{'Erro ao salvar' if is_pt else 'Error saving'}: {escape(str(e))}[/{PR}]")
         _pause(); return
@@ -6118,7 +6120,7 @@ def _menu_tec_epo_glsw(cfg: Config, is_pt: bool) -> None:
     caminho = os.path.join(_tecavan_pasta_saida(cfg, rel.metodo.lower()), f"X_corrigido_{rel.metodo.lower()}.csv")
     df = _pd.DataFrame(rel.X_corrigido, columns=[f"{v:g}" for v in wn])
     df.insert(0, "classe", list(rotulos))
-    df.to_csv(caminho, index=False, sep=";", decimal=",")
+    _ps.tabela(df).to_csv(caminho, index=False, sep=";", decimal=",")
     console.print(f"  [{PM}]{escape(caminho)}[/{PM}]")
     console.print(f"  [{PM}]{'Diagnostico exploratorio -- NAO integrado ao pipeline de treino automatico (ver limite de escopo do modulo: nao se aplica quando o fator de perturbacao e colinear com o alvo cientifico)' if is_pt else 'Exploratory diagnostic -- NOT wired into the automatic training pipeline (see module scope limit: does not apply when the nuisance factor is collinear with the scientific target)'}[/{PM}]")
     _pause()
@@ -6178,7 +6180,7 @@ def _menu_tec_mcr_als(cfg: Config, is_pt: bool) -> None:
     nomes_c = [f"comp{i + 1}" for i in range(resultado.C.shape[1])]
     dc = _pd.DataFrame(resultado.C, columns=nomes_c)
     dc.insert(0, "classe", list(rotulos))
-    dc.to_csv(os.path.join(pasta, "mcr_concentracoes_C.csv"), index=False, sep=";", decimal=",")
+    _ps.tabela(dc).to_csv(os.path.join(pasta, "mcr_concentracoes_C.csv"), index=False, sep=";", decimal=",")
     _pd.DataFrame(resultado.S, index=nomes_c, columns=[f"{v:g}" for v in wn]).to_csv(
         os.path.join(pasta, "mcr_espectros_puros_S.csv"), sep=";", decimal=",")
     console.print(f"  [{PM}]{escape(pasta)} (C e S)[/{PM}]")
@@ -6330,7 +6332,7 @@ def _menu_tec_cow(cfg: Config, is_pt: bool) -> None:
         df.insert(1, "grupo", [str(v) for v in _mae])
     if _conc is not None:
         df.insert(1, "conc", list(_conc))
-    df.to_csv(caminho, index=False, sep=";", decimal=",")
+    _ps.tabela(df).to_csv(caminho, index=False, sep=";", decimal=",")
     console.print(f"  [{PG}]COW[/{PG}] {'correlacao media par a par' if is_pt else 'mean pairwise correlation'}: "
                   f"{r.correlacao_antes:.3f} -> {r.correlacao_depois:.3f} ({'referencia' if is_pt else 'reference'}: "
                   f"{'linha' if is_pt else 'row'} {r.indice_referencia + 1})")

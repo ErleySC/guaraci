@@ -10,6 +10,8 @@ monte_carlo_cv/fig_det_curvas/fig_shap_benchmark).
 """
 from __future__ import annotations
 
+from guaraci import planilha_segura as _ps
+
 import logging
 import os
 import time
@@ -340,7 +342,7 @@ def benchmark_classifiers(X_raw: np.ndarray, y_int: np.ndarray,
 
     # ── Salvar CSV ────────────────────────────────────────────────────────
     cam_csv = os.path.join(pasta_execucao(pasta, NOME_TABELAS), "benchmark_classifiers.csv")
-    df_bench.to_csv(cam_csv, index=False, sep=";", decimal=",")
+    _ps.tabela(df_bench).to_csv(cam_csv, index=False, sep=";", decimal=",")
     print(f"  -> {cam_csv}")
 
     # ── Figura boxplot ────────────────────────────────────────────────────
@@ -571,7 +573,7 @@ def monte_carlo_cv(X_raw: np.ndarray, y_int: np.ndarray,
     df_mc = pd.DataFrame(resultados_mc)
 
     cam_csv = os.path.join(pasta_execucao(pasta, NOME_TABELAS), "monte_carlo_cv.csv")
-    df_mc.to_csv(cam_csv, index=False, sep=";", decimal=",")
+    _ps.tabela(df_mc).to_csv(cam_csv, index=False, sep=";", decimal=",")
     print(f"  -> {cam_csv}")
 
     # Figura violin — apenas modelos com >= 5 iteracoes validas
@@ -1158,7 +1160,7 @@ def benchmark_regression_by_species(
     df_bench = pd.DataFrame(linhas)
 
     cam_csv = os.path.join(pasta_execucao(pasta, NOME_TABELAS), "benchmark_regressao.csv")
-    df_bench.to_csv(cam_csv, index=False, sep=";", decimal=",")
+    _ps.tabela(df_bench).to_csv(cam_csv, index=False, sep=";", decimal=",")
     print(f"  -> {cam_csv}")
 
     if rmsep_boxplot:
