@@ -16,6 +16,7 @@ publicada esta marcado como heuristico no proprio texto. Toda referencia tem DOI
 from __future__ import annotations
 
 import math
+import os
 import re
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tuple
@@ -197,8 +198,27 @@ def _espectral(c: Caso) -> bool:
     return str(c.c("mode", "") or "") not in _MODOS_SEM_EIXO_CM
 
 
+_MODOS_UM_ARQUIVO_POR_MEDIDA = ("opus", "spc", "sp", "spa", "rmn", "hplc", "gcms", "eem")
+
+
 def _tem_grupo(c: Caso) -> bool:
     return bool(c.c("group_column") or c.c("group_file"))
+
+
+def _dx_sem_titulo(c: Caso) -> Tuple[int, int]:
+    """(arquivos .dx sem grupo legivel no ##TITLE=, total) quando nao ha' `arquivo_grupos`; (0, 0) caso contrario."""
+    if str(c.c("mode", "") or "") != "dx" or c.c("group_file") or not c.c("group_by_mae_id", True) \
+            or not _valida_modelo(c):
+        return 0, 0
+    pasta = str(c.c("input_folder", "") or "")
+    if not os.path.isdir(pasta):
+        return 0, 0
+    from guaraci.dados_io import prescan_dx
+    try:
+        pre = prescan_dx(pasta, (float(c.c("wn_min", 0.0)), float(c.c("wn_max", 0.0))))
+    except Exception:   # noqa: BLE001 -- pre-voo nunca derruba a analise por um cabecalho ilegivel
+        return 0, 0
+    return int(pre.get("n_sem_mae_id", 0)), int(pre.get("n_apos_descarte", 0))
 
 
 def _n_perm(c: Caso) -> int:
@@ -413,8 +433,12 @@ REGRAS: Tuple[Regra, ...] = (
           ("O p-valor so' anda em passos de 1/{n1}.", "The p-value only moves in steps of 1/{n1}."),
           ("Para publicar, use 200 ou mais.", "To publish, use 200 or more."),
           valores=lambda c: dict(n1=_n_perm(c) + 1), campo="n_permutacoes", valor=lambda c: 200),
-    Regra("grupo_nao_declarado", "config", "aviso",
-          lambda c: str(c.c("mode", "") or "") in ("csv", "multielementar") and not _tem_grupo(c),
+    # Critico (bloqueia `guaraci run` e `guaraci checar` sai com 1) quando o objetivo valida modelo:
+    # sem a unidade independente o resultado contradiz a promessa de validacao agrupada por padrao.
+    # No objetivo exploratorio (so' PCA/HCA) nao ha' divisao treino/teste, entao a regra nao dispara.
+    Regra("grupo_nao_declarado", "config", "critico",
+          lambda c: (str(c.c("mode", "") or "") in ("csv", "multielementar") and not _tem_grupo(c)
+                     and _valida_modelo(c)),
           ("Declare a unidade independente em `coluna_grupo` (amostra fisica, lote ou sessao): "
            "sem ela a validacao pode tratar replicas como amostras independentes.",
            "Declare the independent unit in `coluna_grupo` (physical sample, batch or session): "
@@ -423,6 +447,42 @@ REGRAS: Tuple[Regra, ...] = (
            "Readings of the same physical sample in both training and test make the metric optimistic."),
           ("Informe a coluna do CSV que identifica a amostra fisica.", "Give the CSV column that identifies the physical sample."),
           refs=("guo2017", "kapoor2023")),
+    # Um arquivo (ou pasta) por medida e nada nele diz de que amostra fisica veio; `coluna_grupo` nao se aplica.
+    Regra("grupo_nao_declarado_arquivos", "config", "critico",
+          lambda c: str(c.c("mode", "") or "") in _MODOS_UM_ARQUIVO_POR_MEDIDA and not c.c("group_file")
+          and _valida_modelo(c),
+          ("Declare a amostra fisica de cada arquivo em `arquivo_grupos`: sem isso replicas podem cair em treino e "
+           "em teste ao mesmo tempo.",
+           "Declare the physical sample of each file in `arquivo_grupos`: without it replicates may fall in both "
+           "training and test."),
+          ("Leituras da mesma amostra fisica em treino e em teste deixam a metrica otimista.",
+           "Readings of the same physical sample in both training and test make the metric optimistic."),
+          ("Faca um CSV com duas colunas (nome do arquivo sem extensao, ou da pasta em RMN e HPLC; amostra). Se nao "
+           "ha' replicas, repita o nome nas duas.",
+           "Make a two-column CSV (file name without extension, or folder name for NMR and HPLC; sample). With no "
+           "replicates, repeat the name in both."),
+          refs=("guo2017", "kapoor2023")),
+    # .dx: o grupo sai do ##TITLE= do projeto. Arquivo seu, sem esse padrao, vira grupo de um so' e replicas vazam.
+    Regra("grupo_nao_declarado_dx", "config", "critico",
+          lambda c: _dx_sem_titulo(c)[0] > 0 and _dx_sem_titulo(c)[0] >= _dx_sem_titulo(c)[1],
+          ("Nenhum .dx diz no ##TITLE= de que amostra fisica veio: declare em `arquivo_grupos`, senao replicas podem "
+           "cair em treino e em teste ao mesmo tempo.",
+           "No .dx says in ##TITLE= which physical sample it came from: declare it in `arquivo_grupos`, otherwise "
+           "replicates may fall in both training and test."),
+          ("Leituras da mesma amostra fisica em treino e em teste deixam a metrica otimista.",
+           "Readings of the same physical sample in both training and test make the metric optimistic."),
+          ("Faca um CSV com duas colunas (nome do arquivo sem extensao; amostra). Se nao ha' replicas, repita o nome "
+           "nas duas.",
+           "Make a two-column CSV (file name without extension; sample). With no replicates, repeat the name in both."),
+          refs=("guo2017", "kapoor2023")),
+    Regra("grupo_parcial_dx", "config", "aviso",
+          lambda c: 0 < _dx_sem_titulo(c)[0] < _dx_sem_titulo(c)[1],
+          ("{n} arquivo(s) .dx sem amostra legivel no ##TITLE= contam cada um como amostra propria.",
+           "{n} .dx file(s) with no readable sample in ##TITLE= each count as a separate sample."),
+          ("Se algum deles for replica, ela pode cair em treino e em teste.",
+           "If any of them is a replicate, it may fall in both training and test."),
+          ("Corrija o ##TITLE= ou declare `arquivo_grupos`.", "Fix ##TITLE= or declare `arquivo_grupos`."),
+          valores=lambda c: dict(n=_dx_sem_titulo(c)[0]), refs=("guo2017",)),
     Regra("preproc_espectral_em_tabela", "config", "aviso",
           lambda c: str(c.c("mode", "") or "") in _MODOS_TABULARES
           and str(c.c("default_preprocessing", "")) not in ("autoscaling", "mc"),

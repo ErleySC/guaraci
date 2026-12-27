@@ -27,7 +27,7 @@ __all__ = [
 # importável por qualquer módulo — pipeline.py e guaraci/__init__.py a
 # reexportam, então `pipeline.__version__` e `from guaraci import __version__`
 # seguem funcionando. Fonte ÚNICA: nunca duplicar um literal "vXX.Y".
-__version__ = "1.0.0"
+__version__ = "1.0.1"
 
 # Identidade do projeto: FORMA UNICA do nome do autor, ORCID e licenca. Usadas por `--version`,
 # pela tela Sobre (CLI e web) e conferidas contra pyproject.toml/CITATION.cff por teste.
@@ -484,6 +484,9 @@ class Config:
     n_repeats_cv: int = 3
 
     frac_cal: float = 0.70
+    # Desvio-padrao do metodo de referencia (mesma unidade do teor). Entra no LOD/LOQ
+    # (Allegrini & Olivieri 2014). 0 = nao informado: usa o erro de calibracao (RMSEC), como o artigo.
+    erro_referencia: float = 0.0
     # Metodo de split calibracao/validacao da regressao PLS (N2/N3):
     # 'aleatoria' (default, comportamento historico -- GroupShuffleSplit
     # group-aware por mae_id, ou permutacao simples sem mae_id) |
@@ -590,6 +593,13 @@ class Config:
 
     # ---- Class exclusion (e.g. a class with an anomalous batch) ----
     exclude_classes: Tuple[str, ...] = ()
+    # ---- Sample exclusion by hand (web "Explorar amostras" screen) ----
+    # Ids are load-order positions ("#1", "#2", ...). Applied right after loading, before any split;
+    # recorded in the model card and the leakage sheet. A reason is mandatory, and the total number
+    # of spectra read when the list was made is checked (a changed folder would shift the positions).
+    exclude_samples: Tuple[str, ...] = ()
+    exclude_samples_reason: str = ""
+    exclude_samples_total: int = 0
 
     # ---- STAGE 4: Variable selection ----
     # Extra opt-in (fora do conjunto padrao de ~7 figuras "core").

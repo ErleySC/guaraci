@@ -45,7 +45,7 @@ def test_version_pela_linha_de_comando_tem_a_licenca():
 # ---------------------------------------------------------------------------
 # V119: forma unica do nome + ORCID
 # ---------------------------------------------------------------------------
-_ARQUIVOS_DE_AUTORIA = ["pyproject.toml", "CITATION.cff", "README.md", "README.pt-BR.md", "paper/paper.md",
+_ARQUIVOS_DE_AUTORIA = ["pyproject.toml", "CITATION.cff", "README.md", "README.pt-BR.md",
                         "src/guaraci/app_tabs/sobre.py", "src/guaraci/guaraci.py", "src/guaraci/config.py"]
 
 
@@ -99,7 +99,7 @@ def test_nenhuma_oferta_de_outros_termos_de_licenca(rel):
         assert frase not in texto, (rel, frase)
 
 
-@pytest.mark.parametrize("rel", ["CITATION.cff", "README.md", "README.pt-BR.md", "paper/paper.md"])
+@pytest.mark.parametrize("rel", ["CITATION.cff", "README.md", "README.pt-BR.md"])
 def test_orcid_presente(rel):
     assert AUTOR_ORCID in _ler(rel)
 

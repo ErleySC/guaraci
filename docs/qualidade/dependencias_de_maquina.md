@@ -18,6 +18,7 @@ Todo uso de memória livre, CPU, relógio, caminho de máquina, variável de amb
 | `tests/test_contrato_api_publica.py` | ambiente | legitimo | não era necessário | chave opt-in GUARACI_REGRAVAR_GOLDEN: regravar o golden e' decisao explicita |
 | `tests/test_contrato_saida_tabular.py` | ambiente | legitimo | não era necessário | chave opt-in GUARACI_REGRAVAR_GOLDEN: regravar o golden e' decisao explicita |
 | `tests/test_correcoes_locais_opt_in.py` | ambiente | isolado | não era necessário | herda o ambiente e sobrescreve o que importa (HOME, PYTHONPATH, MPLBACKEND...) ou le uma chave opt-in |
+| `tests/test_defeitos_dados_publicos.py` | ambiente | isolado | não era necessário | herda o ambiente e sobrescreve o que importa (HOME, PYTHONPATH, MPLBACKEND...) ou le uma chave opt-in |
 | `tests/test_doctor_instalar.py` | ram | legitimo | não era necessário | so' o NOME do modulo psutil como dado do plano de instalacao (find_spec trocado por funcao fixa); nenhuma memoria e' lida |
 | `tests/test_fachada_reexport.py` | ram | legitimo | não era necessário | so' o NOME da funcao na lista de reexports; nenhuma memoria e' lida |
 | `tests/test_gerar_blindagem_anova.py` | caminho | legitimo | não era necessário | texto de entrada do limpador de caminhos (usuario ficticio) |
@@ -46,6 +47,7 @@ Todo uso de memória livre, CPU, relógio, caminho de máquina, variável de amb
 | `tests/test_medir_vault.py` | ambiente | injetado | não era necessário | GUARACI_VAULT, GUARACI_VAULT_GERADOR e GUARACI_LIVRO_RAZAO apontam para um vault sintetico temporario |
 | `tests/test_monitorar_cli.py` | ambiente | isolado | não era necessário | herda o ambiente e sobrescreve o que importa (HOME, PYTHONPATH, MPLBACKEND...) ou le uma chave opt-in |
 | `tests/test_notebook_5_minutos.py` | ambiente | isolado | não era necessário | herda o ambiente e sobrescreve o que importa (HOME, PYTHONPATH, MPLBACKEND...) ou le uma chave opt-in |
+| `tests/test_padrao_sem_idioma.py` | ambiente | isolado | não era necessário | herda o ambiente e sobrescreve o que importa (HOME, PYTHONPATH, MPLBACKEND...) ou le uma chave opt-in |
 | `tests/test_parafac_cow_relatorio_cli.py` | ambiente | isolado | não era necessário | herda o ambiente e sobrescreve o que importa (HOME, PYTHONPATH, MPLBACKEND...) ou le uma chave opt-in |
 | `tests/test_perfis_objetivo_rigor.py` | ambiente | isolado | não era necessário | herda o ambiente e sobrescreve o que importa (HOME, PYTHONPATH, MPLBACKEND...) ou le uma chave opt-in |
 | `tests/test_pipeline_core.py` | ram | injetado | não era necessário | o ajuste por hardware recebe um dicionario com a RAM livre; a sonda real so' confere as chaves |
@@ -65,6 +67,7 @@ Todo uso de memória livre, CPU, relógio, caminho de máquina, variável de amb
 | `tests/test_verificar_hash_final.py` | ambiente | legitimo | não era necessário | GUARACI_WSL_DISTRO escolhe a distro do WSL, como no verificador de producao; o padrao e' Ubuntu |
 | `tests/test_verificar_hash_final.py` | caminho | legitimo | não era necessário | conversao Windows->WSL de um caminho ficticio (usuario `alguem`) |
 | `tests/test_verificar_hash_final.py` | cpu | injetado | não era necessário | os.cpu_count e' substituido por valores fixos para provar a regra 'metade dos nucleos, no maximo 4' |
+| `tests/test_web_do_pacote.py` | rede | isolado | não era necessário | socket local em porta livre escolhida pelo sistema, so em 127.0.0.1 |
 | `tests/test_web_fluxo_completo.py` | ambiente | isolado | não era necessário | herda o ambiente e sobrescreve o que importa (HOME, PYTHONPATH, MPLBACKEND...) ou le uma chave opt-in |
 | `tests/test_web_fluxo_completo.py` | caminho | legitimo | não era necessário | valor de campo de formulario; o arquivo nunca e' aberto |
 | `tests/test_web_seguranca.py` | caminho | legitimo | não era necessário | afirma que a mensagem de erro NAO traz caminho de unidade |

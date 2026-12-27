@@ -681,8 +681,11 @@ def duplex_split(X: np.ndarray, frac_treino: float = 0.5
         alvo.append(escolhido)
         restantes.discard(escolhido)
         d_escolhido = np.sqrt(np.sum((X - X[escolhido]) ** 2, axis=1))
-        min_dist_treino = np.minimum(min_dist_treino, d_escolhido)
-        min_dist_val = np.minimum(min_dist_val, d_escolhido)
+        # so' o conjunto que recebeu o ponto muda: a distancia e' ao PROPRIO conjunto (Snee 1977)
+        if alvo is treino:
+            min_dist_treino = np.minimum(min_dist_treino, d_escolhido)
+        else:
+            min_dist_val = np.minimum(min_dist_val, d_escolhido)
 
     return np.array(sorted(treino), dtype=int), np.array(sorted(val), dtype=int)
 

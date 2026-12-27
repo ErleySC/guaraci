@@ -200,7 +200,8 @@ def test_nenhum_ponteiro_para_medicoes_ou_scripts_de_download_que_sairam_do_repo
 def test_o_pacote_nao_leva_validacao_nem_dados():
     """pyproject lista so' os pacotes do produto; MANIFEST.in poda a validacao do sdist."""
     pyproject = (_RAIZ_REPO / "pyproject.toml").read_text(encoding="utf-8")
-    assert 'packages = ["guaraci", "guaraci.app_tabs"]' in pyproject
+    assert ('packages = ["guaraci", "guaraci.app_tabs", "guaraci.assets", "guaraci.dados_docs", "guaraci.perfis_matriz"]'
+            in pyproject)   # as tres ultimas sao pastas de dados do pacote (perfis, docs, imagens), nao validacao
     manifest = (_RAIZ_REPO / "MANIFEST.in").read_text(encoding="utf-8")
     for pasta in ("validacao", "datasets_publicos", "docs/qualidade"):
         assert f"prune {pasta}" in manifest, pasta

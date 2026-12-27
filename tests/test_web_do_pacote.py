@@ -50,7 +50,7 @@ def test_web_chama_o_streamlit_com_o_app_do_pacote_e_opcoes_na_linha_de_comando(
     assert str(g._caminho_app_web()) in cmd
     for opcao in ("--server.address=127.0.0.1", "--server.maxUploadSize=500", "--server.headless=true",
                   "--server.enableXsrfProtection=true", "--browser.gatherUsageStats=false",
-                  "--client.showErrorDetails=full", "--theme.base=light",
+                  "--client.showErrorDetails=full", "--client.toolbarMode=minimal", "--theme.base=light",
                   f"--theme.primaryColor={tokens('light')['primary']}",
                   f"--theme.dark.backgroundColor={tokens('dark')['bg']}"):
         assert opcao in cmd, opcao
@@ -93,3 +93,17 @@ def test_o_app_tira_a_pasta_do_pacote_do_caminho_antes_dos_imports():
     sem_poda = subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, sys.argv[1]); from guaraci import config_io",
                                pasta], capture_output=True, text=True, timeout=120)
     assert sem_poda.returncode != 0
+
+
+def test_web_abre_o_navegador_quando_o_servidor_responde(monkeypatch):
+    import socket
+    import threading
+    import webbrowser
+    abertos = []
+    monkeypatch.setattr(webbrowser, "open", abertos.append)
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        s.listen(1)
+        porta = s.getsockname()[1]
+        g._abrir_navegador_quando_subir(porta, threading.Event(), espera=5)
+    assert abertos == [f"http://127.0.0.1:{porta}"]

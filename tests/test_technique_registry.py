@@ -10,7 +10,7 @@ Dois contratos, cada um pegando um jeito diferente do catalogo mentir:
    estar OU no registry OU na lista de excecoes documentada -- pega metodo
    novo adicionado sem atualizar o catalogo (o motivo desta rodada existir:
    `_guaraci_navegar_secoes` tinha virado uma segunda fonte, desatualizada,
-   do que ja existia em `_CONFIG_SPEC`/`_HELP_DB` -- ver docs/projeto/identidade_visual.md).
+   do que ja existia em `_CONFIG_SPEC`/`_HELP_DB` -- ver o guia de identidade visual).
 """
 from __future__ import annotations
 

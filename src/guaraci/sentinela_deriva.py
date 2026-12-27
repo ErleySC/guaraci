@@ -296,7 +296,7 @@ def hook_apos_predicao(caminho_modelo: str, df_predicoes: Any
     usado por `app_logic.log_progress` para a barra de progresso).
 
     "Em linha" aqui significa execucao POR LOTE de predicao (nao um
-    servidor continuo -- ver `docs/projeto/escopo_fusao_multibloco_e_mspc.md` §2.2):
+    servidor continuo -- ver `o escopo de fusao multibloco e MSPC` §2.2):
     cada chamada desta funcao e' 1 lote processado, o estado acumula entre
     chamadas via o arquivo `<caminho_modelo>.sentinela.json`.
 

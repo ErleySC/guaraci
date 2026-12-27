@@ -6,7 +6,7 @@
 
 Regenerar o manifesto e' o gesto de dizer "repeti a verificacao" (`scripts/verificar_hash_final.py`): o teste
 `tests/test_nucleo_congelado.py` falha se um arquivo do nucleo mudar sem o manifesto ser regenerado. O hash e' do conteudo com fim de
-linha normalizado (LF), para nao variar entre Windows e Linux. A lista sai de `PADROES` abaixo (docs/projeto/FASE_DESIGN.md, secao 2).
+linha normalizado (LF), para nao variar entre Windows e Linux. A lista sai de `PADROES` abaixo (a regra do nucleo congelado, secao 2).
 """
 from __future__ import annotations
 
@@ -50,7 +50,7 @@ def arquivos_do_nucleo(pacote: Path = PACOTE) -> List[str]:
 
 def construir(raiz: Path = RAIZ) -> Dict[str, object]:
     arqs = arquivos_do_nucleo(raiz / "src" / "guaraci")
-    return {"_doc": "Nucleo que produz ou valida um numero (docs/projeto/FASE_DESIGN.md, secao 2). Gerado por scripts/congelar_nucleo.py; "
+    return {"_doc": "Nucleo que produz ou valida um numero (a regra do nucleo congelado, secao 2). Gerado por scripts/congelar_nucleo.py; "
                     "nao editar a mao.",
             "n_arquivos": len(arqs), "arquivos": {a: sha256_normalizado(raiz / a) for a in arqs}}
 

@@ -325,6 +325,33 @@ def _assistente_pos_execucao(cfg: Config, dados: Any = None, lang: str = "PT") -
         return None
 
 
+def _pre_interpretacao_pos_execucao(cfg: Config, lang: str = "PT") -> Optional[Tuple[str, Any]]:
+    """Depois de rodar: grava <execucao>/Relatorios/pre_interpretacao.md (leitura preliminar que liga
+    os graficos aos numeros, ver `pre_interpretacao`) e devolve (caminho, objeto). Falha so' avisa."""
+    pasta = str(getattr(cfg, "output_folder", "") or "")
+    if not pasta or not os.path.isdir(pasta):
+        return None
+    en = str(lang).upper() == "EN"
+    try:
+        from guaraci.config import NOME_RELATORIOS, pasta_execucao
+        if not os.path.isfile(os.path.join(pasta_execucao(pasta, NOME_RELATORIOS), "resumo_modelo.txt")):
+            return None   # nao e' uma rodada do pipeline (ex.: HSI, que grava hsi_relatorio.txt): nada a interpretar
+        from guaraci.pre_interpretacao import gravar_pre_interpretacao
+        return gravar_pre_interpretacao(pasta, "EN" if en else "PT")
+    except Exception as e:  # noqa: BLE001 -- complemento; a corrida ja terminou e gravou tudo
+        print(f"  [{'WARNING' if en else 'AVISO'}] "
+              + (f"preliminary interpretation not written: {e}" if en else f"pre-interpretacao nao gravada: {e}"))
+        return None
+
+
+def _texto_pre_interpretacao(pre: Optional[Tuple[str, Any]], lang: str = "PT") -> str:
+    if not pre:
+        return ""
+    from guaraci.pre_interpretacao import formatar_terminal
+    en = str(lang).upper() == "EN"
+    return formatar_terminal(pre[1]) + "\n" + (f"Preliminary interpretation: {pre[0]}" if en else f"Pré-interpretação: {pre[0]}")
+
+
 def _mostrar_achados(achados: List[Any], lang: str = "PT", titulo: str = "", dados: Any = "-",
                      vazio: bool = True) -> None:
     """Achados do assistente no terminal (cor e simbolo por severidade). `dados=None`
@@ -579,8 +606,9 @@ def _set_lang(l: str) -> None:
 
 def _sincronizar_idioma() -> None:
     """Um idioma so' para menu, mensagens e relatorios: GUARACI_IDIOMA definida pelo usuario vence;
-    senao vale o idioma gravado com [I], e ele passa a valer para os relatorios. Sem escolha gravada
-    a variavel fica como esta' e tudo segue o padrao ingles (idioma_relatorio.idioma)."""
+    senao vale o idioma gravado com [I], e ele passa a valer para os relatorios. Sem escolha gravada,
+    um sistema em portugues abre em portugues; nos demais a variavel fica como esta' e tudo segue o
+    padrao ingles (idioma_relatorio.idioma)."""
     env = os.environ.get("GUARACI_IDIOMA", "").strip().lower()
     if env:
         _STATE["lang"] = "EN" if env.startswith("en") else "PT"
@@ -588,6 +616,12 @@ def _sincronizar_idioma() -> None:
     try:
         salvo = _LANG_FLAG.read_text(encoding="utf-8").strip()
     except OSError:
+        salvo = ""
+    if salvo not in ("EN", "PT"):
+        from guaraci.idioma_relatorio import idioma_do_sistema
+        if idioma_do_sistema() == "pt":
+            _STATE["lang"] = "PT"
+            os.environ["GUARACI_IDIOMA"] = "pt"
         return
     if salvo in ("EN", "PT"):
         _STATE["lang"] = salvo
@@ -662,9 +696,9 @@ _I18N: Dict[str, Dict[str, str]] = {
         "t_idioma":     "Idioma",
         # Descricoes de secao (curtas)
         # Faltavam pra' _guaraci_navegar_secoes cobrir as 18 abas reais
-        # (achado do Agente 6, docs/projeto/identidade_visual.md): so' existiam d_ das 12
+        # (achado do Agente 6, o guia de identidade visual): so' existiam d_ das 12
         # abas com campo de _CONFIG_SPEC associado.
-        # Grupos do menu principal (docs/projeto/identidade_visual.md secao 4 -- Agente 5.2,
+        # Grupos do menu principal (o guia de identidade visual secao 4 -- Agente 5.2,
         # aprovado 2026-09-01: substitui os 3 grupos antigos config/analise/
         # sistema por 6 grupos alinhados ao fluxo real de trabalho)
         "grp_preparar": "Preparar",
@@ -1285,6 +1319,7 @@ _FRASE_PT = {
     "Column name or empty": "Nome de coluna ou vazio",
     "Existing column name in CSV": "Nome de uma coluna do CSV",
     "List of class names": "Lista de nomes de classe",
+    "List of #position@fingerprint": "Lista de #posicao@impressao",
     "Escolha na lista / Choose from list": "Escolha na lista",
     "somente puras | todas as amostras  (EN: only pure | all samples)": "somente puras | todas as amostras",
     "Ver menu Codificacao": "Ver a tela Codificacao DX [2.9]",
@@ -1646,8 +1681,12 @@ def _menu_checar(cfg: Config) -> None:
             if pos:
                 _mostrar_achados(pos[1], lang, titulo=("Result check" if en else "Leitura do resultado"))
                 console.print(f"  [{PM}]{'Leakage sheet' if en else 'Ficha anti-vazamento'}: {escape(pos[0])}[/{PM}]")
-    console.print(f"  [{PM}]" + escape("Same check without the screens: guaraci checar CONFIG [--dados] [--resultado FOLDER] [--ficha]" if en
-                                       else "O mesmo sem as telas: guaraci checar CONFIG [--dados] [--resultado PASTA] [--ficha]")
+            pre = _pre_interpretacao_pos_execucao(cfg_pasta, lang)
+            if pre:
+                for _ln in _texto_pre_interpretacao(pre, lang).splitlines():
+                    console.print(f"  [{PW}]{escape(_ln)}[/{PW}]")
+    console.print(f"  [{PM}]" + escape("Same check without the screens: guaraci checar CONFIG [--dados] [--resultado FOLDER] [--ficha] [--interpretar]" if en
+                                       else "O mesmo sem as telas: guaraci checar CONFIG [--dados] [--resultado PASTA] [--ficha] [--interpretar]")
                   + f"[/{PM}]")
     _pause()
 
@@ -1733,7 +1772,7 @@ def _guaraci_diagnosticar(cfg: Config) -> None:
 
     # Sugerir+executar (Agente 6, Fase 1 -- so' este 1 caso, como prova do
     # padrao; os demais exemplos do pedido original ficam para uma rodada
-    # futura, ver docs/projeto/identidade_visual.md).
+    # futura, ver o guia de identidade visual).
     achado_n = next((a for a in achados
                       if a.nome == "n_insuficiente" and a.severidade == "aviso"),
                      None)
@@ -1954,7 +1993,7 @@ def _guaraci_faq(cfg: Config) -> None:
     numero, resposta ancorada no `cfg` real quando aplicavel (regra dura:
     nunca inventa numero). Nao e' um chat de linguagem livre -- o projeto
     nao tem dependencia de LLM/NLP, um FAQ curado e' o que da' pra' fazer
-    sem mudar a natureza determinista do software (ver docs/projeto/identidade_visual.md,
+    sem mudar a natureza determinista do software (ver o guia de identidade visual,
     secao do Agente 6, Fase 2)."""
     lang = _lang(); is_pt = lang == "PT"
     console.print()
@@ -2496,12 +2535,17 @@ def _print_status(cfg: Config) -> None:
         # M-17c: com modo csv valido nao ha' "Pasta invalida" -- a fonte e' o arquivo.
         if _csv and os.path.isfile(_csv):
             dados_str = f"[g]CSV: {escape(os.path.basename(_csv))}[/g]"
+        elif not _csv.strip():
+            dados_str = f"[{PM}]{'CSV ainda nao escolhido' if is_pt else 'CSV not chosen yet'}[/{PM}]"
         else:
             dados_str = (f"[err]{'CSV nao encontrado' if is_pt else 'CSV not found'}[/err]")
     elif pasta_ok and n_dx > 0:
         dados_str = f"[g]{_t('dados_ok', n=n_dx)}[/g]"
     elif pasta_ok:
         dados_str = f"[warn]{escape(str(pasta))}[/warn]"
+    elif str(pasta or "").strip() in ("", "dados"):
+        # Primeira abertura: a pasta e' o padrao e ainda nao existe. "Pasta invalida" assustava quem nem escolheu.
+        dados_str = f"[{PM}]{'pasta ainda nao escolhida' if is_pt else 'folder not chosen yet'}[/{PM}]"
     else:
         dados_str = f"[err]{_t('dados_err')}[/err]"
 
@@ -2525,13 +2569,28 @@ def _print_status(cfg: Config) -> None:
         f"  [{PM}]{rot}:[/{PM}] [{PA}][{escape(tecla)}][/{PA}] {escape(texto)}"))
 
 
+def _campo_da_fonte(cfg: Optional[Config]) -> str:
+    """Campo que aponta os dados no modo atual: o arquivo (csv, multielementar) ou a pasta (os demais)."""
+    modo = str(getattr(cfg, "mode", "") or "")
+    return "arquivo_csv" if modo in ("csv", "multielementar") else "pasta_dados"
+
+
+def _tela_do_campo_da_fonte(cfg: Optional[Config]) -> Tuple[str, str]:
+    """(tecla, nome) da tela onde fica o campo da fonte de dados. `pasta_dados` mora em [2.2] Projeto e
+    `arquivo_csv` em [2.3] Dados: o "Proximo passo" mandava sempre para [2.3], onde a pasta nao aparece."""
+    L = 1 if _lang() == "EN" else 0
+    t = _cat.tela(_cat.OPCOES[_campo_da_fonte(cfg)]["tela"])
+    return t["tecla"], t["nome"][L]
+
+
 def _proximo_passo(cfg: Config) -> Tuple[str, str]:
     """(tecla, texto) do proximo passo sugerido no menu principal. Sem dados:
     o exemplo guiado (primeiro contato) e a tela Dados; com dados: rodar."""
     is_pt = _lang() == "PT"
     if not _fonte_de_dados_ok(cfg):
-        return ("2.3", "Dados: aponte os seus dados (ou [1.1] Exemplo guiado)" if is_pt
-                else "Data: point to your data (or [1.1] Guided example)")
+        tecla, nome = _tela_do_campo_da_fonte(cfg)
+        return (tecla, f"{nome}: aponte os seus dados (ou [1.1] Exemplo guiado)" if is_pt
+                else f"{nome}: point to your data (or [1.1] Guided example)")
     return ("R", "Rodar analise com a configuracao atual" if is_pt
             else "Run the analysis with the current configuration")
 
@@ -2719,8 +2778,9 @@ def _print_acao_rodar(cfg: Config) -> None:
     if pronto:
         txt = "Rodar analise" if is_pt else "Run analysis"
     else:
-        txt = ("Rodar analise (falta apontar os dados em [2.3] Dados)" if is_pt
-               else "Run analysis (point to the data in [2.3] Data first)")
+        tecla, nome = _tela_do_campo_da_fonte(cfg)
+        txt = (f"Rodar analise (falta apontar os dados em [{tecla}] {nome})" if is_pt
+               else f"Run analysis (point to the data in [{tecla}] {nome} first)")
     console.print(Text.from_markup(f"  [bold {cor}][R][/bold {cor}] [{cor}]{escape(txt)}[/{cor}]"))
 
 
@@ -3896,12 +3956,68 @@ def _menu_data(cfg: Config) -> None:
     # Acao da tela, numerada depois dos campos: fundir perfil de matriz e de tecnica.
     extra_lbl = ("Fundir perfis (matriz + tecnica)" if _lang() == "PT"
                  else "Merge profiles (matrix + technique)")
-    _loop_menu("dados", cfg, extras=[("F", extra_lbl)],
-               on_extra={"F": lambda: _salvar_perfil_combinado(cfg)},
-               faz_extras={"F": ("Junta o perfil de tecnica e o de aquisicao num perfil novo, gravado em YAML para reusar "
+    grupos_lbl = "Grupos de replicas" if _lang() == "PT" else "Replicate groups"
+    _loop_menu("dados", cfg, extras=[("F", extra_lbl), ("GR", grupos_lbl)],
+               on_extra={"F": lambda: _salvar_perfil_combinado(cfg), "GR": lambda: _menu_grupos_replicas(cfg)},
+               antes=lambda: _print_requisitos(cfg),
+               faz_extras={"GR": ("Diz o que a leitura atual exige, aponta o arquivo de grupos ou cria um a partir da "
+                                  "pasta de dados.",
+                                  "Says what the current input mode requires, points to the groups file or creates one "
+                                  "from the data folder."),
+                           "F": ("Junta o perfil de tecnica e o de aquisicao num perfil novo, gravado em YAML para reusar "
                                  "no campo Perfil de tecnica de uma proxima sessao.",
                                  "Merges the technique profile and the acquisition profile into a new profile, saved as YAML "
                                  "to reuse in the Technique profile field of a later session.")})
+
+
+def _print_requisitos(cfg: Config) -> None:
+    """Linhas "antes de rodar" no topo da tela Dados."""
+    from guaraci.requisitos import requisitos
+    for estado, msg in requisitos(cfg, _lang()):
+        marca, cor = {True: ("✓", PG), False: ("✖", PR), None: ("!", PM)}[estado]
+        console.print(f"  [{cor}]{marca} {escape(msg)}[/{cor}]")
+
+
+def _menu_grupos_replicas(cfg: Config) -> None:
+    """Acao da tela Dados: as tres formas de dizer quais medidas sao a mesma amostra fisica."""
+    from guaraci.requisitos import gravar_modelo_de_grupos, listar_medidas, precisa_de_grupos
+    pt = _lang() == "PT"
+    _print_requisitos(cfg)
+    if not precisa_de_grupos(cfg):
+        console.print(f"  [{PM}]{'Nesta leitura o grupo e uma coluna da tabela: campo coluna_grupo, nesta tela.' if pt else 'In this input mode the group is a table column: field coluna_grupo, on this screen.'}[/{PM}]")
+        _pause(); return
+    n = len(listar_medidas(cfg))
+    console.print(f"  [{PW}]{'Medidas na pasta de dados' if pt else 'Measurements in the data folder'}: {n}[/{PW}]")
+    for tecla, texto in (("1", "Ja tenho o arquivo: informar o caminho" if pt else "I have the file: give its path"),
+                         ("2", "Criar um modelo para preencher (tenho replicas)" if pt else "Create a template to fill in (I have replicates)"),
+                         ("3", "Nao tenho replicas: cada medida e uma amostra" if pt else "No replicates: each measurement is one sample"),
+                         ("0", "Voltar" if pt else "Back")):
+        console.print(f"  [{PA}][{tecla}][/{PA}] {escape(texto)}")
+    op = _input(f"\n  {_t('opcao')}: ", ajuda=False).strip()
+    if op == "1":
+        caminho = _ask(f"  [{PA}]{'Caminho do CSV (arquivo,amostra)' if pt else 'CSV path (file,sample)'}[/{PA}]").strip().strip('"')
+        if not os.path.isfile(caminho):
+            console.print(f"  [{PR}]{'Arquivo nao encontrado.' if pt else 'File not found.'}[/{PR}]"); _pause(); return
+        cfg.group_file = caminho
+    elif op in ("2", "3"):
+        if op == "3" and _ask(f"  [{PR}]{'Se houver replicas, o resultado sai otimista. Confirma que nao ha? (s/N)' if pt else 'With replicates the result comes out optimistic. Confirm there are none? (y/N)'}[/{PR}]").strip().lower() not in ("s", "y", "sim", "yes"):
+            return
+        destino = os.path.join(str(cfg.input_folder), "grupos.csv")
+        try:
+            total = gravar_modelo_de_grupos(cfg, destino, sem_replicas=(op == "3"))
+        except FileExistsError:
+            console.print(f"  [{PR}]{escape(destino)}: {'ja existe, nao foi alterado. Use a opcao 1.' if pt else 'already exists, left unchanged. Use option 1.'}[/{PR}]"); _pause(); return
+        except (OSError, ValueError) as e:
+            console.print(f"  [{PR}]{escape(str(e))}[/{PR}]"); _pause(); return
+        console.print(f"  [{PG}]{total} {'linhas gravadas em' if pt else 'rows written to'} {escape(destino)}[/{PG}]")
+        if op == "2":
+            console.print(f"  [{PW}]{'Preencha a coluna amostra (mesmo nome para replicas) e depois use a opcao 1.' if pt else 'Fill the sample column (same name for replicates), then use option 1.'}[/{PW}]")
+            _pause(); return
+        cfg.group_file = destino
+    else:
+        return
+    _print_requisitos(cfg)
+    _pause()
 
 
 def _menu_preprocessing(cfg: Config) -> None:
@@ -3973,15 +4089,16 @@ _FAZ_VISUAL: Dict[str, Tuple[str, str]] = {
           "Turns the major and minor grid on or off, and sets its line style and transparency."),
     "T": ("Ajusta a transparencia dos pontos nos graficos de dispersao (opaco, automatico ou translucido).",
           "Sets the point transparency in scatter plots (opaque, automatic or translucent)."),
-    "E": ("Abre o estilo completo das figuras: cores e simbolos de cada classe, fonte, espessura das linhas, tamanho dos "
-          "simbolos, transparencia e grade. Vale para toda figura de toda tela e fica no config.yaml.",
-          "Opens the full figure style: colours and symbols of each class, font, line width, symbol size, transparency "
-          "and grid. It applies to every figure of every screen and is kept in config.yaml."),
+    "E": ("Abre o estilo completo das figuras: cores, simbolos e tracos de cada classe, nome por extenso das classes, "
+          "titulos, fonte, espessura das linhas, tamanho dos simbolos, transparencia e grade. Vale para toda figura de "
+          "toda tela e fica no config.yaml.",
+          "Opens the full figure style: colours, symbols and dashes of each class, full class names, titles, font, line "
+          "width, symbol size, transparency and grid. It applies to every figure of every screen and is kept in config.yaml."),
 }
 
 
 def _campos_estilo() -> List[Any]:
-    """Os 11 ajustes da secao `estilo:` do config.yaml como campos de formulario (a validacao final e' de
+    """Os 16 ajustes da secao `estilo:` do config.yaml como campos de formulario (a validacao final e' de
     `estilo_figuras.validar_estilo`; os de numero ja' checam a faixa na digitacao)."""
     from guaraci import tela_formulario as tf
     from guaraci.estilo_figuras import _FAIXAS
@@ -4025,6 +4142,33 @@ def _campos_estilo() -> List[Any]:
         tf.Campo("grade_opacidade", ("Opacidade da grade", "Grid opacity"), "numero", exemplo="0.4",
                  minimo=_FAIXAS["grade_opacidade"][0], maximo=_FAIXAS["grade_opacidade"][1],
                  ajuda=("Opacidade da grade, de 0.05 a 1.", "Grid opacity, from 0.05 to 1.")),
+        tf.Campo("estilos_linha", ("Tracos das linhas das classes", "Class line dashes"), "texto", exemplo="-, --, :, -.",
+                 ajuda=("Traco da linha de cada classe, na ordem (- continua, -- tracejada, : pontilhada, -. traco e ponto). "
+                        "Ajuda a separar as classes em impressao preto e branco.",
+                        "Dash of each class line, in order (- solid, -- dashed, : dotted, -. dash-dot). "
+                        "Helps tell the classes apart in black-and-white print.")),
+        tf.Campo("cores_classes", ("Cor de cada classe pelo nome", "Colour of each class by name"), "texto",
+                 exemplo="ESA=#1b9e77, ESB=black",
+                 ajuda=("Fixa a cor de uma classe pelo nome (classe=cor, separados por virgula); a mesma classe fica com a "
+                        "mesma cor em toda corrida. As outras seguem as cores das classes.",
+                        "Fixes the colour of a class by name (class=colour, comma-separated); the same class keeps the same "
+                        "colour in every run. The others follow the class colours.")),
+        tf.Campo("nomes_classes", ("Nome por extenso nas figuras", "Full name in the figures"), "texto",
+                 exemplo="ESA=Especie A, ESB=Especie B",
+                 ajuda=("Troca o codigo da classe (ou do adulterante) pelo nome por extenso nas legendas, eixos e titulos "
+                        "das figuras (codigo=nome, separados por virgula). As tabelas .csv continuam com o codigo.",
+                        "Replaces the class (or adulterant) code with the full name in figure legends, axes and titles "
+                        "(code=name, comma-separated). The .csv tables keep the code.")),
+        tf.Campo("titulos", ("Titulo de uma figura", "Title of a figure"), "texto",
+                 exemplo="fig1_pca_scores=PCA das amostras",
+                 ajuda=("Troca o titulo de uma figura pelo nome do arquivo (arquivo=titulo, separados por virgula; "
+                        "arquivo= sem texto tira o titulo dela).",
+                        "Replaces the title of a figure by its file name (file=title, comma-separated; "
+                        "file= with no text removes its title).")),
+        tf.Campo("sem_titulos", ("Titulos das figuras", "Figure titles"), "escolha",
+                 escolhas=(("", "Como o programa faz", "As the program does"), ("true", "Sem titulo em nenhuma", "No title in any")),
+                 ajuda=("Sem titulo serve para figura de artigo ou tese, em que a legenda vai no texto.",
+                        "No title suits a paper or thesis figure, where the caption goes in the text.")),
     ]
 
 
@@ -4032,11 +4176,11 @@ def _estilo_para_valores(estilo: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     """`cfg.estilo` -> valores dos campos do formulario (listas e trocas viram texto)."""
     v: Dict[str, Any] = {}
     for k, x in (estilo or {}).items():
-        if k in ("paleta", "marcadores"):
+        if k in ("paleta", "marcadores", "estilos_linha"):
             v[k] = ", ".join(str(i) for i in x)
-        elif k == "trocar_cores":
+        elif k in ("trocar_cores", "cores_classes", "nomes_classes", "titulos"):
             v[k] = ", ".join(f"{a}={b}" for a, b in x.items())
-        elif k == "grade":
+        elif k in ("grade", "sem_titulos"):
             v[k] = "true" if x else "false"
         else:
             v[k] = x
@@ -4049,10 +4193,10 @@ def _valores_para_estilo(valores: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     for k, x in valores.items():
         if x in ("", None):
             continue
-        if k == "trocar_cores":
+        if k in ("trocar_cores", "cores_classes", "nomes_classes", "titulos"):
             pares = [p for p in str(x).split(",") if p.strip()]
             if any("=" not in p for p in pares):
-                raise ValueError("estilo.trocar_cores: use antiga=nova, separados por virgula (ex.: #2c6e9b=black)")
+                raise ValueError(f"estilo.{k}: use chave=valor, separados por virgula (ex.: #2c6e9b=black, ESA=Especie A)")
             bruto[k] = {p.split("=", 1)[0].strip(): p.split("=", 1)[1].strip() for p in pares}
         else:
             bruto[k] = x
@@ -5855,13 +5999,16 @@ def _menu_tec_asca(cfg: Config, is_pt: bool) -> None:
         p_txt = ""
         if rel.permutacao is not None:
             p = rel.permutacao[nome]["p_value"]
-            p_txt = f", p={p:.4f}" + ("  [SIGNIFICATIVO]" if p < 0.05 else "")
+            if p != p:   # NaN: efeito nao separavel dos outros fatores
+                p_txt = ", sem p-valor (fatores confundidos)" if is_pt else ", no p-value (confounded factors)"
+            else:
+                p_txt = f", p={p:.4f}" + (("  [SIGNIFICATIVO]" if is_pt else "  [SIGNIFICANT]") if p < 0.05 else "")
         console.print(f"  [{PW}]{nome}[/{PW}]: "
                       f"{efeito['fracao_ss_total']*100:.1f}% "
                       f"{'da variancia total' if is_pt else 'of total variance'}{p_txt}")
     console.print(f"  [{PM}]ss_desbalanco: "
                   f"{rel.decomposicao['ss_desbalanco']:.3g} "
-                  f"({'grande = fatores correlacionados, ver limite de escopo do modulo' if is_pt else 'large = correlated factors, see module scope limit'})[/{PM}]")
+                  f"({'zero = balanceado; o p-valor ja ajusta cada fator pelos outros' if is_pt else 'zero = balanced; the p-value already adjusts each factor for the others'})[/{PM}]")
     _figura_tecnica("fig_asca", rel.decomposicao, fatores, wn, cfg,
                     _tecavan_pasta_saida(cfg, "asca"), permutacao=rel.permutacao)
     _pause()
@@ -6205,7 +6352,7 @@ def _menu_tec_fusao_multibloco(cfg: Config, is_pt: bool) -> None:
     import numpy as np
     from guaraci.tecnicas_avancadas import rodar_fusao_multibloco
     from guaraci import tela_formulario as tf
-    modos = ("dx", "csv", "spc", "sp", "opus", "rmn", "hplc", "gcms")
+    modos = ("dx", "csv", "spc", "sp", "spa", "opus", "rmn", "hplc", "gcms")
     esc_modo = tuple((m, m, m) for m in modos)
     campos: List[Any] = []
     for i in (1, 2):
@@ -8071,6 +8218,9 @@ def _checklist(cfg: Config) -> Tuple[bool, List[str], List[Tuple[Optional[bool],
         else:
             checks.append((None, _t("chk_leak_verificar")))
 
+    from guaraci.requisitos import requisitos
+    checks.extend(requisitos(cfg, lang))
+
     ps = _cfgv(cfg, "pasta_saida", "")
     checks.append((True if ps else None, f"{_t('chk_saida')}: {ps or '(padrao)'}"))
 
@@ -8637,6 +8787,11 @@ def _rodar_pipeline_execucao(cfg: Config, lang: str, _dados_pv: Any) -> None:
             _mostrar_achados(_pos[1], lang, titulo=("Leitura do resultado (regras do assistente)" if lang == "PT"
                                                     else "Result check (assistant rules)"))
             console.print(f"  [{PM}]{'Ficha anti-vazamento' if lang == 'PT' else 'Leakage sheet'}: {escape(_pos[0])}[/{PM}]")
+        _pre = _pre_interpretacao_pos_execucao(cfg, lang)
+        if _pre:
+            console.print()
+            for _ln in _texto_pre_interpretacao(_pre, lang).splitlines():
+                console.print(f"  [{PW}]{escape(_ln)}[/{PW}]")
 
     _pause()
 
@@ -8816,6 +8971,8 @@ def _opcoes_streamlit_do_modo_local() -> List[str]:
         # o modo servidor esconde o erro; no modo local o pesquisador continua
         # vendo o detalhe completo, como antes
         "--client.showErrorDetails=full",
+        # sem o botao "Deploy" e o menu de desenvolvedor: no modo local eles so' confundem quem usa o app
+        "--client.toolbarMode=minimal",
         "--theme.base=light", f"--theme.primaryColor={claro['primary']}",
         f"--theme.backgroundColor={claro['bg']}",
         f"--theme.secondaryBackgroundColor={claro['surface']}",
@@ -8826,6 +8983,36 @@ def _opcoes_streamlit_do_modo_local() -> List[str]:
         f"--theme.dark.secondaryBackgroundColor={escuro['surface']}",
         f"--theme.dark.textColor={escuro['text']}",
     ]
+
+
+def _porta_livre(inicio: int = 8501) -> int:
+    """Primeira porta local livre a partir de `inicio` (a mesma faixa que o Streamlit usa)."""
+    import socket
+    for porta in range(inicio, inicio + 100):
+        with socket.socket() as s:
+            try:
+                s.bind(("127.0.0.1", porta))
+                return porta
+            except OSError:
+                continue
+    return inicio
+
+
+def _abrir_navegador_quando_subir(porta: int, parar: Any, espera: float = 60.0) -> None:
+    """Abre o navegador quando o servidor responde. O Streamlit roda `headless` (senao pede um
+    e-mail na primeira vez e a interface nao sobe), e nesse modo ele nao abre o navegador."""
+    import socket
+    import webbrowser
+    fim = time.time() + espera
+    while time.time() < fim and not parar.is_set():
+        try:
+            with socket.create_connection(("127.0.0.1", porta), timeout=1):
+                pass
+        except OSError:
+            parar.wait(0.3)
+            continue
+        webbrowser.open(f"http://127.0.0.1:{porta}")
+        return
 
 
 def _comando_web() -> None:
@@ -8849,9 +9036,17 @@ def _comando_web() -> None:
     env["GUARACI_LOCAL_MODE"] = "1"
     cmd = [sys.executable, "-m", "streamlit", "run", str(app),
            *_opcoes_streamlit_do_modo_local()]
-    print("Abrindo a interface web local (o endereco aparece abaixo; "
-          "Ctrl+C para encerrar)...")
-    raise SystemExit(subprocess.call(cmd, env=env))  # nosec B603 -- lista fixa, sem shell
+    porta = _porta_livre()
+    cmd.append(f"--server.port={porta}")
+    print(f"Abrindo a interface web local em http://127.0.0.1:{porta} "
+          "(Ctrl+C para encerrar)...")
+    parar = threading.Event()
+    threading.Thread(target=_abrir_navegador_quando_subir, args=(porta, parar), daemon=True).start()
+    try:
+        codigo = subprocess.call(cmd, env=env)  # nosec B603 -- lista fixa, sem shell
+    finally:
+        parar.set()
+    raise SystemExit(codigo)
 
 
 def _comando_doctor() -> None:
@@ -9000,6 +9195,16 @@ def _doctor_instalar(sim: bool = False) -> None:
                                       "GUARACI is not installed as a package, so I do not know the versions. In the project folder run: ")
                       + escape(f'pip install -e ".[{extras}]"') + "[/warn]")
         raise SystemExit(1)
+    import importlib.util as _ilu
+    if _ilu.find_spec("pip") is None:
+        # Ambiente criado por `pipx` ou `uv tool` (o caminho recomendado no Linux com Python do sistema, PEP 668):
+        # nao tem pip proprio, entao o pip falharia com "No module named pip" e a mensagem culparia a conexao.
+        # `--force` reinstala o ambiente so' com os extras pedidos: por isso `all`, nao so' os que faltam.
+        console.print("  [warn]" + t("Este Python nao tem pip (instalacao por pipx ou uv tool). Na pasta do GUARACI rode: ",
+                                      "This Python has no pip (installed with pipx or uv tool). In the GUARACI folder run: ")
+                      + escape('pipx install --force ".[all]"') + t(" ou ", " or ")
+                      + escape('uv tool install --force ".[all]"') + "[/warn]")
+        raise SystemExit(1)
     comando = [sys.executable, "-m", "pip", "install", *reqs]
     console.print("  " + t("Comando: ", "Command: ") + escape(" ".join(f'"{c}"' if any(ch in c for ch in "<>") else c for c in comando)))
     if not sim:
@@ -9018,6 +9223,28 @@ def _doctor_instalar(sim: bool = False) -> None:
         console.print("  [warn]" + t("Instalado, mas ainda falta: ", "Installed, but still missing: ") + ", ".join(restante) + "[/warn]")
         raise SystemExit(1)
     console.print("  [g]✓ " + t("Tudo instalado. Rode 'guaraci doctor' para conferir.", "All installed. Run 'guaraci doctor' to check.") + "[/g]")
+
+
+def _aviso_config_do_menu(caminho: Path, caminho_config: Optional[str], lang: str) -> None:
+    """`guaraci run` sem caminho le ./config.yaml, mas o menu interativo grava em ~/.guaraci/config.yaml.
+    Quem montou a analise no menu e depois rodou `run` usava outro arquivo sem saber. Avisa quando os dois
+    existem e diferem, ou quando so' o do menu existe."""
+    if caminho_config:
+        return
+    try:
+        menu = _CFG_PATH
+        if not menu.is_file():
+            return
+        if caminho.is_file() and menu.read_bytes() == caminho.read_bytes():
+            return
+    except OSError:
+        return
+    if lang == "pt":
+        print(f"[AVISO] O menu interativo guarda a configuracao em {menu}; este comando usa {caminho}. "
+              f"Para rodar o que voce montou no menu: guaraci run \"{menu}\"", file=sys.stderr)
+    else:
+        print(f"[WARNING] The interactive menu keeps its configuration in {menu}; this command uses {caminho}. "
+              f"To run what you set up in the menu: guaraci run \"{menu}\"", file=sys.stderr)
 
 
 def _comando_run(caminho_config: Optional[str]) -> None:
@@ -9041,6 +9268,7 @@ def _comando_run(caminho_config: Optional[str]) -> None:
     lang = "en" if (_lang() != "PT" or _erros.idioma() == "en") else "pt"
     rotulo_erro = "Erro" if lang == "pt" else "Error"
     caminho = Path(caminho_config) if caminho_config else Path.cwd() / "config.yaml"
+    _aviso_config_do_menu(caminho, caminho_config, lang)
     if not caminho.is_file():
         print(f"{rotulo_erro}: " + (
             f"arquivo de config nao encontrado: {caminho}. Rode `guaraci exemplo classificar PASTA` para gerar um config.yaml pronto, "
@@ -9116,6 +9344,9 @@ def _comando_run(caminho_config: Optional[str]) -> None:
     texto_pos = _texto_pos_execucao(_assistente_pos_execucao(cfg, dados_pv, lang_ass), lang_ass)
     if texto_pos:
         print("[GUARACI] " + texto_pos)
+    texto_pre = _texto_pre_interpretacao(_pre_interpretacao_pos_execucao(cfg, lang_ass), lang_ass)
+    if texto_pre:
+        print("[GUARACI] " + texto_pre)
     falhas_etapa = pq.obter_falhas_etapa()
     if falhas_etapa:
         # Etapa do resultado principal falhou (ex.: a regressao inteira numa
@@ -9332,8 +9563,30 @@ def _validar_opcoes(opcoes: Dict[str, str]) -> None:
         try:
             load_profile(opcoes["perfil"])
         except UnknownProfileError as e:
-            print(f"Erro: {e}", file=sys.stderr)
+            print(_msg_perfil_desconhecido(str(opcoes["perfil"]), str(e)), file=sys.stderr)
             raise SystemExit(2) from None
+
+
+def _msg_perfil_desconhecido(nome: str, texto_pt: str) -> str:
+    """Erro de `--perfil=` no idioma da sessao. Se o nome e' de uma tecnica do catalogo (raman, mir...), diz que tecnica
+    e perfil de matriz sao coisas diferentes e mostra a chave certa (`tecnica_analitica`) -- confusao vista na auditoria
+    de uso de 2026-12-26, quando o README ainda dizia que toda tecnica tinha perfil."""
+    from guaraci.catalogo import INSTRUMENTOS
+    from guaraci.perfil_matriz import DIR_PERFIS
+    pt = _idioma_sessao() == "pt"
+    disponiveis = ", ".join(sorted(p.stem for p in DIR_PERFIS.glob("*.yaml")))
+    if pt:
+        msg = "Erro: " + texto_pt
+    else:
+        msg = (f"Error: no technique profile named '{nome}'. Available profiles: {disponiveis}. For a new matrix, write a "
+               f"YAML in the same format (see {DIR_PERFIS}/generico.yaml) and pass the file path. Running with another "
+               f"matrix's profile would give the wrong spectral range and vocabulary.")
+    if nome.strip().lower() in INSTRUMENTOS:
+        msg += ("\n'" + nome + "' e' uma tecnica, nao um perfil de matriz: no config.yaml use `tecnica_analitica: "
+                + nome + "` (ou a tela [2.4])." if pt else
+                "\n'" + nome + "' is a technique, not a matrix profile: in config.yaml use `tecnica_analitica: "
+                + nome + "` (or screen [2.4]).")
+    return msg
 
 
 def _listar_perfis() -> None:
@@ -9441,8 +9694,8 @@ def _main(argv: Optional[List[str]] = None) -> None:
         if comando in ("help", "h"):
             print(_texto_ajuda_sessao())
             return
-        print(f"Erro: comando desconhecido '{sys.argv[1]}'.\n",
-              file=sys.stderr)
+        print((f"Erro: comando desconhecido '{sys.argv[1]}'.\n" if _idioma_sessao() == "pt" else
+               f"Error: unknown command '{sys.argv[1]}'.\n"), file=sys.stderr)
         print(_texto_ajuda_sessao(), file=sys.stderr)
         raise SystemExit(2)
 

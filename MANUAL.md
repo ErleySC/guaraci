@@ -192,6 +192,9 @@ arquivo diferente:
 Edições feitas nos menus do assistente só valem para a sessão até você
 rodar ou salvar; sair sem rodar **não** grava.
 
+`guaraci run` sem argumento avisa (`[AVISO] O menu interativo guarda a configuracao em ...`) quando existe um
+`~/.guaraci/config.yaml` diferente do `./config.yaml`: para rodar o que você montou no menu, passe o caminho dele.
+
 > **Idioma das figuras:** todos os textos das figuras (eixos, títulos, legendas) ficam em **inglês**, o idioma de publicação; a interface e os relatórios seguem o idioma escolhido. Nas figuras de linha (ROC, espectros médios) cada classe tem, além da cor, um **estilo de linha** próprio, legível em daltonismo e em impressão P&B.
 
 > **Leitor de tela?** Rode a CLI com `GUARACI_MODO_LINEAR=1`: a tela não é limpa a cada ação e as caixas perdem os caracteres de desenho, então o leitor lê só o conteúdo novo. `NO_COLOR=1` tira também cores e negrito.
@@ -230,6 +233,10 @@ perguntas; para trazê-las de volta, apague o campo em **Dados**. Se a falta de 
 aparecer depois de separar o holdout, a análise para com "Validação cruzada impossível",
 mostra as classes e oferece retirá-las e rodar de novo. No objetivo **Exploratório** nada é
 retirado (seção 2.2).
+
+**Classe com duas unidades.** O holdout não leva nenhuma delas: as duas ficam no treino, porque a validação
+cruzada precisa de duas, e o programa avisa que essa classe não é testada no holdout. A validação fica com 2
+dobras para todas as classes.
 
 ### 1.2 Painel de acompanhamento em tempo real (terminal)
 
@@ -282,6 +289,14 @@ nomes amigáveis; internamente são identificados como N1/N2/N3.
   independente não há validação possível. A especificidade (rejeição de
   adulterados) permanece uma medida externa legítima.
 
+  Sem amostra de treino (modo `puros` e nenhuma amostra pura), o DD-SIMCA **não
+  é calibrado**: o resumo diz isso e nenhuma amostra é aceita ou rejeitada.
+
+- **Uma única classe no conjunto** (qualquer nível, por exemplo quantificação de
+  uma só espécie): o PLS-DA não tem o que separar, então **T² e Q são calculados
+  na PCA** (o resumo mostra `Espaço de T2/Q`), inclusive para amostras novas
+  preditas com o modelo exportado.
+
 - **N3 — Quantificação (% de adulterante).**
   Estima o teor de adulterante por **regressão PLS calibrada por espécie**
   (`pls_regression_by_species`). Reporta também as **figuras de mérito
@@ -293,9 +308,9 @@ nomes amigáveis; internamente são identificados como N1/N2/N3.
   liberdade limitados (poucas réplicas físicas por espécie) — reportar só o
   valor pontual esconde essa incerteza. Cada LOD/LOQ vem acompanhado de um
   **intervalo de confiança** (95% por padrão, via qui-quadrado sobre a
-  variância pooled — conceito de reportar o limite de detecção como
-  intervalo, não número único, segue Allegrini e Olivieri, 2014, *Anal.
-  Chem.* 86(15):7858-7866) **e** da **faixa e desvio-padrão do próprio
+  variância pooled; é a incerteza da estimativa de ruído, uma construção do GUARACI). O LOD em si segue
+  Allegrini e Olivieri, 2014: leva a alavancagem e o erro do método de referência
+  (`erro_referencia`; sem ele, o erro de calibração), e é o limite superior de uma faixa **e** da **faixa e desvio-padrão do próprio
   conjunto de validação** ao lado — um LOD pequeno não diz nada sozinho se
   o teor de validação variou pouco. Aparece no console, no
   `resumo_modelo.txt` e no `model_card.md` sempre junto do LOD/LOQ pontual,
@@ -307,8 +322,8 @@ nomes amigáveis; internamente são identificados como N1/N2/N3.
   do teor de referência dos seus dados (não há "%" fixo): leia o número na unidade em que você
   informou a concentração.
   **Faixa de decisão em 3 estados:** todo teor previsto é
-  categorizado contra esse mesmo LOD/LOQ — `nao_detectavel` (< LOD),
-  `zona_cinzenta` (entre LOD e LOQ: detecção possível, quantificação não
+  categorizado — `nao_detectavel` (< LOD mínimo),
+  `zona_cinzenta` (entre o LOD mínimo e o LOQ: detecção possível, quantificação não
   confiável) e `quantificado_com_confianca` (≥ LOQ). As colunas
   `faixa_decisao`, `lod` e `loq` saem no CSV de predição da **CLI e da aba
   Predição do app web** (paridade garantida por
@@ -356,6 +371,10 @@ de 2 amostras por classe (a LDA não estima a covariância). Limite de 100: esco
 poucos conjuntos, não um teorema; se o seu caso é de fronteira, fixe o método e compare. Quem tem
 resultados publicados com o programa anterior deve escrever `classificador: plsda` para reproduzi-los.
 
+No PLS-LDA a decisão de classe (acurácia, matriz de confusão, AUC) vem da LDA, mas **R2Y, Q2,
+CV-ANOVA e o teste de Wold vêm da regressão PLS**: a probabilidade da LDA satura em 0 e 1 e daria
+Q2 = 1,0 em qualquer conjunto bem separado.
+
 ### 2.2 Objetivo científico: Exploratório, Classificação, Quantificação
 
 Além do nível N1/N2/N3, cada execução resolve um **objetivo científico** —
@@ -384,11 +403,17 @@ pré-processamento), sem PLS-DA nem regressão — útil para uma primeira
 inspeção do conjunto de dados antes de comprometer-se com um modelo
 supervisionado.
 
-No Exploratório **não há holdout** e uma classe com uma só unidade **não interrompe** a
-análise: os gráficos usam todas as amostras e todas as classes. O motor ainda ajusta um
-PLS-DA interno (usado no painel T²/Q e no resumo), com divisão simples por grupo
-(`GroupKFold`); a linha "Validation" do resumo diz "exploratorio: nao valida o modelo". Os
-números de acurácia e Q² desse resumo não valem como validação nesse objetivo.
+No Exploratório roda **só a PCA**: não há PLS-DA, validação cruzada, holdout nem modelo exportado (logo, não há
+predição a partir dessa pasta). Os gráficos usam todas as amostras e todas as classes, mesmo que uma classe tenha uma só
+unidade. A pasta da execução recebe:
+
+- resumo e *model card* só da PCA (variância por componente, limites de T² e Q, amostras acima deles);
+- `amostras_identificadores.csv` com os scores (`PC1`, `PC2`, ...), sem classe predita;
+- relatórios PDF, Word, Excel, LaTeX e PowerPoint próprios da PCA.
+
+T² e Q usam o menor número de componentes que chega a 95 % da variância (no mínimo 2). Os limites são calculados nas
+mesmas amostras da PCA, então o Q tende a ser otimista para amostras novas. As checagens de delineamento que só julgam
+um modelo validado (agrupamento, unidade independente, n por classe) não se aplicam.
 
 **O que cada objetivo gera:**
 
@@ -481,7 +506,8 @@ conteúdo por categoria:
   onde estava). `false` mantém a árvore completa, útil para comparar pastas de execuções diferentes.
 - **`Tabelas/`** — dados tabulares em CSV (identificadores de amostra,
   metadados, teste de Martens, comparação de *pipelines*, benchmarks).
-- **`Relatorios/`** — `resumo_modelo.txt` e `model_card.md`.
+- **`Relatorios/`** — `resumo_modelo.txt`, `model_card.md`, `ficha_vazamento.md` e `pre_interpretacao.md`
+  (leitura preliminar que liga os gráficos aos números, §5.4b).
 - **`Modelos/`** — modelo final exportado (`modelo_plsda.joblib`, mais `.portatil.json` e manifesto). O nome
   vem do classificador PLS-DA, que está em todo pacote (na quantificação ele escolhe a espécie); na quantificação o
   mesmo arquivo leva também a regressão PLS-R: por espécie, ou o modelo único quando há uma espécie só (caso de
@@ -521,6 +547,7 @@ Configuráveis via `modo_entrada` (aplicativo, CLI ou `config.yaml`):
 | `opus` | OPUS binário (Bruker FT-IR/FT-NIR) | Requer `pip install -e ".[opus]"`; sem extensão fixa (tenta cada arquivo) |
 | `spc` | SPC (Galactic/Thermo GRAMS), `.spc` | Requer `[spc]` (instalado de um commit git fixado: precisa do `git`); multi-subarquivo usa só o 1º |
 | `sp` | PerkinElmer `.sp` | Sem dependência extra |
+| `spa` | Thermo OMNIC `.spa` (um espectro por arquivo; `.SPA` também) | Sem dependência extra; interferograma, `.spg` e `.srs` são recusados com mensagem |
 | `rmn` | RMN Bruker, espectro já processado (`pdata/<N>`) | Requer `[rmn]`; 1 pasta de experimento = 1 amostra |
 | `hplc` | Cromatograma Agilent (`.D`)/Waters (`.raw`) | Requer `[hplc]` (Python ≤ 3.13: a dependência não tem wheel para 3.14); ver `hplc_detector` (`UV`/`FID`) e `cromatografia_canal` (abaixo) |
 | `gcms` | GC-MS ANDI-MS/netCDF (`.CDF`) | Sem dependência extra (via `scipy`); TIC por padrão, espectro de massas por scan com `cromatografia_canal` (abaixo) |
@@ -680,8 +707,8 @@ sessão) em qualquer um dos formatos — cubo, matriz colunas × bandas ou só o
 espectro. As mesmas checagens do ENVI valem (branco maior que o escuro,
 branco saturado, mesmo número de bandas).
 
-Limites: cubo de `.mat` é carregado inteiro na memória; o objeto `DataSet` do PLS_Toolbox, `.spa` (OMNIC) e `.unsb`
-(Unscrambler) não são lidos — exporte a matriz como variável numérica.
+Limites: cubo de `.mat` é carregado inteiro na memória; o objeto `DataSet` do PLS_Toolbox e o `.unsb`
+(Unscrambler) não são lidos (o `.spa` do OMNIC tem modo próprio, `spa`) — exporte a matriz como variável numérica.
 
 `run_hsi_pipeline` usa o caminho genérico para qualquer pasta de cubos; a explicabilidade cruzada por tabela de atribuição química e a partição por dia de medição exigem metadados que uma pasta genérica não tem.
 
@@ -719,6 +746,7 @@ tela **[3.5] Técnicas especiais** (item 5), sobre a mesma pasta (ver a seção
 5.7.1, que também trata do espalhamento Rayleigh/Raman). Testado ponta a ponta contra arquivo/pasta REAL de fabricante (SPC, `.sp`, RMN Bruker, HPLC Agilent com o 1º canal UV, EEM Horiba)
 na máquina do mantenedor; os arquivos não vão no repositório e o desfecho está em `docs/qualidade/rodada_local_formatos_reais.json` (só na cópia do repositório).
 `opus`, `gcms`, `hplc` (Agilent e Waters) foram conferidos também com arquivos reais **públicos** de outros projetos (cópias fora do repositório): 4 arquivos OPUS de FT-IR do repositório de dados do spectrochempy, mais um de background e um de série (uma absorbância bate com o valor que a suíte do spectrochempy espera, 2,72740 em 2303,87 cm⁻¹); 8 arquivos ANDI-MS de GC-MS do PyMassSpec (o TIC do arquivo e a soma das intensidades de cada scan batem, e a matriz tempo × m/z bate com um laço independente); e 12 pastas do repositório de testes do `rainbow-api` (Agilent `.D` com `.uv` DAD, `.ch`, FID, CAD, ELSD e MS; Waters `.raw`), onde o GUARACI devolve exatamente o que o `rainbow` lê. A decodificação do binário de Agilent e Waters é do `rainbow`: ela **não** foi comparada com o software do fabricante. Não são lidos: arquivo OPUS de série ("assembled", vários espectros num arquivo) e arquivo só de background, recusados com erro explícito (antes o background entrava como amostra); pasta Agilent MassHunter de alta resolução ou ICP-MS; e o arquivo `.dx` zipado do OpenLab (extraia a pasta `.D`). O leitor JCAMP-DX foi conferido com 124 arquivos públicos (a suíte oficial do JCAMP-DX e espectros de gás do NIST), e SPC, `.sp` e RMN Bruker com arquivos públicos de outros projetos.
+`spa` (Thermo OMNIC) foi conferido com 85 arquivos `.spa` reais de FT-IR das suítes de teste do orange-spectroscopy e do SpectroChemPy (cópias fora do repositório): nos 84 espectros, a intensidade é idêntica, valor a valor, à do leitor do SpectroChemPy, e o eixo difere em menos de 0,001 cm⁻¹; o 85º arquivo é um interferograma e é recusado. Nenhum `.spa` real em nm, de Raman, de reflectância ou de %T foi encontrado: esses casos seguem só o layout e não foram conferidos. Registro em `docs/qualidade/leitores_publicos_spa.json` (só na cópia do repositório); para refazer, `scripts/conferir_spa_publicos.py` (só na cópia do repositório).
 Antes de confiar num formato com o seu instrumento, confira a leitura de uma amostra conhecida.
 
 ### 4.1 Como organizar os seus dados (o que o GUARACI espera, modo a modo)
@@ -739,6 +767,16 @@ os números como exploratórios.
 | `csv`, `multielementar` | uma linha por amostra; cabeçalhos numéricos = eixo (espectro), cabeçalhos com nome = variáveis nomeadas | `coluna_classe` | `coluna_grupo` |
 | `imagem`, `hsi` | `pasta/Classe/Amostra/*.jpg` (ou cubos ENVI) | subpasta de classe | subpasta da amostra, detectada sozinha (garantia `high`); ou CSV de associação (`medium`) |
 
+**CSV sem `coluna_grupo` não classifica nem quantifica.** Nos modos `csv` e `multielementar`, sem `coluna_grupo` (ou
+`arquivo_grupos`) o pré-voo dá achado **crítico** (`grupo_nao_declarado`) sempre que o objetivo valida modelo:
+`guaraci run` não começa e `guaraci checar` sai com 1. Se cada linha do CSV é uma amostra física diferente, aponte
+`coluna_grupo` para a coluna de ID da amostra. `--sem-preflight` roda assim mesmo, e o resultado sai marcado como sem
+validação agrupada. O objetivo `exploratorio` (só PCA/HCA, sem divisão treino/teste) não exige o grupo.
+
+Nos modos de um arquivo por medida (`opus`, `spc`, `sp`, `spa`, `rmn`, `hplc`, `gcms`, `eem`) a mesma regra vale
+(`grupo_nao_declarado_arquivos`), e o único jeito de declarar o grupo é `arquivo_grupos` (CSV com o nome do arquivo sem
+extensão, ou da pasta em RMN e HPLC, e a amostra física); `coluna_grupo` não se aplica.
+
 **O `##TITLE=` do JCAMP-DX é opcional.** O GUARACI reconhece uma convenção de título (`COD-DD-MM-AAAA[_AD-x-N%]_Tn`, com `COD` de 2 a 4
 letras) que preenche espécie, teor e réplica (`mae_id`) sozinha. O trecho `DD-MM-AAAA` é usado só como **código de amostra**: o
 GUARACI não o interpreta como data, e ele pode ser a data da coleta, o lote do fornecedor ou outra marca do laboratório. A
@@ -749,6 +787,10 @@ um trecho `N,NN%` (por exemplo `trat_5%_01.dx`) é lido como teor (`dx_teor_no_n
 
 **Como informar o grupo sem renomear nada.** Crie um CSV com duas colunas, `arquivo` (nome do arquivo sem a extensão) e `grupo`
 (o mesmo valor para as réplicas da mesma amostra), e aponte `arquivo_grupos` para ele (campo "Arquivo de grupos" na tela de Dados):
+
+No terminal, a ação **Grupos de réplicas** da tela Dados faz isso sem editar YAML: informa um arquivo que você já tem, grava
+um modelo `grupos.csv` na pasta dos dados com uma linha por medida (coluna `amostra` vazia, para preencher) ou, com sua
+confirmação de que não há réplicas, um grupo por medida.
 
 ```csv
 arquivo,grupo
@@ -847,8 +889,8 @@ sempre. A ESTRUTURA do token (1 letra + dígitos no último segmento)
 continua fixa; só o dicionário letra→nome é parametrizável.
 
 **Faixa espectral (`faixa_min_cm`, `faixa_max_cm`).** O padrão (4000 a 10000) é de NIR em número de
-onda. Se o eixo dos dados não cruza essa faixa (por exemplo, NIR em nm, Raman ou índice de coluna), o
-programa usa o eixo inteiro e registra o ajuste, em vez de recusar a análise. Se o eixo cruza só em
+onda. Se o eixo dos dados não cruza essa faixa (por exemplo, NIR em nm ou Raman), ou é só um número de
+ponto (1, 2, 3...), o programa usa o eixo inteiro e registra o ajuste, em vez de recusar a análise. Se o eixo cruza só em
 parte, nada muda, e quem quer outro recorte escreve os dois campos. O eixo inteiro é uma saída para a
 análise rodar, não a melhor faixa: ele inclui bordas ruidosas e regiões sem informação (em Raman, a
 região perto de 0 cm⁻¹), e o resultado costuma melhorar com a faixa escolhida por quem conhece a técnica. Isso vale para os modos
@@ -1004,6 +1046,10 @@ nova (seria redundante com as já existentes) — aparecem como resumo (limite
 crítico + número de amostras fora) no console, `resumo_modelo.txt` e
 `model_card.md`. DModX é sempre reportado (classificação); DModY aparece
 quando há regressão (Quantificação).
+
+O DModX crítico é o limite Q de 95 % escrito na escala DModX, então "amostras fora do DModX" são
+as mesmas que os outliers Q. O limite F do SIMCA não é usado: ele supõe resíduo independente por
+variável e, em espectro, rejeitava muito mais que os 5 % nominais.
 
 **Comparação de modelos (Auto-Benchmark):** PLS-DA vs. SVM RBF vs. *Random
 Forest* vs. *Gradient Boosting* vs. XGBoost, sob a mesma validação cruzada
@@ -1255,6 +1301,66 @@ vez de quebrar.
 
 **Fora do escopo desta versão (registrado, não implementado):** ordem de leitura correlacionada com o alvo (teor/classe). O método depende do timestamp de aquisição gravado no *audit trail* JCAMP-DX, que o parser deste pacote não lê de propósito (a proveniência não viaja com os resultados); portar isso exige mudança no parser, não só *wiring*.
 
+#### 5.4b Pré-interpretação dos resultados
+
+Ao fim de cada rodada (terminal, `guaraci run` e web), o programa grava `Relatorios/pre_interpretacao.md`: uma leitura
+preliminar que diz, item por item, o que cada gráfico mostra em números e se aquilo está **próximo do indicado** (✓),
+**intermediário** (~, nem bom nem ruim), **fora do indicado** (✗) ou se **não dá para concluir** (?). O terminal mostra
+um resumo dos itens; a tela Validação da web mostra o texto inteiro. Para uma rodada antiga:
+`guaraci checar CONFIG --resultado PASTA_DA_RODADA --interpretar`.
+
+**Idioma e explicações.** O texto segue o idioma em uso: o do menu ou de `GUARACI_IDIOMA` no terminal e no `guaraci run`,
+e o do seletor da tela na web. O nome do arquivo (`pre_interpretacao.md`) é o mesmo nos dois, como o dos outros
+relatórios; as pastas seguem a rodada (`Relatorios/` ou `Reports/`). Cada item diz **o que é** o termo (holdout, RPD,
+DModX...) e **por que recebeu aquela marca**: no arquivo, em linhas próprias; na web, o motivo fica à vista e a explicação
+abre no `?` do item; no terminal, o motivo aparece nos itens que não são ✓.
+
+Cada item traz quatro coisas: o **número** lido da rodada, o **critério** conferido, a **fonte** do critério e os
+**gráficos** onde aquilo se vê. Não existe corte universal de bom e ruim em quimiometria: um R² alto com validação sem
+grupos pode valer menos que um R² médio bem validado. Por isso o critério diz exatamente o que foi conferido, e o corte
+sem norma publicada aparece marcado como heurístico.
+
+**LOQ e erro do modelo.** O LOQ do Guaraci é calculado só com o ruído entre réplicas. Quando o erro no teste (RMSEP; sem
+teste, o RMSECV) não é menor que o próprio LOQ, a pré-interpretação marca **não dá para concluir** e avisa que o LOQ está
+provavelmente baixo demais. É uma conferência de coerência, não a correção do cálculo do LOD/LOQ.
+
+| Item | Critério | Fonte |
+|---|---|---|
+| Acerto no teste × acaso (classificação) | limite de baixo do intervalo de Wilson de 95 % acima de 1/número de classes; o intervalo conta unidades independentes, não leituras | Westad & Marini (2015) |
+| Acerto por classe | diferença melhor − pior classe até 0,15 (heurístico); pior classe acima do acaso | heurístico |
+| Erro no teste × validação cruzada (quantificação) | o mesmo alerta do `resumo_modelo.txt`: RMSEP do teste até 2× o RMSECV e R² do teste ≥ 0 | Esbensen & Geladi (2010) |
+| R² | ≥ 0,5 (heurístico, o mesmo limiar do cartão de resultado); < 0 é pior que prever a média | heurístico |
+| RPD | a mesma faixa de `chemometric_stats.interpret_rpd` (< 2 não utilizável, 2 a 3 triagem, ≥ 3 controle de qualidade), com a ressalva de que os cortes não têm fonte única | Williams (2014); crítica: Esbensen, Geladi & Larsen (2014) |
+| LOQ × faixa validada | LOQ abaixo do menor teor validado | Olivieri et al. (2006) |
+| Intervalo de predição | ≥ 19 grupos independentes para α = 0,05 | Lei et al. (2018) |
+| Amostras fora de T², Q e DModX (classificação) | um limite de 95 % deixa ~5 % fora por acaso; excesso quando a binomial dá P < 0,01; lista os identificadores de `Tabelas/amostras_identificadores.csv` | Kourti & MacGregor (1995) |
+| Separação das classes na PCA | fração de amostras mais perto do centro da própria classe em PC1 × PC2: ≥ 90 % separadas, 60 a 90 % sobreposição parcial (heurístico; descritivo, não é acerto) | heurístico |
+
+Regras que mantêm o texto coerente com o resto do programa:
+
+- o RMSEP de teste só é chamado de publicável com pelo menos 10 amostras de teste e R²cv de 0,5 ou mais (limites do
+  programa, não de norma); com R²cv até zero o cartão de resultado diz para não citar;
+- os achados de resultado são os mesmos das regras do assistente (a "Leitura do resultado" do terminal) e entram
+  com o texto delas; a faixa do RPD e o alerta de holdout são as mesmas funções que escrevem o `resumo_modelo.txt`;
+- um problema **crítico** da auditoria de delineamento (§5.4) põe teto na leitura: nenhum item sai como ✓ e a manchete
+  diz para não citar os números;
+- quando o cartão de resultado da interface existe, a manchete abre com o veredito dele, salvo quando há item ✗ que o
+  cartão não olha: aí vale o mais severo;
+- Q e DModX vêm do mesmo resíduo de cada amostra com limites calculados de formas diferentes; quando um acusa excesso
+  e o outro não, o item vira "não dá para concluir" em vez de escolher um dos dois;
+- no objetivo exploratório não há validação: a leitura fica na PCA e não cobra garantia de agrupamento; T², Q e DModX
+  do resumo, que são do espaço do PLS-DA, só são lidos no objetivo de classificação.
+
+A seção "O que os gráficos dizem juntos" cruza dois resultados: PCA que mistura as classes com PLS-DA que acerta alto
+(comum, mas pede o teste de permutação e a ficha anti-vazamento), PCA que separa com PLS-DA que erra (separação que
+pode vir de sessão ou lote), R² alto com RPD baixo, acerto de 100 % sem intervalo de confiança.
+
+O que a pré-interpretação **não** faz: não olha as imagens (lê os números que elas desenham), não usa inteligência
+artificial (o mesmo resultado sempre dá o mesmo texto) e não diz se o modelo serve ao seu uso. "Próximo do indicado"
+quer dizer que o critério citado foi cumprido; se o erro serve ao seu método, só o critério do seu método diz. Os
+números da PCA vêm de `Tabelas/pca_resumo.json`, que a rodada grava junto do gráfico de scores; rodadas anteriores a
+esta versão não o têm e o item da PCA sai como "não dá para concluir".
+
 ### 5.5 Sentinela de deriva do domínio de aplicabilidade
 
 Uma amostra isolada fora do domínio de aplicabilidade pode ser só ruído
@@ -1390,10 +1496,11 @@ que estruturalmente precisa de 2 datasets).
   disponível; qualquer coluna de metadado categórica de baixa cardinalidade
   quando o formato de entrada a fornece — ex.: sessão, adulterante) e testa
   a significância de cada um por permutação, *group-aware* por `mae_id`
-  quando disponível. Escopo honesto: decomposição por efeito MARGINAL,
-  exata só para fatores ortogonais — `ss_desbalanco` grande sinaliza fatores
-  correlacionados demais (a extensão ASCA+ que corrigiria isso não está
-  implementada, ver seção 9).
+  quando disponível (o teste usa a média de cada amostra física). Cada fator
+  é ajustado pelos outros (ASCA+, soma de quadrados parcial; permutação dos
+  resíduos, Freedman–Lane), então o delineamento pode ser desbalanceado. Só
+  efeitos principais, sem interação. Fatores totalmente confundidos saem sem
+  p-valor, e um fator que muda entre réplicas da mesma amostra é recusado.
 - **EPO / GLSW** (External Parameter Orthogonalisation / Generalized Least
   Squares Weighting) — remove (EPO) ou atenua (GLSW) a variação de um fator
   de perturbação CONHECIDO (sessão, espécie-hospedeira, instrumento),
@@ -1760,7 +1867,9 @@ a ele (`+` mostra todas).
   validação, deixando uma amostra de transferência de fora, quando você não o passa; um valor fixo
   não serve a todas as escalas (em absorbância, `alpha = 1` zerava a transformação). Com poucas
   amostras de transferência (menos de 3) a validação é impossível e o programa usa um valor quase sem
-  regularização.
+  regularização. A diferença mostrada mede o quanto os espectros se parecem, **não** o erro de
+  predição: o DS com menos amostras que variáveis pode diminuir essa diferença e piorar muito a
+  predição. Compare `ds` e `pds` em amostras com valor de referência antes de usar.
 - `guaraci relatorio PASTA_DA_EXECUCAO [--formato pdf,docx,xlsx,tex,pptx | todos]`: relatório de uma
   execução já feita (extras `[reports]`). Tela `Z`.
 - `guaraci confianca [METODO]`: selo (`validado`, `em validação`, `limitado`, `sem validação
@@ -1783,7 +1892,11 @@ a ele (`+` mostra todas).
 **Gráficos**: `graficos: padrao` (padrão) gera só as figuras essenciais do objetivo (explorar 4,
 classificar 4, quantificar 3); `graficos: todos` ou `--mais-graficos` gera todas; uma lista de ids
 gera só essas (`guaraci buscar grafico` mostra cada id entre parênteses). Os gráficos de
-etapas que você liga (benchmark, OPLS-DA, SHAP, Monte Carlo...) saem em qualquer seleção.
+etapas que você liga (benchmark, OPLS-DA, SHAP, Monte Carlo...) saem em qualquer seleção. Na interface web a
+escolha fica em **Modelo > Figuras > Gráficos gerados** (essenciais, todos, ou só os que você marcar, com a lista dos
+gráficos que o objetivo pode gerar); no terminal, no campo `graficos` da tela **[5.1] Visualização**.
+Exemplo, só o gráfico de scores da PCA: `objetivo: exploratorio` e `graficos: pca_scores`. A seleção decide os
+**arquivos de gráfico**; o cálculo da corrida continua o mesmo do objetivo.
 
 **Ajuste automático por contexto** (`ajuste_automatico`, ligado por padrão;
 `--sem-ajuste-automatico` desliga): só compatibilidade, com linha `Ajustado: X → Y. Motivo: Z.
@@ -1993,7 +2106,8 @@ horizontais). Ela tem duas telas fixas no topo e quatro grupos numerados
 que refletem a ordem do trabalho:
 
 - **◆ Início** — painel de status (seção 6.1).
-- **🎨 Visualização** — cores das figuras (seção 6.2).
+- **🔎 Explorar amostras** — PCA com scores, T² × Q, espectros e loadings ligados (seção 6.1c).
+- **🎨 Visualização** — cores das figuras e o caminho para trocar o tema claro/escuro (seção 6.2).
 - **① Preparar** — Projeto · Dados · Pré-processamento
 - **② Executar** — Modelo
 - **③ Analisar** — Validação · Predição · Técnicas Avançadas · Relatórios
@@ -2006,26 +2120,35 @@ prévia), `cego` em *Predição* (quando existe uma predição na sessão) e `�
 em *Relatórios* (quando existe uma execução). Nenhum selo é exibido sem
 dado — a mesma regra dos números do painel.
 
-Acima da tela há uma barra com o título e o subtítulo da tela atual, o
-**tema ativo** (somente leitura: o Streamlit não expõe API para trocar o
-tema por código, então ali fica o estado real e o caminho ⋮ → *Settings* →
-*Theme*) e dois atalhos: **Exportar relatório** e **Ir para Modelo →**.
+Acima da tela há uma barra com o título e o subtítulo da tela atual e dois atalhos: **Exportar relatório** e
+**Ir para Modelo →**. O tema claro/escuro se troca no menu ⋮ → *Settings* → *Theme* (o Streamlit não deixa
+trocar por código); essa instrução fica na tela Visualização, não mais no topo de toda tela. No modo local
+(`guaraci web`) o botão *Deploy* e o menu de desenvolvedor do Streamlit não aparecem.
+
+**Idioma.** O web abre no mesmo idioma do menu e dos relatórios: `GUARACI_IDIOMA`, senão o escolhido com `[I]`
+no menu, senão português se o sistema estiver em português, senão inglês. Trocar o idioma na barra lateral
+troca também o idioma do motor: resumo, model card, nomes de pasta e mensagens saem no idioma da tela. No modo
+servidor a variável é do processo, então duas sessões com idiomas diferentes rodando ao mesmo tempo podem
+trocar o idioma do relatório uma da outra.
 
 Ordem de trabalho:
 
 1. **Projeto** — preencha nome, autor, instituição e objetivo (campos
    descritivos, entram na capa dos relatórios).
-2. **Dados** — faça *upload* de um CSV ou aponte a pasta de espectros `.dx`
-   (uma subpasta por classe).
+2. **Dados** — escolha o **modo de entrada** primeiro; a tela mostra só os campos que valem para ele (o mesmo
+   filtro da CLI; uma linha diz quantos ficaram ocultos), em blocos: *Arquivo* → *Classes, grupos e teor* →
+   *Eixo, faixa e técnica*. As opções próprias do modo (HSI, ICP, EEM, cromatografia) e as de saída ficam
+   recolhidas. Faça *upload* de um CSV ou aponte a pasta de espectros `.dx` (uma subpasta por classe). Sem coluna
+   de grupo nem arquivo de grupos, a tela avisa que a validação não será agrupada.
 3. **Pré-processamento** — escolha o preset e confira a visualização de
    antes/depois.
 4. **Modelo** — escolha o nível de análise e, se necessário, o objetivo
    científico explícito (seção 2.2), ajuste os parâmetros (variáveis
    latentes, *holdout*, validação, módulos extras, figuras) e clique em
    **▶️ Run pipeline**.
-5. **Validação / Predição / Relatórios** — inspecione as métricas por
-   classe e as figuras geradas, e baixe os relatórios e o ZIP de
-   resultados.
+5. **Validação / Predição / Relatórios** — a Validação abre com o **cartão de resultado** (seção 6.1d); abaixo
+   ficam o resumo completo (recolhido), as métricas por classe e as figuras. Baixe os relatórios e o ZIP de
+   resultados em Relatórios.
 6. **Sobre** — identidade do projeto, versão com o commit que está rodando,
    comparativo com softwares comerciais, licença (GPL-3.0-or-later) e como
    citar (APA/ABNT/BibTeX).
@@ -2064,6 +2187,63 @@ detectado · zona cinza · confiável) com o marcador na posição do teor
 estimado, e só a desenha quando LOD e LOQ existem de fato naquele
 resultado (seção 5, figuras de mérito). Sem LOD/LOQ finitos ele diz isso,
 em vez de desenhar uma faixa sem escala.
+
+### 6.1c Tela Explorar amostras
+
+PCA exploratória de **todos** os espectros (calibração e teste juntos), lidos com o mesmo leitor do pipeline e
+com a faixa espectral, as faixas excluídas, as classes excluídas e o pré-processamento da configuração atual. Serve
+para achar amostras estranhas **antes** de modelar. Não é o modelo nem a validação: nenhum número desta tela vale
+como desempenho, e a tela diz isso no topo.
+
+Quatro gráficos ligados por uma seleção só:
+
+- **Scores** (escolha os componentes de cada eixo; cor por classe ou por grupo);
+- **T² × Q** (influência), com os limites de 95 % (T² pela distribuição F, Q pelo ajuste de Jackson–Mudholkar
+  com recuo ao percentil empírico; as mesmas funções do pipeline). Um espectro com pico estreito anômalo pode não
+  aparecer em PC1 × PC2 e só sair no Q: por isso os dois gráficos ficam lado a lado;
+- **Espectros** (pré-processados ou brutos), com os marcados em destaque;
+- **Loadings** do componente escolhido.
+
+Marque pontos com **laço** ou **caixa** em Scores ou em T² × Q: as mesmas amostras ficam destacadas nos outros
+gráficos e aparecem numa tabela (ID, arquivo, classe, grupo, T², Q). Sem nada marcado, a tabela mostra as que passam
+dos limites. O **ID** é a posição na ordem de leitura (`#1`, `#2`, ...). O nome do arquivo aparece só na tela (e não
+no modo servidor): ele não vai para o model card, que viaja com os resultados.
+
+**Excluir amostras.** Com amostras marcadas e um **motivo** escrito (obrigatório), *Excluir N marcada(s)* grava na
+configuração da sessão as chaves `excluir_amostras`, `excluir_amostras_motivo` e `excluir_amostras_total`
+(quantos espectros havia). Cada item de `excluir_amostras` é `#posição@impressão`, por exemplo `#70@872b45e65526`: a
+impressão são os 12 primeiros caracteres do SHA-256 do espectro como foi lido. Ela identifica a amostra sem levar o
+nome do arquivo para o model card. Nada é apagado do arquivo de dados. Na execução seguinte, o pipeline tira essas amostras
+**logo depois de ler os dados, antes de qualquer partição**, e registra a exclusão:
+
+- no **model card**, num quadro "Amostras excluídas à mão" com os IDs, o total e o motivo;
+- na **ficha anti-vazamento**, como item de atenção (excluir depois de ver o resultado é risco de viés de seleção);
+- no log, como `[AVISO] excluir_amostras`.
+
+A execução **recusa** a lista sem motivo, com ID fora da faixa, com item sem impressão, quando o total lido agora
+difere de `excluir_amostras_total` ou quando o espectro na posição citada não tem a mesma impressão. Esse último caso
+pega a troca de ordem com o mesmo total (arquivos renomeados, pasta copiada em outra ordem): só a posição apontaria
+outra amostra sem aviso. A mensagem diz para qual posição a amostra foi, se ela ainda estiver nos dados. No
+`config.yaml` escrito à mão, um item só com a posição (`#70`) é recusado, e a mensagem traz o item completo daquela
+posição para você conferir e copiar. *Reincluir todas* esvazia a lista. Se já existe um
+resultado na sessão, a tela avisa do risco de viés antes de excluir. As mesmas chaves funcionam no `config.yaml`
+(`guaraci run`).
+
+### 6.1d Cartão de resultado
+
+No topo da Validação (e, resumido, no Início) fica a manchete da última execução, lida do que o pipeline já grava
+(`resumo_modelo.txt` e `auditoria_delineamento.json`; o cartão não calcula nada):
+
+- **a métrica do teste (holdout)**: acurácia balanceada na classificação, RMSEP (com R² e bias) na quantificação.
+  Sem holdout, a da validação cruzada, marcada como otimista;
+- **o intervalo BCa de 95 %**, ou "IC não estimável" com o motivo;
+- **um veredito de uma linha**, do pior para o melhor: *Não cite estas métricas* (crítico na auditoria),
+  *Só exploratório* (validação sem grupo), *Utilizável com ressalvas* (permutação no acaso, acerto perfeito com
+  menos de 30 unidades independentes, intervalo com poucos grupos, grupos declarados que o programa não verifica,
+  R² < 0,5, sem holdout) ou *Sem ressalva crítica* (que ainda pede validação externa antes de publicar).
+
+As regras são conservadoras de propósito: na dúvida o cartão rebaixa, nunca promove. Os problemas críticos da
+auditoria aparecem listados no cartão, e a ficha anti-vazamento abre num quadro logo abaixo.
 
 ### 6.1b Telas de formulário
 
@@ -2111,7 +2291,7 @@ rota que desenha figura (`guaraci pares`, `--comparar`, `--iodo-sobre`, monitora
 rodada principal. Só as preferências que você gravou entram: quem nunca mexeu na tela tem as figuras de sempre, e a
 API em Python (`import guaraci`) nunca lê preferência nenhuma do computador.
 
-A tecla `E` da tela **[5.1] Visualização** abre **Estilo das figuras**: os mesmos 11 ajustes da seção `estilo:` do
+A tecla `E` da tela **[5.1] Visualização** abre **Estilo das figuras**: os mesmos 16 ajustes da seção `estilo:` do
 `config.yaml` (6.3), como campos de formulário, validados na digitação. As ações são **Aplicar**, **Aplicar e gerar figura
 de teste** (grava `Graficos/previa_estilo.png` com 4 classes, sem rodar análise) e **Voltar ao padrão do programa**.
 O estilo vai junto com a configuração quando ela é salva (1.4).
@@ -2136,7 +2316,7 @@ partir dos tokens do tema **ativo** (`design_tokens`, lidos de
 `st.context.theme`), então ele se redesenha ao trocar de tema em vez de
 ficar preso à paleta de um tema só.
 
-Marca: a logo e a versão ficam no topo da barra lateral. A logo (ver `docs/projeto/identidade_visual.md` §1.4, só na cópia do repositório) é um PNG transparente exibido sobre
+Marca: a logo e a versão ficam no topo da barra lateral. A logo é um PNG transparente exibido sobre
 uma moldura de fundo claro fixo — medido: a tinta mais escura da marca tem
 contraste 1,40:1 contra o fundo do tema escuro, o que a tornaria invisível
 sem essa moldura. Quando o app roda **sem** `config.yaml` local (caso do
@@ -2144,7 +2324,7 @@ deploy público em `guaraci.streamlit.app`, que não tem acesso aos dados
 reais de pesquisa), aparece um aviso de **modo demonstração** explicando
 que os espectros são sintéticos.
 
-### 6.3 Estilo das figuras no `config.yaml` (cores, símbolos, fonte, linhas, grade)
+### 6.3 Estilo das figuras no `config.yaml` (cores, símbolos, nomes, títulos, fonte, linhas, grade)
 
 Para mudar o visual de **todas** as figuras de uma vez, acrescente a seção opcional `estilo:` ao `config.yaml`.
 **Sem a seção, nada muda:** as figuras saem byte a byte iguais às do programa sem estilo
@@ -2163,6 +2343,11 @@ estilo:
   grade: true                              # liga ou desliga a grade
   grade_estilo: ":"                        # - -- : -.
   grade_opacidade: 0.4                     # 0,05 a 1
+  estilos_linha: ["-", "--", ":"]          # traço da linha de cada classe, na ordem (- -- : -.)
+  cores_classes: {ESA: "#1b9e77", ESB: black}   # cor de uma classe pelo nome; as outras seguem a paleta
+  nomes_classes: {ESA: "Espécie A", ESB: "Espécie B", S: "Adulterante S"}   # código -> nome por extenso nas figuras
+  titulos: {fig1_pca_scores: "PCA das amostras", fig0_espectros_medios_classe: ""}   # "" tira o título
+  sem_titulos: false                       # true tira o título de todas as figuras
 ```
 
 Todas as chaves são opcionais; use só as que quiser mudar. Chave desconhecida ou valor fora da faixa é **erro** ao
@@ -2182,8 +2367,31 @@ uma série só dos pares), `#c0392b` (vermelho do teste nos pares), `#4C72B0`, `
 `#333333` e `#C44E52` (VIP com estabilidade), `#4C72B0` e `#999999` (ANOVA). As cores da paleta padrão estão em
 `paleta_cores.PALETA`.
 
-O que o estilo **não** muda: os mapas de cor contínuos (mapas de calor, imagens, barras de cor), o tracejado das
-linhas e as figuras gravadas antes; é preciso rodar de novo para a figura mudar. Os comandos `guaraci vip` e
+**Nomes por extenso e títulos** (`nomes_classes`, `titulos`, `sem_titulos`) mexem só no texto da figura, por último
+(depois da tradução e da vírgula decimal, para o nome sair como você escreveu):
+
+- `nomes_classes` troca o código da classe, espécie ou adulterante (o nome da pasta ou o valor da coluna de classe)
+  pelo nome nas **legendas, títulos, caixas de texto e rótulos de categoria** (eixo de uma matriz de confusão, por
+  exemplo). **Não** troca nos rótulos dos eixos (`PC1 (74,7 %)`), onde um código curto costuma ser outra coisa. Um
+  código de 2 ou mais caracteres troca como palavra inteira (`ESA (n=8)` vira `Espécie A (n=8)`; `ESAB` e `ESA_2`
+  ficam como estão); um código de **1 caractere** (a letra do adulterante) só troca quando é o texto inteiro, para não
+  mexer em `S-plot` ou `PC1 (S)`. Num rótulo de categoria, um nome com mais de 24 caracteres quebra em linhas, para não
+  espremer o gráfico. As tabelas `.csv`, os relatórios e os nomes de arquivo continuam com o código. Para os
+  pares, `--nomes-adulterantes` continua valendo e faz o mesmo nas figuras deles.
+- `titulos` usa o **nome do arquivo** da figura, sem extensão (`fig1_pca_scores`; colar `fig1_pca_scores.png` também
+  serve). O título vale para todas as páginas que a figura gerar (`nome_01`, `nome_02`). Em figura de vários painéis
+  o título novo vira o título geral e os títulos dos painéis saem. `""` tira o título daquela figura.
+- `sem_titulos: true` tira todos os títulos: é o formato de figura de artigo ou tese, em que a legenda vai no texto.
+- Na tela de estilo (tecla `E` em 5.1) os pares são escritos como `ESA=Espécie A, ESB=Espécie B`; nome ou título com
+  vírgula só pelo `config.yaml`.
+
+`cores_classes` fixa a cor de uma classe pelo **nome**, e a mesma classe sai com a mesma cor em toda corrida, mesmo
+quando outra classe entra ou sai (a `paleta` vai pela ordem alfabética, então a cor de uma classe muda quando a lista
+muda). As classes não listadas seguem a paleta, pulando as cores já usadas. `estilos_linha` troca o traço das linhas
+de cada classe (espectros médios, ROC, pares), útil para impressão em preto e branco.
+
+O que o estilo **não** muda: os mapas de cor contínuos (mapas de calor, imagens, barras de cor), os dados e os
+números, e as figuras gravadas antes; é preciso rodar de novo para a figura mudar. Os comandos `guaraci vip` e
 `guaraci anova` sem `--config` não leem estilo.
 
 ---
@@ -2200,6 +2408,7 @@ alteração, não importa em qual arquivo `X` esteja implementado de fato.
 | `pipeline.py` | Orquestrador `executar()`, menu de terminal legado e **fachada de reexport** de todos os módulos |
 | `modos_analise.py` | **Objetivo científico** (Exploratório/Classificação/Quantificação, seção 2.2): fonte única que decide quais figuras/relatórios cada execução gera (`resolve_objective`, `should_generate`, `describe_plan`). `describe_plan` filtra tanto pelo objetivo quanto pelos módulos opt-in ligados (DD-SIMCA, OPLS-DA, Benchmark...) — alimenta o painel ao vivo do terminal **e** a prévia "O que será gerado" da aba Model do app web, que atualiza em tempo real conforme os toggles mudam |
 | `config_io.py` | **Fonte única da configuração**: `_CONFIG_SPEC` (campo amigável ↔ atributo), ler/gravar/validar/coagir (`load_config`, `save_config`, `_coagir_valor`, `_validar_semantico`) |
+| `pre_interpretacao.py` | Pré-interpretação da rodada (§5.4b): lê o que a rodada gravou e escreve `Relatorios/pre_interpretacao.md`; não calcula métrica nova do modelo (fora do núcleo congelado) |
 | `resultados_io.py` | Escrita dos artefatos de uma corrida: `resumo_modelo.txt`, `model_card.md`, identificadores CSV, notas metodológicas, métricas PLS |
 | `config.py` | *dataclass* `Config`, fonte única de `__version__`/`_NIVEL_NOME` e das constantes de nome de pasta (`NOME_GRAFICOS`/`NOME_TABELAS`/`NOME_RELATORIOS`/`NOME_MODELOS`, seção 3) |
 | `chemometric_stats.py` | VIP, Selectivity Ratio, teste de incerteza de Martens, Hotelling T², Q-resíduos, variância explicada, figuras de mérito (LOD/LOQ/SEN/SEL), domínio de aplicabilidade |
@@ -2324,9 +2533,8 @@ re-executada nesta sessão).
   indicativos; o teste de permutação (Y-randomization) é o principal. O t
   corrigido de Nadeau-Bengio foi acrescentado ao benchmark (coluna própria,
   2026-09-26); o Wilcoxon fica só por compatibilidade.
-- **LOD/LOQ é aproximado e tende a subestimar (m-02).** Usa só o ruído de
-  réplica; omite os termos de leverage e de erro de referência da fórmula
-  de Allegrini & Olivieri (2014).
+- **LOD/LOQ são estimativas do modelo (m-02).** Seguem Allegrini & Olivieri (2014); sem o erro do
+  método de referência (`erro_referencia`) usam o erro de calibração. Ver `docs/cientifico/metodo_lod.md` (só na cópia do repositório).
 - **Sensibilidade DD-SIMCA (N2) depende do número de grupos de réplica
   pura.** É estimada por *leave-one-group-out* (LOGO) por `mae_id` — ver
   seção 2.1. Com um único grupo de puros por espécie (réplicas físicas da
@@ -2538,13 +2746,13 @@ re-executada nesta sessão).
   confira o `resumo_modelo.txt` e a matriz de confusão da sua própria
   rodada.)*
 
-- **ASCA** decompõe por efeito MARGINAL (Smilde et al. 2005), exato só
-  para fatores ortogonais (delineamento balanceado). Com fatores
-  fortemente correlacionados ou muito desbalanceados, variância de um
-  fator pode "vazar" para outro — `ss_desbalanco` (exibido no resultado)
-  sinaliza quando isso é relevante. A extensão ASCA+ (Thiel, Féraud &
-  Govaerts 2017), que corrige isso via modelo linear geral, **não está
-  implementada** (esforço maior, avaliado e registrado como backlog).
+- **ASCA só tem efeitos principais.** Não há termo de interação: uma
+  interação real vai para o resíduo e, em delineamento desbalanceado, pode
+  aparecer em parte nos fatores. O desbalanceamento é tratado pelo modelo
+  linear geral (ASCA+, Thiel, Féraud & Govaerts 2017). Até a v1.0.0 a
+  decomposição era pela média marginal e **um fator sem efeito podia sair
+  significativo em delineamento desbalanceado**: quem usou o ASCA com grupos
+  de tamanhos diferentes deve refazer.
 
 - **EPO/GLSW não se aplicam quando o fator de perturbação é colinear com o alvo científico:** remover essas direções removeria o próprio sinal que se quer quantificar (a ordem de leitura colinear com o teor é um exemplo). Ferramenta exploratória, não integrada ao pipeline de treino automático.
 
@@ -2721,6 +2929,7 @@ De onde o programa tira o commit, conforme o jeito de instalar:
 | Rodando de um clone (`py -m guaraci` na pasta, ou `pip install -e .`) | do git, na hora; se houver arquivo alterado e não commitado, aparece `+ alteracoes locais nao commitadas` |
 | `pip install .` a partir de um clone | gravado na instalação (`guaraci/_commit_build.txt`); é preciso ter o git instalado |
 | ZIP do GitHub (Code > Download ZIP), instalado com `pip install .` | o próprio ZIP traz o commit (o GitHub o escreve em `_commit_arquivo.txt`) |
+| pacote construído com `python -m build` (o caminho de uma publicação no PyPI) | o sdist leva o commit em `_commit_arquivo.txt`, e o wheel construído a partir dele o grava em `_commit_build.txt` |
 
 Se nenhum desses responde (cópia feita à mão, git ausente na hora da instalação), a tela diz `commit desconhecido`:
 o programa não inventa um hash. Ao atualizar, reinstale: o commit gravado é o da última instalação.

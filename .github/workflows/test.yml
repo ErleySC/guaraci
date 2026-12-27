@@ -60,6 +60,25 @@ jobs:
       - name: Mypy (pacote inteiro)
         run: mypy src/guaraci/ app_quimiometria.py
 
+  golden:
+    # Compara os numeros do pipeline com o golden. So' vale com as versoes em que ele foi gravado;
+    # nos jobs `test` (versoes livres) a comparacao e' pulada. ESTRITO faz o pulo virar falha.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7
+        with:
+          python-version: "3.12"   # scipy 1.18 (a do golden) exige 3.12+
+      - name: Install nas versoes do golden
+        run: pip install "numpy==2.4.6" "scipy==1.18.0" "scikit-learn==1.9.0" pytest hypothesis -e ".[reports]"
+      - name: Golden numerico
+        env:
+          GUARACI_GOLDEN_ESTRITO: "1"
+        run: pytest tests/test_golden_valores.py -q
+
   # ── Varredura de seguranca estatica (bandit) ──────────────────────────────
   # Severidade media+ sobre src/. Achados intencionais levam `# nosec <ID>` com
   # justificativa na linha de cima (ver guaraci.py:_cls).
@@ -101,13 +120,17 @@ jobs:
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7
         with:
           python-version: "3.11"
+      # Excecao justificada (2026-12-26), revisar a cada release do Pillow: CVE-2026-137940 e' uma divisao
+      # INT32_MIN / -1 no ImageMath (divide/modulo inteiro). O GUARACI nao usa ImageMath (grep em src/) e o
+      # Pillow 13.0.0 e' a ultima versao, sem correcao publicada. Tire o --ignore-vuln quando sair a correcao
+      # e suba o piso do Pillow para ela. Registro em SECURITY.md (Dependencias com alerta conhecido).
       - name: pip-audit nos pisos declarados
         run: |
           pip install "pip-audit==2.10.1"
           python scripts/pisos_de_versao.py > /tmp/requirements-pisos.txt
-          pip-audit -r /tmp/requirements-pisos.txt --no-deps --disable-pip
+          pip-audit -r /tmp/requirements-pisos.txt --no-deps --disable-pip --ignore-vuln CVE-2026-137940
       - name: pip-audit no lock
-        run: pip-audit -r requirements-lock.txt --no-deps --disable-pip
+        run: pip-audit -r requirements-lock.txt --no-deps --disable-pip --ignore-vuln CVE-2026-137940
 
   # ── Testes + cobertura ────────────────────────────────────────────────────
   # Matriz cruzada: o produto é Windows-first (código de encoding/console
