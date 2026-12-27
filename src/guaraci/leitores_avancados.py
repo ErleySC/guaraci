@@ -534,12 +534,15 @@ def _leitor_eem(cfg) -> DadosCarregados:
     n_falhos = 0
     for arq in arquivos:
         try:
-            excitacao, emissao, matriz, _relatorio = parse_eem_dat(arq)
+            excitacao, emissao, matriz, relatorio = parse_eem_dat(arq)
         except Exception as e:  # noqa: BLE001 -- parsing defensivo, mesma
             # disciplina dos demais leitores deste modulo.
             n_falhos += 1
             print(f"  [ERROR] {os.path.basename(arq)}: {e}")
             continue
+        if relatorio.n_descartadas:
+            print(f"  [CAUTION] {os.path.basename(arq)}: {relatorio.n_descartadas} linha(s) de emissao descartada(s) "
+                  f"({relatorio.motivos_descarte[0][1]}).")
         if grade_excitacao is None:
             grade_excitacao = list(excitacao)
             grade_emissao = list(emissao)

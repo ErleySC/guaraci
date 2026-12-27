@@ -112,7 +112,7 @@ opção que você precisa saber ligar.
 - **Pré-processamento** (ordem de Rinnan et al. 2009): MSC/SNV → Savitzky-Golay → centragem na média. Presets: `MSC+SG+MC`, `SNV+SG+MC`, `Autoscaling`, `Mean-centering`.
 - **Modelos:** PLS-DA e PLS-LDA (`classificador: auto` usa PLS-LDA abaixo de 100 unidades independentes; `plsda`/`plslda` fixa o método), regressão PLS, PCA, HCA (Ward), DD-SIMCA (uma classe), OPLS-DA.
 - **Bateria de validação:** teste de permutação, interceptos R²Y/Q²Y de Wold, CV-ANOVA, **ICs bootstrap BCa**, T² de Hotelling, resíduos Q, teste F de falta de ajuste e protocolo de robustez relatado como intervalo (nunca aprovado/reprovado).
-- **Interpretação e seleção:** VIP com estabilidade por dobra (`guaraci vip`, que mostra a estabilidade e não reduz variáveis), Razão de Seletividade, iPLS, sPLS-DA; a seleção de variáveis do `guaraci run` fica aninhada na validação e não pode vazar.
+- **Interpretação e seleção:** VIP com estabilidade por dobra (`guaraci vip`, que mostra a estabilidade e não reduz variáveis), Razão de Seletividade, iPLS, sPLS-DA; a seleção de variáveis do `guaraci run` fica aninhada na validação, com a máscara escolhida em cada dobra (exceções: [limitações](docs/cientifico/limitacoes.md), seção 1).
 - **Comparação de grupos sobre a unidade independente** (`guaraci anova`): Tukey–Kramer, Games–Howell, Kruskal–Wallis com Dunn, diagnóstico de premissas, FDR entre variáveis.
 - **Modo cego (padrão):** uma amostra desconhecida é classificada e depois quantificada *a partir da classe prevista* — nunca da verdadeira — com identificação de conjunto aberto calibrada por conformal, que reporta uma garantia de cobertura em vez de um rótulo nu.
 - **Conjuntos de predição conformal** para classificação e regressão; `NÃO VALIDADO` em vez de um conjunto inventado quando o holdout não tem grupos independentes.
@@ -282,9 +282,13 @@ que você conhece.
 JCAMP-DX (142 arquivos públicos: 111 lidos, 31 recusados com motivo;
 [registro](docs/qualidade/leitores_publicos_jcamp.json)), `.mat` do MATLAB (126 arquivos, v4 a v7.3; formas conferidas, valores não), OPUS (4 arquivos),
 `.spa` do Thermo OMNIC (85 arquivos de FT-IR, intensidades idênticas às de um leitor independente; um interferograma
-recusado), ANDI-MS (8), Agilent/Waters (12 pastas), uma pasta `.D` de GC-FID da Agilent. SPC, `.sp` da PerkinElmer, RMN Bruker,
-EEM Horiba e uma pasta de HPLC foram lidos com arquivos reais de instrumento só na máquina do mantenedor (arquivos não
-públicos; desfecho em [`docs/qualidade/rodada_local_formatos_reais.json`](docs/qualidade/rodada_local_formatos_reais.json)).
+recusado), ANDI-MS (9 arquivos, iguais ao conteúdo netCDF lido diretamente), Agilent/Waters (12 pastas; a comparação é com o `rainbow`, o mesmo
+decodificador que o GUARACI usa, então não é independente), uma pasta `.D` de GC-FID da Agilent. SPC (65 arquivos contra o
+SpectroChemPy: 19 iguais, 30 que o SpectroChemPy não abriu, 6 recusados, 10 diferentes), `.sp` da PerkinElmer (2, iguais ao
+`specio`) e RMN Bruker (3, iguais ao `nmrglue`) não têm registro no repositório. **EEM Horiba não tem conferência independente.**
+O leitor ENVI de HSI foi comparado com a biblioteca `spectral` em cubos gerados, não de instrumento. SPC, `.sp`, RMN, EEM e uma
+pasta de HPLC também foram lidos em 2026-11-20 na máquina do mantenedor (os leitores mudaram depois; arquivos não
+públicos, desfecho em [`docs/qualidade/rodada_local_formatos_reais.json`](docs/qualidade/rodada_local_formatos_reais.json)).
 CSV, Excel, `.mat` e JCAMP também receberam arquivos malformados (vírgula decimal, separador `;`/TAB, latin-1, UTF-16,
 linhas em branco, colunas vazias, NaN/Inf, `.dx` truncado e vazio): cada um é lido, ou recusado com mensagem que diz
 onde está o problema. Arquivo pulado numa pasta de dados fica listado em `ARQUIVOS_IGNORADOS.txt` e no model card.
@@ -310,7 +314,7 @@ A lista completa, com a evidência de cada ponto, está em [`docs/cientifico/lim
 - ***n* pequeno:** as métricas principais vêm com intervalo de confiança, e a predição conformal se recusa a produzir um conjunto quando o n é insuficiente.
 - **O modo imagem sem garantia de agrupamento é protótipo** e o relatório carimba isso.
 - **HSI** funciona com cubos seus, offline, e ainda é protótipo: trate o desempenho na sua técnica como não testado até você testar.
-- **macOS e Docker só são conferidos pela CI.** A suíte completa passa no macOS (Python 3.11 e 3.13), e a CI constrói a imagem Docker e confere que o app web sobe em modo servidor sem root. Nenhum dos dois foi verificado em uso real, e análises dentro do contêiner não são testadas.
+- **macOS e Docker só são conferidos pela CI.** A CI roda a suíte no macOS (Python 3.11 e 3.13) só em push para o `master`, não em pull request, e a CI constrói a imagem Docker e confere que o app web sobe em modo servidor sem root. Nenhum dos dois foi verificado em uso real, e análises dentro do contêiner não são testadas.
 - **O assistente** responde a partir do catálogo embutido (busca offline); ele não gera respostas livres.
 - **Idioma da interface:** o terminal e o aplicativo web rodam em português ou inglês; alguns nomes de pasta e de coluna (`dados`, `classe`) ficam em português porque são o que você digita.
 

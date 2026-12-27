@@ -52,6 +52,8 @@ Nenhum número calculado muda.
 
 ### Leitura de arquivos: números errados sem aviso (2026-12-27)
 
+- Documentação: as afirmações sobre leitores, macOS, HSI e seleção de variáveis passaram a dizer só o que foi conferido (e o que não foi: EEM).
+
 Presentes também na 1.0.0.
 
 - Texto de duas colunas (`.txt`, `.csv`, `.spectrum` no modo `dx`) separado por vírgula com eixo inteiro:
@@ -62,6 +64,8 @@ Presentes também na 1.0.0.
   oficial `SPECFILE.DX`, 732 de 1801).
 - Pasta `.dx` misturando unidades declaradas (cm⁻¹ com nm, absorbância com transmitância) agora é recusada.
 - `.spc` com vários espectros no arquivo: continua lendo só o 1º, agora com aviso.
+- Foto com orientação no EXIF era lida deitada, e o recorte relativo pegava outra região.
+- HPLC de fabricante com vários canais passa a dizer qual arquivo e canal leu; EEM passa a avisar linhas descartadas.
 - A ficha anti-vazamento dizia "uma leitura por unidade" quando não havia chave de amostra física.
 - Ajuda dos modos `rmn`, `hplc` e `gcms` deixava de dizer que JCAMP é o modo `dx` e tabela é o modo `csv`.
 

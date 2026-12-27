@@ -70,3 +70,12 @@ def test_ficha_sem_chave_de_amostra_nao_afirma_uma_leitura():
     assert sem.estado == DECLARAR
     com = [i for i in itens(dados=resumir_dados(X, mae_id=np.arange(6))) if i.id == "replicas"][0]
     assert com.estado != DECLARAR
+
+
+def test_foto_com_orientacao_no_exif_e_lida_de_pe(tmp_path):
+    Image = pytest.importorskip("PIL.Image")
+    from guaraci.dados_imagem import load_image_file
+    exif = Image.Exif()
+    exif[274] = 6                                    # girar 90 graus para exibir
+    Image.new("RGB", (40, 20)).save(tmp_path / "f.jpg", exif=exif.tobytes())
+    assert load_image_file(str(tmp_path / "f.jpg")).shape == (40, 20, 3)
