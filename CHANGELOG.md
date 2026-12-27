@@ -18,6 +18,21 @@ Muda número, como descrito abaixo, no LOD e no LOQ, nos conjuntos escolhidos po
 - Um nome como `=1+1` era gravado cru nos CSV e XLSX e a planilha o executava. Agora sai com um apóstrofo na
   frente (CSV) ou como texto (XLSX). Números e nomes comuns, inclusive os que começam com `-` ou `+`, não mudam.
 
+### Leitura de arquivos: números errados sem aviso (2026-12-27)
+
+Presentes também na 1.0.0.
+
+- Texto de duas colunas (`.txt`, `.csv`, `.spectrum` no modo `dx`) separado por vírgula com eixo inteiro:
+  `4000,0.512` era lido como 512, não 0,512. Linha com vírgula ambígua ou separador de milhar agora é recusada.
+- `.dx` com vírgula decimal (`1000 0,1 0,2`) era lido como `0, 1, 0, 2`.
+- `.dx`: o marcador `?` (dado inválido) era ignorado e os pontos seguintes da linha andavam uma posição.
+- `.dx` comprimido (forma DIF) com rótulo de abscissa arredondado: pontos deslocados em uma posição (no arquivo de teste
+  oficial `SPECFILE.DX`, 732 de 1801).
+- Pasta `.dx` misturando unidades declaradas (cm⁻¹ com nm, absorbância com transmitância) agora é recusada.
+- `.spc` com vários espectros no arquivo: continua lendo só o 1º, agora com aviso.
+- A ficha anti-vazamento dizia "uma leitura por unidade" quando não havia chave de amostra física.
+- Ajuda dos modos `rmn`, `hplc` e `gcms` deixava de dizer que JCAMP é o modo `dx` e tabela é o modo `csv`.
+
 ### Sinal bruto conferido na predição e no treino (2026-12-27)
 
 - Um modelo salvo aceitava como válido o espectro com sinal invertido, 100 ou 1000 vezes maior, 100 vezes menor ou

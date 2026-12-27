@@ -2189,6 +2189,11 @@
             "nome": "nan_variaveis",
             "tem_default": true,
             "tipo": "str"
+          },
+          {
+            "nome": "tem_chave_unidade",
+            "tem_default": true,
+            "tipo": "bool"
           }
         ],
         "forma": "dataclass"

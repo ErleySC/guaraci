@@ -26,9 +26,10 @@ the guided workflow free, under the GPLv3.
 
 **What you get**
 
-- **Results you can defend.** Replicates of the same physical sample never fall on both sides of
-  a split, in cross-validation *and* in the holdout. That is the default, not an option you
-  have to know to turn on.
+- **Results you can defend.** When you declare the physical sample (`coluna_grupo`, a groups file or
+  the `##TITLE=` convention), its replicates stay on the same side of every split, in cross-validation *and* in the
+  holdout. Without that declaration the program cannot know: the terminal run stops unless you pass `--sem-preflight`,
+  and the web app only warns.
 - **The whole workflow in one place.** Planning the collection, auditing the design, preprocessing,
   modelling, validating, interpreting, monitoring and writing the report.
 - **Honest numbers.** Confidence intervals on the main metrics, conformal prediction that refuses
@@ -38,7 +39,8 @@ the guided workflow free, under the GPLv3.
   not to) and shows each screen as numbered fields with the current value and an example, an offline assistant, synthetic scenarios to learn with, and reports in PDF, Word,
   Excel, PowerPoint and LaTeX.
 - **Your data stays yours.** Everything runs on your machine; sample identifiers and instrument
-  provenance are stripped before anything is written.
+  provenance are stripped before anything is written. Exception: a file the reader refuses is listed by its file name
+  (`ARQUIVOS_IGNORADOS.txt`, model card, log), so check those before sharing.
 - **Open in every sense.** Source code, input formats, the portable JSON model and the
   numerical checks are all in the repository.
 
@@ -118,7 +120,7 @@ here it is the default, not an option you have to know to turn on.
 - **Multi-way and chromatography tools:** PARAFAC for excitation-emission matrices, MCR-ALS, retention alignment (COW).
 - **Multiblock fusion** (proof of concept, with a guard against misaligned blocks), **element-profile analysis** (censoring, internal standard, QC).
 - **Images and hyperspectral cubes:** per-photo colour statistics, and per-pixel HSI classification with object aggregation. Both state which grouping guarantee the data supports.
-- **Instrument readers** (OPUS, SPC, PerkinElmer `.sp`, Thermo OMNIC `.spa`, Bruker NMR processed spectra, Agilent/Waters chromatograms, ANDI-MS, excitation-emission files) convert one instrument file to the same `(X, Y)` pair the pipeline consumes. The public test suite uses only files generated from the format specification; real instrument files were read for a few formats only. See [What has been run on real data](#what-has-been-run-on-real-data).
+- **Instrument readers** (OPUS, SPC, PerkinElmer `.sp`, Thermo OMNIC `.spa`, Bruker NMR processed spectra, Agilent/Waters chromatograms, ANDI-MS, excitation-emission files) convert one instrument file to the same `(X, Y)` pair the pipeline consumes. The public test suite uses files written by the project itself (for OPUS and Agilent/Waters the decoding library is replaced by a stand-in); real instrument files were read for a few formats only. See [What has been run on real data](#what-has-been-run-on-real-data).
 - **Portable model export** (JSON, no pickle) for the supported presets.
 
 ## Install
@@ -273,8 +275,9 @@ number publishable. Those runs are evidence for the maintainer, not a validation
 chromatograms, NMR, IMS, ICP, XRF, digital image and the full hyperspectral pipeline. They work on synthetic data and
 their readers follow the format specification; treat them as unvalidated until you check a sample you know.
 
-**Readers checked with real public files** (reading only, no comparison with the vendor software): JCAMP-DX (official
-test suite and public reference spectra), MATLAB `.mat` (126 files, v4 to v7.3), OPUS (4 files), Thermo OMNIC `.spa` (85 FT-IR
+**Readers checked with real public files** (reading only, no comparison with the vendor software): JCAMP-DX (142 public files: 111
+read, 31 refused with a reason; [record](docs/qualidade/leitores_publicos_jcamp.json)), MATLAB `.mat` (126 files, v4 to
+v7.3, shapes checked, values not compared), OPUS (4 files), Thermo OMNIC `.spa` (85 FT-IR
 files, intensities identical to an independent reader; one interferogram refused), ANDI-MS (8), Agilent/Waters (12
 folders), one Agilent GC-FID `.D` folder. SPC, PerkinElmer `.sp`, Bruker NMR, Horiba EEM and an HPLC folder were read
 from real instrument files only on the maintainer's machine (files not public; outcome in

@@ -28,9 +28,10 @@ fluxo guiado livre, sob a GPLv3.
 
 **O que você ganha**
 
-- **Resultado que se sustenta.** Réplicas da mesma amostra física nunca caem nos dois lados de uma
-  partição, na validação cruzada *e* no holdout. Isso é o padrão, não uma opção que você
-  precisa saber ligar.
+- **Resultado que se sustenta.** Quando você declara a amostra física (`coluna_grupo`, um arquivo de grupos ou a
+  convenção de `##TITLE=`), as réplicas ficam do mesmo lado de toda partição, na validação cruzada *e* no holdout. Sem
+  essa declaração o programa não tem como saber: a rodada pelo terminal para, a menos que você passe `--sem-preflight`,
+  e o app web só avisa.
 - **O fluxo inteiro num lugar só.** Planejar a coleta, auditar o delineamento, pré-processar,
   modelar, validar, interpretar, monitorar e escrever o relatório.
 - **Números honestos.** Intervalo de confiança nas métricas principais, predição conformal que se
@@ -40,7 +41,8 @@ fluxo guiado livre, sob a GPLv3.
   um assistente offline, cenários sintéticos para aprender e relatórios em PDF, Word, Excel,
   PowerPoint e LaTeX.
 - **Seus dados continuam seus.** Tudo roda na sua máquina; identificadores de amostra e a
-  procedência do instrumento são retirados antes de qualquer arquivo ser gravado.
+  procedência do instrumento são retirados antes de qualquer arquivo ser gravado. Exceção: arquivo que o leitor recusa é
+  listado pelo nome (`ARQUIVOS_IGNORADOS.txt`, model card, log); confira antes de compartilhar.
 - **Aberto em todos os sentidos.** Código-fonte, formatos de entrada, o modelo portátil em JSON e as
   conferências numéricas estão todos no repositório.
 
@@ -120,7 +122,7 @@ opção que você precisa saber ligar.
 - **Multivias e cromatografia:** PARAFAC para matrizes de excitação-emissão, MCR-ALS, alinhamento de retenção (COW).
 - **Fusão multibloco** (prova de conceito, com guarda contra blocos desalinhados) e **análise de perfil de elementos** (censura, padrão interno, QC).
 - **Imagens e cubos hiperespectrais:** estatísticas de cor por foto e classificação HSI por pixel com agregação por objeto. Ambos declaram qual garantia de agrupamento os dados sustentam.
-- **Leitores de instrumento** (OPUS, SPC, PerkinElmer `.sp`, Thermo OMNIC `.spa`, espectros processados de RMN Bruker, cromatogramas Agilent/Waters, ANDI-MS, arquivos de excitação-emissão) convertem um arquivo de instrumento no mesmo par `(X, Y)` que o pipeline consome. A suíte pública usa só arquivos gerados a partir da especificação do formato; arquivo real de instrumento só foi lido para alguns formatos. Veja [O que já rodou com dado real](#o-que-já-rodou-com-dado-real).
+- **Leitores de instrumento** (OPUS, SPC, PerkinElmer `.sp`, Thermo OMNIC `.spa`, espectros processados de RMN Bruker, cromatogramas Agilent/Waters, ANDI-MS, arquivos de excitação-emissão) convertem um arquivo de instrumento no mesmo par `(X, Y)` que o pipeline consome. A suíte pública usa arquivos gravados pelo próprio projeto (para OPUS e Agilent/Waters a biblioteca de leitura é substituída por um dublê); arquivo real de instrumento só foi lido para alguns formatos. Veja [O que já rodou com dado real](#o-que-já-rodou-com-dado-real).
 - **Exportação portátil de modelo** (JSON, sem pickle) para os presets suportados.
 
 ## Instalação
@@ -277,7 +279,8 @@ dado sintético e os leitores seguem a especificação do formato; trate-os como
 que você conhece.
 
 **Leitores conferidos com arquivos reais públicos** (só a leitura, sem comparar com o software do fabricante):
-JCAMP-DX (suíte oficial de teste e espectros de referência públicos), `.mat` do MATLAB (126 arquivos, v4 a v7.3), OPUS (4 arquivos),
+JCAMP-DX (142 arquivos públicos: 111 lidos, 31 recusados com motivo;
+[registro](docs/qualidade/leitores_publicos_jcamp.json)), `.mat` do MATLAB (126 arquivos, v4 a v7.3; formas conferidas, valores não), OPUS (4 arquivos),
 `.spa` do Thermo OMNIC (85 arquivos de FT-IR, intensidades idênticas às de um leitor independente; um interferograma
 recusado), ANDI-MS (8), Agilent/Waters (12 pastas), uma pasta `.D` de GC-FID da Agilent. SPC, `.sp` da PerkinElmer, RMN Bruker,
 EEM Horiba e uma pasta de HPLC foram lidos com arquivos reais de instrumento só na máquina do mantenedor (arquivos não
