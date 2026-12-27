@@ -513,6 +513,11 @@ conteúdo por categoria:
   mesmo arquivo leva também a regressão PLS-R: por espécie, ou o modelo único quando há uma espécie só (caso de
   `guaraci pares`). O nome não muda com o objetivo porque a predição, a interface web e os modelos já salvos o
   usam.
+- **`procedencia_entrada.json`** (na raiz da pasta da execução) — SHA-256 de cada arquivo de entrada e do conjunto,
+  tirado antes de a execução começar; o model card repete a impressão do conjunto. Para conferir um arquivo:
+  `sha256sum arquivo` (Linux) ou `Get-FileHash arquivo` (PowerShell). Em modo de pasta entram todos os arquivos
+  presentes, mesmo os que o leitor pulou. Só o terminal e a web gravam este registro (a API Python não, nem o
+  `guaraci pares`).
 
 Exemplo real (execução de Classificação com `tag="lote_a"`):
 
