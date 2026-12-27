@@ -7923,7 +7923,7 @@
     },
     "planejamento_experimentos": {
       "ajustar": {
-        "assinatura": "(C: numpy.ndarray, y: Sequence[float], nomes: Sequence[str], modelo: str = 'quadratico') -> dict[str, Any]",
+        "assinatura": "(C: numpy.ndarray, y: Union[Sequence[float], numpy.ndarray], nomes: Sequence[str], modelo: str = 'quadratico') -> dict[str, Any]",
         "forma": "funcao"
       },
       "composto_central": {
