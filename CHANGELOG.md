@@ -34,6 +34,12 @@ Limitações conhecidas, não corrigidas nesta versão:
 - `transferir --metodo ds` pode piorar muito o erro sem avisar. Confira o RMSEP antes de usar.
 - No modo exploratório, a pré-interpretação diz que não há números suficientes e ainda assim mostra a variância das PCs.
 
+### EEM sem `arquivo_grupos` (também na v1.0.0)
+
+- **Agora é recusado no pré-voo** quando o objetivo valida modelo, como o CSV sem `coluna_grupo`. Antes o programa
+  seguia e réplicas da mesma amostra caíam em treino e teste (num conjunto público de azeite, acerto 1,00 sem valor).
+  Quem não tem réplicas declara um grupo por arquivo, ou usa `--sem-preflight`.
+
 ### CSV com cabeçalhos de eixo repetidos (2026-12-27)
 
 - **Agora é recusado, dizendo quais colunas.** Antes o programa terminava normalmente com o eixo errado: `40, 40` virava

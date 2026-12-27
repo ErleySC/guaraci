@@ -769,6 +769,9 @@ os números como exploratórios.
 `coluna_grupo` para a coluna de ID da amostra. `--sem-preflight` roda assim mesmo, e o resultado sai marcado como sem
 validação agrupada. O objetivo `exploratorio` (só PCA/HCA, sem divisão treino/teste) não exige o grupo.
 
+No modo `eem` a mesma regra vale (`grupo_nao_declarado_eem`), e o único jeito de declarar o grupo é `arquivo_grupos`
+(CSV com o nome do arquivo sem `.dat` e a amostra física); `coluna_grupo` não se aplica.
+
 **O `##TITLE=` do JCAMP-DX é opcional.** O GUARACI reconhece uma convenção de título (`COD-DD-MM-AAAA[_AD-x-N%]_Tn`, com `COD` de 2 a 4
 letras) que preenche espécie, teor e réplica (`mae_id`) sozinha. O trecho `DD-MM-AAAA` é usado só como **código de amostra**: o
 GUARACI não o interpreta como data, e ele pode ser a data da coleta, o lote do fornecedor ou outra marca do laboratório. A

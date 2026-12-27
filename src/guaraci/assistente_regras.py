@@ -427,6 +427,19 @@ REGRAS: Tuple[Regra, ...] = (
            "Readings of the same physical sample in both training and test make the metric optimistic."),
           ("Informe a coluna do CSV que identifica a amostra fisica.", "Give the CSV column that identifies the physical sample."),
           refs=("guo2017", "kapoor2023")),
+    # EEM: um .dat por medida e nada no arquivo diz de que amostra fisica ele veio; `coluna_grupo` nao se aplica.
+    Regra("grupo_nao_declarado_eem", "config", "critico",
+          lambda c: str(c.c("mode", "") or "") == "eem" and not c.c("group_file") and _valida_modelo(c),
+          ("Declare a amostra fisica de cada arquivo em `arquivo_grupos`: sem isso replicas podem cair em treino e "
+           "em teste ao mesmo tempo.",
+           "Declare the physical sample of each file in `arquivo_grupos`: without it replicates may fall in both "
+           "training and test."),
+          ("Leituras da mesma amostra fisica em treino e em teste deixam a metrica otimista.",
+           "Readings of the same physical sample in both training and test make the metric optimistic."),
+          ("Faca um CSV com duas colunas (nome do arquivo sem .dat, amostra). Se nao ha' replicas, repita o nome "
+           "do arquivo nas duas.",
+           "Make a two-column CSV (file name without .dat, sample). With no replicates, repeat the file name in both."),
+          refs=("guo2017", "kapoor2023")),
     Regra("preproc_espectral_em_tabela", "config", "aviso",
           lambda c: str(c.c("mode", "") or "") in _MODOS_TABULARES
           and str(c.c("default_preprocessing", "")) not in ("autoscaling", "mc"),
