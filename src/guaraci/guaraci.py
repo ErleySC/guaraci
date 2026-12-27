@@ -170,8 +170,13 @@ def _nome_pasta(chave: str) -> str:
     return nome_pasta(chave)
 
 
+def _executar_com_procedencia(cfg: Config) -> Any:
+    from guaraci.procedencia import executar_registrando
+    return executar_registrando(pq.executar, cfg)
+
+
 def _executar(cfg: Config) -> Any:
-    res = pq.executar(cfg)
+    res = _executar_com_procedencia(cfg)
     _figuras_pos_execucao(cfg)
     return res
 
@@ -9327,7 +9332,7 @@ def _comando_run(caminho_config: Optional[str]) -> None:
     try:
         from guaraci import idioma_console as _ic
         with _ic.saida_traduzida():
-            pq.executar(cfg)
+            _executar_com_procedencia(cfg)
         _figuras_pos_execucao(cfg)
     except Exception as e:  # noqa: BLE001 -- `run` e' o caminho nao-interativo/
         # script: precisa devolver uma mensagem legivel + codigo de saida
@@ -9430,7 +9435,7 @@ def _comando_demo() -> None:
 
     try:
         with _ic.saida_traduzida():
-            pq.executar(cfg)
+            _executar_com_procedencia(cfg)
     except Exception as e:  # noqa: BLE001 -- demo deve reportar erro legivel, nao stack trace cru
         console.print(f"  [err]✗ {_tt('A demo falhou', 'The demo failed')}: {escape(str(e))}[/err]")
         console.print(f"  [{PM}]{_tt('Rode', 'Run')} 'guaraci doctor' {_tt('para checar o ambiente.', 'to check the environment.')}[/{PM}]")
