@@ -78,6 +78,7 @@ TELAS_SO_NO_CLI: Dict[str, str] = {
     "comparar": "ANOVA por linha de comando ou pelo CLI nesta versao",
     "validacao_metodo": "validacao por nivel: no terminal (tela [4.4] e `guaraci validar-metodo`)",
     "biblioteca": "busca em biblioteca: no terminal (tela [3.8] e `guaraci biblioteca`)",
+    "experimentos": "planejamento de experimentos: no terminal (tela [3.9] e `guaraci doe`)",
     "vies": "conferencia contra o metodo de referencia: no terminal (tela [4.3] e `guaraci vies`)",
     "monitorar": "monitoramento de lotes por linha de comando ou pelo CLI nesta versao",
     "hsi": "imageamento hiperespectral: pagina web ainda nao existe (decisao do autor)",

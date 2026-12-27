@@ -9,6 +9,13 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 
 ## Não publicado
 
+### Planejamento de experimentos (`guaraci doe`, tela `[3.9]`)
+
+- Gera fatorial de dois níveis com centrais ou composto central (face centrada por padrão) em ordem sorteada, e
+  analisa: coeficientes com teste t, R² (ajustado e de predição), falta de ajuste e ponto estacionário, avisando
+  quando ele cai fora da região ensaiada. Coeficientes, erros padrão e p conferidos contra o statsmodels.
+- Limites: não há fatorial fracionado nem misturas; os resíduos não são testados.
+
 ### Busca em biblioteca de espectros (`guaraci biblioteca`, tela `[3.8]`)
 
 - Semelhança por correlação da 1ª derivada com SNV; o limite de aceitação sai dos espectros repetidos da própria

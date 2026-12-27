@@ -2654,7 +2654,7 @@ _YAML_TOCADO = [False]   # 1.4/1.5 gravaram ou leram o YAML: o menu refaz a foto
 
 #: Telas de passos (pedem caminho, rodam e mostram o resultado). Antes, depois de rodar ou de um erro
 #: (arquivo nao encontrado), voltavam sozinhas para o grupo; agora a tela reabre e so' o voltar sai dela.
-_TELAS_DE_PASSOS = {"planejamento", "selecao_amostras", "pares", "predicao", "comparar", "monitorar", "vies", "validacao_metodo", "biblioteca", "hsi", "relatorios", "hardware"}
+_TELAS_DE_PASSOS = {"planejamento", "selecao_amostras", "pares", "predicao", "comparar", "monitorar", "vies", "validacao_metodo", "biblioteca", "experimentos", "hsi", "relatorios", "hardware"}
 _VOLTOU = [False]     # o ultimo prompt de tela recebeu a tecla de voltar
 
 
@@ -6815,6 +6815,50 @@ def _menu_biblioteca(cfg: Optional[Config] = None) -> None:
     if v.get("saida"):
         args += ["--saida", str(v["saida"])]
     _bib.executar(args)
+    _pause()
+
+
+def _menu_experimentos(cfg: Optional[Config] = None) -> None:
+    """[3.9] Planejar experimentos: formulario que chama `planejamento_experimentos.executar` (`guaraci doe`)."""
+    from guaraci import planejamento_experimentos as _pe
+    from guaraci import tela_formulario as tf
+    cfg = cfg or Config()
+    campos = [
+        tf.Campo("fatores", ("Fatores (nome:min:max)", "Factors (name:low:high)"), "texto",
+                 exemplo="temperatura:20:60,tempo:5:30", obrigatorio=True,
+                 ajuda=("Um por virgula, com o menor e o maior valor que voce pode ensaiar.",
+                        "Comma-separated, with the lowest and highest value you can run.")),
+        tf.Campo("tipo", ("Planejamento (ccd ou fatorial)", "Design (ccd or fatorial)"), "texto", padrao="ccd",
+                 exemplo="ccd / fatorial",
+                 ajuda=("ccd (composto central) permite curvatura e otimo; fatorial mede efeitos e interacoes.",
+                        "ccd (central composite) allows curvature and an optimum; fatorial measures effects and interactions.")),
+        tf.Campo("saida", ("CSV do planejamento (gerar)", "Design CSV (generate)"), "texto", padrao="planejamento.csv",
+                 exemplo="planejamento.csv", ajuda=("Onde gravar os ensaios.", "Where to write the runs.")),
+        tf.Campo("tabela", ("CSV preenchido (analisar)", "Filled CSV (analyse)"), "arquivo",
+                 exemplo="planejamento.csv", ajuda=("O mesmo arquivo, com a coluna da resposta preenchida.",
+                                                    "The same file, with the response column filled in.")),
+        tf.Campo("resposta", ("Coluna da resposta", "Response column"), "texto", padrao="resposta", exemplo="rendimento",
+                 ajuda=("O que voce mede em cada ensaio.", "What you measure in each run.")),
+        tf.Campo("modelo", ("Modelo (analisar)", "Model (analyse)"), "texto", padrao="quadratico",
+                 exemplo="linear / interacoes / quadratico",
+                 ajuda=("Fatorial de dois niveis nao estima o quadratico: use interacoes.",
+                        "A two-level factorial cannot estimate the quadratic model: use interacoes.")),
+    ]
+    acoes = [("Gerar o planejamento", "Create the design", "Grava os ensaios em ordem sorteada.",
+              "Writes the runs in random order.", False),
+             ("Analisar as respostas", "Analyse the responses", "Ajusta o modelo e procura o ponto otimo.",
+              "Fits the model and looks for the optimum.", False)]
+    res = _formulario("experimentos", cfg, campos, acoes, chave="experimentos")
+    if res is None:
+        return
+    idx, v = res
+    if idx == 0:
+        args = ["gerar", "--fatores", v["fatores"], "--tipo", v.get("tipo") or "ccd", "--saida",
+                v.get("saida") or "planejamento.csv", "--resposta", v.get("resposta") or "resposta"]
+    else:
+        args = ["analisar", v.get("tabela") or v.get("saida") or "planejamento.csv", "--fatores", v["fatores"],
+                "--resposta", v.get("resposta") or "resposta", "--modelo", v.get("modelo") or "quadratico"]
+    _pe.executar(args)
     _pause()
 
 

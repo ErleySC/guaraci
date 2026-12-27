@@ -2164,6 +2164,25 @@ amostras no mesmo instrumento.
 
 ---
 
+### 5.16 Quais ensaios fazer e o que eles dizem (`guaraci doe`, tela `[3.9]`)
+
+```text
+guaraci doe gerar --fatores temperatura:20:60,tempo:5:30 --resposta rendimento --saida plano.csv
+guaraci doe analisar plano.csv --fatores temperatura:20:60,tempo:5:30 --resposta rendimento
+```
+
+`gerar` grava os ensaios em ordem sorteada (`--semente`). O padrão é o composto central de **face centrada**, que
+não sai da faixa que você declarou; `--alfa rotacional` sai, e o programa avisa. `--tipo fatorial` gera o fatorial
+de dois níveis com pontos centrais.
+
+`analisar` ajusta por mínimos quadrados nos fatores codificados (`--modelo linear|interacoes|quadratico`) e mostra
+cada coeficiente com erro padrão e p, R², R² ajustado e R² de predição (PRESS), o teste de falta de ajuste quando há
+ensaios repetidos e, no quadrático, o ponto estacionário (máximo, mínimo ou sela). Com falta de ajuste
+significativa ou ponto fora da região, não adote o ótimo. O programa não testa os resíduos, não faz fatorial
+fracionado nem planejamento de misturas.
+
+---
+
 ## 6 Fluxo típico na interface web
 
 A navegação é uma **barra lateral** (versões antigas tinham 8 abas

@@ -7921,6 +7921,28 @@
         "forma": "funcao"
       }
     },
+    "planejamento_experimentos": {
+      "ajustar": {
+        "assinatura": "(C: numpy.ndarray, y: Sequence[float], nomes: Sequence[str], modelo: str = 'quadratico') -> dict[str, Any]",
+        "forma": "funcao"
+      },
+      "composto_central": {
+        "assinatura": "(k: int, centrais: int = 4, alfa: str = 'face') -> numpy.ndarray",
+        "forma": "funcao"
+      },
+      "executar": {
+        "assinatura": "(args: Sequence[str]) -> int",
+        "forma": "funcao"
+      },
+      "fatorial_completo": {
+        "assinatura": "(k: int, centrais: int = 3) -> numpy.ndarray",
+        "forma": "funcao"
+      },
+      "matriz_do_modelo": {
+        "assinatura": "(C: numpy.ndarray, nomes: Sequence[str], modelo: str) -> tuple[numpy.ndarray, list[str]]",
+        "forma": "funcao"
+      }
+    },
     "plano_amostral": {
       "DDSimcaGuidance": {
         "campos": [
