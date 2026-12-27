@@ -1496,10 +1496,11 @@ que estruturalmente precisa de 2 datasets).
   disponível; qualquer coluna de metadado categórica de baixa cardinalidade
   quando o formato de entrada a fornece — ex.: sessão, adulterante) e testa
   a significância de cada um por permutação, *group-aware* por `mae_id`
-  quando disponível. Escopo honesto: decomposição por efeito MARGINAL,
-  exata só para fatores ortogonais — `ss_desbalanco` grande sinaliza fatores
-  correlacionados demais (a extensão ASCA+ que corrigiria isso não está
-  implementada, ver seção 9).
+  quando disponível (o teste usa a média de cada amostra física). Cada fator
+  é ajustado pelos outros (ASCA+, soma de quadrados parcial; permutação dos
+  resíduos, Freedman–Lane), então o delineamento pode ser desbalanceado. Só
+  efeitos principais, sem interação. Fatores totalmente confundidos saem sem
+  p-valor, e um fator que muda entre réplicas da mesma amostra é recusado.
 - **EPO / GLSW** (External Parameter Orthogonalisation / Generalized Least
   Squares Weighting) — remove (EPO) ou atenua (GLSW) a variação de um fator
   de perturbação CONHECIDO (sessão, espécie-hospedeira, instrumento),
@@ -2766,13 +2767,13 @@ re-executada nesta sessão).
   confira o `resumo_modelo.txt` e a matriz de confusão da sua própria
   rodada.)*
 
-- **ASCA** decompõe por efeito MARGINAL (Smilde et al. 2005), exato só
-  para fatores ortogonais (delineamento balanceado). Com fatores
-  fortemente correlacionados ou muito desbalanceados, variância de um
-  fator pode "vazar" para outro — `ss_desbalanco` (exibido no resultado)
-  sinaliza quando isso é relevante. A extensão ASCA+ (Thiel, Féraud &
-  Govaerts 2017), que corrige isso via modelo linear geral, **não está
-  implementada** (esforço maior, avaliado e registrado como backlog).
+- **ASCA só tem efeitos principais.** Não há termo de interação: uma
+  interação real vai para o resíduo e, em delineamento desbalanceado, pode
+  aparecer em parte nos fatores. O desbalanceamento é tratado pelo modelo
+  linear geral (ASCA+, Thiel, Féraud & Govaerts 2017). Até a v1.0.0 a
+  decomposição era pela média marginal e **um fator sem efeito podia sair
+  significativo em delineamento desbalanceado**: quem usou o ASCA com grupos
+  de tamanhos diferentes deve refazer.
 
 - **EPO/GLSW não se aplicam quando o fator de perturbação é colinear com o alvo científico:** remover essas direções removeria o próprio sinal que se quer quantificar (a ordem de leitura colinear com o teor é um exemplo). Ferramenta exploratória, não integrada ao pipeline de treino automático.
 
