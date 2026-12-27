@@ -591,7 +591,7 @@ def test_figuras_merito_modelo_degenerado_b_zero(pq):
     fom = pq.regression_figures_of_merit(
         _ModeloNulo(), np.random.default_rng(0).normal(size=(20, 10)), [])
     chaves_metadado = {"n_grupos_replicas", "lod_ic_confianca",
-                       "lod_ic_graus_liberdade"}
+                       "lod_ic_graus_liberdade", "n_amostras_cal", "erro_referencia", "erro_concentracao_usado", "erro_concentracao_origem", "lod_formula"}
     assert all(np.isnan(v) for k, v in fom.items() if k not in chaves_metadado)
 
 

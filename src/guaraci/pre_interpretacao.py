@@ -826,6 +826,10 @@ def _manchete(resumo: str, achados_aud: List[Dict[str, str]], leituras: List[Lei
               tipo: str = "geral") -> Tuple[str, str]:
     pior = min((x.nivel for x in leituras if x.nivel != "info"), key=lambda k: _ORDEM[k], default="inconclusivo")
     propria, contagem, critica = _manchete_propria(leituras, pt)
+    if tipo == "exploratorio" and not contagem and not critica and any(x.nivel == "info" for x in leituras):
+        # so' ha' descricao (variancia, cargas): nao falta numero, falta o que aprovar ou reprovar
+        return _t(pt, "Rodada exploratória: não há modelo para aprovar ou reprovar. Os itens abaixo descrevem os dados.",
+                  "Exploratory run: there is no model to approve or reject. The items below describe the data."), pior
     if tipo == "exploratorio" or critica:   # o cartao le metricas de modelo, que o objetivo exploratorio nao tem
         return propria, pior
     try:   # cartao de resultado (interface): quando existe, a manchete abre com o veredito dele, para nao haver dois

@@ -118,11 +118,11 @@ def _criterios_quantificacao() -> List[str]:
            "R2cv and RMSECV only hold with validation grouped by physical sample; otherwise replicates of the "
            "same sample in training and test inflate both."),
         _T("LOD/LOQ calculados só com o ruído de réplica podem ficar abaixo do RMSEP: nesse caso use o RMSEP "
-           "como piso do que o modelo distingue. Esses LOD/LOQ não incluem a alavancagem da amostra nem o erro do "
-           "método de referência.",
+           "como piso do que o modelo distingue. O LOD segue Allegrini & Olivieri (2014) e é o limite superior da faixa; "
+           "sem o erro do método de referência informado (erro_referencia), usa o erro de calibração (RMSEC).",
            "LOD/LOQ computed from replicate noise alone can fall below the RMSEP: in that case use the RMSEP "
-           "as the floor of what the model can tell apart. These LOD/LOQ include neither sample leverage nor "
-           "the error of the reference method."),
+           "as the floor of what the model can tell apart. The LOD follows Allegrini & Olivieri (2014) and is the upper "
+           "end of the range; without the reference-method error (erro_referencia) it uses the calibration error (RMSEC)."),
         _T("RPD, quando presente, só vale com a faixa de uso ao lado, e essa faixa é convenção de NIR agrícola, "
            "não regra geral; intervalo de predição só com grupos de validação suficientes (mínimo 19 para "
            "alpha = 0,05).",
@@ -177,6 +177,8 @@ _REFS_MULTIELEMENTAR_EXTRA = [
 ]
 
 _REFS_QUANTIFICACAO = [
+    "Allegrini, F. & Olivieri, A.C. (2014) IUPAC-consistent approach to the limit of detection in partial "
+    "least-squares calibration. Anal. Chem. 86(15):7858-7866.",
     "Rinnan, A. et al. (2009) Review of the most common pre-processing techniques for near-infrared spectra. "
     "TrAC Trends Anal. Chem. 28(10):1201-1222. doi:10.1016/j.trac.2009.07.007",
     "Valderrama, P., Braga, J.W.B. & Poppi, R.J. (2009) Estado da arte de figuras de merito em calibracao "
@@ -2316,7 +2318,7 @@ Performance was assessed by:
 \\begin{{itemize}}
     \\item \\textbf{{Holdout}}: samples never used in calibration or in choosing the number of latent variables (RMSEP, prediction $R^2$ and bias);
     \\item \\textbf{{Cross-validation}}: RMSECV and $R^2_{{cv}}$ \\citep{{wold1978}};
-    \\item \\textbf{{Figures of merit}}: LOD, LOQ, sensitivity and selectivity \\citep{{valderrama2009}}. LOD/LOQ use replicate noise only (no sample leverage, no reference-method error); their interval reflects the uncertainty of that noise estimate.
+    \\item \\textbf{{Figures of merit}}: LOD, LOQ, sensitivity and selectivity \\citep{{valderrama2009}}. LOD/LOQ follow \\citep{{allegrini2014}} (upper limit of the range; calibration error used when the reference-method error is not stated); their confidence interval reflects the uncertainty of the replicate-noise estimate.
 \\end{{itemize}}
 
 %% ── Results and Discussion ──────────────────────────────────────────────
@@ -2382,7 +2384,7 @@ O desempenho foi avaliado por:
 \\begin{{itemize}}
     \\item \\textbf{{Holdout}}: amostras nunca usadas na calibracao nem na escolha do numero de variaveis latentes (RMSEP, $R^2$ de predicao e vies);
     \\item \\textbf{{Validacao cruzada}}: RMSECV e $R^2_{{cv}}$ \\citep{{wold1978}};
-    \\item \\textbf{{Figuras de merito}}: LOD, LOQ, sensibilidade e seletividade \\citep{{valderrama2009}}. LOD/LOQ usam so o ruido de replica (sem alavancagem da amostra nem erro do metodo de referencia); o intervalo reflete a incerteza dessa estimativa de ruido.
+    \\item \\textbf{{Figuras de merito}}: LOD, LOQ, sensibilidade e seletividade \\citep{{valderrama2009}}. LOD/LOQ seguem \\citep{{allegrini2014}} (limite superior da faixa; sem o erro do metodo de referencia, usa o erro de calibracao); o intervalo de confianca reflete a incerteza da estimativa do ruido de replica.
 \\end{{itemize}}
 
 %% ── Resultados e Discussao ──────────────────────────────────────────────
@@ -2550,6 +2552,9 @@ na validacao interna.
         "\\bibitem{valderrama2009}\nValderrama,~P., Braga,~J.W.B. \\& Poppi,~R.J. (2009).\n"
         "Estado da arte de figuras de merito em calibracao multivariada.\n"
         "\\textit{Quimica Nova}, 32(5), 1278--1287.\n\n"
+        "\\bibitem{allegrini2014}\nAllegrini,~F. \\& Olivieri,~A.C. (2014).\n"
+        "IUPAC-consistent approach to the limit of detection in partial least-squares calibration.\n"
+        "\\textit{Analytical Chemistry}, 86(15), 7858--7866.\n\n"
         if quant else "")
 
     tex = f"""% ================================================================

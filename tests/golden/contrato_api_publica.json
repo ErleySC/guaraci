@@ -330,6 +330,13 @@
       "opcoes": null,
       "tipo": "int"
     },
+    "erro_referencia": {
+      "attr": "erro_referencia",
+      "max": 1000000.0,
+      "min": 0.0,
+      "opcoes": null,
+      "tipo": "float"
+    },
     "espectro_max_pontos": {
       "attr": "espectro_max_pontos",
       "max": 10000000,
@@ -2763,7 +2770,7 @@
         "forma": "funcao"
       },
       "regression_figures_of_merit": {
-        "assinatura": "(modelo: sklearn.PLSRegression, X_cal: numpy.ndarray, grupos_replicas: list[numpy.ndarray], alpha_ic: float = 0.05) -> dict[str, float]",
+        "assinatura": "(modelo: sklearn.PLSRegression, X_cal: numpy.ndarray, grupos_replicas: list[numpy.ndarray], alpha_ic: float = 0.05, y_cal: Union[None, numpy.ndarray] = None, grupos_cal: Union[None, numpy.ndarray] = None, erro_referencia: float = 0.0) -> dict[str, Any]",
         "forma": "funcao"
       },
       "rmse_flat": {
@@ -3465,6 +3472,11 @@
           },
           {
             "nome": "frac_cal",
+            "tem_default": true,
+            "tipo": "float"
+          },
+          {
+            "nome": "erro_referencia",
             "tem_default": true,
             "tipo": "float"
           },
@@ -5934,6 +5946,11 @@
           },
           {
             "nome": "frac_cal",
+            "tem_default": true,
+            "tipo": "float"
+          },
+          {
+            "nome": "erro_referencia",
             "tem_default": true,
             "tipo": "float"
           },
@@ -8931,6 +8948,24 @@
         "forma": "funcao"
       }
     },
+    "requisitos": {
+      "gravar_modelo_de_grupos": {
+        "assinatura": "(cfg: Any, destino: str, sem_replicas: bool = False) -> int",
+        "forma": "funcao"
+      },
+      "listar_medidas": {
+        "assinatura": "(cfg: Any) -> list[str]",
+        "forma": "funcao"
+      },
+      "precisa_de_grupos": {
+        "assinatura": "(cfg: Any) -> bool",
+        "forma": "funcao"
+      },
+      "requisitos": {
+        "assinatura": "(cfg: Any, lang: str = 'PT') -> list[tuple[Union[None, bool], str]]",
+        "forma": "funcao"
+      }
+    },
     "resultados_io": {
       "MARCADOR_DADOS_SINTETICOS": {
         "forma": "constante",
@@ -9594,7 +9629,7 @@
         "forma": "funcao"
       },
       "gerar_cenario": {
-        "assinatura": "(cen: guaraci.CenarioSintetico, kw:n_pontos: int, kw:n_por_classe: int, kw:n_replicas: int, kw:adulterantes: Sequence[str] = (), kw:seed: int = 42, kw:classes: Sequence[str] = ('Esp_A', 'Esp_B', 'Esp_C'), kw:codigos: Union[None, dict[str, str]] = None) -> tuple[numpy.ndarray, numpy.ndarray, numpy.ndarray, numpy.ndarray, numpy.ndarray, numpy.ndarray]",
+        "assinatura": "(cen: guaraci.CenarioSintetico, kw:n_pontos: int, kw:n_por_classe: int, kw:n_replicas: int, kw:adulterantes: Sequence[str] = (), kw:seed: int = 42, kw:classes: Sequence[str] = ('Esp_A', 'Esp_B', 'Esp_C'), kw:codigos: Union[None, dict[str, str]] = None, kw:teores: Union[None, Sequence[float]] = None) -> tuple[numpy.ndarray, numpy.ndarray, numpy.ndarray, numpy.ndarray, numpy.ndarray, numpy.ndarray]",
         "forma": "funcao"
       }
     },

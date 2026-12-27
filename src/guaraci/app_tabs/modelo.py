@@ -74,6 +74,11 @@ def _paleta_escolhida() -> str:
     return str(load_visual_config().get("paleta", "qualitativo"))
 
 
+#: Uma analise por vez no processo inteiro: o pipeline usa estado global (stdout redirecionado, matplotlib, paleta),
+#: e duas abas ou duas pessoas rodando juntas misturavam log, cor e figuras. O modulo e' compartilhado entre sessoes.
+_EXECUCAO = threading.Lock()
+
+
 def _rodar_worker(pq, cfg, logger: _LogThreadSafe, estado: Dict, lang: str = "EN"):
     try:
         with contextlib.redirect_stdout(logger), \
@@ -97,6 +102,27 @@ def _rodar_worker(pq, cfg, logger: _LogThreadSafe, estado: Dict, lang: str = "EN
         estado["erro"] = traceback.format_exc()
     finally:
         estado["fim"] = True
+
+
+def _iniciar_com_trava(preparar: Callable[[], None], args: tuple) -> Optional[threading.Thread]:
+    """Inicia o worker se nenhuma outra analise roda no processo; None se ja' ha' uma. A trava sai quando ele acaba."""
+    if not _EXECUCAO.acquire(blocking=False):
+        return None
+
+    def alvo() -> None:
+        try:
+            _rodar_worker(*args)
+        finally:
+            _EXECUCAO.release()
+
+    try:
+        preparar()                      # paleta e outros ajustes globais, ja' sob a trava
+        worker = threading.Thread(target=alvo, daemon=True)
+        worker.start()
+    except BaseException:
+        _EXECUCAO.release()
+        raise
+    return worker
 
 
 def render(pq, cfg_base, specs: Dict, valores: Dict, T: Callable[[str], str],
@@ -329,17 +355,20 @@ def render(pq, cfg_base, specs: Dict, valores: Dict, T: Callable[[str], str],
         # Paleta escolhida vale a partir daqui: aplicada ANTES de executar()
         # (mesmo ponto e mesma funcao que a CLI usa em `_rodar_pipeline`), o
         # que faz as figuras desta execucao sairem com a cor escolhida.
-        apply_palette(_paleta_escolhida())
-
         logger = _LogThreadSafe(tee=sys.__stdout__)
         estado: Dict = {"fim": False, "erro": None, "pasta": None}
-        worker = threading.Thread(
-            target=_rodar_worker, args=(pq, cfg_run, logger, estado, "PT" if st.session_state.get("lang") == "PT" else "EN"), daemon=True)
-        st.session_state["_worker_ativo"] = worker
-
         t0 = time.monotonic()
         eta_best: Optional[float] = None
-        worker.start()
+        worker = _iniciar_com_trava(
+            lambda: apply_palette(_paleta_escolhida()),
+            (pq, cfg_run, logger, estado, "PT" if st.session_state.get("lang") == "PT" else "EN"))
+        if worker is None:
+            st.warning("Há outra análise rodando neste servidor (outra aba ou outra pessoa). Tente quando ela terminar."
+                       if st.session_state.get("lang") == "PT" else
+                       "Another analysis is running on this server (another tab or person). Try again when it ends.")
+            st.stop()
+        assert worker is not None
+        st.session_state["_worker_ativo"] = worker
 
         # Use st.status() + single placeholder to avoid simultaneous DOM
         # mutations that cause React's removeChild error on Streamlit Cloud.

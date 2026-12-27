@@ -83,6 +83,12 @@ def test_config_padrao_nao_tem_achado_critico():
     (dict(n_permutations=200), "permutacoes_poucas", False),
     (dict(mode="csv", group_column=""), "grupo_nao_declarado", True),
     (dict(mode="csv", group_column="lote"), "grupo_nao_declarado", False),
+    *[(dict(mode=m, group_column="", group_file=""), "grupo_nao_declarado_arquivos", True)
+      for m in ("opus", "spc", "sp", "spa", "rmn", "hplc", "gcms", "eem")],
+    (dict(mode="eem", group_column="lote", group_file=""), "grupo_nao_declarado_arquivos", True),   # coluna nao vale
+    (dict(mode="hplc", group_file="grupos.csv"), "grupo_nao_declarado_arquivos", False),
+    (dict(mode="gcms", group_file="", objective="exploratorio"), "grupo_nao_declarado_arquivos", False),
+    (dict(mode="dx", group_file=""), "grupo_nao_declarado_arquivos", False),
     (dict(mode="csv", group_column="", objective="quantificacao"), "grupo_nao_declarado", True),
     (dict(mode="csv", group_column="", objective="exploratorio"), "grupo_nao_declarado", False),  # sem treino/teste
     (dict(mode="multielementar", default_preprocessing="msc_sg_mc"), "preproc_espectral_em_tabela", True),

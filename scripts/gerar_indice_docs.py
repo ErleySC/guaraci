@@ -28,6 +28,7 @@ SECOES: List[Tuple[str, Tuple[str, ...]]] = [
 ]
 
 DESCRICOES: Dict[str, str] = {
+    "docs/qualidade/cenarios_imperfeitos.md": "Dados sinteticos com defeitos conhecidos: o que cobrem, como rodar e o que so dado real comprova",
     "README.md": "Visão geral em inglês: o que é, instalação, primeiros passos e limitações.",
     "README.pt-BR.md": "Versão completa em português do README.",
     "MANUAL.md": "Manual de uso: telas, comandos, técnicas, opções e limitações de cada uma.",
@@ -47,6 +48,7 @@ DESCRICOES: Dict[str, str] = {
     "docs/usuario/roteiro_teste_usabilidade.md": "Roteiro de tarefas para um teste de usabilidade.",
     "docs/usuario/template_feedback_teste.md": "Modelo de formulário para registrar o resultado de um teste.",
     "docs/cientifico/glossario_referencias_no_codigo.md": "Glossário único dos rótulos que aparecem em comentários e docstrings (Passo, Bloco, achados).",
+    "docs/cientifico/metodo_lod.md": "LOD e LOQ: formula usada, calibracao exigida, cenarios e limitacoes",
     "docs/cientifico/limitacoes.md": "O que o projeto não garante, com a evidência de cada limitação.",
     "docs/cientifico/metodo_curva.md": "Curva de calibração univariada e adição de padrão: contas, recusas, conferência e limites.",
     "docs/cientifico/numeros_publicos.yaml": "Contagens próprias do repositório citadas nos READMEs (sem número de conjunto de dados).",

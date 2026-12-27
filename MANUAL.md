@@ -234,6 +234,10 @@ aparecer depois de separar o holdout, a análise para com "Validação cruzada i
 mostra as classes e oferece retirá-las e rodar de novo. No objetivo **Exploratório** nada é
 retirado (seção 2.2).
 
+**Classe com duas unidades.** O holdout não leva nenhuma delas: as duas ficam no treino, porque a validação
+cruzada precisa de duas, e o programa avisa que essa classe não é testada no holdout. A validação fica com 2
+dobras para todas as classes.
+
 ### 1.2 Painel de acompanhamento em tempo real (terminal)
 
 Ao rodar pelo assistente de terminal, a execução é acompanhada por um painel
@@ -304,9 +308,9 @@ nomes amigáveis; internamente são identificados como N1/N2/N3.
   liberdade limitados (poucas réplicas físicas por espécie) — reportar só o
   valor pontual esconde essa incerteza. Cada LOD/LOQ vem acompanhado de um
   **intervalo de confiança** (95% por padrão, via qui-quadrado sobre a
-  variância pooled; é a incerteza da estimativa de ruído, uma construção
-  do GUARACI, e **não** o intervalo de LOD de Allegrini e Olivieri, 2014, que
-  inclui a alavancagem da amostra e o erro do método de referência) **e** da **faixa e desvio-padrão do próprio
+  variância pooled; é a incerteza da estimativa de ruído, uma construção do GUARACI). O LOD em si segue
+  Allegrini e Olivieri, 2014: leva a alavancagem e o erro do método de referência
+  (`erro_referencia`; sem ele, o erro de calibração), e é o limite superior de uma faixa **e** da **faixa e desvio-padrão do próprio
   conjunto de validação** ao lado — um LOD pequeno não diz nada sozinho se
   o teor de validação variou pouco. Aparece no console, no
   `resumo_modelo.txt` e no `model_card.md` sempre junto do LOD/LOQ pontual,
@@ -318,8 +322,8 @@ nomes amigáveis; internamente são identificados como N1/N2/N3.
   do teor de referência dos seus dados (não há "%" fixo): leia o número na unidade em que você
   informou a concentração.
   **Faixa de decisão em 3 estados:** todo teor previsto é
-  categorizado contra esse mesmo LOD/LOQ — `nao_detectavel` (< LOD),
-  `zona_cinzenta` (entre LOD e LOQ: detecção possível, quantificação não
+  categorizado — `nao_detectavel` (< LOD mínimo),
+  `zona_cinzenta` (entre o LOD mínimo e o LOQ: detecção possível, quantificação não
   confiável) e `quantificado_com_confianca` (≥ LOQ). As colunas
   `faixa_decisao`, `lod` e `loq` saem no CSV de predição da **CLI e da aba
   Predição do app web** (paridade garantida por
@@ -769,6 +773,10 @@ os números como exploratórios.
 `coluna_grupo` para a coluna de ID da amostra. `--sem-preflight` roda assim mesmo, e o resultado sai marcado como sem
 validação agrupada. O objetivo `exploratorio` (só PCA/HCA, sem divisão treino/teste) não exige o grupo.
 
+Nos modos de um arquivo por medida (`opus`, `spc`, `sp`, `spa`, `rmn`, `hplc`, `gcms`, `eem`) a mesma regra vale
+(`grupo_nao_declarado_arquivos`), e o único jeito de declarar o grupo é `arquivo_grupos` (CSV com o nome do arquivo sem
+extensão, ou da pasta em RMN e HPLC, e a amostra física); `coluna_grupo` não se aplica.
+
 **O `##TITLE=` do JCAMP-DX é opcional.** O GUARACI reconhece uma convenção de título (`COD-DD-MM-AAAA[_AD-x-N%]_Tn`, com `COD` de 2 a 4
 letras) que preenche espécie, teor e réplica (`mae_id`) sozinha. O trecho `DD-MM-AAAA` é usado só como **código de amostra**: o
 GUARACI não o interpreta como data, e ele pode ser a data da coleta, o lote do fornecedor ou outra marca do laboratório. A
@@ -779,6 +787,10 @@ um trecho `N,NN%` (por exemplo `trat_5%_01.dx`) é lido como teor (`dx_teor_no_n
 
 **Como informar o grupo sem renomear nada.** Crie um CSV com duas colunas, `arquivo` (nome do arquivo sem a extensão) e `grupo`
 (o mesmo valor para as réplicas da mesma amostra), e aponte `arquivo_grupos` para ele (campo "Arquivo de grupos" na tela de Dados):
+
+No terminal, a ação **Grupos de réplicas** da tela Dados faz isso sem editar YAML: informa um arquivo que você já tem, grava
+um modelo `grupos.csv` na pasta dos dados com uma linha por medida (coluna `amostra` vazia, para preencher) ou, com sua
+confirmação de que não há réplicas, um grupo por medida.
 
 ```csv
 arquivo,grupo
@@ -877,8 +889,8 @@ sempre. A ESTRUTURA do token (1 letra + dígitos no último segmento)
 continua fixa; só o dicionário letra→nome é parametrizável.
 
 **Faixa espectral (`faixa_min_cm`, `faixa_max_cm`).** O padrão (4000 a 10000) é de NIR em número de
-onda. Se o eixo dos dados não cruza essa faixa (por exemplo, NIR em nm, Raman ou índice de coluna), o
-programa usa o eixo inteiro e registra o ajuste, em vez de recusar a análise. Se o eixo cruza só em
+onda. Se o eixo dos dados não cruza essa faixa (por exemplo, NIR em nm ou Raman), ou é só um número de
+ponto (1, 2, 3...), o programa usa o eixo inteiro e registra o ajuste, em vez de recusar a análise. Se o eixo cruza só em
 parte, nada muda, e quem quer outro recorte escreve os dois campos. O eixo inteiro é uma saída para a
 análise rodar, não a melhor faixa: ele inclui bordas ruidosas e regiões sem informação (em Raman, a
 região perto de 0 cm⁻¹), e o resultado costuma melhorar com a faixa escolhida por quem conhece a técnica. Isso vale para os modos
@@ -1841,7 +1853,9 @@ a ele (`+` mostra todas).
   validação, deixando uma amostra de transferência de fora, quando você não o passa; um valor fixo
   não serve a todas as escalas (em absorbância, `alpha = 1` zerava a transformação). Com poucas
   amostras de transferência (menos de 3) a validação é impossível e o programa usa um valor quase sem
-  regularização.
+  regularização. A diferença mostrada mede o quanto os espectros se parecem, **não** o erro de
+  predição: o DS com menos amostras que variáveis pode diminuir essa diferença e piorar muito a
+  predição. Compare `ds` e `pds` em amostras com valor de referência antes de usar.
 - `guaraci relatorio PASTA_DA_EXECUCAO [--formato pdf,docx,xlsx,tex,pptx | todos]`: relatório de uma
   execução já feita (extras `[reports]`). Tela `Z`.
 - `guaraci confianca [METODO]`: selo (`validado`, `em validação`, `limitado`, `sem validação
@@ -2539,9 +2553,8 @@ re-executada nesta sessão).
   indicativos; o teste de permutação (Y-randomization) é o principal. O t
   corrigido de Nadeau-Bengio foi acrescentado ao benchmark (coluna própria,
   2026-09-26); o Wilcoxon fica só por compatibilidade.
-- **LOD/LOQ é aproximado e tende a subestimar (m-02).** Usa só o ruído de
-  réplica; omite os termos de leverage e de erro de referência da fórmula
-  de Allegrini & Olivieri (2014).
+- **LOD/LOQ são estimativas do modelo (m-02).** Seguem Allegrini & Olivieri (2014); sem o erro do
+  método de referência (`erro_referencia`) usam o erro de calibração. Ver `docs/cientifico/metodo_lod.md` (só na cópia do repositório).
 - **Sensibilidade DD-SIMCA (N2) depende do número de grupos de réplica
   pura.** É estimada por *leave-one-group-out* (LOGO) por `mae_id` — ver
   seção 2.1. Com um único grupo de puros por espécie (réplicas físicas da

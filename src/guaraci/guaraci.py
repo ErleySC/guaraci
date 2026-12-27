@@ -3956,12 +3956,68 @@ def _menu_data(cfg: Config) -> None:
     # Acao da tela, numerada depois dos campos: fundir perfil de matriz e de tecnica.
     extra_lbl = ("Fundir perfis (matriz + tecnica)" if _lang() == "PT"
                  else "Merge profiles (matrix + technique)")
-    _loop_menu("dados", cfg, extras=[("F", extra_lbl)],
-               on_extra={"F": lambda: _salvar_perfil_combinado(cfg)},
-               faz_extras={"F": ("Junta o perfil de tecnica e o de aquisicao num perfil novo, gravado em YAML para reusar "
+    grupos_lbl = "Grupos de replicas" if _lang() == "PT" else "Replicate groups"
+    _loop_menu("dados", cfg, extras=[("F", extra_lbl), ("GR", grupos_lbl)],
+               on_extra={"F": lambda: _salvar_perfil_combinado(cfg), "GR": lambda: _menu_grupos_replicas(cfg)},
+               antes=lambda: _print_requisitos(cfg),
+               faz_extras={"GR": ("Diz o que a leitura atual exige, aponta o arquivo de grupos ou cria um a partir da "
+                                  "pasta de dados.",
+                                  "Says what the current input mode requires, points to the groups file or creates one "
+                                  "from the data folder."),
+                           "F": ("Junta o perfil de tecnica e o de aquisicao num perfil novo, gravado em YAML para reusar "
                                  "no campo Perfil de tecnica de uma proxima sessao.",
                                  "Merges the technique profile and the acquisition profile into a new profile, saved as YAML "
                                  "to reuse in the Technique profile field of a later session.")})
+
+
+def _print_requisitos(cfg: Config) -> None:
+    """Linhas "antes de rodar" no topo da tela Dados."""
+    from guaraci.requisitos import requisitos
+    for estado, msg in requisitos(cfg, _lang()):
+        marca, cor = {True: ("✓", PG), False: ("✖", PR), None: ("!", PM)}[estado]
+        console.print(f"  [{cor}]{marca} {escape(msg)}[/{cor}]")
+
+
+def _menu_grupos_replicas(cfg: Config) -> None:
+    """Acao da tela Dados: as tres formas de dizer quais medidas sao a mesma amostra fisica."""
+    from guaraci.requisitos import gravar_modelo_de_grupos, listar_medidas, precisa_de_grupos
+    pt = _lang() == "PT"
+    _print_requisitos(cfg)
+    if not precisa_de_grupos(cfg):
+        console.print(f"  [{PM}]{'Nesta leitura o grupo e uma coluna da tabela: campo coluna_grupo, nesta tela.' if pt else 'In this input mode the group is a table column: field coluna_grupo, on this screen.'}[/{PM}]")
+        _pause(); return
+    n = len(listar_medidas(cfg))
+    console.print(f"  [{PW}]{'Medidas na pasta de dados' if pt else 'Measurements in the data folder'}: {n}[/{PW}]")
+    for tecla, texto in (("1", "Ja tenho o arquivo: informar o caminho" if pt else "I have the file: give its path"),
+                         ("2", "Criar um modelo para preencher (tenho replicas)" if pt else "Create a template to fill in (I have replicates)"),
+                         ("3", "Nao tenho replicas: cada medida e uma amostra" if pt else "No replicates: each measurement is one sample"),
+                         ("0", "Voltar" if pt else "Back")):
+        console.print(f"  [{PA}][{tecla}][/{PA}] {escape(texto)}")
+    op = _input(f"\n  {_t('opcao')}: ", ajuda=False).strip()
+    if op == "1":
+        caminho = _ask(f"  [{PA}]{'Caminho do CSV (arquivo,amostra)' if pt else 'CSV path (file,sample)'}[/{PA}]").strip().strip('"')
+        if not os.path.isfile(caminho):
+            console.print(f"  [{PR}]{'Arquivo nao encontrado.' if pt else 'File not found.'}[/{PR}]"); _pause(); return
+        cfg.group_file = caminho
+    elif op in ("2", "3"):
+        if op == "3" and _ask(f"  [{PR}]{'Se houver replicas, o resultado sai otimista. Confirma que nao ha? (s/N)' if pt else 'With replicates the result comes out optimistic. Confirm there are none? (y/N)'}[/{PR}]").strip().lower() not in ("s", "y", "sim", "yes"):
+            return
+        destino = os.path.join(str(cfg.input_folder), "grupos.csv")
+        try:
+            total = gravar_modelo_de_grupos(cfg, destino, sem_replicas=(op == "3"))
+        except FileExistsError:
+            console.print(f"  [{PR}]{escape(destino)}: {'ja existe, nao foi alterado. Use a opcao 1.' if pt else 'already exists, left unchanged. Use option 1.'}[/{PR}]"); _pause(); return
+        except (OSError, ValueError) as e:
+            console.print(f"  [{PR}]{escape(str(e))}[/{PR}]"); _pause(); return
+        console.print(f"  [{PG}]{total} {'linhas gravadas em' if pt else 'rows written to'} {escape(destino)}[/{PG}]")
+        if op == "2":
+            console.print(f"  [{PW}]{'Preencha a coluna amostra (mesmo nome para replicas) e depois use a opcao 1.' if pt else 'Fill the sample column (same name for replicates), then use option 1.'}[/{PW}]")
+            _pause(); return
+        cfg.group_file = destino
+    else:
+        return
+    _print_requisitos(cfg)
+    _pause()
 
 
 def _menu_preprocessing(cfg: Config) -> None:
@@ -8212,6 +8268,9 @@ def _checklist(cfg: Config) -> Tuple[bool, List[str], List[Tuple[Optional[bool],
             checks.append((False, _t("chk_leak_none")))
         else:
             checks.append((None, _t("chk_leak_verificar")))
+
+    from guaraci.requisitos import requisitos
+    checks.extend(requisitos(cfg, lang))
 
     ps = _cfgv(cfg, "pasta_saida", "")
     checks.append((True if ps else None, f"{_t('chk_saida')}: {ps or '(padrao)'}"))

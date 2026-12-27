@@ -195,6 +195,10 @@ _TABELA: List[Tuple[str, _Repl]] = [
      r"\1Balanced accuracy  NAIVE (fixed n_opt=\2, reported up to \3)"),
     (r"^(\s*)Balanced accuracy  ANINHADA \(n_opt por fold, honesta, reportada a partir da (\S+)\)",
      r"\1Balanced accuracy  NESTED (n_opt per fold, honest, reported since \2)"),
+    (r"^(\s*)\[ATENCAO\] LVs otimas \((\d+)\) no teto imposto pelo tamanho dos dados \((\d+)\): poucas amostras para "
+     r"mais componentes -- mais amostras ajudariam\.$",
+     r"\1[ATTENTION] Optimal LVs (\2) at the ceiling imposed by the data size (\3): too few samples for more "
+     r"components -- more samples would help."),
     (r"^(\s*)\[ATENCAO\] LVs otimas \((\d+)\) == max_lvs \((\d+)\): RMSECV ainda nao atingiu plateau\. Aumente "
      r"max_lvs \(ex: (\d+)\) e rode novamente\.$",
      r"\1[ATTENTION] Optimal LVs (\2) == max_lvs (\3): RMSECV has not reached a plateau yet. Raise max_lvs "
@@ -625,7 +629,7 @@ FRASES_CONSOLE: List[Tuple[str, str]] = [
     (r"Especies modeladas: (\d+)", r"Species modelled: \1"),
     (r"DModY critico \(SIMCA\): (.*?)\s+\|\s+amostras fora: (\d+)", r"Critical DModY (SIMCA): \1  |  samples outside: \2"),
     (r"\[Modelo\] Atualizado com regressao por especie \((\d+) especies\) -> (.*)",
-     r"[Modelo] Updated with regression by species (\1 species) -> \2"),
+     r"[Model] Updated with regression by species (\1 species) -> \2"),
     (r"Faixa de validacao: (.*?)\s+DP=(.*)", r"Validation range: \1  SD=\2"),
     (r"Linearidade \(falta de ajuste\): (.*)", r"Linearity (lack of fit): \1"),
     (r"\[RESSALVA\] rejeicao NAO conclusiva: erro puro estimado so' de replicas tecnicas do mesmo mae_id "
