@@ -25,20 +25,27 @@ Muda número em dois casos, ambos descritos abaixo: conjuntos escolhidos por **D
   rótulo só aparece com pelo menos 10 amostras de teste e R²cv de 0,5 ou mais (limites do programa, não de norma);
   com R²cv até zero o cartão diz "não cite".
 
-Limitações conhecidas, não corrigidas nesta versão:
+### Outros cinco defeitos dos conjuntos públicos
 
-- Com cerca de 2.000 amostras a execução não termina em tempo útil (o cálculo do limite Q deixando um grupo de fora).
-- Eixo que não é de NIR mas se sobrepõe à faixa padrão (ex.: cromatograma de 1 a 5000) é cortado, com aviso. Defina a
-  faixa.
-- Classe com só 2 amostras: o teste leva uma e a validação cruzada para com erro.
-- `transferir --metodo ds` pode piorar muito o erro sem avisar. Confira o RMSEP antes de usar.
-- No modo exploratório, a pré-interpretação diz que não há números suficientes e ainda assim mostra a variância das PCs.
+- **Cerca de 2.000 amostras não terminava.** O limite Q deixava um grupo de fora por vez. Acima de 500 grupos, eles
+  passam a sair em 100 blocos (grupos inteiros, sempre os mesmos blocos). Muda número só acima de 500 grupos: em
+  simulações com 800 amostras o limite Q mudou menos de 0,1 % (o Q de uma amostra isolada chega a mudar 25 %).
+- **Eixo de pontos (1, 2, 3... 5000) era cortado pela faixa de NIR.** Agora, na faixa padrão, um eixo de índice é
+  usado inteiro. Um eixo em outra unidade que só se sobreponha em parte a 4000-10000 (tempo em segundos, por exemplo)
+  ainda é cortado, com aviso: defina a faixa.
+- **Classe com 2 amostras derrubava a validação cruzada.** As duas ficam no treino, a classe não é testada no holdout
+  e o programa diz isso.
+- **`transferir` agora diz que a diferença entre espectros não é o erro de predição**, com alerta próprio para DS com
+  menos amostras que variáveis (num conjunto público o DS levou o erro de 6,0 para 19,3 e a diferença caiu). O cálculo
+  não mudou e o programa não detecta o caso sozinho: confira em amostras de referência.
+- **Pré-interpretação da exploratória** não diz mais "não há números suficientes" quando há descrição dos dados.
 
-### EEM sem `arquivo_grupos` (também na v1.0.0)
+### Modos de um arquivo por medida sem `arquivo_grupos` (também na v1.0.0)
 
-- **Agora é recusado no pré-voo** quando o objetivo valida modelo, como o CSV sem `coluna_grupo`. Antes o programa
-  seguia e réplicas da mesma amostra caíam em treino e teste (num conjunto público de azeite, acerto 1,00 sem valor).
-  Quem não tem réplicas declara um grupo por arquivo, ou usa `--sem-preflight`.
+- **`opus`, `spc`, `sp`, `spa`, `rmn`, `hplc`, `gcms` e `eem` agora são recusados no pré-voo** quando o objetivo valida
+  modelo, como o CSV sem `coluna_grupo`. Antes o programa seguia e réplicas da mesma amostra podiam cair em treino e
+  teste (num conjunto público de azeite em EEM, acerto 1,00 sem valor). Quem não tem réplicas declara um grupo por
+  arquivo, ou usa `--sem-preflight`.
 
 ### CSV com cabeçalhos de eixo repetidos (2026-12-27)
 

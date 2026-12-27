@@ -316,6 +316,11 @@ def q_residuals(X: np.ndarray, T: np.ndarray, P: np.ndarray) -> np.ndarray:
     return np.sum((X - T @ P) ** 2, axis=1)
 
 
+#: acima deste numero de grupos, `q_residuals_loo` sai em blocos (um ajuste por grupo nao termina em tempo util)
+_Q_MAX_EXATOS = 500
+_Q_N_BLOCOS = 100
+
+
 def q_residuals_loo(X: np.ndarray, n_comp: int,
                     groups: Optional[np.ndarray] = None) -> np.ndarray:
     """Q-residuo de cada amostra de treino contra uma PCA ajustada SEM ela --
@@ -352,6 +357,12 @@ def q_residuals_loo(X: np.ndarray, n_comp: int,
     das amostras. Medido (243x1500): 31x mais rapido que um `PCA.fit` por
     grupo, Q igual a ~1e-12 relativo. Com n > p cai no ajuste de PCA por
     grupo, onde o lado das variaveis ja' e' o menor.
+
+    Acima de `_Q_MAX_EXATOS` grupos o custo (um ajuste por grupo, ~n^4) nao
+    termina em tempo util: os grupos sao reunidos em `_Q_N_BLOCOS` blocos (ordem
+    do grupo modulo `_Q_N_BLOCOS`, deterministico, grupos continuam inteiros) e
+    cada bloco sai de uma vez, como em `q_residuals_pls_loo`. Ate'
+    `_Q_MAX_EXATOS` grupos nada muda.
     """
     from sklearn.decomposition import PCA   # local: evita import pesado no topo
 
@@ -372,8 +383,14 @@ def q_residuals_loo(X: np.ndarray, n_comp: int,
         # com 1 grupo a validacao nao e' possivel.
         if np.unique(grupos).size < 2:
             grupos = np.arange(n)
+    unicos, inverso = np.unique(grupos, return_inverse=True)
+    em_blocos = unicos.size > _Q_MAX_EXATOS
+    if em_blocos:
+        grupos = inverso % _Q_N_BLOCOS
     if n <= X.shape[1]:
         return _q_residuals_loo_gram(X, n_comp, grupos)
+    if em_blocos:
+        return _q_residuals_loo_cov(X, n_comp, grupos)
     for g in np.unique(grupos):
         fora = grupos == g
         X_tr = X[~fora]
@@ -427,6 +444,33 @@ def _q_residuals_loo_gram(X: np.ndarray, n_comp: int,
         zz = G[F, F] - 2.0 * xm[F] + mm
         proj = np.sum((U.T @ cz) ** 2 / lam[:, None], axis=0)
         Q[F] = np.maximum(zz - proj, 0.0)
+    return Q
+
+
+def _q_residuals_loo_cov(X: np.ndarray, n_comp: int,
+                         grupos: np.ndarray) -> np.ndarray:
+    """O mesmo Q do lado das variaveis (n > p), por autovetores da covariancia de cada treino.
+
+    Exato e deterministico (o `PCA` do scikit-learn usa SVD aleatorizada nesses
+    tamanhos). A soma de produtos do treino sai da total menos a do bloco.
+    """
+    from scipy.linalg import eigh
+    n, p = X.shape
+    Xc = X - X.mean(axis=0)          # centrar antes evita cancelamento na subtracao
+    soma, XtX = Xc.sum(axis=0), Xc.T @ Xc
+    Q = np.zeros(n, dtype=float)
+    for g in np.unique(grupos):
+        fora = grupos == g
+        Xg = Xc[fora]
+        m1 = n - Xg.shape[0]
+        k = min(n_comp, m1 - 1, p)
+        if k < 1:
+            continue
+        m = (soma - Xg.sum(axis=0)) / m1
+        C = XtX - Xg.T @ Xg - m1 * np.outer(m, m)
+        _, V = eigh(C, subset_by_index=[p - k, p - 1])
+        D = Xg - m
+        Q[fora] = np.sum((D - (D @ V) @ V.T) ** 2, axis=1)
     return Q
 
 

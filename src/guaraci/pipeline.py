@@ -2022,7 +2022,13 @@ def _resolver_classificador_auto(cfg: "Config", n_amostras: int, mae_id: Any, n_
                  f"[CONTEXT] classifier auto -> plsda ({n_un} independent units >= {_MIN}).")
 
 
-def _abrir_faixa_padrao_se_fora_do_eixo(cfg: "Config", eixo: Tuple[float, float]) -> None:
+def _eixo_e_indice(wn: np.ndarray) -> bool:
+    """Eixo 0/1, 2, 3...: numero de ponto (cromatograma, tabela de variaveis), nao numero de onda."""
+    w = np.asarray(wn, dtype=float)
+    return bool(w.size > 2 and w.min() <= 10 and np.all(w == np.round(w)) and np.median(np.diff(w)) == 1)
+
+
+def _abrir_faixa_padrao_se_fora_do_eixo(cfg: "Config", eixo: Tuple[float, float], indice: bool = False) -> None:
     """Faixa ainda e' a padrao de NIR (4000-10000 cm-1) e nao toca o eixo dos dados -> usa o eixo todo.
 
     So' age onde a execucao falharia (nenhuma variavel sobreviveria); quem escolheu uma faixa propria,
@@ -2034,12 +2040,15 @@ def _abrir_faixa_padrao_se_fora_do_eixo(cfg: "Config", eixo: Tuple[float, float]
         return      # tabela de elementos/imagem: o "eixo" e' so' indice de coluna, nao numero de onda
     # "Tocar na borda" nao conta: um MIR de 600 a 4000 cm-1 so' encosta no 4000 e sobrava uma variavel.
     comum = min(eixo[1], cfg.wn_max) - max(eixo[0], cfg.wn_min)
-    if comum > 0.05 * (eixo[1] - eixo[0]):
+    if comum > 0.05 * (eixo[1] - eixo[0]) and not indice:
         return
-    motivo = ("a faixa padrao de NIR (4000 a 10000) nao cruza o eixo dos dados "
+    motivo = ((f"o eixo dos dados e' um indice de pontos ({eixo[0]:.0f} a {eixo[1]:.0f}), nao numero de onda: "
+               "a faixa padrao de NIR nao se aplica; usando o eixo inteiro",
+               f"the data axis is a point index ({eixo[0]:.0f} to {eixo[1]:.0f}), not a wavenumber: "
+               "the default NIR range does not apply; using the whole axis") if indice else ("a faixa padrao de NIR (4000 a 10000) nao cruza o eixo dos dados "
               f"({eixo[0]:.4g} a {eixo[1]:.4g}); usando o eixo inteiro",
               "the default NIR range (4000 to 10000) does not overlap the data axis "
-              f"({eixo[0]:.4g} to {eixo[1]:.4g}); using the whole axis")
+              f"({eixo[0]:.4g} to {eixo[1]:.4g}); using the whole axis"))
     for regra, campo, novo in (("faixa_fora_do_eixo_min", "faixa_min_cm", float(eixo[0])),
                                ("faixa_fora_do_eixo_max", "faixa_max_cm", float(eixo[1]))):
         aj = _ctx.ajustar_tardio(cfg, regra, campo, novo, motivo, lang=_lang_sessao(),
@@ -4094,6 +4103,23 @@ def _etapa_holdout_e_estrategia_cv(*, X_raw, _G, _eixo_orig, cfg, conc, mae_id, 
             ho_idx = elegiveis[ho_e]
             if n_puros_reserv > 0:
                 tipo_ho += f" + {n_puros_reserv} puros preservados"
+            # Classe com poucas unidades: o holdout nao pode deixar menos de 2 no treino, ou a validacao
+            # cruzada nao tem como ser feita. As unidades voltam ao treino e a classe fica fora do holdout.
+            unidades = _G(mae_id) if (usar_grupos and mae_id is not None) else np.arange(n_all)
+            for c in np.unique(rotulos):
+                do_c = rotulos == c
+                if len(np.unique(unidades[do_c])) < 2 or len(np.unique(unidades[tr_idx][rotulos[tr_idx] == c])) >= 2:
+                    continue
+                volta = ho_idx[rotulos[ho_idx] == c]
+                if not volta.size:
+                    continue
+                tr_idx = np.sort(np.concatenate([tr_idx, volta]))
+                ho_idx = np.setdiff1d(ho_idx, volta)
+                log.warning(
+                    f"[AVISO] Classe '{c}' tem so' {len(np.unique(unidades[do_c]))} amostras independentes: "
+                    "todas ficam no treino (a validacao cruzada precisa de 2) e a classe nao e' testada no holdout.")
+            if not ho_idx.size:
+                raise ValueError("nenhuma amostra pode ser reservada sem inviabilizar a validacao cruzada")
             # M-05a: classe que ficou FORA do holdout e' um fato que o resumo
             # precisa dizer (bal.acc do holdout so' cobre as classes presentes).
             _cls_todas = sorted({str(c) for c in rotulos})
@@ -4764,7 +4790,7 @@ def _etapa_carregar_e_validar(*, cfg):
     # top-VIP com estabilidade 100% (artefato, nao quimica).
     n_orig = X_raw.shape[1]
     _eixo_orig = (float(wavenumbers.min()), float(wavenumbers.max()))
-    _abrir_faixa_padrao_se_fora_do_eixo(cfg, _eixo_orig)
+    _abrir_faixa_padrao_se_fora_do_eixo(cfg, _eixo_orig, _eixo_e_indice(wavenumbers))
     mask_wn = (wavenumbers >= cfg.wn_min) & (wavenumbers <= cfg.wn_max)
     if cfg.mode == "multielementar":
         # tabela amostra x elemento: o "eixo" e' so' o indice do elemento;
