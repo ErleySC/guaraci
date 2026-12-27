@@ -27,6 +27,7 @@ from guaraci.faixa_bruta import motivos_fora_da_faixa
 from guaraci.chemometric_stats import (
     applicability_domain_new_samples,
     combined_distance,
+    sem_ruido_numerico,
     faixa_decisao as _faixa_decisao,
 )
 from guaraci.classificadores import ddsimca_alpha_sustentado
@@ -712,7 +713,7 @@ def predict_samples(pkg: Dict, X_new_raw: np.ndarray,
         X_q = X_proc - np.asarray(pls._x_mean, dtype=float)  # noqa: SLF001
     else:
         X_q = X_proc
-    Q_new  = np.sum((X_q - X_rec) ** 2, axis=1)
+    Q_new  = sem_ruido_numerico(np.sum((X_q - X_rec) ** 2, axis=1), X_q)
 
     # Treino de UMA unica classe: o PLS-DA e' degenerado (T2 sempre zero); o pipeline calibrou T2/Q na PCA.
     espaco = pkg.get("t2q_pca")
@@ -722,7 +723,7 @@ def predict_samples(pkg: Dict, X_new_raw: np.ndarray,
         var_t = np.asarray(espaco["var_t"], dtype=float)
         T_pc = (X_proc - media) @ cargas.T
         T2_new = np.sum((T_pc ** 2) / var_t, axis=1)
-        Q_new = np.sum((X_proc - media - T_pc @ cargas) ** 2, axis=1)
+        Q_new = sem_ruido_numerico(np.sum((X_proc - media - T_pc @ cargas) ** 2, axis=1), X_proc - media)
 
     # UCL do pacote (gerado pelo pipeline v25+). O T2 tem fallback legitimo
     # -- e' derivavel dos scores de TREINO, que viajam dentro do modelo.
@@ -976,7 +977,7 @@ def detect_purity(pkg: Dict[str, Any], especie: Optional[str],
     pca = m["pca"]
     T = np.asarray(pca.transform(X), dtype=float)
     X_rec = np.asarray(pca.inverse_transform(T), dtype=float)
-    Q = np.sum((X - X_rec) ** 2, axis=1)
+    Q = sem_ruido_numerico(np.sum((X - X_rec) ** 2, axis=1), X)
     var_t = np.asarray(m["var_t"], dtype=float)
     T2 = np.sum((T ** 2) / var_t, axis=1)
     f = float(combined_distance(T2, Q, m["h0"], m["q0"], m["Nh"], m["Nq"])[0])

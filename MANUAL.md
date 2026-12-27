@@ -1101,6 +1101,8 @@ confiabilidade:
   o modelo foi salvo por uma versão do pipeline que exporta esses artefatos
   (retrocompatível — modelos antigos continuam predizendo normalmente, só
   sem essas colunas extras).
+- **Poucas variáveis** — com tantas componentes quanto variáveis (ou quantas o posto dos dados) não sobra resíduo: o Q
+  é zero e o domínio decide só pelo T². Não há como detectar ali uma amostra com algo que o modelo não conhece.
 - **Sinal bruto** (coluna `sinal_fora_do_treino`) — conferido antes do pré-processamento, que removeria escala e
   deslocamento. Fica fora (`aceito = False`, `AD_dentro_dominio = False`, sem teor) o espectro constante, o invertido,
   o de intensidade abaixo da metade ou acima do dobro da faixa do treino e o de nível médio afastado dela por mais que
