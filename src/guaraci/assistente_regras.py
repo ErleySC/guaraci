@@ -16,6 +16,7 @@ publicada esta marcado como heuristico no proprio texto. Toda referencia tem DOI
 from __future__ import annotations
 
 import math
+import os
 import re
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tuple
@@ -202,6 +203,22 @@ _MODOS_UM_ARQUIVO_POR_MEDIDA = ("opus", "spc", "sp", "spa", "rmn", "hplc", "gcms
 
 def _tem_grupo(c: Caso) -> bool:
     return bool(c.c("group_column") or c.c("group_file"))
+
+
+def _dx_sem_titulo(c: Caso) -> Tuple[int, int]:
+    """(arquivos .dx sem grupo legivel no ##TITLE=, total) quando nao ha' `arquivo_grupos`; (0, 0) caso contrario."""
+    if str(c.c("mode", "") or "") != "dx" or c.c("group_file") or not c.c("group_by_mae_id", True) \
+            or not _valida_modelo(c):
+        return 0, 0
+    pasta = str(c.c("input_folder", "") or "")
+    if not os.path.isdir(pasta):
+        return 0, 0
+    from guaraci.dados_io import prescan_dx
+    try:
+        pre = prescan_dx(pasta, (float(c.c("wn_min", 0.0)), float(c.c("wn_max", 0.0))))
+    except Exception:   # noqa: BLE001 -- pre-voo nunca derruba a analise por um cabecalho ilegivel
+        return 0, 0
+    return int(pre.get("n_sem_mae_id", 0)), int(pre.get("n_apos_descarte", 0))
 
 
 def _n_perm(c: Caso) -> int:
@@ -445,6 +462,27 @@ REGRAS: Tuple[Regra, ...] = (
            "Make a two-column CSV (file name without extension, or folder name for NMR and HPLC; sample). With no "
            "replicates, repeat the name in both."),
           refs=("guo2017", "kapoor2023")),
+    # .dx: o grupo sai do ##TITLE= do projeto. Arquivo seu, sem esse padrao, vira grupo de um so' e replicas vazam.
+    Regra("grupo_nao_declarado_dx", "config", "critico",
+          lambda c: (lambda s, t: s > 0 and s >= t)(*_dx_sem_titulo(c)),
+          ("Nenhum .dx diz no ##TITLE= de que amostra fisica veio: declare em `arquivo_grupos`, senao replicas podem "
+           "cair em treino e em teste ao mesmo tempo.",
+           "No .dx says in ##TITLE= which physical sample it came from: declare it in `arquivo_grupos`, otherwise "
+           "replicates may fall in both training and test."),
+          ("Leituras da mesma amostra fisica em treino e em teste deixam a metrica otimista.",
+           "Readings of the same physical sample in both training and test make the metric optimistic."),
+          ("Faca um CSV com duas colunas (nome do arquivo sem extensao; amostra). Se nao ha' replicas, repita o nome "
+           "nas duas.",
+           "Make a two-column CSV (file name without extension; sample). With no replicates, repeat the name in both."),
+          refs=("guo2017", "kapoor2023")),
+    Regra("grupo_parcial_dx", "config", "aviso",
+          lambda c: (lambda s, t: 0 < s < t)(*_dx_sem_titulo(c)),
+          ("{n} arquivo(s) .dx sem amostra legivel no ##TITLE= contam cada um como amostra propria.",
+           "{n} .dx file(s) with no readable sample in ##TITLE= each count as a separate sample."),
+          ("Se algum deles for replica, ela pode cair em treino e em teste.",
+           "If any of them is a replicate, it may fall in both training and test."),
+          ("Corrija o ##TITLE= ou declare `arquivo_grupos`.", "Fix ##TITLE= or declare `arquivo_grupos`."),
+          valores=lambda c: dict(n=_dx_sem_titulo(c)[0]), refs=("guo2017",)),
     Regra("preproc_espectral_em_tabela", "config", "aviso",
           lambda c: str(c.c("mode", "") or "") in _MODOS_TABULARES
           and str(c.c("default_preprocessing", "")) not in ("autoscaling", "mc"),

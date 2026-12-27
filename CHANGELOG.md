@@ -46,6 +46,8 @@ Muda número em dois casos, ambos descritos abaixo: conjuntos escolhidos por **D
   modelo, como o CSV sem `coluna_grupo`. Antes o programa seguia e réplicas da mesma amostra podiam cair em treino e
   teste (num conjunto público de azeite em EEM, acerto 1,00 sem valor). Quem não tem réplicas declara um grupo por
   arquivo, ou usa `--sem-preflight`.
+- **`dx` cujos arquivos não dizem a amostra no `##TITLE=`** recebe a mesma recusa; se só alguns não dizem, sai um
+  aviso com a contagem.
 
 ### CSV com cabeçalhos de eixo repetidos (2026-12-27)
 

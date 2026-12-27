@@ -112,3 +112,19 @@ def test_manchete_exploratoria_nao_diz_que_faltam_numeros(pt, trecho):
     leitura = Leitura("pca_variancia", "exploracao", "info", "t", "n", "c", "", "x", [])
     frase, _ = _manchete("resumo", [], [leitura], pt, "exploratorio")
     assert frase.startswith(trecho)
+
+
+@pytest.mark.parametrize("titulos,esperado", [(("minha", "minha"), "grupo_nao_declarado_dx"),
+                                             (("AND-01-02-2025_T1", "minha"), "grupo_parcial_dx"),
+                                             (("AND-01-02-2025_T1", "AND-03-02-2025_T1"), None)])
+def test_dx_sem_amostra_no_titulo_exige_grupo(tmp_path, pq, titulos, esperado):
+    from guaraci import assistente_regras as r
+    (tmp_path / "A").mkdir()
+    for i, t in enumerate(titulos):
+        (tmp_path / "A" / f"s{i}.dx").write_text(
+            f"##TITLE={t}\n##FIRSTX=4000\n##LASTX=10000\n##NPOINTS=3\n##XYDATA=(X++(Y..Y))\n4000 1 2 3\n##END=\n",
+            encoding="utf-8")
+    cfg = pq.Config()
+    cfg.mode, cfg.input_folder, cfg.group_file = "dx", str(tmp_path), ""
+    ids = {x.id for x in r.REGRAS if x.id.endswith("_dx") and x.quando(r.Caso(cfg=cfg))}
+    assert ids == ({esperado} if esperado else set())
