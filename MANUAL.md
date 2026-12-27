@@ -296,9 +296,9 @@ nomes amigáveis; internamente são identificados como N1/N2/N3.
   liberdade limitados (poucas réplicas físicas por espécie) — reportar só o
   valor pontual esconde essa incerteza. Cada LOD/LOQ vem acompanhado de um
   **intervalo de confiança** (95% por padrão, via qui-quadrado sobre a
-  variância pooled — conceito de reportar o limite de detecção como
-  intervalo, não número único, segue Allegrini e Olivieri, 2014, *Anal.
-  Chem.* 86(15):7858-7866) **e** da **faixa e desvio-padrão do próprio
+  variância pooled; é a incerteza da estimativa de ruído, uma construção
+  do GUARACI, e **não** o intervalo de LOD de Allegrini e Olivieri, 2014, que
+  inclui a alavancagem da amostra e o erro do método de referência) **e** da **faixa e desvio-padrão do próprio
   conjunto de validação** ao lado — um LOD pequeno não diz nada sozinho se
   o teor de validação variou pouco. Aparece no console, no
   `resumo_modelo.txt` e no `model_card.md` sempre junto do LOD/LOQ pontual,
