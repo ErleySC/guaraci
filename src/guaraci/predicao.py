@@ -1154,6 +1154,7 @@ def carregar_pasta_predicao(pasta: str) -> Tuple[List[Tuple[np.ndarray, np.ndarr
     if not arquivos:
         raise ValueError(f"Nenhum espectro (.dx, .spectrum, .txt, .csv) na pasta: {pasta}")
 
+    _dio._conferir_unidades_dx([a for a, _ in arquivos if a.lower().endswith(".dx")])  # noqa: SLF001 -- como no treino
     grupos: Dict[bytes, List[Tuple[np.ndarray, np.ndarray, Dict[str, Any]]]] = {}
     ignorados: List[Tuple[str, str]] = []
     for caminho, subpasta in arquivos:

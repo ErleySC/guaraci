@@ -167,6 +167,7 @@ suite de testes do `rainbow-api` -- ver
 from __future__ import annotations
 
 import struct
+import os
 from typing import Tuple
 
 import numpy as np
@@ -280,6 +281,10 @@ def parse_spc(filepath: str) -> Tuple[np.ndarray, np.ndarray]:
         subarquivo = spc_file[0]
     except (IndexError, KeyError) as e:
         raise ValueError(f"{filepath}: arquivo SPC sem nenhum subarquivo de dados") from e
+
+    if getattr(spc_file, "is_multifile", False) and len(spc_file) > 1:
+        print(f"[CAUTION] {os.path.basename(filepath)}: {len(spc_file)} espectros no mesmo arquivo; so' o 1o e' lido. "
+              f"Exporte um espectro por arquivo se os outros forem amostras.")
 
     X = np.asarray(subarquivo.x, dtype=float)
     Y = np.asarray(subarquivo.y, dtype=float)

@@ -427,6 +427,52 @@ def extract_dx_title(caminho: str) -> Optional[str]:
     return None
 
 
+_UNIDADES_Y = (("TRANSMIT", "transmitancia"), ("%T", "transmitancia"), ("REFLECT", "reflectancia"),
+               ("ABSORB", "absorbancia"), ("KUBELKA", "kubelka_munk"))
+_UNIDADES_X = (("1/CM", "cm-1"), ("CM-1", "cm-1"), ("CM^-1", "cm-1"), ("NANOMET", "nm"), ("MICROMET", "um"),
+               ("MICRON", "um"))
+
+
+def unidades_dx(caminho: str) -> Tuple[Optional[str], Optional[str]]:
+    """(unidade de X, grandeza de Y) declaradas em ##XUNITS= e ##YUNITS=; None quando ausente ou desconhecida."""
+    valores: Dict[str, str] = {}
+    try:
+        with open(caminho, "r", encoding="latin-1", errors="replace") as f:
+            for linha in f:
+                rotulo, valor = _rotulo_ldr(linha.strip())
+                if rotulo in ("XUNITS", "YUNITS"):
+                    valores[rotulo] = valor.upper().replace(" ", "")
+                elif rotulo in ("XYDATA", "XYPOINTS"):
+                    break
+    except OSError:
+        return None, None
+    y = valores.get("YUNITS", "")
+    x = valores.get("XUNITS", "")
+    y_norm = next((nome for chave, nome in _UNIDADES_Y if chave in y), "absorbancia" if y in ("A", "ABS") else None)
+    x_norm = next((nome for chave, nome in _UNIDADES_X if chave in x), "nm" if x == "NM" else None)
+    return x_norm, y_norm
+
+
+def _conferir_unidades_dx(arquivos: List[str]) -> None:
+    """Recusa pasta que mistura unidades declaradas: os numeros entravam na mesma matriz, sem aviso."""
+    achadas: Tuple[Dict[str, str], Dict[str, str]] = ({}, {})
+    for arq in arquivos:
+        for eixo, unidade in enumerate(unidades_dx(arq)):
+            if unidade:
+                achadas[eixo].setdefault(unidade, os.path.basename(arq))
+    for campo, vistas in zip(("##XUNITS=", "##YUNITS="), achadas):
+        if len(vistas) > 1:
+            lista = ", ".join(f"{u} (ex.: {a})" for u, a in sorted(vistas.items()))
+            raise ValueError(
+                f"Os arquivos .dx misturam unidades em {campo}: {lista}. Exporte todos na mesma unidade.")
+    x, y = (next(iter(v), None) for v in achadas)
+    if y in ("transmitancia", "reflectancia"):
+        print(f"[CAUTION] ##YUNITS= declara {y}: os valores entram como estao. Para converter em absorbancia, "
+              f"use sinal_entrada: {y}.")
+    if x in ("nm", "um"):
+        print(f"[CAUTION] ##XUNITS= declara {x}: a faixa (wn_min/wn_max) e' lida nessa unidade, nao em cm-1.")
+
+
 # =========================================================================
 #  Data loading
 # =========================================================================
@@ -1258,7 +1304,11 @@ def _decodificar_linha_asdf(s: str, SQZ: dict, DIF: dict, DUP: dict
     digits: List[int] = []
     while i < n:
         ch = s[i]; i += 1
-        if ch in SQZ:
+        if ch == "?":
+            _flush_asdf(y_raw, sign, digits, is_dif)
+            y_raw.append(float("nan"))
+            sign = 0
+        elif ch in SQZ:
             _flush_asdf(y_raw, sign, digits, is_dif)
             v = SQZ[ch]; sign = 1 if v >= 0 else -1
             digits = [abs(v)]; is_dif = False
@@ -1286,16 +1336,47 @@ def _decodificar_linha_asdf(s: str, SQZ: dict, DIF: dict, DUP: dict
 #: caracteres que so' existem na forma comprimida ASDF (SQZ/DIF/DUP). 'E'/'e' ficam de fora de proposito: tambem
 #: aparecem no expoente de um numero AFFN ("1.2E-03").
 _CHARS_ASDF = frozenset("@ABCDFGHIabcdfghi%JKLMNOPQRjklmnopqrSTUVWXYZs")
-_REGEX_AFFN = re.compile(r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
+_REGEX_AFFN = re.compile(r"\?|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
+
+
+def _num_affn(t: str) -> float:
+    """"?" e' o marcador de dado invalido do JCAMP-DX: vira NaN NO SEU LUGAR (antes era ignorado e todos os
+    pontos seguintes da linha andavam uma posicao)."""
+    return float("nan") if t == "?" else float(t)
+
+
+_VIRGULA_DECIMAL = re.compile(r"(?<=\d),(?=\d)")
+
+
+def _com_ponto_decimal(linhas: List[str], npoints: Optional[int], pares: bool) -> List[str]:
+    """JCAMP-DX exportado com virgula decimal ("1000 0,1 0,2"): a norma aceita a virgula como SEPARADOR, entao
+    "0,1" era lido como dois valores (0 e 1), sem aviso. O ##NPOINTS= decide: se lida como separador a contagem
+    nao fecha e lida como decimal fecha, e' decimal. Se nenhuma das duas fecha e ha' espaco separando os
+    numeros, a leitura e' ambigua e o arquivo e' recusado."""
+    if not any(_VIRGULA_DECIMAL.search(ln) and len(ln.split()) > 1 for ln in linhas):
+        return linhas
+    trocadas = [_VIRGULA_DECIMAL.sub(".", ln) for ln in linhas]
+
+    def _n_pontos(ls: List[str]) -> int:
+        conta = [len(_REGEX_AFFN.findall(ln)) for ln in ls]
+        return sum(conta) // 2 if pares else sum(max(c - 1, 0) for c in conta)
+
+    if npoints and _n_pontos(linhas) == npoints:
+        return linhas
+    if npoints and _n_pontos(trocadas) == npoints:
+        return trocadas
+    raise ValueError(
+        "numeros com virgula e contagem que nao fecha com ##NPOINTS=: nao ha' como saber se a virgula e' "
+        "decimal ou separador. Exporte o arquivo com ponto decimal.")
 
 
 def _decodificar_linha_affn(s: str) -> Tuple[Optional[float], List[float]]:
     """Linha AFFN/PAC '(X++(Y..Y))' -- numeros em texto separados por espaco, virgula ou sinal (JCAMP-DX 4.24,
     McDonald & Wilks 1988, Appl. Spectrosc. 42:151): o 1o e' a abscissa, os demais sao Y."""
     tokens = _REGEX_AFFN.findall(s)
-    if not tokens:
+    if not tokens or tokens[0] == "?":     # sem abscissa nao ha' onde colocar a linha
         return None, []
-    return float(tokens[0]), [float(t) for t in tokens[1:]]
+    return _num_affn(tokens[0]), [_num_affn(t) for t in tokens[1:]]
 
 
 
@@ -1382,8 +1463,13 @@ def parse_dx(filepath):
     # Forma dos dados: ASDF comprimido (SQZ/DIF/DUP, ex. export do OPUS) ou AFFN/PAC em texto (OMNIC, Spectrum,
     # WiRE, LabSpec...). Antes so' o ASDF era lido: um .dx AFFN virava um espectro todo NaN, sem erro no parser.
     asdf = any(ch in _CHARS_ASDF for s in linhas_dados for ch in s)
+    if not asdf:
+        try:
+            linhas_dados = _com_ponto_decimal(linhas_dados, npoints, pares_xy)
+        except ValueError as e:
+            raise ValueError(f"{nome_arq_dx}: {e}") from e
     if pares_xy and not asdf:
-        nums = [float(t) for s in linhas_dados for t in _REGEX_AFFN.findall(s)]
+        nums = [_num_affn(t) for s in linhas_dados for t in _REGEX_AFFN.findall(s)]
         if len(nums) < 4 or len(nums) % 2:
             raise ValueError(f"{os.path.basename(filepath)}: ##XYPOINTS=(XY..XY) sem pares x,y completos")
         return (np.asarray(nums[0::2], dtype=float) * xfactor, np.asarray(nums[1::2], dtype=float) * yfactor)
@@ -1403,8 +1489,20 @@ def parse_dx(filepath):
         # servem so' de conferencia. Os arquivos de gas do NIST (AFFN, 6 valores por linha) trazem os rotulos de todas
         # as linhas a partir da 2a deslocados em um ponto; ancorar por eles perdia ate' um ponto por linha e
         # distorcia o espectro. Com a contagem diferente de NPOINTS, o ancoramento abaixo continua valendo.
-        if validas and sum(len(yr) for _xc, yr in validas) == npoints:
-            Y[:] = np.fromiter((v for _xc, yr in validas for v in yr), dtype=float, count=npoints) * yfactor
+        # Forma DIF: cada linha repete no inicio o ultimo valor da anterior (checagem de Y). Sem essa repeticao a
+        # contagem fecha com NPOINTS e a ordem vale. Ancorar pelo rotulo de abscissa errava um ponto quando ele
+        # vinha arredondado (SPECFILE.DX dos testes oficiais jcamp-dx.org: 732 de 1801 pontos deslocados, sem aviso).
+        em_ordem = [v for _xc, yr in validas for v in yr]
+        if len(em_ordem) != npoints:
+            sem_repeticao: List[float] = []
+            for _xc, yr in validas:
+                sem_repeticao.extend(yr[1:] if sem_repeticao and yr[0] == sem_repeticao[-1] else yr)
+            em_ordem = sem_repeticao
+            # linha final com um unico valor que sobra da contagem: e' so' checagem, nao ponto do espectro
+            if len(em_ordem) == npoints + 1 and len(validas[-1][1]) == 1:
+                em_ordem = em_ordem[:-1]
+        if validas and len(em_ordem) == npoints:
+            Y[:] = np.asarray(em_ordem, dtype=float) * yfactor
         else:
             for x_check, y_raw in validas:
                 x_real = x_check * xfactor
@@ -1451,9 +1549,9 @@ def parse_dx(filepath):
         x_check, y_raw = _decodificar(s)
         if x_check is None:
             continue
-        x_first = x_check * xfactor
-        for yr in y_raw:
-            x_all.append(x_first); y_all.append(yr * yfactor)
+        x_linha = x_check * xfactor
+        for y_um in y_raw:
+            x_all.append(x_linha); y_all.append(y_um * yfactor)
     if y_all and firstx is not None and lastx is not None:
         x_arr = np.linspace(firstx, lastx, len(y_all))
     else:
@@ -1461,8 +1559,34 @@ def parse_dx(filepath):
     return np.asarray(x_arr, dtype=float), np.array(y_all, dtype=float)
 
 
-_REGEX_FLOAT = re.compile(r"[-+]?\d+[.,]?\d*(?:[eE][-+]?\d+)?")
 _REGEX_CONC  = re.compile(r"(\d+[.,]?\d*)\s*%")
+
+
+_NUMERO = r"[-+]?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:[eE][-+]?\d+)?"
+_REGEX_NUMERO = re.compile(_NUMERO)
+_REGEX_MILHAR = re.compile(r"[-+]?\d{1,3}(?:,\d{3})+\.\d*")
+
+
+def _campos_da_linha(linha: str, ponto_no_arquivo: bool, nome: str) -> List[str]:
+    """Separa uma linha em campos. Tabulacao e ";" separam sempre (a virgula dentro deles e' decimal); depois
+    espaco; so' quando a linha inteira e' um bloco sem espaco a virgula e' candidata a separador. Antes uma
+    expressao regular juntava "4000,0.512" em "4000,0" e "512": o y saia 1000 vezes maior, sem aviso."""
+    s = linha.strip().replace('"', "")
+    if "\t" in s or ";" in s:
+        return [c.strip() for c in re.split(r"[\t;]", s) if c.strip()]
+    partes = s.split()
+    if len(partes) > 1:
+        return [c.rstrip(",") for c in partes if c.rstrip(",")]
+    campos = s.split(",")
+    if len(campos) < 2:
+        return campos
+    if ponto_no_arquivo or len(campos) == 2:
+        return [c for c in campos if c]
+    if all(_REGEX_NUMERO.fullmatch(c) for c in campos if c):
+        raise ValueError(
+            f"{nome}: a linha '{s[:40]}' usa virgula sem deixar claro se ela e' decimal ou separador. "
+            f"Exporte com ponto decimal, ou separe as colunas por tabulacao ou ';'.")
+    return campos
 
 
 def parse_spectrum(filepath):
@@ -1504,14 +1628,25 @@ def parse_spectrum(filepath):
 
     x_list: List[float] = []
     y_list: List[float] = []
-    with open(filepath, "r", errors="ignore") as f:
-        for line in f:
-            tokens = _REGEX_FLOAT.findall(line)
-            if len(tokens) < 2:
-                continue
-            # _REGEX_FLOAT so' casa texto que float() aceita (ex.: "5,e3" -> "5.e3")
-            x_list.append(float(tokens[0].replace(",", ".")))
-            y_list.append(float(tokens[1].replace(",", ".")))
+    nome = os.path.basename(filepath)
+    with open(filepath, "r", encoding="utf-8-sig", errors="ignore") as f:
+        linhas = f.read().splitlines()
+    # ha' ponto decimal nos dados? (so' linhas que comecam por numero; data "27.12.2026" no cabecalho nao conta)
+    ponto = any(re.match(r"\s*[-+]?\d*\.\d+(?![.\d])", ln) or re.match(r"\s*[^,;\s]+[,;\s]\s*[-+]?\d*\.\d+(?![.\d])", ln)
+                for ln in linhas)
+    for line in linhas:
+        if not line.lstrip().lstrip('"')[:1] or line.lstrip().lstrip('"')[0] not in "+-.,0123456789":
+            continue                      # cabecalho: linha de dado comeca por numero
+        campos = _campos_da_linha(line, ponto, nome)
+        if len(campos) < 2:
+            continue
+        if _REGEX_MILHAR.fullmatch(campos[0]) or _REGEX_MILHAR.fullmatch(campos[1]):
+            raise ValueError(
+                f"{nome}: numeros com separador de milhar ('{line.strip()[:40]}'). Exporte sem separador de milhar.")
+        if not (_REGEX_NUMERO.fullmatch(campos[0]) and _REGEX_NUMERO.fullmatch(campos[1])):
+            continue
+        x_list.append(float(campos[0].replace(",", ".")))
+        y_list.append(float(campos[1].replace(",", ".")))
     return np.array(x_list, dtype=float), np.array(y_list, dtype=float)
 
 
@@ -1919,6 +2054,8 @@ def load_dx(pasta: str, class_part: int = 0,
           f"(parser={parser.__name__})")
 
     pode_parse_title = use_parse_title and ext_usada == ".dx"
+    if ext_usada == ".dx":
+        _conferir_unidades_dx([a for a, _ in arquivos])
 
     espectros: List[Tuple[np.ndarray, np.ndarray]] = []
     rotulos: List[str] = []

@@ -141,6 +141,15 @@ def test_pasta_dx_le_referencia_do_titulo_e_avisa_arquivo_ruim(tmp_path):
     assert pd.isna(meta.loc[1, "teor_referencia"])
 
 
+def test_pasta_dx_com_unidades_misturadas_e_recusada_como_no_treino(tmp_path):
+    for nome, unidade in (("a.dx", "ABSORBANCE"), ("b.dx", "TRANSMITTANCE")):
+        _escrever_dx(tmp_path / nome, nome, ESPECIE["A"])
+        texto = (tmp_path / nome).read_text(encoding="ascii")
+        (tmp_path / nome).write_text(texto.replace("##XFACTOR", f"##YUNITS={unidade}\n##XFACTOR"), encoding="ascii")
+    with pytest.raises(ValueError, match="misturam unidades"):
+        P.carregar_pasta_predicao(str(tmp_path))
+
+
 def test_pasta_sem_espectro_ou_so_com_arquivo_ruim_e_recusada(tmp_path):
     with pytest.raises(ValueError, match="Nenhum espectro"):
         P.carregar_pasta_predicao(str(tmp_path))
