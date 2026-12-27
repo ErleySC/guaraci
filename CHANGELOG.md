@@ -23,6 +23,16 @@ Primeira versão com etiqueta nunca movida e a primeira pensada para Release com
 Muda número em dois casos, ambos descritos abaixo: conjuntos escolhidos por **DUPLEX** e execuções com CSV **sem**
 `coluna_grupo`, que agora são recusadas no pré-voo. O Python mínimo continua 3.11.
 
+### Três defeitos achados com conjuntos públicos (também na v1.0.0)
+
+- Eixo gravado arredondado (428, 429, 431...) era lido como dezenas de lacunas e a derivada saía errada sem aviso
+  (num conjunto de fermentação, erro de validação 10,75 contra 2,60 com o eixo regular). Quem rodou derivada num eixo
+  assim deve refazer.
+- Poucos picos muito altos faziam a linha de base ser lida como saturação e todos os espectros serem removidos.
+- MIR de 600 a 4000 cm⁻¹ na configuração padrão sobrava com uma variável; agora usa o eixo inteiro.
+
+Limitação conhecida, não corrigida: com cerca de 2.000 amostras a execução não termina em tempo útil.
+
 ### CSV com cabeçalhos de eixo repetidos (2026-12-27)
 
 - **Agora é recusado, dizendo quais colunas.** Antes o programa terminava normalmente com o eixo errado: `40, 40` virava

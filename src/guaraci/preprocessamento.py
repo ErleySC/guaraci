@@ -73,6 +73,24 @@ class SNV(BaseEstimator, TransformerMixin):
         return (X - mu) / sd
 
 
+def _folga_de_arredondamento(e: np.ndarray, d: np.ndarray) -> float:
+    """Um eixo gravado arredondado (428, 429, 431...) alterna passos de 1 e 2 sem ter buraco nenhum.
+    Se os passos normais variam e o eixo e' multiplo de uma casa decimal, um passo dessa casa a mais
+    e' arredondamento, nao lacuna. Eixo de passo exato: folga zero."""
+    passos = d[d > 0]
+    if not passos.size:
+        return 0.0
+    normais = passos[passos <= 3 * np.median(passos)]
+    mediana = np.median(normais)
+    if np.sum(np.abs(normais - mediana) > 1e-6 * mediana) < 3:    # um ou outro passo diferente e' lacuna
+        return 0.0
+    for casas in range(5):
+        escala = e * 10 ** casas
+        if np.allclose(escala, np.round(escala), rtol=0.0, atol=1e-6):
+            return 10.0 ** -casas
+    return 0.0
+
+
 def segmentos_do_eixo(eixo, razao: float = 1.5) -> Optional[Tuple[int, ...]]:
     """Comprimentos dos trechos CONTIGUOS do eixo (None = um trecho so').
 
@@ -84,11 +102,12 @@ def segmentos_do_eixo(eixo, razao: float = 1.5) -> Optional[Tuple[int, ...]]:
     if e.size < 3 or not np.all(np.isfinite(e)):
         return None
     d = np.abs(np.diff(e))
+    folga = _folga_de_arredondamento(e, d)
     cortes = []
     for i in range(d.size):
         viz = np.concatenate([d[max(0, i - 2):i], d[i + 1:i + 3]])
         viz = viz[viz > 0]
-        if viz.size and d[i] > razao * float(np.median(viz)):
+        if viz.size and d[i] > razao * float(np.median(viz)) + folga:
             cortes.append(i + 1)
     if not cortes:
         return None

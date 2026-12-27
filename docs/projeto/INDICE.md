@@ -120,6 +120,8 @@ Todo documento versionado aparece uma vez, no destino a que pertence (menos os `
 | [`docs/qualidade/mutacao/selecao_variaveis__508.json`](../qualidade/mutacao/selecao_variaveis__508.json) | Resultado do teste de mutação de `selecao_variaveis.py`, linhas 508 (para `mutacao_linhas_alteradas.md`). |
 | [`docs/qualidade/mutacao_linhas_alteradas.md`](../qualidade/mutacao_linhas_alteradas.md) | Teste de mutação nas linhas alteradas desde a última verificação completa: mortos, sobreviventes classificados e módulos não executados (gerado). |
 | [`docs/qualidade/nucleo_congelado.json`](../qualidade/nucleo_congelado.json) | Manifesto do núcleo que produz ou valida um número, com o SHA-256 de cada arquivo. |
+| [`docs/qualidade/nucleo_congelado.json`](../qualidade/nucleo_congelado.json) | Manifesto do núcleo que produz ou valida um número, com o SHA-256 de cada arquivo. |
+| [`docs/qualidade/nucleo_congelado.json`](../qualidade/nucleo_congelado.json) | Manifesto do núcleo que produz ou valida um número, com o SHA-256 de cada arquivo. |
 | [`docs/qualidade/politicas_anova_simulacao.json`](../qualidade/politicas_anova_simulacao.json) | Dados da simulação das políticas do ANOVA. |
 | [`docs/qualidade/politicas_anova_simulacao.md`](../qualidade/politicas_anova_simulacao.md) | Simulação das políticas de comparação múltipla do ANOVA: erro tipo I e poder. |
 | [`docs/qualidade/rodada_local_formatos_reais.json`](../qualidade/rodada_local_formatos_reais.json) | Registro (sem arquivos) da rodada local dos leitores contra arquivos reais de fabricante: contagens e hash. |
