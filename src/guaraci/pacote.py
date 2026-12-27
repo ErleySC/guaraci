@@ -32,7 +32,7 @@ __all__ = ["criar_pacote", "conferir_pacote", "executar", "ErroPacote"]
 
 NOME_METADADOS = "ro-crate-metadata.json"
 _ESPEC_ELN = "https://purl.org/elnconsortium/eln-spec/1.2+20260923"
-_REPOSITORIO = "https://github.com/ErleySC/guaraci"
+_PROGRAMA = "#guaraci"                # sem URL: o endereco do repositorio so' aparece nos lugares de contato
 _TIPOS = {".md": "text/markdown", ".yaml": "application/yaml", ".yml": "application/yaml",
           ".joblib": "application/octet-stream", ".json": "application/json", ".csv": "text/csv"}
 
@@ -120,9 +120,9 @@ def criar_pacote(pasta: str, destino: str = "", dados: str = "") -> str:
     grafo = [
         {"@id": NOME_METADADOS, "@type": "CreativeWork", "about": {"@id": "./"},
          "conformsTo": {"@id": "https://w3id.org/ro/crate/1.2"}, "dateCreated": agora,
-         "sdPublisher": {"@id": _REPOSITORIO}},
+         "sdPublisher": {"@id": _PROGRAMA}},
         raiz,
-        {"@id": _REPOSITORIO, "@type": "Organization", "name": "GUARACI", "url": _REPOSITORIO},
+        {"@id": _PROGRAMA, "@type": "Organization", "name": "GUARACI"},
         {"@id": "#sem-licenca", "@type": "CreativeWork", "name": "Sem licenca declarada",
          "description": "O dono dos dados nao declarou licenca de reuso."},
         *[{"@id": f"#{i}", "@type": "PropertyValue", "propertyID": i, "name": n, "value": v}
