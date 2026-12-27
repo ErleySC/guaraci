@@ -118,3 +118,30 @@ def test_spa_vira_jcamp_com_os_mesmos_numeros(tmp_path):
     X, Y = parse_dx(ok[0][1])
     np.testing.assert_array_equal(Y, y.astype(float))
     assert X[0] == pytest.approx(3999.703125) and X[-1] == pytest.approx(649.903564453125)
+
+
+def test_medidas_com_o_mesmo_nome_nao_se_sobrescrevem(tmp_path, monkeypatch):
+    from guaraci import jcamp_escrita
+
+    def ler(caminho):
+        v = 1.0 if caminho.endswith("0") else 2.0
+        return [1.0, 2.0, 3.0], [v, v, v]
+
+    monkeypatch.setattr(jcamp_escrita, "_leitores",
+                        lambda: {"opus": (ler, None), "spa": (ler, (".spa",))})
+    ent = tmp_path / "ent"
+    ent.mkdir()
+    (ent / "amostra.0").write_bytes(b"a")
+    (ent / "amostra.1").write_bytes(b"b")
+    ok, falhas = jcamp_escrita.converter_pasta(str(ent), str(tmp_path / "opus"), "opus", sobrescrever=True)
+    assert not falhas
+    assert sorted(p.name for p in (tmp_path / "opus").iterdir()) == ["amostra.0.jdx", "amostra.1.jdx"]
+
+    dois = tmp_path / "dois"
+    dois.mkdir()
+    (dois / "m.SPA").write_bytes(b"a")
+    (dois / "m.spa").write_bytes(b"b")
+    if len(list(dois.iterdir())) < 2:  # sistema de arquivos sem distincao de caixa
+        return
+    ok, falhas = jcamp_escrita.converter_pasta(str(dois), str(tmp_path / "spa"), "spa", sobrescrever=True)
+    assert len(ok) == 1 and len(falhas) == 1

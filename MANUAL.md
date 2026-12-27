@@ -1851,7 +1851,7 @@ a ele (`+` mostra todas).
 - `guaraci jcamp ENTRADA SAIDA --modo {sp,spa,spc,opus} [--unidade-x 1/CM] [--unidade-y ABSORBANCE]
   [--tipo "INFRARED SPECTRUM"] [--origem TEXTO] [--dono TEXTO] [--sobrescrever]`: converte cada arquivo de
   instrumento da pasta (e das subpastas, mantendo a estrutura) em um `.jdx` JCAMP-DX 4.24, o formato aberto que
-  repositórios de dados de química aceitam. Os números saem sem arredondar (ler o `.jdx` de volta dá os mesmos
+  repositórios de dados de química aceitam. No modo `opus` o nome guarda a extensão numérica (`amostra.0.jdx`). Os números saem sem arredondar (ler o `.jdx` de volta dá os mesmos
   valores, bit a bit; conferido com o leitor do GUARACI e com o do `nmrglue`, e nos 83 espectros `.spa` reais da
   seção 4). O leitor não informa a unidade: sem `--unidade-y` o arquivo diz `ARBITRARY UNITS` e o comando avisa.
   Eixo uniforme sai em `##XYDATA=(X++(Y..Y))`, não uniforme em `##XYPOINTS`; NaN/Inf é recusado. Um arquivo que o

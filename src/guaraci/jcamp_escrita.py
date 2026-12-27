@@ -29,7 +29,7 @@ from __future__ import annotations
 
 import os
 import unicodedata
-from typing import Callable, Dict, List, Optional, Sequence, Tuple
+from typing import Callable, Dict, List, Optional, Sequence, Set, Tuple
 
 import numpy as np
 
@@ -131,6 +131,10 @@ def converter_pasta(entrada: str, saida: str, modo: str, *, sobrescrever: bool =
     """Converte cada arquivo de `entrada` (e subpastas) lido pelo leitor do `modo` para um `.jdx` em `saida`, na mesma
     estrutura de subpastas. Devolve `(convertidos, falhas)`: listas de `(origem, destino)` e de `(origem, motivo)`.
 
+    O nome do `.jdx` e' o do arquivo sem a extensao; no modo `opus`, em que a extensao numera a medida (`amostra.0`,
+    `amostra.1`), o nome inteiro (`amostra.0.jdx`). Dois arquivos que dariam o mesmo `.jdx` viram um convertido e uma
+    falha, mesmo com `sobrescrever`: uma medida nunca grava por cima de outra.
+
     Um arquivo que o leitor recusa vira falha com o motivo; os outros seguem (mesma disciplina dos leitores de pasta).
     Sem `sobrescrever`, um `.jdx` que ja existe vira falha, nunca e' apagado. `kw` vai para `texto_jcamp`."""
     leitores = _leitores()
@@ -146,14 +150,19 @@ def converter_pasta(entrada: str, saida: str, modo: str, *, sobrescrever: bool =
     from guaraci.config import __version__
     from guaraci.versao_build import texto_commit
     versao = f"{__version__} {texto_commit('EN')}"
+    gravados: Set[str] = set()
     for raiz, pastas, arquivos in os.walk(ent):
         pastas[:] = sorted(p for p in pastas if os.path.abspath(os.path.join(raiz, p)) != sai)
         for nome in sorted(arquivos):
             if extensoes is not None and os.path.splitext(nome)[1].lower() not in extensoes:
                 continue
             origem = os.path.join(raiz, nome)
-            destino = os.path.join(sai, os.path.relpath(raiz, ent), os.path.splitext(nome)[0] + ".jdx")
+            base = nome if extensoes is None else os.path.splitext(nome)[0]
+            destino = os.path.join(sai, os.path.relpath(raiz, ent), base + ".jdx")
             destino = os.path.normpath(destino)
+            if os.path.normcase(destino) in gravados:
+                falhas.append((origem, f"{destino} ja foi gravado a partir de outro arquivo de mesmo nome"))
+                continue
             if os.path.exists(destino) and not sobrescrever:
                 falhas.append((origem, f"{destino} ja existe (use --sobrescrever)"))
                 continue
@@ -167,6 +176,7 @@ def converter_pasta(entrada: str, saida: str, modo: str, *, sobrescrever: bool =
             except (ValueError, OSError) as e:
                 falhas.append((origem, str(e)))
                 continue
+            gravados.add(os.path.normcase(destino))
             convertidos.append((origem, destino))
     return convertidos, falhas
 
