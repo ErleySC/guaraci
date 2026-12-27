@@ -13,6 +13,16 @@ Primeira versão com etiqueta nunca movida e a primeira pensada para Release com
 Muda número em dois casos, ambos descritos abaixo: conjuntos escolhidos por **DUPLEX** e execuções com CSV **sem**
 `coluna_grupo`, que agora são recusadas no pré-voo. O Python mínimo continua 3.11.
 
+### Relatórios citam só o que foi calculado (2026-12-26)
+
+Nenhum número muda; muda o texto dos relatórios.
+- LOD/LOQ: deixa de atribuir o intervalo a Allegrini & Olivieri (2014). A fórmula deles (alavancagem da amostra e
+  erro de referência) não é usada; o intervalo é a incerteza da estimativa do ruído de réplica.
+- Modelo LaTeX: não afirma mais OPLS-DA, DD-SIMCA ou "comparação de pipelines" que não rodaram, nem "poder
+  discriminante significativo" ou "desempenho satisfatório"; a escolha de VLs deixa de citar Chong & Jun (artigo
+  do VIP). Bibliografia só com o que o texto cita.
+- PDF e Word: a lista de referências e a capa só trazem os métodos que a execução rodou.
+
 ### Pré-interpretação dos resultados (2026-12-26)
 
 Nenhum número do modelo muda; a rodada grava dois arquivos a mais.

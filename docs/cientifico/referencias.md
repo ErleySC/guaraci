@@ -131,7 +131,7 @@
 | Wang (1991), multivariate instrument standardization | `10.1021/ac00023a016` | 2026-09-25 contra Crossref | `MANUAL.md`, `paper/paper.bib`, `src/guaraci/catalogo_referencias.py`, `src/guaraci/dados_docs/manual.md` e mais 1 |
 | Wehrens (2016), improved batch correction in untargeted ms | `10.1007/s11306-016-1015-8` | 2026-09-25 contra Crossref | `src/guaraci/catalogo_referencias.py` |
 | Westad (2015), validation of chemometric models a tutorial | `10.1016/j.aca.2015.06.056` | 2026-09-25 contra Crossref | `docs/projeto/roteiro_v1_1.md`, `src/guaraci/assistente_regras.py`, `src/guaraci/catalogo_referencias.py` |
-| Westerhuis (2008), assessment of plsda cross validation | `10.1007/s11306-007-0099-6` | 2026-09-25 contra Crossref | `src/guaraci/avaliacao_modelos.py`, `src/guaraci/catalogo_referencias.py`, `src/guaraci/validacao_estatistica.py` |
+| Westerhuis (2008), assessment of plsda cross validation | `10.1007/s11306-007-0099-6` | 2026-09-25 contra Crossref | `src/guaraci/avaliacao_modelos.py`, `src/guaraci/catalogo_referencias.py`, `src/guaraci/reports.py`, `src/guaraci/validacao_estatistica.py` |
 | Whitaker (2018), a simple algorithm for despiking raman spectra | `10.1016/j.chemolab.2018.06.009` | 2026-10-16 contra Crossref via api.crossref.org | `CHANGELOG.md`, `src/guaraci/catalogo_referencias.py`, `src/guaraci/preprocessamento.py` |
 | Wilkinson (2016), fair guiding principles | `10.1038/sdata.2016.18` | 2026-10-06 contra Crossref | `docs/projeto/roteiro_v1_1.md` |
 | Williams (2014), the i rpd i statistic a | `10.1255/nirn.1419` | 2026-09-25 contra Crossref | `src/guaraci/catalogo_referencias.py`, `src/guaraci/chemometric_stats.py` |

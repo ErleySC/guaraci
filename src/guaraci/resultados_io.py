@@ -664,8 +664,8 @@ def append_regression_summary(
                 f"{_fmt(t.get('lod'), 2):>7s} {_fmt(t.get('loq'), 2):>7s} "
                 f"{_fmtg(t.get('sensibilidade')):>7s} "
                 f"{_fmt(t.get('seletividade_media'), 3):>6s}")
-            # Bloco 12: LOD/LOQ nunca isolado -- IC (Allegrini & Olivieri
-            # 2014, ver chemometric_stats.regression_figures_of_merit) +
+            # Bloco 12: LOD/LOQ nunca isolado -- IC do ruido (construcao do GUARACI,
+            # ver chemometric_stats.regression_figures_of_merit) +
             # faixa/desvio-padrao do conjunto de VALIDACAO logo abaixo.
             _lod = t.get("lod")
             if t.get("lod_ic_baixo") is not None and isinstance(_lod, (int, float, np.number)) \
@@ -1556,8 +1556,8 @@ def append_regression_model_card(
                 return base
             _conf = t.get("lod_ic_confianca")
             _conf_txt = f"{_conf * 100:.0f}%" if _conf is not None else "?"
-            # Bloco 12: LOD/LOQ nunca isolado -- IC (Allegrini & Olivieri
-            # 2014) + faixa/desvio-padrao do conjunto de VALIDACAO juntos.
+            # Bloco 12: LOD/LOQ nunca isolado -- IC do ruido (construcao do GUARACI,
+            # 2014 nao e' esta formula) + faixa/desvio-padrao da VALIDACAO juntos.
             return (f"{base} | {T('IC', 'CI')}({_conf_txt})=[{_fmt(t.get('lod_ic_baixo'), 2)}-"
                     f"{_fmt(t.get('lod_ic_alto'), 2)}]/"
                     f"[{_fmt(t.get('loq_ic_baixo'), 2)}-"
@@ -1567,11 +1567,11 @@ def append_regression_model_card(
                     f"({T('DP', 'SD')}={_fmt(t.get('validacao_teor_dp'), 2)})")
 
         linhas += ["", T("**Figuras de merito por especie "
-                         "(Valderrama, Braga & Poppi, 2009; IC do LOD/LOQ: "
-                         "Allegrini & Olivieri, 2014):**",
+                         "(Valderrama, Braga & Poppi, 2009). LOD/LOQ so' com o ruido de replica, sem "
+                         "alavancagem nem erro de referencia; o IC e' a incerteza desse ruido:**",
                          "**Figures of merit per species "
-                         "(Valderrama, Braga & Poppi, 2009; LOD/LOQ CI: "
-                         "Allegrini & Olivieri, 2014):**"), "",
+                         "(Valderrama, Braga & Poppi, 2009). LOD/LOQ from replicate noise only, without "
+                         "leverage or reference error; the CI is the uncertainty of that noise:**"), "",
                    _md_tabela([
                        (str(t.get("especie", "")), _linha_especie(t))
                        for t in tabela_especie

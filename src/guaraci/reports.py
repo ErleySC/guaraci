@@ -9,6 +9,7 @@ A UI (app_quimiometria.py) apenas as chama e envolve o resultado em
 """
 from __future__ import annotations
 
+import glob
 import io
 import logging
 import os
@@ -114,10 +115,11 @@ def _criterios_quantificacao() -> List[str]:
            "R2cv and RMSECV only hold with validation grouped by physical sample; otherwise replicates of the "
            "same sample in training and test inflate both."),
         _T("LOD/LOQ calculados só com o ruído de réplica podem ficar abaixo do RMSEP: nesse caso use o RMSEP "
-           "como piso do que o modelo distingue (Valderrama, Braga & Poppi, 2009; Allegrini & Olivieri, 2014).",
+           "como piso do que o modelo distingue. Esses LOD/LOQ não incluem a alavancagem da amostra nem o erro do "
+           "método de referência.",
            "LOD/LOQ computed from replicate noise alone can fall below the RMSEP: in that case use the RMSEP "
-           "as the floor of what the model can tell apart (Valderrama, Braga & Poppi, 2009; "
-           "Allegrini & Olivieri, 2014)."),
+           "as the floor of what the model can tell apart. These LOD/LOQ include neither sample leverage nor "
+           "the error of the reference method."),
         _T("RPD, quando presente, só vale com a faixa de uso ao lado, e essa faixa é convenção de NIR agrícola, "
            "não regra geral; intervalo de predição só com grupos de validação suficientes (mínimo 19 para "
            "alpha = 0,05).",
@@ -125,6 +127,41 @@ def _criterios_quantificacao() -> List[str]:
            "agricultural-NIR convention, not a general rule; prediction interval only with enough validation "
            "groups (minimum 19 for alpha = 0.05)."),
     ]
+
+
+def _metodos_executados(resumo_raw: str, pasta: str) -> Dict[str, bool]:
+    """Quais metodos ESTA execucao rodou, lido do resumo e dos arquivos gravados. E' o que decide
+    quais referencias (e frases de metodo) um relatorio pode trazer: nada se cita sem ter sido calculado."""
+    nomes = [os.path.basename(f).lower() for f in glob.glob(os.path.join(glob.escape(pasta), "**", "*"), recursive=True)]
+    return {
+        "opls": "OPLS-DA n_ortho" in resumo_raw,
+        "ddsimca": "DD-SIMCA n_" in resumo_raw,
+        "cv_anova": "CV-ANOVA" in resumo_raw,
+        "bca": "BCa" in resumo_raw,
+        "t2": "Hotelling" in resumo_raw,
+        "vip": any("vip" in n for n in nomes),
+        "sr": any("selectivity" in n for n in nomes),
+        "permutacao": bool(re.search(r"(Permutacoes validas|Valid permutations|Permutation n_validos)\s*:\s*[1-9]", resumo_raw)),
+    }
+
+
+def _so_bibitens_citados(tex: str) -> str:
+    """Remove do thebibliography as entradas que o texto nao cita."""
+    ini, fim = tex.find("\\begin{thebibliography}"), tex.find("\\end{thebibliography}")
+    if ini < 0 or fim < 0:
+        return tex
+    citadas = {c.strip() for m in re.finditer(r"\\cite[tp]?\{([^}]*)\}", tex) for c in m.group(1).split(",")}
+    cabeca, *itens = tex[ini:fim].split("\\bibitem{")
+    mantidos = "".join("\\bibitem{" + i for i in itens if i.split("}", 1)[0] in citadas)
+    return tex[:ini] + cabeca + mantidos + tex[fim:]
+
+
+def _filtrar_refs(refs: List[str], resumo_raw: str, pasta: str) -> List[str]:
+    """Tira da lista de referencias de um relatorio o que a execucao nao calculou."""
+    ex = _metodos_executados(resumo_raw, pasta)
+    exige = {"Bylesjo": "opls", "Pomerantsev": "ddsimca", "Eriksson": "cv_anova", "Efron": "bca",
+             "Tracy": "t2", "Chong": "vip", "Rajalahti": "sr"}
+    return [r for r in refs if ex.get(exige.get(r.split(",")[0], ""), True)]
 
 
 #: referencias citadas pelo sumario de quantificacao (sem DOI quando nao ha certeza do numero).
@@ -137,8 +174,6 @@ _REFS_MULTIELEMENTAR_EXTRA = [
 ]
 
 _REFS_QUANTIFICACAO = [
-    "Allegrini, F. & Olivieri, A.C. (2014) IUPAC-consistent approach to the limit of detection in partial "
-    "least-squares calibration. Anal. Chem. 86(15):7858-7866.",
     "Rinnan, A. et al. (2009) Review of the most common pre-processing techniques for near-infrared spectra. "
     "TrAC Trends Anal. Chem. 28(10):1201-1222. doi:10.1016/j.trac.2009.07.007",
     "Valderrama, P., Braga, J.W.B. & Poppi, R.J. (2009) Estado da arte de figuras de merito em calibracao "
@@ -1296,7 +1331,8 @@ def generate_pdf_report(pasta: str, projeto: Dict,
     pdf.set_font("Helvetica", "", 13)
     pdf.set_xy(15, 30)
     pdf.cell(0, 8, "PLS-R  |  PCA" if sumario["modo"] == MODO_QUANTIFICACAO
-             else "PLS-DA  |  PCA  |  OPLS-DA  |  DD-SIMCA", align="C")
+             else "  |  ".join(["PLS-DA", "PCA"] + [n for n, k in (("OPLS-DA", "opls"), ("DD-SIMCA", "ddsimca"))
+                                            if _metodos_executados(resumo_raw, pasta)[k]]), align="C")
 
     pdf.set_text_color(0, 0, 0)
     pdf.set_xy(15, 65)
@@ -1555,6 +1591,7 @@ def generate_pdf_report(pasta: str, projeto: Dict,
     ]
     if sumario["modo"] == MODO_QUANTIFICACAO:
         refs = _REFS_QUANTIFICACAO
+    refs = _filtrar_refs(refs, resumo_raw, pasta)
     if icp:   # autoscaling de uma tabela de elementos nao e' o pre-processamento NIR de Rinnan
         refs = [r for r in refs if not r.startswith("Rinnan")] + _REFS_MULTIELEMENTAR_EXTRA
     for i, ref in enumerate(refs, 1):
@@ -1752,6 +1789,7 @@ def generate_word_report(pasta: str, projeto: Dict,
     ]
     if sumario["modo"] == MODO_QUANTIFICACAO:
         refs = _REFS_QUANTIFICACAO
+    refs = _filtrar_refs(refs, resumo_raw, pasta)
     if icp:
         refs = [r for r in refs if not r.startswith("Rinnan")] + _REFS_MULTIELEMENTAR_EXTRA
     for i, ref in enumerate(refs, 1):
@@ -2096,11 +2134,11 @@ def generate_latex_template(pasta: str, projeto: Dict) -> bytes:
             f"selecionadas por validacao cruzada agrupada "
             f"({_esc(met['cv_label'])}, agrupando as replicas tecnicas pelo "
             f"ponto de amostragem fisico para evitar vazamento de dados) "
-            f"\\citep{{chong2005}}",
+            f"\\citep{{wold1978}}",
             f"selected by group-aware cross-validation "
             f"({_esc(met['cv_label'])}, grouping technical replicates by "
             f"physical sampling point to prevent data leakage) "
-            f"\\citep{{chong2005}}")
+            f"\\citep{{wold1978}}")
     elif met["group_aware"].strip().lower() == "nao":
         frase_validacao = T(
             f"selecionadas por {_esc(met['cv_label'])}. "
@@ -2145,8 +2183,32 @@ def generate_latex_template(pasta: str, projeto: Dict) -> bytes:
     ]
     tabela = "\n".join(linhas_met)
     # Barra invertida nao pode ficar dentro de expressao de f-string no Python 3.11.
-    cite_rinnan_en = "" if icp else " according to \\citet{rinnan2009}"
-    cite_rinnan_pt = "" if icp else ", conforme \\citet{rinnan2009}"
+    cite_rinnan = "" if icp else " \\citep{rinnan2009}"
+    feito = _metodos_executados(resumo_raw, pasta)
+    lista_metodos = ["PLS-DA", "PCA"] + (["OPLS-DA"] if feito["opls"] else []) + (["DD-SIMCA"] if feito["ddsimca"] else [])
+
+    def _itens_validacao(pt: bool) -> str:
+
+        def t(a: str, b: str) -> str:
+            return a if pt else b
+
+        itens = []
+        if feito["permutacao"]:
+            itens.append(f"\\textbf{{{t('Permutacao de Y', 'Y-randomization')}}} ({_esc(met['n_perm'])} "
+                         f"{t('permutacoes', 'permutations')}), {t('com interceptos', 'with intercepts')} $R^2Y$/$Q^2Y$ "
+                         "\\citep{westerhuis2008}")
+        if feito["cv_anova"]:
+            itens.append(f"\\textbf{{CV-ANOVA}} {t('(formula adaptada a Y em colunas de classe)', '(formula adapted to one-hot class Y)')} "
+                         "\\citep{eriksson2008}")
+        if feito["bca"]:
+            itens.append(f"\\textbf{{Bootstrap BCa}} 95\\% {t('para a acuracia balanceada', 'for balanced accuracy')} "
+                         "\\citep{efron1993}")
+        if not itens:
+            return t("Nenhum teste estatistico de robustez foi executado nesta rodada.",
+                     "No statistical robustness test was run.")
+        corpo_itens = "".join(f"\n    \\item {i};" for i in itens).rstrip(";") + "."
+        return (t("A robustez foi avaliada por:", "Robustness was assessed by:")
+                + "\n\\begin{itemize}" + corpo_itens + "\n\\end{itemize}")
     extra_icp = ""
     if icp:
         from guaraci.relatorio_blocos import renderizar_tex_corpo
@@ -2246,7 +2308,7 @@ Performance was assessed by:
 \\begin{{itemize}}
     \\item \\textbf{{Holdout}}: samples never used in calibration or in choosing the number of latent variables (RMSEP, prediction $R^2$ and bias);
     \\item \\textbf{{Cross-validation}}: RMSECV and $R^2_{{cv}}$ \\citep{{wold1978}};
-    \\item \\textbf{{Figures of merit}}: LOD, LOQ, sensitivity and selectivity \\citep{{valderrama2009}}, with confidence intervals for LOD/LOQ \\citep{{allegrini2014}}.
+    \\item \\textbf{{Figures of merit}}: LOD, LOQ, sensitivity and selectivity \\citep{{valderrama2009}}. LOD/LOQ use replicate noise only (no sample leverage, no reference-method error); their interval reflects the uncertainty of that noise estimate.
 \\end{{itemize}}
 
 %% ── Results and Discussion ──────────────────────────────────────────────
@@ -2312,7 +2374,7 @@ O desempenho foi avaliado por:
 \\begin{{itemize}}
     \\item \\textbf{{Holdout}}: amostras nunca usadas na calibracao nem na escolha do numero de variaveis latentes (RMSEP, $R^2$ de predicao e vies);
     \\item \\textbf{{Validacao cruzada}}: RMSECV e $R^2_{{cv}}$ \\citep{{wold1978}};
-    \\item \\textbf{{Figuras de merito}}: LOD, LOQ, sensibilidade e seletividade \\citep{{valderrama2009}}, com intervalos de confianca para LOD/LOQ \\citep{{allegrini2014}}.
+    \\item \\textbf{{Figuras de merito}}: LOD, LOQ, sensibilidade e seletividade \\citep{{valderrama2009}}. LOD/LOQ usam so o ruido de replica (sem alavancagem da amostra nem erro do metodo de referencia); o intervalo reflete a incerteza dessa estimativa de ruido.
 \\end{{itemize}}
 
 %% ── Resultados e Discussao ──────────────────────────────────────────────
@@ -2347,11 +2409,11 @@ As metricas de desempenho estao na Tabela~\\ref{{tab:metricas}}.
         corpo = f"""%% ── Abstract ─────────────────────────────────────────────────────────────
 \\begin{{abstract}}
 The sample classes were investigated by {tec_en}
-combined with chemometric methods (PLS-DA, PCA, OPLS-DA and DD-SIMCA).
+combined with chemometric methods ({', '.join(lista_metodos)}).
 The PLS-DA model with {_esc(met['lvs'])} latent variables and {_esc(met['preproc'])}
 preprocessing achieved a balanced accuracy of {met['bal_acc']}
 ($R^2Y = {met['r2y']}$; $Q^2Y = {met['q2y']}$; $p = {met['perm_p']}$,
-Y-randomization), evidencing significant discriminatory power.
+Y-randomization).
 % TODO: respect the abstract word limit of the target journal.
 \\end{{abstract}}
 
@@ -2361,9 +2423,6 @@ Y-randomization), evidencing significant discriminatory power.
 \\section{{Introduction}}
 % TODO: contextualize, justify the method and state the objective in ~3 paragraphs.
 % TODO: state the analytical problem and the sample type studied.
-Spectroscopy combined with chemometrics has shown potential as a rapid
-technique for sample classification and authentication
-\\citep{{bylesjo2006, eriksson2008}}.
 
 %% ── Material and Methods ──────────────────────────────────────────────────
 \\section{{Material and Methods}}
@@ -2374,20 +2433,13 @@ technique for sample classification and authentication
 {frase_faixa}
 
 \\subsection{{{'Preprocessing' if icp else 'Spectral preprocessing'}}}
-The {_esc(met['preproc'])} preprocessing was selected based on pipeline comparison
-(balanced accuracy in CV validation){cite_rinnan_en}.
+Preprocessing: {_esc(met['preproc'])}{cite_rinnan}.
 
 \\subsection{{PLS-DA modelling}}
 The PLS-DA model was calibrated with {met['lvs']} latent variables, {frase_validacao}.
 
 \\subsection{{Statistical validation}}
-Robustness was assessed by:
-\\begin{{itemize}}
-    \\item \\textbf{{Y-randomization}} ({_esc(met['n_perm'])} permutations) \\citep{{eriksson2008}};
-    \\item \\textbf{{Wold's test}} (intercepts $R^2Y < 0.40$ and $Q^2Y < 0.05$);
-    \\item \\textbf{{CV-ANOVA}} by Eriksson \\citep{{eriksson2008}};
-    \\item \\textbf{{BCa Bootstrap}} 95\\% for balanced accuracy \\citep{{efron1993}}.
-\\end{{itemize}}
+{_itens_validacao(False)}
 
 %% ── Results and Discussion ──────────────────────────────────────────────
 \\section{{Results and Discussion}}
@@ -2415,19 +2467,19 @@ Performance metrics are presented in Table~\\ref{{tab:metricas}}.
 %% ── Conclusion ───────────────────────────────────────────────────────────
 \\section{{Conclusion}}
 % TODO: summarise results and implications in 1-2 paragraphs.
-The PLS-DA model with {_esc(met['preproc'])} preprocessing achieved satisfactory
-performance ($Q^2Y = {met['q2y']}$; $p = {met['perm_p']}$), demonstrating the
-viability of {tec_en} for rapid classification of the studied samples.
+% The program does not judge whether this performance is enough for your purpose.
+The PLS-DA model with {_esc(met['preproc'])} preprocessing obtained $Q^2Y = {met['q2y']}$ and $p = {met['perm_p']}$
+in internal validation.
 """
     else:
         corpo = f"""%% ── Resumo ───────────────────────────────────────────────────────────────
 \\begin{{abstract}}
 As classes de amostras foram investigadas por {tec_pt}
-combinada a metodos quimiometricos (PLS-DA, PCA, OPLS-DA e DD-SIMCA).
+combinada a metodos quimiometricos ({', '.join(lista_metodos)}).
 O modelo PLS-DA com {_esc(met['lvs'])} variaveis latentes e pre-processamento
 {_esc(met['preproc'])} alcancou acuracia balanceada de {met['bal_acc']}
 ($R^2Y = {met['r2y']}$; $Q^2Y = {met['q2y']}$; $p = {met['perm_p']}$,
-permutacao de Y), evidenciando poder discriminante significativo.
+permutacao de Y).
 % TODO: respeite o limite de palavras do resumo da revista-alvo.
 \\end{{abstract}}
 
@@ -2437,9 +2489,6 @@ permutacao de Y), evidenciando poder discriminante significativo.
 \\section{{Introducao}}
 % TODO: contextualize, justifique o metodo e declare o objetivo em ~3 paragrafos.
 % TODO: descreva o problema analitico e o tipo de amostra estudado.
-A espectroscopia combinada a quimiometria tem mostrado potencial como tecnica
-rapida para classificacao e autenticacao de amostras
-\\citep{{bylesjo2006, eriksson2008}}.
 
 %% ── Material e Metodos ─────────────────────────────────────────────────────
 \\section{{Material e Metodos}}
@@ -2450,20 +2499,13 @@ rapida para classificacao e autenticacao de amostras
 {frase_faixa}
 
 \\subsection{{{'Pre-processamento' if icp else 'Pre-processamento espectral'}}}
-O pre-processamento {_esc(met['preproc'])} foi escolhido pela comparacao de pipelines
-(acuracia balanceada na validacao cruzada){cite_rinnan_pt}.
+Pre-processamento: {_esc(met['preproc'])}{cite_rinnan}.
 
 \\subsection{{Modelagem PLS-DA}}
 O modelo PLS-DA foi calibrado com {met['lvs']} variaveis latentes, {frase_validacao}.
 
 \\subsection{{Validacao estatistica}}
-A robustez foi avaliada por:
-\\begin{{itemize}}
-    \\item \\textbf{{Permutacao de Y}} ({_esc(met['n_perm'])} permutacoes) \\citep{{eriksson2008}};
-    \\item \\textbf{{Teste de Wold}} (interceptos $R^2Y < 0{{,}}40$ e $Q^2Y < 0{{,}}05$);
-    \\item \\textbf{{CV-ANOVA}} de Eriksson \\citep{{eriksson2008}};
-    \\item \\textbf{{Bootstrap BCa}} 95\\% para a acuracia balanceada \\citep{{efron1993}}.
-\\end{{itemize}}
+{_itens_validacao(True)}
 
 %% ── Resultados e Discussao ──────────────────────────────────────────────
 \\section{{Resultados e Discussao}}
@@ -2491,18 +2533,15 @@ As metricas de desempenho estao na Tabela~\\ref{{tab:metricas}}.
 %% ── Conclusao ────────────────────────────────────────────────────────────
 \\section{{Conclusao}}
 % TODO: resuma os resultados e as implicacoes em 1-2 paragrafos.
-O modelo PLS-DA com pre-processamento {_esc(met['preproc'])} teve desempenho
-satisfatorio ($Q^2Y = {met['q2y']}$; $p = {met['perm_p']}$), mostrando a
-viabilidade d{tec_pt_art} para a classificacao rapida das amostras estudadas.
+% O programa nao julga se este desempenho basta para o seu objetivo.
+O modelo PLS-DA com pre-processamento {_esc(met['preproc'])} obteve $Q^2Y = {met['q2y']}$ e $p = {met['perm_p']}$
+na validacao interna.
 """
 
     bib_quant = (
         "\\bibitem{valderrama2009}\nValderrama,~P., Braga,~J.W.B. \\& Poppi,~R.J. (2009).\n"
         "Estado da arte de figuras de merito em calibracao multivariada.\n"
         "\\textit{Quimica Nova}, 32(5), 1278--1287.\n\n"
-        "\\bibitem{allegrini2014}\nAllegrini,~F. \\& Olivieri,~A.C. (2014).\n"
-        "IUPAC-consistent approach to the limit of detection in partial least-squares calibration.\n"
-        "\\textit{Analytical Chemistry}, 86(15), 7858--7866.\n\n"
         if quant else "")
 
     tex = f"""% ================================================================
@@ -2558,6 +2597,11 @@ Bylesjo,~M. et~al. (2006).
 OPLS discriminant analysis: combining the strengths of PLS-DA and SIMCA.
 \\textit{{Journal of Chemometrics}}, 20(8--10), 341--351.
 
+\\bibitem{{westerhuis2008}}
+Westerhuis,~J.A. et~al. (2008).
+Assessment of PLSDA cross validation.
+\\textit{{Metabolomics}}, 4(1), 81--89. doi:10.1007/s11306-007-0099-6.
+
 \\bibitem{{chong2005}}
 Chong,~I.G. \\& Jun,~C.H. (2005).
 Performance of some variable selection methods when multicollinearity is present.
@@ -2601,6 +2645,7 @@ Cross-validatory estimation of the number of components.
 
 \\end{{document}}
 """
+    tex = _so_bibitens_citados(tex)
     if not en:
         tex = _acentuar(tex)
     return tex.encode("utf-8")
