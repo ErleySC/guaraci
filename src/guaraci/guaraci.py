@@ -5207,7 +5207,7 @@ def _menu_prediction(cfg: Optional[Config] = None) -> None:
                     resultados_cego += cego
                 else:
                     df_lote = _pred.predict_samples(pkg, X_new, wn_new)
-                df_lote = _pred.quantificar_por_classe(pkg, X_new, wn_new, df_lote)
+                    df_lote = _pred.quantificar_por_classe(pkg, X_new, wn_new, df_lote)
                 n_lote = len(df_lote)
                 col_classe, col_teor = (("classe_referencia", "teor_referencia") if e_pasta
                                         else (cfg.class_column, cfg.conc_column))
@@ -5475,9 +5475,6 @@ def _menu_prediction(cfg: Optional[Config] = None) -> None:
                 "quality decision without confirming by a reference "
                 f"method.[/{PM}]"
             )
-        if "teor_classe_usada" in df_res.columns:  # o teor saiu pela classe: a contagem do portao cego nao vale
-            a, b = fluxo_txt.index("  ⚖"), fluxo_txt.index(f"  [{PM}]⚠")
-            fluxo_txt = fluxo_txt[:a] + fluxo_txt[b:]
         resumo_txt += fluxo_txt
     console.print()
     console.print(Panel(

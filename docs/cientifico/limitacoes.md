@@ -105,9 +105,13 @@ A auditoria independente do commit final corrigiu DS/PDS, Selectivity Ratio, o v
 
 ## Teor de amostra nova pela classe prevista
 
-Sem identificação validada do adulterante, a tela 3.3 escolhe o modelo de teor pela classe que o PLS-DA prevê. Numa
+Em modelo sem identificação de adulterante, a tela 3.3 escolhe o modelo de teor pela classe que o PLS-DA prevê. Numa
 conferência sintética (três classes, duas quase iguais, 180 espectros fora do treino), a classe saiu errada em 10 e o
 erro do teor nelas foi 11,9, contra 0,71 com a classe certa; os alertas por amostra marcaram 2 dos 10. Com as duas
 classes idênticas no espectro, saiu errada em 60 e nenhum alerta marcou. O programa **não detecta classe errada** por
 amostra: use `classe_errada_no_treino` e `teor_se_outra_classe`, e confirme por método de referência quando a escolha da
 classe mudar a decisão. A conferência é só com dado sintético.
+
+Um código de grupo em forma de letra mais número (`A000`, `S001`) é lido como código de adulterante. O modelo ganha
+então uma identificação sem combinação validada, e a tela 3.3 bloqueia o teor. Comportamento anterior do programa, ainda
+não corrigido.

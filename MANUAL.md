@@ -1109,9 +1109,9 @@ confiabilidade:
 **Nomes nas planilhas.** Classe, amostra ou arquivo cujo nome começa com `=` ou `@` (ou com `+`/`-` seguido de
 chamada) é gravado com um apóstrofo nos CSV, para a planilha não o executar como fórmula. Vale para todas as tabelas.
 
-**Teor de amostra nova.** Há dois caminhos. Se o modelo tem a identificação do adulterante **validada** (fluxo
-cego, abaixo), o teor só sai para as amostras identificadas. Nos demais modelos de quantificação, o teor sai do modelo
-de teor da **classe prevista**, que nada confere: se a classe estiver errada, o teor também está. O CSV traz:
+**Teor de amostra nova.** Há dois caminhos. Se o modelo tem identificação de adulterante (fluxo cego, abaixo), o
+teor só sai para as amostras identificadas com cobertura validada; sem nenhuma combinação validada, sai sempre
+bloqueado. Nos modelos de quantificação sem essa identificação, o teor sai do modelo de teor da **classe prevista**, que nada confere: se a classe estiver errada, o teor também está. O CSV traz:
 
 | Coluna | O que é |
 |---|---|
@@ -1119,7 +1119,7 @@ de teor da **classe prevista**, que nada confere: se a classe estiver errada, o 
 | `classe_errada_no_treino` | na validação cruzada do treino, quantos espectros previstos nessa classe eram de outra ("8 de 74") |
 | `teor_se_outra_classe` | o teor que cada um dos outros modelos de classe daria |
 | `rmsep_da_classe` | erro de validação do modelo de teor **supondo a classe certa**; não inclui o erro de classificação |
-| `teor_alerta` | classe incerta, fora do ajuste ou do domínio, teor fora da faixa calibrada, adulterante não confirmado |
+| `teor_alerta` | classe incerta, fora do ajuste ou do domínio, teor fora da faixa calibrada |
 | `faixa_decisao`, `lod`, `loq`, `intervalo_baixo/alto` | como no fluxo cego, quando o modelo os traz |
 
 **`teor_alerta` vazio não quer dizer que a classe está certa**: um espectro atribuído à classe errada costuma parecer

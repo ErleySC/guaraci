@@ -53,7 +53,8 @@ def rodada(tmp_path_factory):
     finally:
         mp.undo()
     modelo = glob.glob(str(pasta / "**" / "modelo_plsda.joblib"), recursive=True)[0]
-    return pasta, modelo, P.load_model(modelo, confiar=True)
+    pkg = P.load_model(modelo, confiar=True)
+    return pasta, modelo, dict(pkg, identification_ensemble={})
 
 
 def _prever(pkg, df_novo, tmp_path):
@@ -109,18 +110,15 @@ def test_pacote_sem_regressao_volta_igual_e_sem_referencia_nao_ha_resumo():
     assert P.resumir_erro_herdado(pd.DataFrame({"x": [1]}), ["A"], [1.0]) is None
 
 
-def test_identificacao_validada_mantem_o_portao_e_sem_validacao_avisa_o_adulterante(rodada, tmp_path):
+def test_com_ensemble_vale_o_bloqueio_do_fluxo_cego_validado_ou_nao(rodada, tmp_path):
     from guaraci.identificacao import CoverageStatus
     _, _, pkg = rodada
     df, _ = _prever(pkg, _gerar(5, 2), tmp_path)
     X, wn, _ = P.load_prediction_csv(str(tmp_path / "novas.csv"))
-    cego = P.predict_samples(pkg, X, wn).assign(classe_identificada=None, teor_estimado=None, lod=None)
-    sem = dict(pkg, identification_ensemble={("A", "x"): {"cobertura_status": CoverageStatus.NOT_VALIDATED_N1}})
-    out = P.quantificar_por_classe(sem, X, wn, cego)
-    assert out["teor_estimado"].notna().all() and out["teor_alerta"].str.startswith("adulterante_nao_confirmado").all()
-    assert list(out.columns).count("lod") == 1
-    com = dict(pkg, identification_ensemble={("A", "x"): {"cobertura_status": CoverageStatus.VALIDATED}})
-    assert P.quantificar_por_classe(com, X, wn, cego) is cego
+    cego = P.predict_samples(pkg, X, wn).assign(classe_identificada=None, teor_estimado=None)
+    for status in (CoverageStatus.NOT_VALIDATED_N1, CoverageStatus.VALIDATED):
+        com = dict(pkg, identification_ensemble={("A", "x"): {"cobertura_status": status}})
+        assert P.quantificar_por_classe(com, X, wn, cego) is cego
 
 
 def _escrever_dx(caminho, titulo, y):
@@ -168,6 +166,5 @@ def test_menu_preve_pasta_dx_e_mostra_o_erro_de_classe(rodada, cli, tmp_path, mo
     assert ("Teor das amostras novas" if lang == "PT" else "Content of the new samples") in saida
     assert ("classe PREVISTA" if lang == "PT" else "PREDICTED class") in saida
     assert ("Classe errada em" if lang == "PT" else "Wrong class in") in saida
-    assert ("BLOQUEADA" if lang == "PT" else "BLOCKED") not in saida
     res = pd.read_csv(tmp_path / "novas_predicao.csv", sep=";", decimal=",")
     assert {"arquivo", "teor_estimado", "teor_alerta", "teor_se_outra_classe", "classe_errada_no_treino"} <= set(res.columns)

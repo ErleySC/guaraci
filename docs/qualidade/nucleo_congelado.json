@@ -59,7 +59,7 @@
   "src/guaraci/plano_coleta.py": "9b238edcbee3c099bf73692349822506089bf47e4e15a7a0402d90704410b1e3",
   "src/guaraci/politica_pooled_local.py": "31a7ffbf13f8c5314a869e8d291ea8c0fe552790b0bae173db332fc445088aa2",
   "src/guaraci/portao_correcao_sinal.py": "1c012026229adb83e8d356e685e1ae8e7f660d2324d47d42fa9fb8b8a1156b8e",
-  "src/guaraci/predicao.py": "cb7d4b74d257ca416f4fbf9c7ffb21ef34516e94b5f9e7ea9bf95bfb7c7a212f",
+  "src/guaraci/predicao.py": "f55e2da53b69a1ae22e58f8aa0ce621fa491e49c02d21621f45a5000e51ecb48",
   "src/guaraci/preprocessamento.py": "92ed038fefc5f8f981d52b2cdaa9582801e6193e8dd0c46e0c3e69eb69fade2a",
   "src/guaraci/quantificacao_pares.py": "d54d66ea2b246a04bd33efff0029d88f9f249d86263eff7ad5b8b82aa5c5f807",
   "src/guaraci/robustness.py": "d883f33f09285bfcce7a6976592556f3e23a9858750a1a1d8eab4cb1f727361f",

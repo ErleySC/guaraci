@@ -1191,17 +1191,11 @@ def quantificar_por_classe(pkg: Dict[str, Any], X_new_raw: np.ndarray, wn_new: n
     `classe_errada_no_treino` (quantas vezes a validacao cruzada errou ao dizer essa classe), `teor_se_outra_classe`
     (o que os outros modelos de teor diriam) e `teor_alerta`, que NAO detecta por si a classe errada. `rmsep_da_classe` e' o erro
     medido na validacao do treino SUPONDO a classe certa; ele nao inclui o erro de classificacao. Espectro saturado ou
-    com sinal bruto fora do treino nao recebe teor. Sem `regressao_por_especie` no pacote, `df` volta igual."""
+    com sinal bruto fora do treino nao recebe teor. Sem `regressao_por_especie` no pacote, ou com ensemble de
+    identificacao (fluxo cego), `df` volta igual."""
     modelos = pkg.get("regressao_por_especie") or {}
-    if not modelos:
-        return df
-    cobertura = _summarize_identification_coverage(pkg)
-    if cobertura and cobertura["quantificacao_disponivel_com_garantia"]:
-        return df   # com identificacao validada vale o portao do fluxo cego (D4): nada e' preenchido por fora
-    # Ensemble sem NENHUMA combinacao validada: o fluxo cego nunca daria um numero. O teor vem da classe, com alerta.
-    sem_garantia = bool(cobertura)
-    df = df.drop(columns=[c for c in ("teor_estimado", "faixa_decisao", "lod", "loq", "quantificacao_motivo_bloqueio")
-                          if c in df.columns])
+    if not modelos or pkg.get("identification_ensemble"):
+        return df   # com ensemble vale o portao do fluxo cego (D4), validado ou nao: nada e' preenchido por fora
     from guaraci.conversao_sinal import converter_pelo_pacote
     X = _interpolate_to_reference(pkg, converter_pelo_pacote(pkg, X_new_raw, wn_new), wn_new)
     n_classes = len(pkg["label_binarizer"].classes_)
@@ -1223,8 +1217,6 @@ def quantificar_por_classe(pkg: Dict[str, Any], X_new_raw: np.ndarray, wn_new: n
         alertas: List[str] = []
         outras = ""
         if q.teor_estimado is not None:
-            if sem_garantia:
-                alertas.append("adulterante_nao_confirmado")
             conjunto = str(linha.get("classes_plausiveis", "NAO_VALIDADO"))
             if n_classes > 1 and conjunto != "NAO_VALIDADO" and conjunto != especie:
                 alertas.append(f"classe_incerta (plausiveis: {conjunto or 'nenhuma'})")
