@@ -13,6 +13,13 @@ Primeira versão com etiqueta nunca movida e a primeira pensada para Release com
 Muda número em dois casos, ambos descritos abaixo: conjuntos escolhidos por **DUPLEX** e execuções com CSV **sem**
 `coluna_grupo`, que agora são recusadas no pré-voo. O Python mínimo continua 3.11.
 
+### CSV com cabeçalhos de eixo repetidos (2026-12-27)
+
+- **Agora é recusado, dizendo quais colunas.** Antes o programa terminava normalmente com o eixo errado: `40, 40` virava
+  `40, 40.1`, e `0.5, 0.5` (que vira `0.5.1`, não numérico) trocava o eixo pela posição da coluna, e a faixa espectral
+  cortava quase todas as variáveis. Vale para CSV (treino e predição) e Excel. Nomes de coluna repetidos e números
+  escritos de formas diferentes (`40` e `40.0`) continuam sendo lidos como antes.
+
 ### Relatórios citam só o que foi calculado (2026-12-26)
 
 Nenhum número muda; muda o texto dos relatórios.
