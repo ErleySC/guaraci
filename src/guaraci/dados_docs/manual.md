@@ -2303,7 +2303,7 @@ partir dos tokens do tema **ativo** (`design_tokens`, lidos de
 `st.context.theme`), então ele se redesenha ao trocar de tema em vez de
 ficar preso à paleta de um tema só.
 
-Marca: a logo e a versão ficam no topo da barra lateral. A logo (ver `docs/projeto/identidade_visual.md` §1.4, só na cópia do repositório) é um PNG transparente exibido sobre
+Marca: a logo e a versão ficam no topo da barra lateral. A logo é um PNG transparente exibido sobre
 uma moldura de fundo claro fixo — medido: a tinta mais escura da marca tem
 contraste 1,40:1 contra o fundo do tema escuro, o que a tornaria invisível
 sem essa moldura. Quando o app roda **sem** `config.yaml` local (caso do

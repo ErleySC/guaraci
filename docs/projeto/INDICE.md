@@ -63,14 +63,8 @@ Todo documento versionado aparece uma vez, no destino a que pertence (menos os `
 | documento | o que é |
 |---|---|
 | [`docs/POLITICA_DE_DOCUMENTACAO.md`](../POLITICA_DE_DOCUMENTACAO.md) | O que vive onde, o que nunca entra em arquivo versionado e como isso é verificado. |
-| [`docs/projeto/FASE_DESIGN.md`](../projeto/FASE_DESIGN.md) | Fase de design depois do núcleo congelado: o que entra, o que não entra e como verificar. |
 | [`docs/projeto/INDICE.md`](../projeto/INDICE.md) | Este índice (gerado). |
 | [`docs/projeto/MAPA_DE_MIGRACAO.md`](../projeto/MAPA_DE_MIGRACAO.md) | De onde cada documento veio: caminho antigo, caminho novo. |
-| [`docs/projeto/ROADMAP.md`](../projeto/ROADMAP.md) | Roteiro por fase, da v1.0.0 à v1.1+: o que entra, o que não entra, critério de pronto e dependência. |
-| [`docs/projeto/escopo_fusao_multibloco_e_mspc.md`](../projeto/escopo_fusao_multibloco_e_mspc.md) | Escopo da fusão multibloco e do controle estatístico multivariado de processo. |
-| [`docs/projeto/estudo_novas_tecnicas.md`](../projeto/estudo_novas_tecnicas.md) | Estudo de viabilidade de seis técnicas candidatas (UV-Vis, ICP-OES, MIP-OES, FAAS, GFAAS, DMA), sem código. |
-| [`docs/projeto/identidade_visual.md`](../projeto/identidade_visual.md) | Identidade visual e padrões de interface (terminal e web). |
-| [`docs/projeto/roteiro_v1_1.md`](../projeto/roteiro_v1_1.md) | Roteiro de técnicas e capacidades previstas para a v1.1 e depois. |
 
 ## Qualidade (gerado por script)
 

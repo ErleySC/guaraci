@@ -193,5 +193,4 @@ TRYGG, J.; WOLD, S. Orthogonal projections to latent structures (O-PLS).
 ---
 *Última revisão: 2026-11-10. Os valores das linhas da tabela vieram de execuções de
 `pytest` (as linhas anteriores a 2026-11-10, de 2026-07-12) e das medidas da auditoria
-descritas acima; nenhum foi estimado. Ver `MANUAL.md` para o manual de uso e
-`docs/projeto/ROADMAP.md` para o que fica para a v1.1.*
+descritas acima; nenhum foi estimado. Ver `MANUAL.md` para o manual de uso.*
