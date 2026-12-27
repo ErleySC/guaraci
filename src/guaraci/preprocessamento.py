@@ -81,7 +81,8 @@ def _folga_de_arredondamento(e: np.ndarray, d: np.ndarray) -> float:
     if not passos.size:
         return 0.0
     normais = passos[passos <= 3 * np.median(passos)]
-    if np.ptp(normais) <= 1e-6 * np.median(normais):
+    mediana = np.median(normais)
+    if np.sum(np.abs(normais - mediana) > 1e-6 * mediana) < 3:    # um ou outro passo diferente e' lacuna
         return 0.0
     for casas in range(5):
         escala = e * 10 ** casas

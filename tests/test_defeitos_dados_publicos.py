@@ -6,7 +6,7 @@ from guaraci.preprocessamento import segmentos_do_eixo
 from guaraci.saturacao import detectar_saturacao
 
 
-@pytest.mark.parametrize("passo,casas", [(1.25, 0), (2.4, 0), (1.93, 1), (0.482, 2)])
+@pytest.mark.parametrize("passo,casas", [(1.25, 0), (2.4, 0), (1.93, 1), (0.482, 2), (1.02, 0)])
 def test_eixo_arredondado_nao_vira_uma_fileira_de_buracos(passo, casas):
     eixo = np.round(428 + passo * np.arange(500), casas)
     assert segmentos_do_eixo(eixo) is None
