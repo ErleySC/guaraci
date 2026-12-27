@@ -21,7 +21,18 @@ Muda número em dois casos, ambos descritos abaixo: conjuntos escolhidos por **D
 - Poucos picos muito altos faziam a linha de base ser lida como saturação e todos os espectros serem removidos.
 - MIR de 600 a 4000 cm⁻¹ na configuração padrão sobrava com uma variável; agora usa o eixo inteiro.
 
-Limitação conhecida, não corrigida: com cerca de 2.000 amostras a execução não termina em tempo útil.
+- O RMSEP de teste saía rotulado "número publicável" mesmo com 3 amostras ou validação cruzada negativa. Agora o
+  rótulo só aparece com pelo menos 10 amostras de teste e R²cv de 0,5 ou mais (limites do programa, não de norma);
+  com R²cv até zero o cartão diz "não cite".
+
+Limitações conhecidas, não corrigidas nesta versão:
+
+- Com cerca de 2.000 amostras a execução não termina em tempo útil (o cálculo do limite Q deixando um grupo de fora).
+- Eixo que não é de NIR mas se sobrepõe à faixa padrão (ex.: cromatograma de 1 a 5000) é cortado, com aviso. Defina a
+  faixa.
+- Classe com só 2 amostras: o teste leva uma e a validação cruzada para com erro.
+- `transferir --metodo ds` pode piorar muito o erro sem avisar. Confira o RMSEP antes de usar.
+- No modo exploratório, a pré-interpretação diz que não há números suficientes e ainda assim mostra a variância das PCs.
 
 ### CSV com cabeçalhos de eixo repetidos (2026-12-27)
 

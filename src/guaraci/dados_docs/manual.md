@@ -1326,6 +1326,8 @@ provavelmente baixo demais. É uma conferência de coerência, não a correção
 
 Regras que mantêm o texto coerente com o resto do programa:
 
+- o RMSEP de teste só é chamado de publicável com pelo menos 10 amostras de teste e R²cv de 0,5 ou mais (limites do
+  programa, não de norma); com R²cv até zero o cartão de resultado diz para não citar;
 - os achados de resultado são os mesmos das regras do assistente (a "Leitura do resultado" do terminal) e entram
   com o texto delas; a faixa do RPD e o alerta de holdout são as mesmas funções que escrevem o `resumo_modelo.txt`;
 - um problema **crítico** da auditoria de delineamento (§5.4) põe teto na leitura: nenhum item sai como ✓ e a manchete

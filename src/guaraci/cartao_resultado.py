@@ -16,6 +16,7 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
+from guaraci.resultados_io import motivo_teste_nao_publicavel
 from guaraci.resumo_parse import MODO_QUANTIFICACAO, modo_do_resumo, parse_regressao
 
 __all__ = ["montar_cartao", "VEREDITOS"]
@@ -90,6 +91,7 @@ def montar_cartao(resumo: str, achados: Optional[List[Dict[str, str]]] = None, l
     unidades = _num(_linha(resumo, "N unidades independentes"))
     ressalvas: List[str] = []
     cartao: Dict[str, Any] = {"garantia": garantia, "criticos": criticos[:3]}
+    cv_pior_que_media = False
 
     if modo_do_resumo(resumo) == MODO_QUANTIFICACAO:
         reg = parse_regressao(resumo)
@@ -107,6 +109,11 @@ def montar_cartao(resumo: str, achados: Optional[List[Dict[str, str]]] = None, l
                           ic=f"R²cv = {_fmt(pooled.get('r2cv'), pt)}")
             ressalvas.append(_ressalva(pt, "sem conjunto de teste: o número é da validação cruzada, que é otimista",
                                        "no test set: the number comes from cross-validation, which is optimistic"))
+        fraco = motivo_teste_nao_publicavel(hold, pooled.get("r2cv"), "PT" if pt else "EN")
+        if fraco:
+            ressalvas.insert(0, _ressalva(pt, f"não publicável: {fraco}", f"not publishable: {fraco}"))
+        r2cv = pooled.get("r2cv")
+        cv_pior_que_media = r2cv is not None and r2cv <= 0
         r2 = hold.get("r2") if hold else pooled.get("r2cv")
         if r2 is not None and r2 < 0.5:
             ressalvas.append(_ressalva(pt, f"R² de {_fmt(r2, pt)}: o modelo explica pouco do teor",
@@ -154,7 +161,7 @@ def montar_cartao(resumo: str, achados: Optional[List[Dict[str, str]]] = None, l
         ressalvas.append(_ressalva(pt, "grupos declarados por você: o programa não verifica se são independentes",
                                    "groups declared by you: the software cannot check they are independent"))
 
-    if criticos:
+    if criticos or cv_pior_que_media:
         veredito = "nao_citar"
     elif garantia == "none":
         veredito = "exploratorio"
@@ -167,7 +174,11 @@ def montar_cartao(resumo: str, achados: Optional[List[Dict[str, str]]] = None, l
     rot_pt, rot_en, cor = VEREDITOS[veredito]
     texto = rot_pt if pt else rot_en
     if veredito == "nao_citar":
-        texto += (": problema crítico de delineamento" if pt else ": critical design problem")
+        if criticos:
+            texto += (": problema crítico de delineamento" if pt else ": critical design problem")
+        else:
+            texto += (": a validação cruzada é pior que prever a média" if pt else
+                      ": cross-validation is worse than predicting the mean")
     elif ressalvas:
         texto += ": " + "; ".join(ressalvas[:3])
     elif veredito == "sem_ressalva_critica":

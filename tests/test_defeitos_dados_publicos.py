@@ -34,3 +34,9 @@ def test_mir_que_so_encosta_em_4000_usa_o_eixo_inteiro(pq):
     nir = pq.Config()
     pq._abrir_faixa_padrao_se_fora_do_eixo(nir, (3800.0, 12000.0))
     assert (nir.wn_min, nir.wn_max) == (4000.0, 10000.0)
+
+
+@pytest.mark.parametrize("n,r2cv,pode", [(3, -0.4, False), (30, 0.3, False), (5, 0.9, False), (12, 0.9, True)])
+def test_holdout_so_e_publicavel_com_teste_e_cv_que_sustentam(n, r2cv, pode):
+    from guaraci.resultados_io import motivo_teste_nao_publicavel
+    assert (motivo_teste_nao_publicavel({"n": n, "r2": 0.96}, r2cv, "PT") == "") is pode
