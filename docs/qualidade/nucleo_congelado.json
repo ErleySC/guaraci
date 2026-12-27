@@ -7,7 +7,7 @@
   "src/guaraci/amostragem_ativa.py": "8e6604e2081f5f3720f9ea8f4c2ec915f06aa088a9f49bbf26fdd6eb9149c01c",
   "src/guaraci/anova_cli.py": "4cf11e277ce67ff1dab8a536965ad01e95ce894a4afb71fbb54c36c5a19b19dd",
   "src/guaraci/anova_grupos.py": "57ca26abca6b65acad7c0376b45097ca860921cf3486a50a4fee2486a0e65a5e",
-  "src/guaraci/asca.py": "9ede9ec42f5630a61b6386059955f6c1f2cc052f5f86a3050ecbfce3344a3b62",
+  "src/guaraci/asca.py": "4d98a5f27173fd71b67c1830d5654883433bced7086735ba6dc48b9ed7830946",
   "src/guaraci/auditoria_delineamento.py": "586092b3ef60320067c653838bd9c1f14bb9708a152972f5eb56b1e4d3a65177",
   "src/guaraci/aumento_dados.py": "208c2bd7586d38663bcf49fc7e6c00d250757f66a9adfa7dbc6b9951feb94332",
   "src/guaraci/avaliacao_modelos.py": "587d021a65457b2225e40d1e59d460dcaa63cd64532c52c28bb5319e25694109",

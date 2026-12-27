@@ -74,6 +74,16 @@ Modelo e predições de teor não mudam. Ver `docs/cientifico/metodo_lod.md`.
 - Equações conferidas contra o artigo publicado; a Tabela 1 dele é reproduzida em teste (5 de 7 linhas).
 - Núcleo congelado alterado: `chemometric_stats.py`, `pipeline.py`, `config.py`, `config_io.py`.
 
+### ASCA em delineamento desbalanceado (também na v1.0.0)
+
+- Com grupos de tamanhos diferentes, o ASCA podia marcar como significativo um fator sem efeito (em simulação com
+  grupos 16/4 e um segundo fator forte, em todas as repetições). Agora cada fator é ajustado pelos outros (ASCA+,
+  soma de quadrados parcial, permutação de Freedman-Lane); no mesmo cenário o falso positivo fica em cerca de 5 %.
+  Em delineamento balanceado a decomposição é a mesma de antes, mas o p-valor pode mudar, porque o teste agora
+  compara com o resíduo. Quem usou o ASCA com grupos desiguais deve refazer.
+- Fatores totalmente confundidos saem sem p-valor, e um fator que muda entre réplicas da mesma amostra passa a ser
+  recusado (antes valia o nível da primeira réplica, sem aviso).
+
 ### Três defeitos achados com conjuntos públicos (também na v1.0.0)
 
 - Eixo gravado arredondado (428, 429, 431...) era lido como dezenas de lacunas e a derivada saía errada sem aviso

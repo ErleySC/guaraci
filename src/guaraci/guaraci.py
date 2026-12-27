@@ -6004,13 +6004,16 @@ def _menu_tec_asca(cfg: Config, is_pt: bool) -> None:
         p_txt = ""
         if rel.permutacao is not None:
             p = rel.permutacao[nome]["p_value"]
-            p_txt = f", p={p:.4f}" + ("  [SIGNIFICATIVO]" if p < 0.05 else "")
+            if p != p:   # NaN: efeito nao separavel dos outros fatores
+                p_txt = ", sem p-valor (fatores confundidos)" if is_pt else ", no p-value (confounded factors)"
+            else:
+                p_txt = f", p={p:.4f}" + (("  [SIGNIFICATIVO]" if is_pt else "  [SIGNIFICANT]") if p < 0.05 else "")
         console.print(f"  [{PW}]{nome}[/{PW}]: "
                       f"{efeito['fracao_ss_total']*100:.1f}% "
                       f"{'da variancia total' if is_pt else 'of total variance'}{p_txt}")
     console.print(f"  [{PM}]ss_desbalanco: "
                   f"{rel.decomposicao['ss_desbalanco']:.3g} "
-                  f"({'grande = fatores correlacionados, ver limite de escopo do modulo' if is_pt else 'large = correlated factors, see module scope limit'})[/{PM}]")
+                  f"({'zero = balanceado; o p-valor ja ajusta cada fator pelos outros' if is_pt else 'zero = balanced; the p-value already adjusts each factor for the others'})[/{PM}]")
     _figura_tecnica("fig_asca", rel.decomposicao, fatores, wn, cfg,
                     _tecavan_pasta_saida(cfg, "asca"), permutacao=rel.permutacao)
     _pause()

@@ -73,11 +73,14 @@ def _secao_asca(pq, cfg_base, T) -> None:
             p_txt = ""
             if rel.permutacao is not None:
                 p = rel.permutacao[nome]["p_value"]
-                p_txt = f" — p={p:.4f}" + ("  **SIGNIFICANT**" if p < 0.05 else "")
+                if p != p:   # NaN: efeito nao separavel dos outros fatores
+                    p_txt = " — " + T("no p-value (confounded factors)")
+                else:
+                    p_txt = f" — p={p:.4f}" + (f"  **{T('SIGNIFICANT')}**" if p < 0.05 else "")
             st.write(f"**{nome}**: {efeito['fracao_ss_total']*100:.1f}% "
                      f"{T('of total variance')}{p_txt}")
         st.caption(T("ss_desbalanco") + f": {rel.decomposicao['ss_desbalanco']:.3g} — "
-                   + T("large = correlated factors, see module scope limit"))
+                   + T("zero = balanced; the p-value already adjusts each factor for the others"))
 
 
 def _secao_epo_glsw(pq, cfg_base, T) -> None:
