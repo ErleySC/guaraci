@@ -48,6 +48,7 @@ DESCRICOES: Dict[str, str] = {
     "docs/usuario/roteiro_teste_usabilidade.md": "Roteiro de tarefas para um teste de usabilidade.",
     "docs/usuario/template_feedback_teste.md": "Modelo de formulário para registrar o resultado de um teste.",
     "docs/cientifico/glossario_referencias_no_codigo.md": "Glossário único dos rótulos que aparecem em comentários e docstrings (Passo, Bloco, achados).",
+    "docs/cientifico/metodo_lod.md": "LOD e LOQ: formula usada, calibracao exigida, cenarios e limitacoes",
     "docs/cientifico/limitacoes.md": "O que o projeto não garante, com a evidência de cada limitação.",
     "docs/cientifico/numeros_publicos.yaml": "Contagens próprias do repositório citadas nos READMEs (sem número de conjunto de dados).",
     "docs/cientifico/referencias.md": "Tabela única de referências (fonte, DOI, data de conferência, onde é citada), gerada do registro.",

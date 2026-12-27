@@ -601,6 +601,24 @@ def anexar_bloco_modelo(pasta: str, titulo: Tuple[str, str],
             print(f"  [AVISO] Nao foi possivel anexar '{titulo[0]}' ao model card: {e}")
 
 
+def _texto(pt: str, en: str) -> str:
+    from guaraci.idioma_relatorio import t as _t
+    return _t(pt, en)
+
+
+def _origem_erro(fom: Dict[str, Any], lang: str) -> str:
+    """Diz de onde veio o erro de concentracao que entrou no LOD."""
+    informado = float(fom.get("erro_referencia") or 0.0)
+    if informado > 0:
+        return (f"erro de referencia informado: {informado:.3g}" if lang == "pt"
+                else f"stated reference error: {informado:.3g}")
+    usado = float(fom.get("erro_concentracao_usado", float("nan")))
+    if not np.isfinite(usado):
+        return "erro de referencia: nao informado" if lang == "pt" else "reference error: not stated"
+    return (f"erro de referencia nao informado; usado o RMSEC: {usado:.3g}" if lang == "pt"
+            else f"reference error not stated; RMSEC used: {usado:.3g}")
+
+
 def ressalva_lod(lod: Any, *erros: Any, lang: Optional[str] = None) -> Optional[str]:
     """Frase de ressalva quando o LOD fica abaixo do erro de predicao (RMSECV, RMSEP ou RMSEP do holdout):
     o modelo nao distingue teores menores que o proprio erro, entao esse LOD nao pode ser citado. None se nao ha' caso."""
@@ -734,6 +752,11 @@ def append_regression_summary(
                     f"validacao: [{_fmt(t.get('validacao_teor_min'), 2)}, "
                     f"{_fmt(t.get('validacao_teor_max'), 2)}] "
                     f"DP={_fmt(t.get('validacao_teor_dp'), 2)}")
+                linhas.append("      " + _texto(
+                    f"Faixa do LOD conforme o fundo: {_fmt(t.get('lod_min'), 2)} a {_fmt(t.get('lod'), 2)}; "
+                    f"{_origem_erro(t, 'pt')}",
+                    f"LOD range over sample background: {_fmt(t.get('lod_min'), 2)} to {_fmt(t.get('lod'), 2)}; "
+                    f"{_origem_erro(t, 'en')}"))
             _ressalva = ressalva_lod(t.get("lod"), t.get("rmsecv"), t.get("rmsep"))
             if _ressalva:
                 linhas.append(f"      [!] {_ressalva}")
@@ -756,6 +779,8 @@ def append_regression_summary(
         linhas.append("")
         linhas.append("  Figures of merit (single pooled model):")
         linhas.append(f"    LOD .......: {_fmt(fom_pooled.get('lod'), 2)}")
+        linhas.append("    " + _texto(f"LOD minimo: {_fmt(fom_pooled.get('lod_min'), 2)}  ({_origem_erro(fom_pooled, 'pt')})",
+                                      f"Lower LOD: {_fmt(fom_pooled.get('lod_min'), 2)}  ({_origem_erro(fom_pooled, 'en')})"))
         linhas.append(f"    LOQ .......: {_fmt(fom_pooled.get('loq'), 2)}")
         linhas.append(f"    SEN .......: {_fmtg(fom_pooled.get('sensibilidade'))}")
         linhas.append(f"    gamma .....: {_fmt(fom_pooled.get('sensibilidade_analitica'), 2)}")
@@ -1629,12 +1654,15 @@ def append_regression_model_card(
                     f"{_fmt(t.get('validacao_teor_max'), 2)}] "
                     f"({T('DP', 'SD')}={_fmt(t.get('validacao_teor_dp'), 2)})")
 
-        linhas += ["", T("**Figuras de merito por especie "
-                         "(Valderrama, Braga & Poppi, 2009). LOD/LOQ so' com o ruido de replica, sem "
-                         "alavancagem nem erro de referencia; o IC e' a incerteza desse ruido:**",
-                         "**Figures of merit per species "
-                         "(Valderrama, Braga & Poppi, 2009). LOD/LOQ from replicate noise only, without "
-                         "leverage or reference error; the CI is the uncertainty of that noise:**"), "",
+        artigo = any(np.isfinite(float(str(t.get("lod_min", "nan")))) for t in tabela_especie)
+        nota_pt = ("LOD/LOQ: limite superior de Allegrini & Olivieri, 2014" if artigo
+                   else "LOD/LOQ so' com o ruido de replica, sem alavancagem nem erro de referencia")
+        nota_en = ("LOD/LOQ: upper limit of Allegrini & Olivieri, 2014" if artigo
+                   else "LOD/LOQ from replicate noise only, without leverage or reference error")
+        linhas += ["", T(f"**Figuras de merito por especie (SEN/SEL: Valderrama, Braga & Poppi, 2009; {nota_pt}; "
+                         "o IC e' a incerteza do ruido de replica):**",
+                         f"**Figures of merit per species (SEN/SEL: Valderrama, Braga & Poppi, 2009; {nota_en}; "
+                         "the CI is the uncertainty of the replicate noise):**"), "",
                    _md_tabela([
                        (str(t.get("especie", "")), _linha_especie(t))
                        for t in tabela_especie

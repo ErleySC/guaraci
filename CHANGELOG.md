@@ -10,7 +10,7 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 ## v1.0.1 — 2026-12-26
 
 Primeira versão com etiqueta nunca movida e a primeira pensada para Release com DOI e para o PyPI (`guaraci-lab`).
-Muda número em dois casos, ambos descritos abaixo: conjuntos escolhidos por **DUPLEX** e execuções com CSV **sem**
+Muda número, como descrito abaixo, no LOD e no LOQ, nos conjuntos escolhidos por **DUPLEX** e nas execuções com CSV **sem**
 `coluna_grupo`, que agora são recusadas no pré-voo. O Python mínimo continua 3.11.
 
 ### ASCA em delineamento desbalanceado (também na v1.0.0)
@@ -22,6 +22,16 @@ Muda número em dois casos, ambos descritos abaixo: conjuntos escolhidos por **D
   compara com o resíduo. Quem usou o ASCA com grupos desiguais deve refazer.
 - Fatores totalmente confundidos saem sem p-valor, e um fator que muda entre réplicas da mesma amostra passa a ser
   recusado (antes valia o nível da primeira réplica, sem aviso).
+
+### LOD e LOQ pela fórmula de Allegrini & Olivieri (2026-12-27)
+
+**Muda número:** LOD e LOQ, e por consequência a faixa "não detectável / zona cinzenta / quantificado" na predição.
+Modelo e predições de teor não mudam. Ver `docs/cientifico/metodo_lod.md`.
+- O LOD leva a alavancagem e, com a nova chave `erro_referencia`, o erro do método de referência; é o limite superior
+  da faixa (o inferior sai como "LOD mínimo"). O ruído passa a ser medido na predição (pega ruído correlacionado).
+- Sem `erro_referencia`, usa o erro de calibração (RMSEC), como o artigo. "Não detectável" só abaixo do LOD mínimo.
+- Equações conferidas contra o artigo publicado; a Tabela 1 dele é reproduzida em teste (5 de 7 linhas).
+- Núcleo congelado alterado: `chemometric_stats.py`, `pipeline.py`, `config.py`, `config_io.py`.
 
 ### Três defeitos achados com conjuntos públicos (também na v1.0.0)
 

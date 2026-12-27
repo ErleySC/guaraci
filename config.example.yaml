@@ -82,6 +82,8 @@ excluir_classes: []
 
 # Numero maximo de variaveis latentes (LVs) testadas
 max_lvs: 40
+# Desvio-padrao do metodo de referencia (unidade do teor); entra no LOD/LOQ. 0 = usa o RMSEC.
+erro_referencia: 0.0
 
 # Fracao reservada para teste externo (0 a 0.5)
 holdout_fracao: 0.2

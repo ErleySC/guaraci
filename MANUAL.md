@@ -308,9 +308,9 @@ nomes amigáveis; internamente são identificados como N1/N2/N3.
   liberdade limitados (poucas réplicas físicas por espécie) — reportar só o
   valor pontual esconde essa incerteza. Cada LOD/LOQ vem acompanhado de um
   **intervalo de confiança** (95% por padrão, via qui-quadrado sobre a
-  variância pooled; é a incerteza da estimativa de ruído, uma construção
-  do GUARACI, e **não** o intervalo de LOD de Allegrini e Olivieri, 2014, que
-  inclui a alavancagem da amostra e o erro do método de referência) **e** da **faixa e desvio-padrão do próprio
+  variância pooled; é a incerteza da estimativa de ruído, uma construção do GUARACI). O LOD em si segue
+  Allegrini e Olivieri, 2014: leva a alavancagem e o erro do método de referência
+  (`erro_referencia`; sem ele, o erro de calibração), e é o limite superior de uma faixa **e** da **faixa e desvio-padrão do próprio
   conjunto de validação** ao lado — um LOD pequeno não diz nada sozinho se
   o teor de validação variou pouco. Aparece no console, no
   `resumo_modelo.txt` e no `model_card.md` sempre junto do LOD/LOQ pontual,
@@ -322,8 +322,8 @@ nomes amigáveis; internamente são identificados como N1/N2/N3.
   do teor de referência dos seus dados (não há "%" fixo): leia o número na unidade em que você
   informou a concentração.
   **Faixa de decisão em 3 estados:** todo teor previsto é
-  categorizado contra esse mesmo LOD/LOQ — `nao_detectavel` (< LOD),
-  `zona_cinzenta` (entre LOD e LOQ: detecção possível, quantificação não
+  categorizado — `nao_detectavel` (< LOD mínimo),
+  `zona_cinzenta` (entre o LOD mínimo e o LOQ: detecção possível, quantificação não
   confiável) e `quantificado_com_confianca` (≥ LOQ). As colunas
   `faixa_decisao`, `lod` e `loq` saem no CSV de predição da **CLI e da aba
   Predição do app web** (paridade garantida por
@@ -2520,9 +2520,8 @@ re-executada nesta sessão).
   indicativos; o teste de permutação (Y-randomization) é o principal. O t
   corrigido de Nadeau-Bengio foi acrescentado ao benchmark (coluna própria,
   2026-09-26); o Wilcoxon fica só por compatibilidade.
-- **LOD/LOQ é aproximado e tende a subestimar (m-02).** Usa só o ruído de
-  réplica; omite os termos de leverage e de erro de referência da fórmula
-  de Allegrini & Olivieri (2014).
+- **LOD/LOQ são estimativas do modelo (m-02).** Seguem Allegrini & Olivieri (2014); sem o erro do
+  método de referência (`erro_referencia`) usam o erro de calibração. Ver `docs/cientifico/metodo_lod.md` (só na cópia do repositório).
 - **Sensibilidade DD-SIMCA (N2) depende do número de grupos de réplica
   pura.** É estimada por *leave-one-group-out* (LOGO) por `mae_id` — ver
   seção 2.1. Com um único grupo de puros por espécie (réplicas físicas da
