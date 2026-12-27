@@ -2118,6 +2118,31 @@ guaraci vies conferencias.csv --ref referencia --pred predito --amostra amostra 
 
 ---
 
+### 5.14 Quanto o método erra em cada nível (`guaraci validar-metodo`, tela `[4.4]`)
+
+A partir de predições de amostras **fora da calibração** e com valor de referência:
+
+```text
+guaraci validar-metodo validacao.csv --ref referencia --pred predito --amostra amostra --sessao dia \
+    --limite-deteccao 1.0 --aceite-vies 0.5
+```
+
+| coluna | o que é |
+|---|---|
+| viés | média das amostras do nível menos o nível (a unidade é a amostra, não a leitura) |
+| rec. % | média predita sobre o nível |
+| s_r | repetibilidade: leituras da mesma amostra na mesma sessão |
+| s_ip | precisão intermediária: s_r mais a variação entre sessões (ANOVA de um fator por amostra, somada no nível) |
+| erro total | raiz(viés² + s_ip²) |
+| detectadas | amostras com predição acima de `--limite-deteccao`, com intervalo de Wilson |
+
+Sem `--aceite-vies` ou `--aceite-erro` o programa não julga: critério de aceitação é do laboratório e da norma
+que ele segue. Isto **não** é incerteza de medição no sentido do GUM (falta a incerteza do método de referência)
+nem perfil de exatidão com intervalo de tolerância. Num delineamento desbalanceado, s_ip pelo método dos momentos
+(o usado aqui) difere um pouco do REML.
+
+---
+
 ## 6 Fluxo típico na interface web
 
 A navegação é uma **barra lateral** (versões antigas tinham 8 abas

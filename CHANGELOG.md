@@ -9,6 +9,14 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 
 ## Não publicado
 
+### Validação do método por nível (`guaraci validar-metodo`, tela `[4.4]`)
+
+- Na unidade do teor: viés por amostra com intervalo e recuperação, repetibilidade, precisão intermediária
+  (componentes de variância), erro total e taxa de detecção por nível com intervalo de Wilson. Aprova ou reprova
+  só pelo critério que o usuário declarar.
+- Limites: não é incerteza no sentido do GUM nem perfil de exatidão com intervalo de tolerância; o programa não
+  verifica se as amostras são independentes da calibração.
+
 ### Conferir o modelo em uso (`guaraci vies`, tela `[4.3]`)
 
 - Compara a predição com o método de referência: viés (teste t, intervalo e o menor viés que o teste enxergaria com

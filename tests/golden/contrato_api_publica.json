@@ -9872,6 +9872,24 @@
         "forma": "funcao"
       }
     },
+    "validacao_metodo": {
+      "avaliar": {
+        "assinatura": "(tabela: pandas.DataFrame, ref: str, pred: str, amostra: str, sessao: str = '', limite: Union[None, float] = None, alfa: float = 0.05) -> list[dict[str, Any]]",
+        "forma": "funcao"
+      },
+      "componentes_de_precisao": {
+        "assinatura": "(valores: Sequence[float], amostras: Sequence[Any], sessoes: Sequence[Any]) -> dict[str, Any]",
+        "forma": "funcao"
+      },
+      "executar": {
+        "assinatura": "(args: Sequence[str]) -> int",
+        "forma": "funcao"
+      },
+      "intervalo_wilson": {
+        "assinatura": "(acertos: int, n: int, alfa: float = 0.05) -> tuple",
+        "forma": "funcao"
+      }
+    },
     "vip_cli": {
       "executar": {
         "assinatura": "(argv: Union[None, Sequence[str]] = None) -> int",

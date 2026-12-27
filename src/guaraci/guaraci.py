@@ -2654,7 +2654,7 @@ _YAML_TOCADO = [False]   # 1.4/1.5 gravaram ou leram o YAML: o menu refaz a foto
 
 #: Telas de passos (pedem caminho, rodam e mostram o resultado). Antes, depois de rodar ou de um erro
 #: (arquivo nao encontrado), voltavam sozinhas para o grupo; agora a tela reabre e so' o voltar sai dela.
-_TELAS_DE_PASSOS = {"planejamento", "selecao_amostras", "pares", "predicao", "comparar", "monitorar", "vies", "hsi", "relatorios", "hardware"}
+_TELAS_DE_PASSOS = {"planejamento", "selecao_amostras", "pares", "predicao", "comparar", "monitorar", "vies", "validacao_metodo", "hsi", "relatorios", "hardware"}
 _VOLTOU = [False]     # o ultimo prompt de tela recebeu a tecla de voltar
 
 
@@ -6742,6 +6742,50 @@ def _menu_vies(cfg: Optional[Config] = None) -> None:
         if v.get(chave) not in (None, ""):
             args += [f"--{chave}", str(v[chave])]
     _cr.executar(args)
+    _pause()
+
+
+def _menu_validacao_metodo(cfg: Optional[Config] = None) -> None:
+    """[4.4] Validar o metodo por nivel: formulario que chama `validacao_metodo.executar` -- a mesma logica de
+    `guaraci validar-metodo`."""
+    from guaraci import validacao_metodo as _vm
+    from guaraci import tela_formulario as tf
+    cfg = cfg or Config()
+    campos = [
+        tf.Campo("tabela", ("CSV das leituras", "CSV of the readings"), "arquivo", exemplo="validacao.csv", obrigatorio=True,
+                 ajuda=("Uma linha por leitura: amostra, valor de referencia, valor predito e, se houver, o dia.",
+                        "One row per reading: sample, reference value, predicted value and, if any, the day.")),
+        tf.Campo("ref", ("Coluna do valor de referencia", "Reference value column"), "texto", exemplo="referencia",
+                 obrigatorio=True, ajuda=("O teor conhecido; cada valor diferente e' um nivel.",
+                                          "The known content; each distinct value is a level.")),
+        tf.Campo("pred", ("Coluna do valor predito", "Predicted value column"), "texto", exemplo="predito",
+                 obrigatorio=True, ajuda=("O valor que o modelo deu.", "The value the model gave.")),
+        tf.Campo("amostra", ("Coluna da amostra fisica", "Physical sample column"), "texto", exemplo="amostra",
+                 obrigatorio=True, ajuda=("Replicas da mesma amostra tem o mesmo nome: nao contam como amostras novas.",
+                                          "Replicates of a sample share the name: they are not new samples.")),
+        tf.Campo("sessao", ("Coluna do dia ou sessao", "Day or session column"), "texto", exemplo="dia",
+                 ajuda=("Sem ela nao ha' precisao intermediaria.", "Without it there is no intermediate precision.")),
+        tf.Campo("limite-deteccao", ("Limite de deteccao (predicao)", "Detection limit (prediction)"), "numero",
+                 exemplo="1.0", ajuda=("Opcional. Predicao acima dele conta como detectada.",
+                                       "Optional. A prediction above it counts as detected.")),
+        tf.Campo("aceite-vies", ("Maior vies aceito", "Largest accepted bias"), "numero", minimo=0.0, exemplo="0.5",
+                 ajuda=("O criterio e' seu. Vazio: o programa nao julga.", "The criterion is yours. Empty: no judgement.")),
+        tf.Campo("aceite-erro", ("Maior erro total aceito", "Largest accepted total error"), "numero", minimo=0.0,
+                 exemplo="1.0", ajuda=("O criterio e' seu. Vazio: o programa nao julga.",
+                                       "The criterion is yours. Empty: no judgement.")),
+        tf.Campo("saida", ("Arquivo CSV da tabela", "CSV file for the table"), "texto", exemplo="por_nivel.csv",
+                 ajuda=("Opcional.", "Optional.")),
+    ]
+    acoes = [("Calcular", "Compute", "Calcula a tabela por nivel.", "Computes the table by level.")]
+    res = _formulario("validacao_metodo", cfg, campos, acoes, chave="validacao_metodo")
+    if res is None:
+        return
+    v = res[1]
+    args = [v["tabela"], "--ref", v["ref"], "--pred", v["pred"], "--amostra", v["amostra"]]
+    for chave in ("sessao", "limite-deteccao", "aceite-vies", "aceite-erro", "saida"):
+        if v.get(chave) not in (None, ""):
+            args += [f"--{chave}", str(v[chave])]
+    _vm.executar(args)
     _pause()
 
 
