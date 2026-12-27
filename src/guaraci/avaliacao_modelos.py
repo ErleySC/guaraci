@@ -467,8 +467,8 @@ def monte_carlo_cv(X_raw: np.ndarray, y_int: np.ndarray,
     Grad. Boost. nao tinha subsample=0.8 como o do benchmark); caso
     contrario, apenas PLS-DA.
 
-    Ref: Filzmoser, Liebmann & Varmuza (2009) Repeated double cross
-    validation. J. Chemometrics 23(4):160-171, doi:10.1002/cem.1225.
+    Ref: Xu & Liang (2001) Monte Carlo cross validation. Chemom. Intell. Lab.
+    Syst. 56(1):1-11, doi:10.1016/S0169-7439(00)00122-2.
     """
     from sklearn.base import clone
     from sklearn.metrics import f1_score
@@ -618,7 +618,8 @@ def fig_det_curvas(oof_probas: Dict[str, np.ndarray],
     Curvas DET (Detection Error Tradeoff) macro-OvR por classificador.
     Cada curva e a media das curvas binarias One-vs-Rest por classe.
 
-    Ref: Martin et al. (1997) NIST/SEMATECH Engineering Statistics Handbook.
+    Ref: Martin, Doddington, Kamm, Ordowski & Przybocki (1997), The DET curve in
+    assessment of detection task performance, Eurospeech 1997, 1895-1898.
     """
     try:
         from sklearn.metrics import det_curve

@@ -172,8 +172,8 @@ CHONG, I.-G.; JUN, C.-H. Performance of some variable selection methods
 when multicollinearity is present. **Chemometrics and Intelligent
 Laboratory Systems**, v. 78, n. 1-2, p. 103-112, 2005.
 
-EFRON, B.; TIBSHIRANI, R.J. **An Introduction to the Bootstrap**. Boca
-Raton: CRC Press, 1993.
+EFRON, B.; TIBSHIRANI, R.J. **An Introduction to the Bootstrap**. New
+York: Chapman & Hall, 1993.
 
 ERIKSSON, L.; TRYGG, J.; WOLD, S. CV-ANOVA for significance testing of PLS
 and OPLS models. **Journal of Chemometrics**, v. 22, n. 11-12, p. 594-600,

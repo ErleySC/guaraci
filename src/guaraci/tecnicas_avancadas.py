@@ -173,7 +173,7 @@ def rodar_mcr_als(
         max_iter: int = 200
 ) -> "MCRALSResultado | MCRALSResultadoSupervisionado":
     """MCR-ALS puro (sem `conc`/`indice_componente_alvo`) ou com restricao
-    de correlacao (Bayat et al. 2020 -- quando os dois sao dados): usa
+    de correlacao (quando os dois sao dados): usa
     todas as amostras com `conc` NAO-nulo como `indices_calibracao`, ancora
     o componente `indice_componente_alvo` a esses valores de referencia."""
     if conc is not None and indice_componente_alvo is not None:

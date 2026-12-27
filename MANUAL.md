@@ -1326,14 +1326,14 @@ provavelmente baixo demais. É uma conferência de coerência, não a correção
 
 | Item | Critério | Fonte |
 |---|---|---|
-| Acerto no teste × acaso (classificação) | limite de baixo do intervalo de Wilson de 95 % acima de 1/número de classes; o intervalo conta unidades independentes, não leituras | Westad & Marini (2015) |
+| Acerto no teste × acaso (classificação) | limite de baixo do intervalo de Wilson de 95 % acima de 1/número de classes; o intervalo conta unidades independentes, não leituras | regra do Guaraci (heurística); princípio de validação: Westad & Marini (2015) |
 | Acerto por classe | diferença melhor − pior classe até 0,15 (heurístico); pior classe acima do acaso | heurístico |
-| Erro no teste × validação cruzada (quantificação) | o mesmo alerta do `resumo_modelo.txt`: RMSEP do teste até 2× o RMSECV e R² do teste ≥ 0 | Esbensen & Geladi (2010) |
+| Erro no teste × validação cruzada (quantificação) | o mesmo alerta do `resumo_modelo.txt`: RMSEP do teste até 2× o RMSECV e R² do teste ≥ 0 | corte heurístico do Guaraci; princípio de validação por teste: Esbensen & Geladi (2010) |
 | R² | ≥ 0,5 (heurístico, o mesmo limiar do cartão de resultado); < 0 é pior que prever a média | heurístico |
 | RPD | a mesma faixa de `chemometric_stats.interpret_rpd` (< 2 não utilizável, 2 a 3 triagem, ≥ 3 controle de qualidade), com a ressalva de que os cortes não têm fonte única | Williams (2014); crítica: Esbensen, Geladi & Larsen (2014) |
 | LOQ × faixa validada | LOQ abaixo do menor teor validado | Olivieri et al. (2006) |
 | Intervalo de predição | ≥ 19 grupos independentes para α = 0,05 | Lei et al. (2018) |
-| Amostras fora de T², Q e DModX (classificação) | um limite de 95 % deixa ~5 % fora por acaso; excesso quando a binomial dá P < 0,01; lista os identificadores de `Tabelas/amostras_identificadores.csv` | Kourti & MacGregor (1995) |
+| Amostras fora de T², Q e DModX (classificação) | um limite de 95 % deixa ~5 % fora por acaso; excesso quando a binomial dá P < 0,01; lista os identificadores de `Tabelas/amostras_identificadores.csv` | regra binomial do Guaraci; gráficos T² e Q: Kourti & MacGregor (1995) |
 | Separação das classes na PCA | fração de amostras mais perto do centro da própria classe em PC1 × PC2: ≥ 90 % separadas, 60 a 90 % sobreposição parcial (heurístico; descritivo, não é acerto) | heurístico |
 
 Regras que mantêm o texto coerente com o resto do programa:
@@ -1510,8 +1510,7 @@ que estruturalmente precisa de 2 datasets).
   com o alvo científico (ver seção 9).
 - **MCR-ALS** (Multivariate Curve Resolution — Alternating Least Squares) —
   resolve a matriz espectral em perfis puros de concentração/espectro.
-  Puro (sem referência) ou com **restrição de correlação** (Bayat et al.
-  2020) quando há teor/concentração conhecido em parte das amostras: ancora
+  Puro (sem referência) ou com **restrição de correlação** quando há teor/concentração conhecido em parte das amostras: ancora
   um componente-alvo escolhido a esses valores de referência a cada
   iteração. Interpretativo — **não substitui PLS-R** para quantificação com
   garantia (ver seção 9).

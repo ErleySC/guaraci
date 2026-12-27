@@ -408,8 +408,8 @@ def _leituras_classificacao(r: Dict[str, Any], resumo: str, figs: List[str], pt:
             _t(pt, "Acerto no teste (holdout) comparado ao acaso", "Test (holdout) hit rate against chance"),
             _t(pt, f"acurácia balanceada {_fmt(ba_h, pt)} (IC 95 % de Wilson {_fmt(lo, pt)} a {_fmt(hi, pt)}, ~{n_ef} unidades em {n_h} leituras); acaso = {_fmt(acaso, pt)}",
                f"balanced accuracy {_fmt(ba_h, pt)} (Wilson 95 % CI {_fmt(lo, pt)} to {_fmt(hi, pt)}, ~{n_ef} units in {n_h} readings); chance = {_fmt(acaso, pt)}"),
-            _t(pt, "o limite de baixo do intervalo passa do acaso (1/número de classes). O intervalo conta unidades (leituras do teste × unidades/leituras), porque réplicas da mesma unidade não são independentes.",
-               "the lower end of the interval is above chance (1/number of classes). The interval counts units (test readings × units/readings), because replicates of the same unit are not independent."),
+            _t(pt, "o limite de baixo do intervalo passa do acaso (1/número de classes). O intervalo conta unidades (leituras do teste × unidades/leituras), porque réplicas da mesma unidade não são independentes. A regra de comparar com o acaso é do Guaraci; a referência é do princípio de validação.",
+               "the lower end of the interval is above chance (1/number of classes). The interval counts units (test readings × units/readings), because replicates of the same unit are not independent. The rule of comparing with chance is Guaraci's; the reference supports the validation principle."),
             _ref("westad2015"), txt, f_hold + f_conf,
             porque=_t(pt, f"O pior caso do intervalo é {_fmt(lo, pt)} e o acaso é {_fmt(acaso, pt)}: "
                           + ("o pior caso ainda ganha do chute." if nivel == "ok" else
@@ -514,8 +514,8 @@ def _leituras_quantificacao(resumo: str, csv_merito: List[Dict[str, str]], figs:
             _t(pt, "Erro no teste (holdout) comparado à validação cruzada", "Test (holdout) error against cross-validation"),
             _t(pt, f"RMSEP do teste {_fmt(hold['rmsep'], pt, 3)} (n = {hold['n']}, R² {_fmt(r2h, pt)}); RMSECV {_fmt(pooled.get('rmsecv'), pt, 3)}",
                f"test RMSEP {_fmt(hold['rmsep'], pt, 3)} (n = {hold['n']}, R² {_fmt(r2h, pt)}); RMSECV {_fmt(pooled.get('rmsecv'), pt, 3)}"),
-            _t(pt, "RMSEP do teste até 2× o RMSECV e R² do teste ≥ 0 (o mesmo alerta do resumo_modelo.txt)",
-               "test RMSEP up to 2× the RMSECV and test R² ≥ 0 (the same alert as resumo_modelo.txt)"),
+            _t(pt, "RMSEP do teste até 2× o RMSECV e R² do teste ≥ 0 (corte heurístico do Guaraci, o mesmo alerta do resumo_modelo.txt; a referência é do princípio de validar com teste)",
+               "test RMSEP up to 2× the RMSECV and test R² ≥ 0 (Guaraci heuristic cut, the same alert as resumo_modelo.txt; the reference supports test-set validation)"),
             _ref("esbensen2010"),
             alerta or _t(pt, "O teste confirma a validação cruzada: o erro fora da amostra é da mesma ordem.",
                          "The test confirms cross-validation: the out-of-sample error is of the same order."),
@@ -683,8 +683,8 @@ def _leituras_outliers(r: Dict[str, Any], figs: List[str], pt: bool, pasta: str 
                f"Samples above the {nome} limit (95 %, {espaco} model)"),
             _t(pt, f"{k} de {n} ({_pct(k / n, pt)}); esperado por acaso ~{_fmt(esperado, pt, 1)}; {_p(p, pt)}",
                f"{k} of {n} ({_pct(k / n, pt)}); expected by chance ~{_fmt(esperado, pt, 1)}; {_p(p, pt)}"),
-            _t(pt, f"um limite de 95 % deixa ~5 % das amostras fora por acaso; excesso quando P(≥ {k}) < {_fmt(_P_EXCESSO, pt)} (binomial)",
-               f"a 95 % limit leaves ~5 % of samples out by chance; excess when P(≥ {k}) < {_P_EXCESSO} (binomial)"),
+            _t(pt, f"um limite de 95 % deixa ~5 % das amostras fora por acaso; excesso quando P(≥ {k}) < {_fmt(_P_EXCESSO, pt)} (binomial, regra do Guaraci; a referência é dos gráficos T² e Q)",
+               f"a 95 % limit leaves ~5 % of samples out by chance; excess when P(≥ {k}) < {_P_EXCESSO} (binomial, a Guaraci rule; the reference is for the T² and Q charts)"),
             _ref("kourti1995"),
             (_t(pt, f"Mais amostras fora do limite de {nome} do que o acaso explica: veja se vêm da mesma sessão ou lote.",
                 f"More samples outside the {nome} limit than chance explains: check whether they come from the same session or batch.")

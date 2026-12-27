@@ -1591,7 +1591,7 @@ def generate_pdf_report(pasta: str, projeto: Dict,
     refs = [
         "Bylesjo, M. et al. (2006) OPLS discriminant analysis: combining the strengths of PLS-DA and SIMCA. J. Chemom. 20(8-10):341-351. doi:10.1002/cem.1006",
         "Chong, I.G. & Jun, C.H. (2005) Performance of some variable selection methods when multicollinearity is present. Chemom. Intell. Lab. Syst. 78(1-2):103-112. doi:10.1016/j.chemolab.2004.12.011",
-        "Efron, B. & Tibshirani, R.J. (1993) An Introduction to the Bootstrap. CRC Press, Boca Raton.",
+        "Efron, B. & Tibshirani, R.J. (1993) An Introduction to the Bootstrap. Chapman & Hall, New York.",
         "Eriksson, L. et al. (2008) CV-ANOVA for significance testing of PLS and OPLS models. J. Chemom. 22(11-12):594-600. doi:10.1002/cem.1187",
         "Pomerantsev, A.L. & Rodionova, O.Y. (2020) Popular decision rules in SIMCA: critical review. J. Chemom. 34(8):e3250. doi:10.1002/cem.3250",
         "Rajalahti, T. et al. (2009) Discriminating variable test and selectivity ratio plot: quantitative tools for interpretation and variable (biomarker) selection in complex spectral or chromatographic profiles. Anal. Chem. 81(7):2581-2590. doi:10.1021/ac802514y",
@@ -1789,7 +1789,7 @@ def generate_word_report(pasta: str, projeto: Dict,
     refs = [
         "Bylesjo, M. et al. (2006) OPLS discriminant analysis. J. Chemom. 20(8-10):341-351. doi:10.1002/cem.1006",
         "Chong, I.G. & Jun, C.H. (2005) VIP scores. Chemom. Intell. Lab. Syst. 78(1-2):103-112. doi:10.1016/j.chemolab.2004.12.011",
-        "Efron, B. & Tibshirani, R.J. (1993) An Introduction to the Bootstrap. CRC Press.",
+        "Efron, B. & Tibshirani, R.J. (1993) An Introduction to the Bootstrap. Chapman & Hall.",
         "Eriksson, L. et al. (2008) CV-ANOVA for PLS/OPLS significance. J. Chemom. 22(11-12):594-600. doi:10.1002/cem.1187",
         "Pomerantsev, A.L. & Rodionova, O.Y. (2020) Popular decision rules in SIMCA. J. Chemom. 34(8):e3250.",
         "Rajalahti, T. et al. (2009) Selectivity Ratio. Anal. Chem. 81(7):2581-2590. doi:10.1021/ac802514y",
@@ -2622,7 +2622,7 @@ Performance of some variable selection methods when multicollinearity is present
 
 \\bibitem{{efron1993}}
 Efron,~B. \\& Tibshirani,~R.J. (1993).
-\\textit{{An Introduction to the Bootstrap}}. CRC Press.
+\\textit{{An Introduction to the Bootstrap}}. Chapman \\& Hall.
 
 \\bibitem{{eriksson2008}}
 Eriksson,~L., Trygg,~J. \\& Wold,~S. (2008).
