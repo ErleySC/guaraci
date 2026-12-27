@@ -1676,7 +1676,7 @@ def test_anexar_regressao_model_card_inclui_ic_e_faixa_de_validacao(pq, tmp_path
             "validacao_teor_dp": 11.5,
         }])
     md = open(pasta + "/model_card.md", encoding="utf-8").read()
-    assert "Allegrini" in md
+    assert "Allegrini" not in md and "ruido de replica" in md    # a formula do artigo nao e' usada
     assert "1.80" in md and "2.60" in md
     assert "11.5" in md
 

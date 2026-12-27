@@ -586,7 +586,7 @@ def _leituras_quantificacao(resumo: str, csv_merito: List[Dict[str, str]], figs:
     # 4) LOQ contra a faixa validada e contra o erro observado, por especie
     # O LOQ atual vem so' do ruido entre replicas (10 * delta_x * ||b||): nao ve o erro do modelo. Um LOQ menor que
     # o erro tipico fora da amostra nao se sustenta, e nao pode sair como "proximo do indicado".
-    erro, nome_erro = (hold or {}).get("rmsep"), _t(pt, "erro no teste (RMSEP)", "test error (RMSEP)")
+    erro, nome_erro = (hold.get("rmsep") if hold else None), _t(pt, "erro no teste (RMSEP)", "test error (RMSEP)")
     if erro is None:
         erro, nome_erro = pooled.get("rmsecv"), _t(pt, "erro da validação cruzada (RMSECV)", "cross-validation error (RMSECV)")
     for esp in reg.get("especies") or []:
