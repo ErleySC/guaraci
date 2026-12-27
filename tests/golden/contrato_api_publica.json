@@ -7227,7 +7227,7 @@
         "forma": "funcao"
       },
       "escrever_jcamp": {
-        "assinatura": "(caminho: str, x: ArrayLike, y: ArrayLike, **kw) -> str",
+        "assinatura": "(caminho: str, x: Union[Sequence[float], numpy.ndarray], y: Union[Sequence[float], numpy.ndarray], **kw) -> str",
         "forma": "funcao"
       },
       "executar": {
@@ -7235,7 +7235,7 @@
         "forma": "funcao"
       },
       "texto_jcamp": {
-        "assinatura": "(x: ArrayLike, y: ArrayLike, kw:titulo: str, kw:tipo_dado: str = 'INFRARED SPECTRUM', kw:unidade_x: str = '1/CM', kw:unidade_y: str = 'ARBITRARY UNITS', kw:origem: str = '', kw:dono: str = '', kw:extras: Union[None, dict[str, str]] = None) -> str",
+        "assinatura": "(x: Union[Sequence[float], numpy.ndarray], y: Union[Sequence[float], numpy.ndarray], kw:titulo: str, kw:tipo_dado: str = 'INFRARED SPECTRUM', kw:unidade_x: str = '1/CM', kw:unidade_y: str = 'ARBITRARY UNITS', kw:origem: str = '', kw:dono: str = '', kw:extras: Union[None, dict[str, str]] = None) -> str",
         "forma": "funcao"
       }
     },

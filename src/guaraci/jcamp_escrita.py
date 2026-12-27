@@ -29,10 +29,9 @@ from __future__ import annotations
 
 import os
 import unicodedata
-from typing import Callable, Dict, List, Optional, Sequence, Set, Tuple
+from typing import Callable, Dict, List, Optional, Sequence, Set, Tuple, Union
 
 import numpy as np
-import numpy.typing as npt
 
 __all__ = ["texto_jcamp", "escrever_jcamp", "LEITORES_CONVERSAO", "converter_pasta", "executar"]
 
@@ -58,7 +57,7 @@ def _eixo_uniforme(x: np.ndarray) -> bool:
     return passo != 0 and bool(np.all(np.abs(d - passo) <= _TOL_UNIFORME * abs(passo)))
 
 
-def texto_jcamp(x: npt.ArrayLike, y: npt.ArrayLike, *, titulo: str, tipo_dado: str = "INFRARED SPECTRUM",
+def texto_jcamp(x: Union[Sequence[float], np.ndarray], y: Union[Sequence[float], np.ndarray], *, titulo: str, tipo_dado: str = "INFRARED SPECTRUM",
                 unidade_x: str = "1/CM", unidade_y: str = "ARBITRARY UNITS", origem: str = "", dono: str = "",
                 extras: Optional[Dict[str, str]] = None) -> str:
     """Devolve o texto JCAMP-DX 4.24 de UM espectro. `extras` vira rotulos `##$CHAVE=valor` (rotulo do usuario na 4.24).
@@ -103,7 +102,7 @@ def texto_jcamp(x: npt.ArrayLike, y: npt.ArrayLike, *, titulo: str, tipo_dado: s
     return "\n".join(cab + corpo + ["##END="]) + "\n"
 
 
-def escrever_jcamp(caminho: str, x: npt.ArrayLike, y: npt.ArrayLike, **kw) -> str:
+def escrever_jcamp(caminho: str, x: Union[Sequence[float], np.ndarray], y: Union[Sequence[float], np.ndarray], **kw) -> str:
     """Grava `texto_jcamp(x, y, **kw)` em `caminho` (ASCII, fim de linha LF) e devolve o caminho."""
     texto = texto_jcamp(x, y, **kw)
     with open(caminho, "w", encoding="ascii", newline="\n") as f:
