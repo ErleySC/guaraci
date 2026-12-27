@@ -164,6 +164,9 @@ EXPLICACOES: Dict[str, Tuple[str, str]] = {
     "regra:": (
         "É um alerta do assistente do Guaraci sobre um padrão que costuma indicar problema no resultado.",
         "A warning from the Guaraci assistant about a pattern that usually points to a problem in the result."),
+    "etapa_falhou": (
+        "Uma parte que a rodada deveria entregar (por exemplo, a quantificação) não foi calculada. Os números que sobraram não a substituem.",
+        "A part the run should deliver (for instance, quantification) was not computed. The numbers that remain do not replace it."),
     "sem_resumo": (
         "O resumo do modelo é o arquivo onde a rodada grava os números.",
         "The model summary is the file where the run writes its numbers."),
@@ -408,8 +411,8 @@ def _leituras_classificacao(r: Dict[str, Any], resumo: str, figs: List[str], pt:
             _t(pt, "Acerto no teste (holdout) comparado ao acaso", "Test (holdout) hit rate against chance"),
             _t(pt, f"acurácia balanceada {_fmt(ba_h, pt)} (IC 95 % de Wilson {_fmt(lo, pt)} a {_fmt(hi, pt)}, ~{n_ef} unidades em {n_h} leituras); acaso = {_fmt(acaso, pt)}",
                f"balanced accuracy {_fmt(ba_h, pt)} (Wilson 95 % CI {_fmt(lo, pt)} to {_fmt(hi, pt)}, ~{n_ef} units in {n_h} readings); chance = {_fmt(acaso, pt)}"),
-            _t(pt, "o limite de baixo do intervalo passa do acaso (1/número de classes). O intervalo conta unidades (leituras do teste × unidades/leituras), porque réplicas da mesma unidade não são independentes.",
-               "the lower end of the interval is above chance (1/number of classes). The interval counts units (test readings × units/readings), because replicates of the same unit are not independent."),
+            _t(pt, "o limite de baixo do intervalo passa do acaso (1/número de classes). O intervalo conta unidades (leituras do teste × unidades/leituras), porque réplicas da mesma unidade não são independentes. A regra de comparar com o acaso é do Guaraci; a referência é do princípio de validação.",
+               "the lower end of the interval is above chance (1/number of classes). The interval counts units (test readings × units/readings), because replicates of the same unit are not independent. The rule of comparing with chance is Guaraci's; the reference supports the validation principle."),
             _ref("westad2015"), txt, f_hold + f_conf,
             porque=_t(pt, f"O pior caso do intervalo é {_fmt(lo, pt)} e o acaso é {_fmt(acaso, pt)}: "
                           + ("o pior caso ainda ganha do chute." if nivel == "ok" else
@@ -492,6 +495,18 @@ def _faixa_rpd(rpd: float, pt: bool = True) -> str:
     return (_RPD_PT if pt else _RPD_EN).get(f, f)
 
 
+def _leitura_falhas(falhas: List[str], pt: bool) -> Leitura:
+    """A rodada gravou que uma etapa principal falhou: nao ha' numero a aprovar."""
+    itens = "; ".join(_acentos(f) if pt else f for f in falhas)
+    return Leitura(
+        "etapa_falhou", "geral", "ruim",
+        _t(pt, "Parte do resultado principal não foi produzida", "Part of the main result was not produced"),
+        "", _t(pt, "a rodada gravou ETAPAS_COM_FALHA.txt", "the run wrote ETAPAS_COM_FALHA.txt"), "",
+        _t(pt, f"O que a rodada registrou: {itens} Corrija a causa e rode de novo.",
+           f"What the run recorded (in Portuguese): {itens} Fix the cause and run again."), [],
+        porque=_t(pt, "Uma etapa que entrega o resultado falhou.", "A step that delivers the result failed."))
+
+
 def _leituras_quantificacao(resumo: str, csv_merito: List[Dict[str, str]], figs: List[str], pt: bool) -> List[Leitura]:
     from guaraci.resultados_io import alerta_holdout_regressao
     from guaraci.resumo_parse import parse_regressao
@@ -514,8 +529,8 @@ def _leituras_quantificacao(resumo: str, csv_merito: List[Dict[str, str]], figs:
             _t(pt, "Erro no teste (holdout) comparado à validação cruzada", "Test (holdout) error against cross-validation"),
             _t(pt, f"RMSEP do teste {_fmt(hold['rmsep'], pt, 3)} (n = {hold['n']}, R² {_fmt(r2h, pt)}); RMSECV {_fmt(pooled.get('rmsecv'), pt, 3)}",
                f"test RMSEP {_fmt(hold['rmsep'], pt, 3)} (n = {hold['n']}, R² {_fmt(r2h, pt)}); RMSECV {_fmt(pooled.get('rmsecv'), pt, 3)}"),
-            _t(pt, "RMSEP do teste até 2× o RMSECV e R² do teste ≥ 0 (o mesmo alerta do resumo_modelo.txt)",
-               "test RMSEP up to 2× the RMSECV and test R² ≥ 0 (the same alert as resumo_modelo.txt)"),
+            _t(pt, "RMSEP do teste até 2× o RMSECV e R² do teste ≥ 0 (corte heurístico do Guaraci, o mesmo alerta do resumo_modelo.txt; a referência é do princípio de validar com teste)",
+               "test RMSEP up to 2× the RMSECV and test R² ≥ 0 (Guaraci heuristic cut, the same alert as resumo_modelo.txt; the reference supports test-set validation)"),
             _ref("esbensen2010"),
             alerta or _t(pt, "O teste confirma a validação cruzada: o erro fora da amostra é da mesma ordem.",
                          "The test confirms cross-validation: the out-of-sample error is of the same order."),
@@ -523,7 +538,7 @@ def _leituras_quantificacao(resumo: str, csv_merito: List[Dict[str, str]], figs:
             porque={"ok": _t(pt, "O erro no teste não passa do dobro do erro da validação cruzada.", "The test error is at most twice the cross-validation error."),
                     "medio": _t(pt, "O erro no teste passa do dobro do erro da validação cruzada.", "The test error is more than twice the cross-validation error."),
                     "ruim": _t(pt, "No teste o modelo erra mais do que se usasse a média dos teores.", "On the test set the model errs more than using the mean content.")}[nivel]))
-    else:
+    elif pooled.get("rmsecv") is not None:
         out.append(Leitura(
             "sem_holdout_reg", "quantificacao", "inconclusivo",
             _t(pt, "Sem conjunto de teste", "No test set"),
@@ -683,8 +698,8 @@ def _leituras_outliers(r: Dict[str, Any], figs: List[str], pt: bool, pasta: str 
                f"Samples above the {nome} limit (95 %, {espaco} model)"),
             _t(pt, f"{k} de {n} ({_pct(k / n, pt)}); esperado por acaso ~{_fmt(esperado, pt, 1)}; {_p(p, pt)}",
                f"{k} of {n} ({_pct(k / n, pt)}); expected by chance ~{_fmt(esperado, pt, 1)}; {_p(p, pt)}"),
-            _t(pt, f"um limite de 95 % deixa ~5 % das amostras fora por acaso; excesso quando P(≥ {k}) < {_fmt(_P_EXCESSO, pt)} (binomial)",
-               f"a 95 % limit leaves ~5 % of samples out by chance; excess when P(≥ {k}) < {_P_EXCESSO} (binomial)"),
+            _t(pt, f"um limite de 95 % deixa ~5 % das amostras fora por acaso; excesso quando P(≥ {k}) < {_fmt(_P_EXCESSO, pt)} (binomial, regra do Guaraci; a referência é dos gráficos T² e Q)",
+               f"a 95 % limit leaves ~5 % of samples out by chance; excess when P(≥ {k}) < {_P_EXCESSO} (binomial, a Guaraci rule; the reference is for the T² and Q charts)"),
             _ref("kourti1995"),
             (_t(pt, f"Mais amostras fora do limite de {nome} do que o acaso explica: veja se vêm da mesma sessão ou lote.",
                 f"More samples outside the {nome} limit than chance explains: check whether they come from the same session or batch.")
@@ -826,6 +841,10 @@ def _manchete(resumo: str, achados_aud: List[Dict[str, str]], leituras: List[Lei
               tipo: str = "geral") -> Tuple[str, str]:
     pior = min((x.nivel for x in leituras if x.nivel != "info"), key=lambda k: _ORDEM[k], default="inconclusivo")
     propria, contagem, critica = _manchete_propria(leituras, pt)
+    if any(x.id == "etapa_falhou" for x in leituras):
+        frase = _t(pt, "Não cite esta rodada como resultado: parte do resultado principal não foi produzida.",
+                   "Do not cite this run as a result: part of the main result was not produced.")
+        return (f"{frase} ({contagem})" if contagem else frase), pior
     if tipo == "exploratorio" and not contagem and not critica and any(x.nivel == "info" for x in leituras):
         # so' ha' descricao (variancia, cargas): nao falta numero, falta o que aprovar ou reprovar
         return _t(pt, "Rodada exploratória: não há modelo para aprovar ou reprovar. Os itens abaixo descrevem os dados.",
@@ -924,7 +943,9 @@ def interpretar_execucao(pasta: str, lang: str = "PT") -> PreInterpretacao:
     figs = _figuras(pasta)
     achados_aud = load_design_audit(rel)
     pca = _ler_pca(pasta)
-    leituras: List[Leitura] = []
+    from guaraci.cartao_resultado import ler_falhas_etapa
+    falhas = ler_falhas_etapa(pasta)
+    leituras: List[Leitura] = [_leitura_falhas(falhas, pt)] if falhas else []
     leituras += _leituras_delineamento(achados_aud, r, pt, valida=tipo != "exploratorio") if resumo else []
     if tipo == "classificacao":
         leituras += _leituras_classificacao(r, resumo, figs, pt)

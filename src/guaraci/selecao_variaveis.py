@@ -432,7 +432,7 @@ def selecao_ipls(X_proc, Y_bin, y_int, wavenumbers, cv_indices, n_lv,
 
 def sparse_plsda_mask(X_proc, Y_bin, n_comp: int,
                       keep_por_comp: int) -> np.ndarray:
-    """sPLS-DA (Le Cao et al. 2008): NIPALS com penalizacao por
+    """sPLS-DA (Le Cao, Boitard & Besse 2011): NIPALS com penalizacao por
     SOFT-THRESHOLDING no vetor de loading, mantendo `keep_por_comp`
     variaveis nao-nulas por componente. Retorna mascara da uniao das
     variaveis selecionadas por componente.
@@ -459,7 +459,9 @@ def sparse_plsda_mask(X_proc, Y_bin, n_comp: int,
     componente (identicas por construcao) caindo a ~0,87 com 5.
 
     Referencia:
-        Le Cao K.-A., Rossouw D., Robert-Granie C. & Besse P. (2008).
+        Le Cao K.-A., Boitard S. & Besse P. (2011). Sparse PLS discriminant
+        analysis. BMC Bioinformatics 12:253 (a versao discriminante).
+        Algoritmo sparse PLS de base: Le Cao K.-A., Rossouw D., Robert-Granie C. & Besse P. (2008).
         A Sparse PLS for Variable Selection when Integrating Omics Data.
         Stat. Appl. Genet. Mol. Biol. 7(1):35.
     """

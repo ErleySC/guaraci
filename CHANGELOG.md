@@ -23,6 +23,23 @@ Primeira versão com etiqueta nunca movida e a primeira pensada para Release com
 Muda número, como descrito abaixo, no LOD e no LOQ, nos conjuntos escolhidos por **DUPLEX** e nas execuções com CSV **sem**
 `coluna_grupo`, que agora são recusadas no pré-voo. O Python mínimo continua 3.11.
 
+### Rodada sem o resultado principal não sai mais como "utilizável" (2026-12-27)
+
+- Quando a quantificação não rodava (poucos teores, teores iguais, vazios ou negativos), a pré-interpretação e o
+  cartão de resultado podiam dizer "Utilizável com ressalvas". Agora dizem para não citar a rodada e mostram o
+  motivo registrado em `ETAPAS_COM_FALHA.txt`.
+
+### Referências conferidas uma a uma (2026-12-27)
+
+- Corrigidos periódico, páginas ou autoria de: Robertson & Zaragoza (BM25), Immerkaer, Gadaleta, a curva DET
+  (Martin et al.), o sPLS-DA (Lê Cao 2011) e o livro de bootstrap (Chapman & Hall).
+- A tela de referências deixa de citar método que o programa não faz: conjunto conformal adaptativo (Romano),
+  validação cruzada dupla repetida (Filzmoser), Q2 externo (Consonni), PCA composicional (Filzmoser) e
+  imputação composicional (Palarea-Albaladejo). A restrição de correlação do MCR-ALS deixa de ser atribuída a
+  Bayat et al., que descrevem a restrição por área.
+- Na pré-interpretação e no manual, três cortes que são do próprio GUARACI passam a ser ditos como tais; a
+  referência ao lado sustenta só o princípio. Nenhum número calculado mudou.
+
 ### LOD e LOQ pela fórmula de Allegrini & Olivieri (2026-12-27)
 
 **Muda número:** LOD e LOQ, e por consequência a faixa "não detectável / zona cinzenta / quantificado" na predição.

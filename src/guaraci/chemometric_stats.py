@@ -1097,7 +1097,8 @@ def applicability_domain(pca, X_train: np.ndarray, X_new: np.ndarray,
     contra 5% nominal.
 
     Referencias: Jaworska, Nikolova-Jeliazkova & Aldenberg (2005), SAR QSAR
-    Environ. Res. 16:445-466; Gadaleta et al. (2016), J. Chem. Inf. Model.
+    Environ. Res. 16:445-466; Gadaleta et al. (2016), Int. J. Quant.
+    Struct.-Prop. Relat. 1(1):45-63.
     A convencao T2+Q e o "AD baseado em leverage/residuo" padrao em
     espectroscopia (equivalente ao par distance-to-model do SIMCA);
     Kucheryavskiy, Rodionova & Pomerantsev (2024), J. Chemometrics 38(7):
