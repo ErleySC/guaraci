@@ -144,7 +144,7 @@ def _ler(caminho: str) -> List[Dict[str, Any]]:
         raise cu.ErroCurva("arquivo", arq=caminho)
     try:
         df = ler_csv(caminho, dtype=str, keep_default_na=False)
-    except Exception as e:  # pandas/csv levantam varios tipos
+    except Exception as e:  # noqa: BLE001 -- pandas/csv levantam varios tipos; vira mensagem
         raise cu.ErroCurva("leitura", det=str(e)) from e
     nomes = {str(c).strip().lower(): c for c in df.columns}
     col = {k: next((nomes[a] for a in aliases if a in nomes), None) for k, aliases in _COLUNAS.items()}
