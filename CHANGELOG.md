@@ -13,6 +13,11 @@ Primeira versão com etiqueta nunca movida e a primeira pensada para Release com
 Muda número, como descrito abaixo, no LOD e no LOQ, nos conjuntos escolhidos por **DUPLEX** e nas execuções com CSV **sem**
 `coluna_grupo`, que agora são recusadas no pré-voo. O Python mínimo continua 3.11.
 
+### Nome de classe ou de amostra não vira fórmula na planilha (2026-12-27)
+
+- Um nome como `=1+1` era gravado cru nos CSV e XLSX e a planilha o executava. Agora sai com um apóstrofo na
+  frente (CSV) ou como texto (XLSX). Números e nomes comuns, inclusive os que começam com `-` ou `+`, não mudam.
+
 ### Sinal bruto conferido na predição e no treino (2026-12-27)
 
 - Um modelo salvo aceitava como válido o espectro com sinal invertido, 100 ou 1000 vezes maior, 100 vezes menor ou

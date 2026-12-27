@@ -27,6 +27,8 @@ espectros dos puros, que le os arquivos brutos (so' para desenhar; nada entra em
 """
 from __future__ import annotations
 
+from guaraci import planilha_segura as _ps
+
 import csv
 import os
 from typing import Any, Dict, List, Optional, Sequence, Tuple
@@ -569,7 +571,7 @@ def fig_espectros_puros(pares: Dict[Tuple[str, str], Dict[str, List[str]]], linh
         with open(os.path.join(pasta_tab, "espectros_medios_puros.csv"), "w", encoding="utf-8", newline="") as fh:
             w = csv.writer(fh)
             esps = sorted(medias)
-            w.writerow(["numero_de_onda_cm-1", *esps])
+            w.writerow(_ps.linha(["numero_de_onda_cm-1", *esps]))
             for i, xi in enumerate(eixo):
                 w.writerow([f"{xi:g}", *[f"{medias[e][i]:.6g}" for e in esps]])
     except OSError:

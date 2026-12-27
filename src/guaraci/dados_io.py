@@ -10,6 +10,8 @@ reexporta estes nomes, então `pipeline.load_data(...)`,
 """
 from __future__ import annotations
 
+from guaraci import planilha_segura as _ps
+
 import glob
 import logging
 import os
@@ -1012,7 +1014,7 @@ def carregar_mapa_grupos(caminho: str) -> Tuple[str, Dict[str, str]]:
             f"de cabecalho e >=2 colunas (id da amostra, grupo); encontrei: "
             f"{_lista_colunas(df)}.")
     col_id, col_g = str(df.columns[0]), str(df.columns[1])
-    ids = df.iloc[:, 0].astype(str).str.strip()
+    ids = df.iloc[:, 0].astype(str).str.strip().map(_ps.desfazer)
     grupos = df.iloc[:, 1]
     if grupos.isna().any() or (grupos.astype(str).str.strip() == "").any():
         raise ValueError(

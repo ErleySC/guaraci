@@ -1106,6 +1106,9 @@ confiabilidade:
   (unidade, arquivo, sinal); desvio pequeno passa. A inversão e a escala só são conferidas quando os espectros de treino
   têm forma comum. Só em modelos salvos a partir desta versão.
 
+**Nomes nas planilhas.** Classe, amostra ou arquivo cujo nome começa com `=` ou `@` (ou com `+`/`-` seguido de
+chamada) é gravado com um apóstrofo nos CSV, para a planilha não o executar como fórmula. Vale para todas as tabelas.
+
 Disponível em dois lugares, com a **mesma lógica científica**
 (`predicao.py`, compartilhado, sem duplicação):
 - **Aplicativo web** — aba 🔮 *Prediction*.

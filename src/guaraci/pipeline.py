@@ -18,6 +18,7 @@ Preset padrao: MSC -> SG -> MC (FT-NIR difuso com espalhamento forte).
 
 # __version__ e _NIVEL_NOME sao a fonte unica em config.py (modulo sem
 # dependencias); reexportados aqui p/ `pipeline.__version__` e `pq._NIVEL_NOME`.
+from guaraci import planilha_segura as _ps
 from guaraci.idioma_relatorio import t as _idioma_t
 from guaraci.config import __version__, _NIVEL_NOME, NIVEL_NOME, _NIVEL_SLUG_PASTA  # noqa: F401,E402
 from guaraci.config import (   # noqa: F401,E402
@@ -3830,7 +3831,7 @@ def _etapa_diagnosticos_e_figuras(*, P_pls, T_pls, X_processed, X_raw, Y_bin, Y_
             "significativo": martens["significativo"],
         })
         cam_martens = os.path.join(pasta_dados, "teste_martens.csv")
-        df_martens.to_csv(cam_martens, index=False, sep=";", decimal=",")
+        _ps.tabela(df_martens).to_csv(cam_martens, index=False, sep=";", decimal=",")
         log.info(f"  -> {cam_martens}")
 
     # DD-SIMCA — configurable training mode (v14).
@@ -4054,7 +4055,7 @@ def _etapa_diagnosticos_e_figuras(*, P_pls, T_pls, X_processed, X_raw, Y_bin, Y_
         comp = compare_pipelines(cfg, X_raw, Y_bin, y_int, cv_indices,
                                     max_lv=lv_cap)
         fig_extra_comparacao_pipelines(comp, cfg, pasta)
-        pd.DataFrame(comp).T.to_csv(
+        _ps.tabela(pd.DataFrame(comp).T).to_csv(
             os.path.join(pasta_dados, "comparacao_pipelines.csv"),
             sep=";", decimal=",")
 
@@ -5017,7 +5018,7 @@ def _etapa_carregar_e_validar(*, cfg):
         # pipeline precisa dele, e nunca vai para um arquivo que depois
         # viaja junto com os resultados. `grupo_replica` preserva o
         # agrupamento de forma anonima. Ver dados_io.sanitizar_metadados.
-        sanitizar_metadados(metadados_df).to_csv(
+        _ps.tabela(sanitizar_metadados(metadados_df)).to_csv(
             cam_meta, index=False, sep=";", decimal=",")
         log.info(f"[INFO] Metadados salvos: {cam_meta}")
     cfg.multielementar_resumo = {}

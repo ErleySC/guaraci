@@ -10,6 +10,8 @@ escravo a converter para o espaco do mestre (para usar com o modelo do mestre). 
 """
 from __future__ import annotations
 
+from guaraci import planilha_segura as _ps
+
 import argparse
 import os
 
@@ -144,7 +146,7 @@ def executar(argv: Optional[Sequence[str]] = None) -> int:
     meta = [c for c in df_n.columns if c not in col_n]
     out = pd.concat([df_n[meta].reset_index(drop=True), pd.DataFrame(convertidos, columns=col_m)], axis=1)
     destino = os.path.join(args.saida, "novos_no_espaco_do_mestre.csv")
-    out.to_csv(destino, index=False)
+    _ps.tabela(out).to_csv(destino, index=False)
     resumo = (f"Transferencia {args.metodo.upper()}"
               + (f" (janela {args.janela})" if args.metodo == "pds" else "")
               + f", {Xm.shape[0]} amostras de transferencia, alpha {alpha_usado:.4g}"

@@ -7881,6 +7881,32 @@
         "forma": "funcao"
       }
     },
+    "planilha_segura": {
+      "blindar_xlsx": {
+        "assinatura": "(wb: Any) -> Any",
+        "forma": "funcao"
+      },
+      "celula": {
+        "assinatura": "(v: Any) -> Any",
+        "forma": "funcao"
+      },
+      "desfazer": {
+        "assinatura": "(v: Any) -> Any",
+        "forma": "funcao"
+      },
+      "linha": {
+        "assinatura": "(valores: Iterable[Any]) -> list[Any]",
+        "forma": "funcao"
+      },
+      "registro": {
+        "assinatura": "(d: dict[Any, Any]) -> dict[Any, Any]",
+        "forma": "funcao"
+      },
+      "tabela": {
+        "assinatura": "(df: Any) -> Any",
+        "forma": "funcao"
+      }
+    },
     "plano_amostral": {
       "DDSimcaGuidance": {
         "campos": [

@@ -12,6 +12,8 @@ subiu em relacao a taxa que a propria calibracao rejeita em validacao cruzada
 """
 from __future__ import annotations
 
+from guaraci import planilha_segura as _ps
+
 import argparse
 import os
 
@@ -317,8 +319,8 @@ def executar(argv: Optional[Sequence[str]] = None) -> int:
             amostras.insert(0, "id", list(df_nov[args.coluna_id].astype(str)))
         t1 = os.path.join(pasta_execucao(args.saida, "tabelas"), "monitor_amostras.csv")
         t2 = os.path.join(pasta_execucao(args.saida, "tabelas"), "monitor_lotes.csv")
-        amostras.to_csv(t1, index=False, sep=";", decimal=",")
-        pd.DataFrame(res["por_lote"]).drop(columns=["mensagem"]).to_csv(t2, index=False, sep=";", decimal=",")
+        _ps.tabela(amostras).to_csv(t1, index=False, sep=";", decimal=",")
+        _ps.tabela(pd.DataFrame(res["por_lote"]).drop(columns=["mensagem"])).to_csv(t2, index=False, sep=";", decimal=",")
         info = {"n_ref": len(df_ref), "n_lotes_ref": len(set(lotes_ref)) if lotes_ref else 1, "k": k,
                 "alpha": args.alpha, "ref": ref, "por_lote": res["por_lote"], "sugestoes": sugestoes}
         rel = os.path.join(pasta_execucao(args.saida, "relatorio"), "monitor_resumo.txt")

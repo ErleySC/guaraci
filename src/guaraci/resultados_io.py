@@ -12,6 +12,8 @@ testes consomem via fachada).
 """
 from __future__ import annotations
 
+from guaraci import planilha_segura as _ps
+
 import os
 import re
 from datetime import datetime
@@ -216,7 +218,7 @@ def save_identifiers(rotulos: np.ndarray, pred_lab: np.ndarray,
     dados["T2_outlier"]  = T2 > t2_lim
     dados["Q"]           = Q
     dados["Q_outlier"]   = Q > q_lim
-    pd.DataFrame(dados).to_csv(
+    _ps.tabela(pd.DataFrame(dados)).to_csv(
         os.path.join(pasta, "amostras_identificadores.csv"),
         index=False, sep=";", decimal=",")
 
@@ -232,7 +234,7 @@ def save_identifiers_pca(rotulos: np.ndarray, scores: np.ndarray, T2: np.ndarray
     dados["T2_outlier"] = T2 > t2_lim
     dados["Q"] = Q
     dados["Q_outlier"] = Q > q_lim
-    pd.DataFrame(dados).to_csv(os.path.join(pasta, "amostras_identificadores.csv"),
+    _ps.tabela(pd.DataFrame(dados)).to_csv(os.path.join(pasta, "amostras_identificadores.csv"),
                                index=False, sep=";", decimal=",")
 
 
@@ -876,7 +878,7 @@ def _gravar_figuras_de_merito_csv(pasta_relatorios: str, pooled: Optional[Dict[s
         with open(os.path.join(pasta_tab, "regressao_figuras_de_merito.csv"), "w", encoding="utf-8", newline="") as fh:
             w = csv.DictWriter(fh, fieldnames=list(COLUNAS_MERITO))
             w.writeheader()
-            w.writerows(linhas)
+            w.writerows(map(_ps.registro, linhas))
     except OSError as e:
         print(f"  [AVISO] regressao_figuras_de_merito.csv nao gravado: {e}")
     _gravar_misturas_suspeitas_csv(pasta_tab, pooled, tabela_especie)
@@ -898,8 +900,8 @@ def _gravar_pca_serie_csv(pasta_tab: str, pooled: Optional[Dict[str, object]]) -
             w.writerow(["grupo", "conjunto", "teor", "pc1", "var_pc1", "spearman_pc1_teor"])
             cj = r.get("conjunto") or [""] * len(r["pc1"])
             for g, c, t, p in zip(r["grupo"], cj, r["teor"], r["pc1"]):
-                w.writerow([g, c, f"{float(t):.6g}", f"{float(p):.6g}", f"{float(r['var_pc1']):.4f}",
-                            f"{float(r['rho']):.4f}"])
+                w.writerow(_ps.linha([g, c, f"{float(t):.6g}", f"{float(p):.6g}", f"{float(r['var_pc1']):.4f}",
+                            f"{float(r['rho']):.4f}"]))
     except OSError as e:
         print(f"  [AVISO] pca_serie.csv nao gravado: {e}")
 
@@ -926,7 +928,7 @@ def _gravar_misturas_suspeitas_csv(pasta_tab: str, pooled: Optional[Dict[str, ob
             w = csv.DictWriter(fh, fieldnames=["modelo", "grupo", "teor", "n_espectros", "erro_medio", "limiar",
                                                "suspeita"])
             w.writeheader()
-            w.writerows(itens)
+            w.writerows(map(_ps.registro, itens))
     except OSError as e:
         print(f"  [AVISO] misturas_suspeitas.csv nao gravado: {e}")
 
