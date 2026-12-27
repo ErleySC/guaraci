@@ -2071,6 +2071,40 @@ sintéticos de IMS mostraram** (RIP + produtos, ganho de injeção variável de 
   o analito. A janela do SG padrão (25 pontos, 1,25 ms a 20 kHz) é bem mais larga que os picos (0,16 a
   0,26 ms); se o modelo bater no teto de variáveis latentes, `SNV+MC` é a alternativa sem derivada.
 
+### 5.13 Curva de calibração univariada e adição de padrão
+
+Para quem tem **um sinal por amostra** (altura ou área de pico, absorbância num comprimento de onda) e padrões
+de concentração conhecida. No menu do terminal é a tela **[3.8]** (modo avançado, tecla M); na linha de comando, `guaraci curva`.
+A tela mostra os requisitos e limites antes de rodar.
+
+```
+guaraci exemplo curva
+guaraci curva GUARACI_Exemplo/curva/curva.csv --unidade mg/L
+```
+
+Opções: `--peso nenhum|1/x|1/x2`, `--alpha 0.05`, `--saida PASTA`, `--sem-figuras`, `--idioma en`.
+
+O CSV tem uma linha por leitura:
+
+```
+tipo,concentracao,sinal,amostra
+branco,,0.0041,
+padrao,1,0.0571,
+amostra,,0.1602,agua_A
+adicao,0,0.1053,extrato_C
+adicao,2,0.1849,extrato_C
+```
+
+- `tipo`: `padrao`, `branco`, `amostra` ou `adicao`. Em `adicao`, a concentração é a **adicionada**, na
+  solução medida.
+- Colunas opcionais: `preparo` (releituras da mesma solução viram uma média) e `diluicao` (fator da amostra).
+- Curva externa: 3 ou mais concentrações (5 ou mais recomendado). Para testar a linearidade, 2 ou mais
+  soluções por concentração. Adição de padrão: 3 ou mais adições por amostra, incluindo zero.
+
+Saem `resumo_curva.txt`, `amostras.csv`, `parametros.json` e as figuras da reta com os resíduos. Cada amostra
+vem com o intervalo de confiança e uma situação: `ok`, abaixo do LOD, abaixo do LOQ, fora da faixa dos padrões
+ou não confiável (reta reprovada). Contas, conferência e limites em `docs/cientifico/metodo_curva.md` (só na cópia do repositório).
+
 ## 6 Fluxo típico na interface web
 
 A navegação é uma **barra lateral** (versões antigas tinham 8 abas
@@ -2220,7 +2254,7 @@ auditoria aparecem listados no cartão, e a ficha anti-vazamento abre num quadro
 ### 6.1b Telas de formulário
 
 As telas que pedem caminhos e valores (planejamento de coleta 2.7, seleção de amostras 2.8, auditoria 2.6,
-predição em lote 3.3, as dez técnicas especiais de 3.5 (ASCA, EPO/GLSW, MCR-ALS, fusão multibloco, PARAFAC, COW, teste de correção, modelo único × por espécie, VIP e transferência), imageamento hiperespectral 3.6, os três itens de 3.7, comparar grupos 4.1, monitorar lotes 4.2,
+predição em lote 3.3, as dez técnicas especiais de 3.5 (ASCA, EPO/GLSW, MCR-ALS, fusão multibloco, PARAFAC, COW, teste de correção, modelo único × por espécie, VIP e transferência), imageamento hiperespectral 3.6, os três itens de 3.7, curva de calibração 3.8, comparar grupos 4.1, monitorar lotes 4.2,
 relatórios 5.2, checagem 6.5 e o estilo das figuras de 5.1) têm todas o mesmo desenho: uma tabela com os **campos
 numerados**, o valor atual e um exemplo, e, depois dos campos, as **ações** numeradas.
 

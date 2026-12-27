@@ -4069,6 +4069,188 @@
         "forma": "funcao"
       }
     },
+    "curva_cli": {
+      "REQUISITOS": {
+        "forma": "constante",
+        "tipo": "dict"
+      },
+      "analisar": {
+        "assinatura": "(caminho: str, peso: str = 'nenhum', alpha: float = 0.05) -> dict[str, Any]",
+        "forma": "funcao"
+      },
+      "executar": {
+        "assinatura": "(argv: Sequence[str]) -> int",
+        "forma": "funcao"
+      },
+      "gerar_exemplo": {
+        "assinatura": "(pasta: str, seed: int = 5) -> str",
+        "forma": "funcao"
+      }
+    },
+    "curva_univariada": {
+      "ErroCurva": {
+        "bases": [
+          "ValueError"
+        ],
+        "forma": "classe",
+        "init": "(self, codigo: str, **dados: object) -> None",
+        "metodos_publicos": []
+      },
+      "Estimativa": {
+        "campos": [
+          {
+            "nome": "conc",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "ep",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "ic_inf",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "ic_sup",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "m",
+            "tem_default": false,
+            "tipo": "int"
+          },
+          {
+            "nome": "gl",
+            "tem_default": false,
+            "tipo": "int"
+          }
+        ],
+        "forma": "dataclass"
+      },
+      "PESOS": {
+        "forma": "constante",
+        "tipo": "dict"
+      },
+      "Reta": {
+        "campos": [
+          {
+            "nome": "a",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "b",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "s",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "n",
+            "tem_default": false,
+            "tipo": "int"
+          },
+          {
+            "nome": "gl",
+            "tem_default": false,
+            "tipo": "int"
+          },
+          {
+            "nome": "peso",
+            "tem_default": false,
+            "tipo": "str"
+          },
+          {
+            "nome": "x",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          },
+          {
+            "nome": "y",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          },
+          {
+            "nome": "w",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          },
+          {
+            "nome": "escala_w",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "xm",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "ym",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "sxx",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "ep_a",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "ep_b",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "r2",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "g",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "alpha",
+            "tem_default": false,
+            "tipo": "float"
+          }
+        ],
+        "forma": "dataclass"
+      },
+      "adicao_padrao": {
+        "assinatura": "(x: Sequence[float], y: Sequence[float], brancos: Sequence[float] = (), diluicao: float = 1.0, alpha: float = 0.05) -> tuple[guaraci.Reta, guaraci.Estimativa]",
+        "forma": "funcao"
+      },
+      "ajustar_reta": {
+        "assinatura": "(x: Sequence[float], y: Sequence[float], peso: str = 'nenhum', alpha: float = 0.05) -> guaraci.Reta",
+        "forma": "funcao"
+      },
+      "estimar_amostra": {
+        "assinatura": "(r: guaraci.Reta, sinais: Sequence[float], diluicao: float = 1.0) -> guaraci.Estimativa",
+        "forma": "funcao"
+      },
+      "falta_de_ajuste": {
+        "assinatura": "(r: guaraci.Reta) -> guaraci.FaltaDeAjuste",
+        "forma": "funcao"
+      },
+      "limites": {
+        "assinatura": "(r: guaraci.Reta, brancos: Sequence[float] = ()) -> guaraci.Limites",
+        "forma": "funcao"
+      }
+    },
     "dados_imagem": {
       "SEGMENTACOES_IMAGEM": {
         "forma": "constante",

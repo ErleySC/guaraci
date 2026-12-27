@@ -7,6 +7,13 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 `guaraci.__version__` (hoje `1.0.1`). A política de compatibilidade está em
 `docs/contribuir/compatibilidade_da_api.md`.
 
+## Não publicado
+
+- Curva de calibração univariada e adição de padrão: tela [3.8] e `guaraci curva`, em português e inglês, com
+  requisitos mostrados antes de rodar, intervalo de confiança por amostra, LOD, LOQ, teste de falta de ajuste
+  e exemplo sintético (`guaraci exemplo curva`). Conferida contra o R (`docs/cientifico/metodo_curva.md`);
+  ainda sem conjunto real com valor de referência.
+
 ## v1.0.1 — 2026-12-26
 
 Primeira versão com etiqueta nunca movida e a primeira pensada para Release com DOI e para o PyPI (`guaraci-lab`).

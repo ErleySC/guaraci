@@ -84,7 +84,7 @@ Só a lista; o detalhe (quem, onde, contato) fica fora do repositório.
 | critério de pronto | cada técnica com dado sintético de verdade conhecida no teste, unidade independente explícita e verificação completa em 0 falhas |
 | quem executa | mantenedor com apoio de agente |
 | dependência | F1; decisão do mantenedor sobre a ordem |
-| primeiro passo | curva de calibração univariada (base de três técnicas) |
+| primeiro passo | curva de calibração univariada (base de três técnicas), já feita; falta a corrida analítica |
 
 ### Técnicas candidatas (detalhe em `docs/projeto/estudo_novas_tecnicas.md`)
 
@@ -128,7 +128,7 @@ Lista de trabalho, por área, sem datas. Os itens saíram da vistoria interna do
 
 | item | esforço | observação |
 |---|---|---|
-| curva de calibração univariada (padrão externo e adição de padrão) com LOD e LOQ univariados | M | base de três técnicas desta lista; primeiro item da F6 |
+| curva de calibração univariada (padrão externo e adição de padrão) com LOD e LOQ univariados | M | feita (tela [3.8], `guaraci curva`); falta validar com conjunto real e definir curva quadrática e escolha de faixa |
 | FAAS, GFAAS e MIP-OES (técnicas atômicas) | M a G | não há leitor nem perfil; entram sobre a curva univariada e a corrida analítica (ver quadro de técnicas) |
 | DMA | P | sigla a confirmar pelo mantenedor: analisador direto de mercúrio (então vira variante da curva univariada) ou análise dinâmico-mecânica (outro tipo de dado) |
 | OPLS para regressão | M | hoje só há OPLS-DA |

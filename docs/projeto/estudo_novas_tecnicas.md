@@ -17,7 +17,9 @@
 | leitura de CSV por coluna de comprimento de onda; JCAMP-DX; SPC, SP, OPUS (opcionais) | `dados_io`, `importadores_proprietarios` | UV-Vis comercial entra como CSV ou espectro |
 | validação agrupada estável e unidade independente configurável | `StableStratifiedGroupKFold` | vale para qualquer técnica com réplicas |
 
-**O que nenhuma das seis técnicas tem hoje:** curva de calibração **univariada** como objeto (ajuste, pesos, resíduos, intervalo inverso, linearidade formal, escolha da faixa), adição de padrão, correção de deriva por padrão interno ao longo da corrida, e um fluxo "corrida analítica" (sequência de brancos, padrões, amostras, CRMs e verificações) como entrada de primeira classe.
+**Atualização:** a curva univariada (ajuste, pesos, resíduos, intervalo inverso, falta de ajuste e adição de padrão) passou a existir em `curva_univariada` (`guaraci curva`); a escolha automática da faixa não. Onde as seções abaixo a listam como falta, leia como feita.
+
+**O que nenhuma das seis técnicas tem hoje:** correção de deriva por padrão interno ao longo da corrida, e um fluxo "corrida analítica" (sequência de brancos, padrões, amostras, CRMs e verificações) como entrada de primeira classe.
 
 ## 1. UV-Vis
 
