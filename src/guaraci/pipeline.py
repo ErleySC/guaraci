@@ -511,6 +511,7 @@ from guaraci.chemometric_stats import (   # noqa: E402
     hotelling_t2_limit,
     q_residuals,
     q_residuals_limit,
+    q_residuals_loo,
     q_residuals_pls_loo,
     dmodx,
     dmody,
@@ -2802,6 +2803,10 @@ def _etapa_exportar_modelo(*, Q, T2, X_processed, X_raw, _G, cfg, conc, conforma
             # aviso, indistinguivel de dado real no manifesto/model card.
             "dados_sinteticos": bool(cfg.mode == "sintetico"),
         }
+        # Uma unica classe: T2/Q do pacote vivem na PCA (o PLS-DA e' degenerado); `predicao` le' `t2q_pca`.
+        if len(lb.classes_) < 2:
+            _t2q = _espaco_t2q_pca(pca, X_processed, grupos_cv)
+            pacote_modelo["t2q_pca"] = {k: _t2q[k] for k in ("media", "cargas", "var_t")}
         # Perfil multielementar: o modelo exportado precisa dizer em que
         # unidade, com que elementos (na ordem das colunas), com que politica
         # de censura e transformacao foi treinado -- sem isso, uma amostra
@@ -3106,13 +3111,17 @@ def _etapa_benchmark_monte_carlo(*, X_holdout, X_raw, cfg, grupos_cv, lb, n_opt,
                 log.info(f"  [AVISO] Monte Carlo CV falhou: {_e_mc}")
 
 
-def _etapa_resumo_e_relatorios(*, Q, T2, T_pls, X_holdout, X_raw, _G, _achados_auditoria, _classes_fora_holdout, _dmodx_res, _hw, _martens_n_folds, _martens_n_sig, _opls_n_ortho, _unidade_grupo, aucs_roc, bca, bca_holdout, cfg, classes_unicas, conformal_classificacao, cv_anova_res, cv_label, ddsimca_pcv_esp, ddsimca_res, ddsimca_sens_esp, diag_faixa, etapa4_res, lb, lvs_no_teto, mae_id, metricas_finais, metricas_holdout, modo_dd, n_holdout, n_opt, n_splits, objetivo, out_q, out_t2, pasta_dados, pasta_logs, perm_p, perm_res, pred_lab, q2, q_lim, r2x, r2y, relatorio_balanco, relatorio_entrada, rotulos, simca_pred, t2_lim, usar_grupos, wold_res):
+def _etapa_resumo_e_relatorios(*, Q, T2, T_pls, X_holdout, X_raw, _G, _achados_auditoria, _classes_fora_holdout, _dmodx_res, _hw, _martens_n_folds, _martens_n_sig, _opls_n_ortho, _unidade_grupo, aucs_roc, bca, bca_holdout, cfg, classes_unicas, conformal_classificacao, cv_anova_res, cv_label, ddsimca_pcv_esp, ddsimca_res, ddsimca_sens_esp, diag_faixa, etapa4_res, lb, lvs_no_teto, mae_id, metricas_finais, metricas_holdout, modo_dd, n_holdout, n_opt, n_splits, objetivo, out_q, out_t2, pasta_dados, pasta_logs, perm_p, perm_res, pred_lab, q2, q_lim, r2x, r2y, relatorio_balanco, relatorio_entrada, rotulos, simca_pred, t2_lim, usar_grupos, wold_res, pca_t2q=None):
     """Etapa 9: identificadores da execucao, dicionario resumo, resumo_modelo.txt, model card, tabelas e metadados.
 
     Extraido de `_executar_impl` (P6, 2026-09-26) sem mudanca de logica:
     entradas e saidas explicitas; paridade bit a bit conferida."""
-    save_identifiers(rotulos, pred_lab, T_pls, T2, Q,
-                            t2_lim, q_lim, pasta_dados)
+    if len(classes_unicas) < 2:
+        _pcs = np.asarray(pca_t2q["scores"], dtype=float)
+        save_identifiers(rotulos, pred_lab, _pcs, T2, Q, t2_lim, q_lim, pasta_dados, prefixo="PC")
+    else:
+        save_identifiers(rotulos, pred_lab, T_pls, T2, Q,
+                                t2_lim, q_lim, pasta_dados)
     log.info(f"  -> {os.path.join(pasta_dados, 'amostras_identificadores.csv')}")
 
     # Formata strings de CI para o resumo
@@ -3280,8 +3289,12 @@ def _etapa_resumo_e_relatorios(*, Q, T2, T_pls, X_holdout, X_raw, _G, _achados_a
                 f"{1 - conformal_classificacao['alpha_nominal']:.0%}")
         resumo["Conformal classif. n_grupos"] = int(
             conformal_classificacao["n_grupos"])
+    if pca_t2q is not None:
+        resumo["Espaco de T2/Q"] = (f"PCA, {int(pca_t2q['n_pc'])} PCs (uma unica classe: o PLS-DA nao separa nada)")
     # Sprint 3 — append to summary after dict already exists
-    if cfg.run_ddsimca and ddsimca_res is not None:
+    if cfg.run_ddsimca and ddsimca_res is not None and not ddsimca_res:
+        resumo["DD-SIMCA"] = "NAO calibrado: " + _motivo_ddsimca_sem_modelo(modo_dd)
+    elif cfg.run_ddsimca and ddsimca_res is not None:
         resumo["DD-SIMCA n_components"]    = int(cfg.ddsimca_n_components)
         resumo["DD-SIMCA n_desconhecidos"] = int(np.sum(simca_pred == "Desconhecido"))
         resumo["DD-SIMCA n_ambiguos"]      = int(np.sum(simca_pred == "Ambiguo"))
@@ -3294,6 +3307,9 @@ def _etapa_resumo_e_relatorios(*, Q, T2, T_pls, X_holdout, X_raw, _G, _achados_a
         # A sensibilidade NUNCA aparece sem o numero de grupos LOGO ao lado:
         # com poucos grupos ela e exploratoria e o AVISO explicita a incerteza.
         for cls in classes_unicas:
+            if cls not in ddsimca_res:
+                resumo[f"DD-SIMCA {cls} AVISO"] = ("sem modelo (amostras de treino insuficientes): as amostras "
+                                                   "desta classe nao foram autenticadas nem rejeitadas")
             if cls in ddsimca_sens_esp:
                 s_c, e_c, npc, nac, ng, av = ddsimca_sens_esp[cls]
                 sens_s = (f"{s_c*100:.1f}%" if s_c == s_c
@@ -3641,6 +3657,30 @@ def _etapa_analise_exploratoria(*, X_raw, X_processed, preproc_full, cfg, conc, 
     return resumo
 
 
+def _motivo_ddsimca_sem_modelo(modo_dd: str) -> str:
+    quais = "amostras puras" if modo_dd == "puros" else "amostras"
+    return (f"nenhuma classe tem {quais} suficientes para treinar o modelo; nenhuma amostra foi autenticada "
+            f"nem rejeitada.")
+
+
+def _espaco_t2q_pca(pca: Any, X_processed: np.ndarray, grupos: Optional[np.ndarray]) -> Dict[str, Any]:
+    """T2/Q no espaco da PCA, para o conjunto com UMA unica classe (ex.: quantificacao de uma so' especie).
+
+    Ali o PLS-DA nao tem o que separar: scores e cargas saem zerados, T2 vale zero para toda amostra, treino ou
+    nova, e nunca acusa nada. Usa o menor numero de PCs que chega a 95% da variancia (minimo 2) e o Q de treino
+    leave-one-GROUP-out (o do proprio ajuste e' otimista; mesma regra do dominio de aplicabilidade)."""
+    acumulada = np.cumsum(pca.explained_variance_ratio_) * 100
+    n_95 = int(np.searchsorted(acumulada, 95.0)) + 1
+    n_pc = max(1, min(max(2, n_95), int(pca.components_.shape[0]), int(X_processed.shape[0]) - 2))
+    scores = np.asarray(pca.transform(X_processed), dtype=float)[:, :n_pc]
+    var_t = scores.var(axis=0, ddof=1)
+    var_t[var_t == 0] = 1.0
+    return {"n_pc": n_pc, "scores": scores, "var_t": var_t,
+            "cargas": np.asarray(pca.components_, dtype=float)[:n_pc],
+            "media": np.asarray(pca.mean_, dtype=float),
+            "q_treino": q_residuals_loo(X_processed, n_pc, groups=grupos)}
+
+
 def _etapa_diagnosticos_e_figuras(*, P_pls, T_pls, X_processed, X_raw, Y_bin, Y_cv, _G, _fig_explor_on, cfg, classes_unicas, cm_mat, conc, cv_indices, erros_rmsecv, grupos_cv, lb, lv_cap, mae_id, mapa_cores, mapa_marcadores, metricas_por_lv, n_opt, pasta, pasta_dados, pca, pls_final, pred_lab, rotulos, scores_pca, var_lv_pls, var_pca, vip, wavenumbers, wold_res, y_int):
     """Etapa [6/7]: diagnosticos (T2/Q, DModX, DD-SIMCA, Etapa 4) e figuras (visao geral, exploratorias, classificacao, SR, DD-SIMCA, Etapa 4 de selecao de variaveis) filtradas pelo objetivo.
 
@@ -3669,17 +3709,26 @@ def _etapa_diagnosticos_e_figuras(*, P_pls, T_pls, X_processed, X_raw, Y_bin, Y_
     # ajuste e' otimista e o limite derivado dele (q_ucl, pls_q0/Nq e a coluna
     # `aceito` da predicao) rejeitava amostras novas legitimas. Leave-one-group-
     # out com o mesmo agrupamento da CV (mae_id) e X centrado pela media do PLS.
-    q_treino = q_residuals_pls_loo(X_processed, Y_bin, n_opt, groups=grupos_cv)
-    T2, Q, t2_lim, q_lim, out_t2, out_q = fig3_outliers(
-        T_pls, P_pls, X_processed, rotulos, mapa_cores, n_opt, cfg, pasta,
-        gerar_figura=should_generate(cfg, "outliers_t2q"), q_treino=q_treino)
+    if len(classes_unicas) < 2:
+        espaco = _espaco_t2q_pca(pca, X_processed, grupos_cv)
+        n_t2q = int(espaco["n_pc"])
+        log.info(f"  [AVISO] Uma unica classe: o PLS-DA nao separa nada; T2/Q calculados na PCA ({n_t2q} PCs).")
+        T2, Q, t2_lim, q_lim, out_t2, out_q = fig3_outliers(
+            espaco["scores"], espaco["cargas"], X_processed, rotulos, mapa_cores, n_t2q, cfg, pasta,
+            gerar_figura=should_generate(cfg, "outliers_t2q"), q_treino=espaco["q_treino"], componentes="PCs")
+    else:
+        n_t2q = n_opt
+        q_treino = q_residuals_pls_loo(X_processed, Y_bin, n_opt, groups=grupos_cv)
+        T2, Q, t2_lim, q_lim, out_t2, out_q = fig3_outliers(
+            T_pls, P_pls, X_processed, rotulos, mapa_cores, n_opt, cfg, pasta,
+            gerar_figura=should_generate(cfg, "outliers_t2q"), q_treino=q_treino)
     # DModX (Eriksson et al. 2006) -- mesma reapresentacao do Q-residuo
     # acima, na nomenclatura/escala que usuarios de SIMCA-P/Unscrambler
     # esperam. Nao gera figura nova (seria redundante com o painel T2/Q
     # acima); reportado no resumo/console/model card.
     _dmodx_res = cast(Dict[str, Any], dmodx(
         Q, n_variaveis=X_processed.shape[1],
-        n_componentes=n_opt, n_amostras=X_processed.shape[0], q_lim=q_lim))
+        n_componentes=n_t2q, n_amostras=X_processed.shape[0], q_lim=q_lim))
     if should_generate(cfg, "confusao"):
         fig4_confusao(cm_mat, lb.classes_, rotulos, pred_lab, cfg, pasta)
     if should_generate(cfg, "roc"):
@@ -3824,7 +3873,12 @@ def _etapa_diagnosticos_e_figuras(*, P_pls, T_pls, X_processed, X_raw, Y_bin, Y_
         # valor correto para elas.
         ddsimca_res   = ddsimca.score_matrix(       # pontua em TODOS
             X_processed, mask_treino=mask_treino, y=rotulos)
-        simca_pred    = ddsimca.predict(X_processed)
+        if ddsimca_res:
+            simca_pred = ddsimca.predict(X_processed)
+        else:
+            # Sem nenhum modelo de classe, `predict` chamaria TODA amostra de "Desconhecido": e' ausencia de
+            # modelo, nao resultado.
+            log.warning(f"  [AVISO] DD-SIMCA NAO calibrado: {_motivo_ddsimca_sem_modelo(modo_dd)}")
         n_unknown     = int(np.sum(simca_pred == "Desconhecido"))
         n_ambig       = int(np.sum(simca_pred == "Ambiguo"))
 
@@ -5218,7 +5272,8 @@ def _executar_impl(cfg: Config):
     bca_holdout, conformal_classificacao, metricas_holdout = _etapa_avaliar_holdout(X_holdout=X_holdout, _mae_id_holdout=_mae_id_holdout, cfg=cfg, lb=lb, metricas_finais=metricas_finais, metricas_funcoes=metricas_funcoes, n_holdout=n_holdout, pasta=pasta, pls_final=pls_final, preproc_full=preproc_full, rotulos_holdout=rotulos_holdout)
 
     # --- 9. Identificadores e resumo (separados dos graficos) --------------
-    resumo = _etapa_resumo_e_relatorios(Q=Q, T2=T2, T_pls=T_pls, X_holdout=X_holdout, X_raw=X_raw, _G=_G, _achados_auditoria=locals().get('_achados_auditoria'), _classes_fora_holdout=_classes_fora_holdout, _dmodx_res=_dmodx_res, _hw=_hw, _martens_n_folds=_martens_n_folds, _martens_n_sig=_martens_n_sig, _opls_n_ortho=_opls_n_ortho, _unidade_grupo=_unidade_grupo, aucs_roc=aucs_roc, bca=bca, bca_holdout=bca_holdout, cfg=cfg, classes_unicas=classes_unicas, conformal_classificacao=conformal_classificacao, cv_anova_res=cv_anova_res, cv_label=locals().get('cv_label'), ddsimca_pcv_esp=ddsimca_pcv_esp, ddsimca_res=ddsimca_res, ddsimca_sens_esp=ddsimca_sens_esp, diag_faixa=diag_faixa, etapa4_res=etapa4_res, lb=lb, lvs_no_teto=lvs_no_teto, mae_id=mae_id, metricas_finais=metricas_finais, metricas_holdout=metricas_holdout, modo_dd=modo_dd, n_holdout=n_holdout, n_opt=n_opt, n_splits=n_splits, objetivo=objetivo, out_q=out_q, out_t2=out_t2, pasta_dados=pasta_dados, pasta_logs=pasta_logs, perm_p=locals().get('perm_p'), perm_res=locals().get('perm_res'), pred_lab=pred_lab, q2=q2, q_lim=q_lim, r2x=r2x, r2y=r2y, relatorio_balanco=relatorio_balanco, relatorio_entrada=relatorio_entrada, rotulos=rotulos, simca_pred=simca_pred, t2_lim=t2_lim, usar_grupos=usar_grupos, wold_res=wold_res)
+    pca_t2q = _espaco_t2q_pca(pca, X_processed, grupos_cv) if len(classes_unicas) < 2 else None
+    resumo = _etapa_resumo_e_relatorios(pca_t2q=pca_t2q, Q=Q, T2=T2, T_pls=T_pls, X_holdout=X_holdout, X_raw=X_raw, _G=_G, _achados_auditoria=locals().get('_achados_auditoria'), _classes_fora_holdout=_classes_fora_holdout, _dmodx_res=_dmodx_res, _hw=_hw, _martens_n_folds=_martens_n_folds, _martens_n_sig=_martens_n_sig, _opls_n_ortho=_opls_n_ortho, _unidade_grupo=_unidade_grupo, aucs_roc=aucs_roc, bca=bca, bca_holdout=bca_holdout, cfg=cfg, classes_unicas=classes_unicas, conformal_classificacao=conformal_classificacao, cv_anova_res=cv_anova_res, cv_label=locals().get('cv_label'), ddsimca_pcv_esp=ddsimca_pcv_esp, ddsimca_res=ddsimca_res, ddsimca_sens_esp=ddsimca_sens_esp, diag_faixa=diag_faixa, etapa4_res=etapa4_res, lb=lb, lvs_no_teto=lvs_no_teto, mae_id=mae_id, metricas_finais=metricas_finais, metricas_holdout=metricas_holdout, modo_dd=modo_dd, n_holdout=n_holdout, n_opt=n_opt, n_splits=n_splits, objetivo=objetivo, out_q=out_q, out_t2=out_t2, pasta_dados=pasta_dados, pasta_logs=pasta_logs, perm_p=locals().get('perm_p'), perm_res=locals().get('perm_res'), pred_lab=pred_lab, q2=q2, q_lim=q_lim, r2x=r2x, r2y=r2y, relatorio_balanco=relatorio_balanco, relatorio_entrada=relatorio_entrada, rotulos=rotulos, simca_pred=simca_pred, t2_lim=t2_lim, usar_grupos=usar_grupos, wold_res=wold_res)
 
     # --- 9-aviso. Classes em rampa (R14) e registro do alinhamento COW (R9) ---
     _avisar_classes_em_rampa(cfg=cfg, T_pls=T_pls, rotulos=rotulos, pred_lab=pred_lab, X_raw=X_raw,

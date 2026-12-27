@@ -543,6 +543,8 @@ _ROTULOS_SO_RESUMO: Dict[str, Tuple[str, str]] = {
     "Conformal classif. alcancavel": ("Conformal (classificacao) alcancavel", "Conformal (classification) reachable"),
     "Conformal classif. cobertura": ("Conformal (classificacao): cobertura", "Conformal (classification): coverage"),
     "Conformal classif. n_grupos": ("Conformal (classificacao): grupos", "Conformal (classification): groups"),
+    "DD-SIMCA": ("DD-SIMCA", "DD-SIMCA"),
+    "Espaco de T2/Q": ("Espaco de T2/Q", "T2/Q space"),
     "DD-SIMCA n_components": ("DD-SIMCA: componentes", "DD-SIMCA: components"),
     "DD-SIMCA n_desconhecidos": ("DD-SIMCA: desconhecidas", "DD-SIMCA: unknown"),
     "DD-SIMCA n_ambiguos": ("DD-SIMCA: ambiguas", "DD-SIMCA: ambiguous"),
@@ -658,6 +660,18 @@ _VALORES_RESUMO: List[Tuple[str, str, str]] = [
     (r"Applicability domain calibrated with few grupos \(amostras fisicas\) per",
      "Applicability domain calibrated with few groups (physical samples) per",
      "Applicability domain calibrated with few groups (physical samples) per"),
+    (r"^PCA, (\d+) PCs \(uma unica classe: o PLS-DA nao separa nada\)$", r"\g<0>",
+     r"PCA, \1 PCs (a single class: PLS-DA has nothing to separate)"),
+    (r"^NAO calibrado: nenhuma classe tem (amostras puras|amostras) suficientes para treinar o modelo; nenhuma "
+     r"amostra foi autenticada nem rejeitada\.$", r"\g<0>",
+     r"NOT calibrated: no class has enough \1 to train the model; no sample was authenticated or rejected."),
+    (r"^NOT calibrated: no class has enough amostras puras ", "NOT calibrated: no class has enough pure samples ",
+     "NOT calibrated: no class has enough pure samples "),
+    (r"^NOT calibrated: no class has enough amostras ", "NOT calibrated: no class has enough samples ",
+     "NOT calibrated: no class has enough samples "),
+    (r"^sem modelo \(amostras de treino insuficientes\): as amostras desta classe nao foram autenticadas nem "
+     r"rejeitadas$", r"\g<0>",
+     "no model (too few training samples): samples of this class were neither authenticated nor rejected"),
     (r"^(N\d) \((.+)\)$", r"\1 (\2)", r"\1 (\2)"),   # nivel: o nome vem de _NIVEL_NOME (tratado abaixo)
     (r"(\d+) vars \| (\d+) LVs", r"\1 variaveis | \2 VLs", r"\1 vars | \2 LVs"),
     (r"\((\d+) vars, ", r"(\1 variaveis, ", r"(\1 vars, "),

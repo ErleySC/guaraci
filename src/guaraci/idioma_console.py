@@ -221,6 +221,16 @@ _TABELA: List[Tuple[str, _Repl]] = [
      r"e' pertinente fora do modo Classificacao\.$",
      lambda m: f"[5b/7] BCa CI 95% -- SKIPPED: objective={_OBJ.get(m.group(1), m.group(1))}. A confidence interval "
                f"of classification metrics does not apply outside Classification mode."),
+    (r"^(\s*)\[AVISO\] Uma unica classe: o PLS-DA nao separa nada; T2/Q calculados na PCA \((\d+) PCs\)\.$",
+     r"\1[WARNING] A single class: PLS-DA has nothing to separate; T2/Q computed in the PCA (\2 PCs)."),
+    (r"^(\s*)\[AVISO\] DD-SIMCA NAO calibrado: nenhuma classe tem amostras puras suficientes para treinar o "
+     r"modelo; nenhuma amostra foi autenticada nem rejeitada\.$",
+     r"\1[WARNING] DD-SIMCA NOT calibrated: no class has enough pure samples to train the model; no sample was "
+     r"authenticated or rejected."),
+    (r"^(\s*)\[AVISO\] DD-SIMCA NAO calibrado: nenhuma classe tem amostras suficientes para treinar o modelo; "
+     r"nenhuma amostra foi autenticada nem rejeitada\.$",
+     r"\1[WARNING] DD-SIMCA NOT calibrated: no class has enough samples to train the model; no sample was "
+     r"authenticated or rejected."),
     (r"^(\s*)\[AVISO\] Apenas UMA classe presente: as metricas globais de classificacao \(accuracy, kappa, F1\) sao "
      r"degeneradas e nao medem desempenho\. Ignore-as neste conjunto\.$",
      r"\1[WARNING] Only ONE class present: the global classification metrics (accuracy, kappa, F1) are "
