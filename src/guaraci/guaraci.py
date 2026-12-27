@@ -5064,6 +5064,63 @@ def _menu_hardware(cfg: Optional[Config] = None) -> None:
 # ---------------------------------------------------------------------------
 # PREDICAO EM LOTE — aplica modelo salvo (.joblib) a espectros novos (CSV)
 # ---------------------------------------------------------------------------
+def _texto_teor_por_classe(pkg: dict, df_res, erro_herdado: Optional[dict], is_pt: bool) -> str:
+    """Resumo na tela do teor obtido pela classe prevista (modelo sem identificacao) e da conferencia com a referencia."""
+    linhas: list = []
+    if "teor_classe_usada" in df_res.columns:
+        n = len(df_res)
+        n_teor = int(df_res["teor_estimado"].notna().sum())
+        n_alerta = int((df_res["teor_alerta"] != "").sum())
+        classes = [str(c) for c in pkg["label_binarizer"].classes_]
+        linhas.append(f"[bold]{'Teor das amostras novas' if is_pt else 'Content of the new samples'}[/bold]: "
+                      + (f"{n_teor} com teor, {n - n_teor} sem (motivo na coluna quantificacao_motivo_bloqueio)" if is_pt
+                         else f"{n_teor} with content, {n - n_teor} without (reason in quantificacao_motivo_bloqueio)"))
+        if len(classes) == 1:
+            linhas.append(f"[{PR}]" + (
+                f"Este modelo tem uma classe só: TODA amostra é tratada como '{escape(classes[0])}'. "
+                "Nada aqui confere se ela é mesmo dessa classe." if is_pt else
+                f"This model has a single class: EVERY sample is treated as '{escape(classes[0])}'. "
+                "Nothing here checks that it really is that class.") + f"[/{PR}]")
+        else:
+            linhas.append(f"[{PR}]" + (
+                "O teor saiu do modelo da classe PREVISTA. Se a classe estiver errada, o teor também está, e o erro "
+                "de validação (rmsep_da_classe) não inclui isso. Compare com teor_se_outra_classe." if is_pt else
+                "The content comes from the model of the PREDICTED class. If the class is wrong, so is the content, and "
+                "the validation error (rmsep_da_classe) does not include that. Compare with teor_se_outra_classe.")
+                + f"[/{PR}]")
+        risco = pkg.get("erro_de_classe_no_treino") or {}
+        total = sum(e["n"] for e in risco.values())
+        if len(classes) > 1 and total:
+            errados = sum(e["n_errada"] for e in risco.values())
+            linhas.append(f"Na validação cruzada do treino a classe saiu errada em {errados} de {total} espectros "
+                          "(por classe: coluna classe_errada_no_treino)." if is_pt else
+                          f"In the training cross-validation the class came out wrong in {errados} of {total} spectra "
+                          "(per class: column classe_errada_no_treino).")
+        elif len(classes) > 1:
+            linhas.append("Este modelo não guarda a taxa de erro de classe (treine de novo para tê-la)." if is_pt else
+                          "This model does not store the class error rate (retrain to get it).")
+        if n_alerta:
+            linhas.append(f"[{PR}]{n_alerta} " + ("amostra(s) com alerta: veja a coluna teor_alerta." if is_pt
+                                                  else "sample(s) flagged: see the teor_alerta column.") + f"[/{PR}]")
+    if erro_herdado:
+        e = erro_herdado
+
+        def _v(chave: str) -> str:
+            return f"{e['rmse' + chave]:.3g} (n={e['n_teor' + chave]})" if e.get("rmse" + chave) is not None else (
+                "sem amostra" if is_pt else "no sample")
+
+        linhas.append(f"[bold]{'Conferência com a resposta certa dos arquivos' if is_pt else 'Check against the true answer in the files'}[/bold]:")
+        if e["n_classe"]:
+            linhas.append(f"{'Classe errada em' if is_pt else 'Wrong class in'} {e['n_classe_errada']} "
+                          f"{'de' if is_pt else 'of'} {e['n_classe']}")
+        if e["n_teor"]:
+            linhas.append(("Erro do teor (RMSE): " if is_pt else "Content error (RMSE): ") + _v(""))
+            if e["n_classe"]:
+                linhas.append(("  com a classe certa: " if is_pt else "  with the right class: ") + _v("_classe_certa"))
+                linhas.append(("  com a classe errada: " if is_pt else "  with the wrong class: ") + _v("_classe_errada"))
+    return "".join("\n  " + x for x in linhas)
+
+
 def _menu_prediction(cfg: Optional[Config] = None) -> None:
     """Predicao em lote via terminal: aplica um modelo .joblib salvo a um
     CSV de espectros novos (colunas=numero de onda, sem coluna de classe).
@@ -5080,13 +5137,15 @@ def _menu_prediction(cfg: Optional[Config] = None) -> None:
         tf.Campo("modelo", ("Modelo salvo (.joblib)", "Saved model (.joblib)"), "arquivo", exemplo="meu_modelo.joblib",
                  obrigatorio=True,
                  ajuda=("O modelo exportado por uma rodada do Guaraci.", "The model exported by a Guaraci run.")),
-        tf.Campo("csv", ("CSV dos espectros novos", "New spectra CSV"), "arquivo", exemplo="amostras_novas.csv",
-                 obrigatorio=True,
-                 ajuda=("Colunas = numeros de onda, uma amostra por linha, sem coluna de classe.",
-                        "Columns = wavenumbers, one sample per row, no class column.")),
+        tf.Campo("csv", ("CSV ou pasta .dx dos espectros novos", "New spectra CSV or .dx folder"), "arquivo_ou_pasta",
+                 exemplo="amostras_novas.csv", obrigatorio=True,
+                 ajuda=("CSV: colunas = numeros de onda, uma amostra por linha. Pasta: um arquivo .dx por amostra. "
+                        "Se houver a resposta certa (colunas de classe e teor, ou ##TITLE no .dx), o erro e' conferido.",
+                        "CSV: columns = wavenumbers, one sample per row. Folder: one .dx file per sample. "
+                        "If the true answer is there (class and content columns, or ##TITLE in the .dx), the error is checked.")),
         tf.Campo("saida", ("CSV dos resultados", "Results CSV"), "texto", exemplo="amostras_novas_predicao.csv",
-                 ajuda=("Vazio: grava ao lado do CSV de entrada, com o sufixo _predicao.",
-                        "Empty: written next to the input CSV with the _predicao suffix.")),
+                 ajuda=("Vazio: grava ao lado do CSV ou da pasta de entrada, com o sufixo _predicao.",
+                        "Empty: written next to the input CSV or folder with the _predicao suffix.")),
     ]
     acoes = [("Aplicar o modelo", "Apply the model",
               "Carrega o modelo (pede confirmacao: .joblib executa codigo), preve e grava o CSV.",
@@ -5096,8 +5155,10 @@ def _menu_prediction(cfg: Optional[Config] = None) -> None:
         return
     cam_modelo = str(res[1]["modelo"]).strip()
     cam_csv = str(res[1]["csv"]).strip()
+    e_pasta = os.path.isdir(cam_csv)
+    _base = Path(cam_csv).resolve()
     cam_saida = str(res[1].get("saida") or "").strip() or str(
-        Path(cam_csv).with_name(Path(cam_csv).stem + "_predicao.csv"))
+        _base.with_name((_base.name if e_pasta else _base.stem) + "_predicao.csv"))
 
     # Aviso de seguranca (P5): .joblib e' pickle -- executa codigo arbitrario
     # NO CARREGAMENTO, antes de qualquer validacao ser possivel. Confirmacao
@@ -5130,19 +5191,37 @@ def _menu_prediction(cfg: Optional[Config] = None) -> None:
         pkg = _carregar_modelo_cli(cam_modelo, is_pt)
         with console.status(f"[{PA}]{status_msg}[/{PA}]"):
             _pred.validate_model_package(pkg)
-            X_new, wn_new, meta_df = _pred.load_prediction_csv(cam_csv)
-            # Bloco 9b (D6): estende a predicao existente com o fluxo
-            # completo Detectar -> Identificar -> Quantificar quando o
-            # pacote traz o ensemble de identificacao (modelos exportados
-            # antes do Bloco 9b nao tem essa chave -- cai no caminho
-            # anterior, sem quebrar).
-            if pkg.get("identification_ensemble"):
-                df_res, resultados_cego = _pred.predict_blind(pkg, X_new, wn_new)
-                _pred.anexar_colunas_fluxo_cego(df_res, resultados_cego)
+            ignorados: list = []
+            if e_pasta:
+                lotes, ignorados = _pred.carregar_pasta_predicao(cam_csv)
             else:
-                df_res = _pred.predict_samples(pkg, X_new, wn_new)
-            if len(meta_df.columns) > 0 and len(meta_df) == len(df_res):
-                df_res = _pred.anexar_metadados(meta_df, df_res)
+                lotes = [_pred.load_prediction_csv(cam_csv)]
+            # Bloco 9b (D6): com ensemble de identificacao, fluxo completo
+            # Detectar -> Identificar -> Quantificar. Sem ele, o teor sai do
+            # modelo da classe prevista, com o erro dela exposto.
+            partes, resultados_cego, refs_classe, refs_teor = [], [], [], []
+            for X_new, wn_new, meta_df in lotes:
+                if pkg.get("identification_ensemble"):
+                    df_lote, cego = _pred.predict_blind(pkg, X_new, wn_new)
+                    _pred.anexar_colunas_fluxo_cego(df_lote, cego)
+                    resultados_cego += cego
+                else:
+                    df_lote = _pred.predict_samples(pkg, X_new, wn_new)
+                df_lote = _pred.quantificar_por_classe(pkg, X_new, wn_new, df_lote)
+                n_lote = len(df_lote)
+                col_classe, col_teor = (("classe_referencia", "teor_referencia") if e_pasta
+                                        else (cfg.class_column, cfg.conc_column))
+                for lista, col in ((refs_classe, col_classe), (refs_teor, col_teor)):
+                    lista += (list(meta_df[col]) if col in meta_df.columns and len(meta_df) == n_lote
+                              else [None] * n_lote)
+                if len(meta_df.columns) > 0 and len(meta_df) == n_lote:
+                    df_lote = _pred.anexar_metadados(meta_df, df_lote)
+                partes.append(df_lote)
+            import pandas as _pd
+            df_res = _pd.concat(partes, ignore_index=True)
+            if len(partes) > 1:  # "amostra" (S001...) se repete entre lotes de eixos diferentes
+                df_res["amostra"] = [f"S{i + 1:03d}" for i in range(len(df_res))]
+            erro_herdado = _pred.resumir_erro_herdado(df_res, refs_classe, refs_teor)
             _ps.tabela(df_res).to_csv(cam_saida, index=False, sep=";", decimal=",")
     except Exception as e:  # noqa: BLE001 -- multi-etapa (joblib.load +
         # validacao do pacote + parsing CSV + predicao + escrita); erro
@@ -5277,6 +5356,11 @@ def _menu_prediction(cfg: Optional[Config] = None) -> None:
             )
         resumo_txt += "\n" + conj_txt
 
+    resumo_txt += _texto_teor_por_classe(pkg, df_res, erro_herdado, is_pt)
+    if ignorados:
+        resumo_txt += (f"\n  [{PR}]{len(ignorados)} " + ("arquivo(s) NAO lido(s)" if is_pt else "file(s) NOT read")
+                       + f": {escape('; '.join(f'{n} ({m})' for n, m in ignorados[:5]))}[/{PR}]")
+
     # Bloco 9b: fluxo cego completo (Detectar -> Identificar -> Quantificar)
     # -- so' presente quando o pacote .joblib traz o ensemble de
     # identificacao. Sem este bloco a saida seria so' uma tabela de colunas
@@ -5391,6 +5475,9 @@ def _menu_prediction(cfg: Optional[Config] = None) -> None:
                 "quality decision without confirming by a reference "
                 f"method.[/{PM}]"
             )
+        if "teor_classe_usada" in df_res.columns:  # o teor saiu pela classe: a contagem do portao cego nao vale
+            a, b = fluxo_txt.index("  ⚖"), fluxo_txt.index(f"  [{PM}]⚠")
+            fluxo_txt = fluxo_txt[:a] + fluxo_txt[b:]
         resumo_txt += fluxo_txt
     console.print()
     console.print(Panel(
@@ -5400,14 +5487,6 @@ def _menu_prediction(cfg: Optional[Config] = None) -> None:
     ))
     # Sem o ensemble de identificacao o fluxo cego nao roda, e o PLS-R por especie guardado no modelo
     # nao e' aplicado: dizer isso aqui, para ninguem procurar no CSV um teor que nao esta' la'.
-    if pkg.get("regressao_por_especie") and not pkg.get("identification_ensemble"):
-        console.print(Text.from_markup(
-            f"  [{PR}]Este CSV nao traz o teor das amostras novas:[/{PR}] a predicao so' quantifica quando o modelo "
-            f"identifica o adulterante (fluxo cego), e este modelo nao tem essa identificacao. Os numeros de "
-            f"quantificacao da rodada continuam valendo para os dados dela." if is_pt else
-            f"  [{PR}]This CSV has no content for the new samples:[/{PR}] prediction only quantifies when the model "
-            f"identifies the adulterant (blind flow), and this model has no such identification. The quantification "
-            f"figures of the run still describe its own data."))
     console.print(f"  [{PM}]{'Salvo em' if is_pt else 'Saved to'}:[/{PM}] "
                   f"{escape(cam_saida)}")
     _pause()

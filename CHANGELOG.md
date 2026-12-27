@@ -13,6 +13,17 @@ Primeira versão com etiqueta nunca movida e a primeira pensada para Release com
 Muda número, como descrito abaixo, no LOD e no LOQ, nos conjuntos escolhidos por **DUPLEX** e nas execuções com CSV **sem**
 `coluna_grupo`, que agora são recusadas no pré-voo. O Python mínimo continua 3.11.
 
+### Teor de amostra nova na predição (2026-12-27)
+
+Nenhum número de treino ou validação muda; a predição passa a dar um número onde antes não dava.
+- `3.3 Predição em lote`: modelos de quantificação sem identificação validada do adulterante passam a estimar o teor
+  pelo modelo da classe prevista, com o risco de classe errada exposto (`classe_errada_no_treino`,
+  `teor_se_outra_classe`, `teor_alerta`). Com identificação validada o fluxo cego continua igual.
+- A tela aceita uma pasta de `.dx` e, quando há a resposta certa, mostra o erro do teor separado por classe certa e
+  errada.
+- O pacote do modelo passa a guardar a faixa de teor calibrada e o erro de classe da validação cruzada. **Modelos
+  salvos antes precisam ser retreinados** para ter essas duas informações.
+
 ### Menu do terminal: acesso, perfis e clareza (2026-12-27)
 
 Nenhum número calculado muda.
@@ -23,7 +34,7 @@ Nenhum número calculado muda.
 - `1.2 Perfis prontos`: cada rigor redefine as mesmas opções (antes "padrão" depois de "máximo" mantinha PDF e o
   protocolo de robustez); o programa avisa quando o modo de entrada continua em "imagem"; novos objetivos que
   abrem a tela própria (transferir, par, ANOVA, lotes, hiperespectral, técnicas especiais).
-- `3.3 Predição em lote`: a tela pede um CSV (dizia "pasta") e avisa quando o modelo não quantifica amostras novas.
+- `3.3 Predição em lote`: o texto da tela passa a dizer o que ela de fato pede (ver a seção acima).
 - Painel de execução: etapas em português na sessão em português e sem "10/3 planejadas".
 - Manual: a tabela de telas usava as teclas antigas (letras).
 

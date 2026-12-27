@@ -1109,16 +1109,35 @@ confiabilidade:
 **Nomes nas planilhas.** Classe, amostra ou arquivo cujo nome começa com `=` ou `@` (ou com `+`/`-` seguido de
 chamada) é gravado com um apóstrofo nos CSV, para a planilha não o executar como fórmula. Vale para todas as tabelas.
 
-**Teor de amostra nova.** A predição só quantifica no fluxo cego, quando o modelo identifica o adulterante.
-Um modelo de quantificação sem essa identificação (por exemplo, o do exemplo `quantificar`) devolve a classe
-e os diagnósticos, sem teor, e a tela avisa.
+**Teor de amostra nova.** Há dois caminhos. Se o modelo tem a identificação do adulterante **validada** (fluxo
+cego, abaixo), o teor só sai para as amostras identificadas. Nos demais modelos de quantificação, o teor sai do modelo
+de teor da **classe prevista**, que nada confere: se a classe estiver errada, o teor também está. O CSV traz:
+
+| Coluna | O que é |
+|---|---|
+| `teor_estimado` | teor pelo modelo da classe prevista (`teor_classe_usada`) |
+| `classe_errada_no_treino` | na validação cruzada do treino, quantos espectros previstos nessa classe eram de outra ("8 de 74") |
+| `teor_se_outra_classe` | o teor que cada um dos outros modelos de classe daria |
+| `rmsep_da_classe` | erro de validação do modelo de teor **supondo a classe certa**; não inclui o erro de classificação |
+| `teor_alerta` | classe incerta, fora do ajuste ou do domínio, teor fora da faixa calibrada, adulterante não confirmado |
+| `faixa_decisao`, `lod`, `loq`, `intervalo_baixo/alto` | como no fluxo cego, quando o modelo os traz |
+
+**`teor_alerta` vazio não quer dizer que a classe está certa**: um espectro atribuído à classe errada costuma parecer
+normal para todos os diagnósticos. Espectro saturado ou com sinal bruto fora do treino não recebe teor. Um modelo de
+uma classe só trata toda amostra como dessa classe. A taxa de erro por classe e a faixa calibrada só existem em modelos
+treinados a partir desta versão.
+
+**Pasta de `.dx`.** No lugar do CSV, a tela aceita uma pasta com um arquivo por amostra (subpastas por classe também
+valem). Se os arquivos (`##TITLE` no padrão do GUARACI, ou o nome da subpasta) ou o CSV (colunas de classe e de teor
+da configuração) trouxerem a resposta certa, a tela mostra quantas classes saíram erradas e o erro do teor separado
+entre classe certa e errada.
 
 Disponível em dois lugares, com a **mesma lógica científica**
 (`predicao.py`, compartilhado, sem duplicação):
 - **Aplicativo web** — aba 🔮 *Prediction*.
 - **CLI** — tela `[3.3]` *Predição em lote*: pede o caminho
-  do modelo, do CSV de espectros novos e do CSV de saída (Enter = mesmo
-  nome do CSV de entrada mais `_predicao.csv`), e imprime um resumo por
+  do modelo, do CSV ou da pasta `.dx` de espectros novos e do CSV de saída (Enter = mesmo
+  nome da entrada mais `_predicao.csv`), e imprime um resumo por
   classe mais os dois diagnósticos acima. Útil para automação/*scripts* e
   integração com LIMS sem precisar do navegador.
 
