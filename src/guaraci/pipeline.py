@@ -2032,7 +2032,9 @@ def _abrir_faixa_padrao_se_fora_do_eixo(cfg: "Config", eixo: Tuple[float, float]
         return
     if getattr(cfg, "mode", "") == "multielementar" or getattr(cfg, "modo_entrada", "") in _ctx.MODOS_TABULARES + ("imagem",):
         return      # tabela de elementos/imagem: o "eixo" e' so' indice de coluna, nao numero de onda
-    if not (eixo[1] < cfg.wn_min or eixo[0] > cfg.wn_max):
+    # "Tocar na borda" nao conta: um MIR de 600 a 4000 cm-1 so' encosta no 4000 e sobrava uma variavel.
+    comum = min(eixo[1], cfg.wn_max) - max(eixo[0], cfg.wn_min)
+    if comum > 0.05 * (eixo[1] - eixo[0]):
         return
     motivo = ("a faixa padrao de NIR (4000 a 10000) nao cruza o eixo dos dados "
               f"({eixo[0]:.4g} a {eixo[1]:.4g}); usando o eixo inteiro",

@@ -73,7 +73,11 @@ def detectar_saturacao(X: np.ndarray, wn: np.ndarray) -> Dict[str, Any]:
             "regioes": [], "frac_variavel": np.zeros(p)}
     if p < MIN_VARIAVEIS or n < 3 or not np.isfinite(X).any():
         return tudo
-    amplitude = float(np.nanmax(X) - np.nanmin(X))
+    # Amplitude robusta: com o maximo bruto, poucos picos enormes alargavam a tolerancia ate' a linha de base
+    # virar "plato no teto" e o conjunto inteiro sair como saturado.
+    finitos = X[np.isfinite(X)]
+    baixo, alto = np.percentile(finitos, [0.5, 99.5])
+    amplitude = float(alto - baixo) or float(finitos.max() - finitos.min())
     if amplitude <= 0:
         return tudo
     # Teto = o valor MAIS ALTO que se repete (plato). O maximo global nao serve: um unico
