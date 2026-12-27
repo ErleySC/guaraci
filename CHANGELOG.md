@@ -30,6 +30,11 @@ Limitação conhecida, não corrigida: com cerca de 2.000 amostras a execução 
   cortava quase todas as variáveis. Vale para CSV (treino e predição) e Excel. Nomes de coluna repetidos e números
   escritos de formas diferentes (`40` e `40.0`) continuam sendo lidos como antes.
 
+### Ressalva quando o LOD não se sustenta (2026-12-27)
+
+Nenhum número muda. Se o LOD fica abaixo do erro de predição (RMSECV ou RMSEP), o `resumo_modelo.txt` e o
+`model_card.md` passam a dizer para não citá-lo como limite de detecção.
+
 ### Relatórios citam só o que foi calculado (2026-12-26)
 
 Nenhum número muda; muda o texto dos relatórios.

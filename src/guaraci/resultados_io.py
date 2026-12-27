@@ -574,6 +574,24 @@ def anexar_bloco_modelo(pasta: str, titulo: Tuple[str, str],
             print(f"  [AVISO] Nao foi possivel anexar '{titulo[0]}' ao model card: {e}")
 
 
+def ressalva_lod(lod: Any, *erros: Any, lang: Optional[str] = None) -> Optional[str]:
+    """Frase de ressalva quando o LOD fica abaixo do erro de predicao (RMSECV, RMSEP ou RMSEP do holdout):
+    o modelo nao distingue teores menores que o proprio erro, entao esse LOD nao pode ser citado. None se nao ha' caso."""
+    def _f(v: Any) -> float:
+        try:
+            x = float(v)
+        except (TypeError, ValueError):
+            return float("nan")
+        return x if np.isfinite(x) else float("nan")
+    validos = [e for e in (_f(v) for v in erros) if not np.isnan(e)]
+    if np.isnan(_f(lod)) or not validos or _f(lod) >= max(validos):
+        return None
+    from guaraci.idioma_relatorio import t as _t
+    return _t(f"LOD {_f(lod):.3g} abaixo do erro de predicao ({max(validos):.3g}): nao o cite como limite de deteccao.",
+              f"LOD {_f(lod):.3g} is below the prediction error ({max(validos):.3g}): do not cite it as a detection limit.",
+              lang)
+
+
 def append_regression_summary(
         pasta: str,
         pooled: Optional[Dict[str, object]] = None,
@@ -683,6 +701,9 @@ def append_regression_summary(
                     f"validacao: [{_fmt(t.get('validacao_teor_min'), 2)}, "
                     f"{_fmt(t.get('validacao_teor_max'), 2)}] "
                     f"DP={_fmt(t.get('validacao_teor_dp'), 2)}")
+            _ressalva = ressalva_lod(t.get("lod"), t.get("rmsecv"), t.get("rmsep"))
+            if _ressalva:
+                linhas.append(f"      [!] {_ressalva}")
             # T1 (rodada multiagente 2026-09-10, Passo 202): margem de
             # predicao conforme por especie (conformal.conformal_margin_
             # regression) -- so' reporta numero quando alcancavel; senao
@@ -707,6 +728,10 @@ def append_regression_summary(
         linhas.append(f"    gamma .....: {_fmt(fom_pooled.get('sensibilidade_analitica'), 2)}")
         linhas.append(f"    SEL .......: {_fmt(fom_pooled.get('seletividade_media'), 3)}")
         linhas.append(f"    delta_x ...: {_fmtg(fom_pooled.get('delta_x_ruido'))}")
+        _ressalva = ressalva_lod(fom_pooled.get("lod"), (pooled or {}).get("rmsecv"), (pooled or {}).get("rmsep"),
+                                 (holdout or {}).get("rmsep"))
+        if _ressalva:
+            linhas.append(f"    [!] {_ressalva}")
     linhas.append("")
     linhas.append("  LOD, LOQ, RMSEP and the validation range are in the unit of the reference concentration.")
     linhas.append("  Note: LOD/LOQ/SEN require physical replicates (mae_id) to")
@@ -1584,6 +1609,14 @@ def append_regression_model_card(
             ("LOQ", _fmt(fom_pooled.get('loq'), 2)),
             (T("Sensibilidade (SEN)", "Sensitivity (SEN)"), _fmt(fom_pooled.get("sensibilidade"), 3)),
         ]))
+
+    avisos = [f"{t.get('especie', '')}: {r}" for t in (tabela_especie or [])
+              if (r := ressalva_lod(t.get("lod"), t.get("rmsecv"), t.get("rmsep")))]
+    if fom_pooled is not None:
+        r = ressalva_lod(fom_pooled.get("lod"), (pooled or {}).get("rmsecv"), (pooled or {}).get("rmsep"),
+                         (holdout or {}).get("rmsep"))
+        avisos += [r] if r else []
+    linhas += ["", *(f"**[!]** {a}" for a in avisos)] if avisos else []
 
     try:
         with open(caminho, "a", encoding="utf-8") as f:
