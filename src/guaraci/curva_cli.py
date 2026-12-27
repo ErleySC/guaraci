@@ -127,9 +127,14 @@ def _t(par: Tuple[str, str], en: bool) -> str:
     return par[1 if en else 0]
 
 
+def _formatar(par: Tuple[str, str], dados: Dict[str, Any], en: bool) -> str:
+    """`onde` e' um par (PT, EN), para o rotulo sair no idioma do resto da frase."""
+    onde = dados.get("onde", ("Curva", "Curve"))
+    return _t(par, en).format(**{**dados, "onde": _t(onde, en)})
+
+
 def _msg_erro(e: cu.ErroCurva, en: bool) -> str:
-    dados = {"onde": "Curva" if not en else "Curve", **e.dados}
-    return _t(_ERROS[e.codigo], en).format(**dados)
+    return _formatar(_ERROS[e.codigo], e.dados, en)
 
 
 # ------------------------------------------------------------------ leitura
@@ -199,7 +204,7 @@ def _diluicao(unidades: List[Dict[str, Any]], amostra: str) -> float:
 
 
 # ------------------------------------------------------------------ analise
-def _diagnosticos(r: cu.Reta, lof: cu.FaltaDeAjuste, onde: str, avisos: List[Tuple[str, Dict[str, Any]]]) -> None:
+def _diagnosticos(r: cu.Reta, lof: cu.FaltaDeAjuste, onde: Tuple[str, str], avisos: List[Tuple[str, Dict[str, Any]]]) -> None:
     if lof.niveis < cu.NIVEIS_RECOMENDADOS:
         avisos.append(("poucos_niveis_rec", dict(onde=onde, n=lof.niveis)))
     if not lof.computavel:
@@ -243,7 +248,7 @@ def analisar(caminho: str, peso: str = "nenhum", alpha: float = 0.05) -> Dict[st
         lof = cu.falta_de_ajuste(r)
         lim = cu.limites(r, brancos)
         faixa = (float(r.x.min()), float(r.x.max()))
-        _diagnosticos(r, lof, "Curva externa", avisos)
+        _diagnosticos(r, lof, ("Curva externa", "External curve"), avisos)
         for cod in lim.avisos:
             avisos.append((cod, dict(n=lim.n_brancos)))
         positivos = r.x[r.x > 0]
@@ -274,7 +279,7 @@ def analisar(caminho: str, peso: str = "nenhum", alpha: float = 0.05) -> Dict[st
     for nome in dict.fromkeys(a["amostra"] for a in adicoes):
         suas = [a for a in adicoes if a["amostra"] == nome]
         dil = _diluicao(suas, nome)
-        onde = f"Adicao {nome}"
+        onde = (f"Adicao {nome}", f"Addition {nome}")
         try:
             r, est = cu.adicao_padrao([a["conc"] for a in suas], [a["sinal"] for a in suas], brancos, dil, alpha)
         except cu.ErroCurva as e:
@@ -356,7 +361,7 @@ def relatorio(res: Dict[str, Any], en: bool, unidade: str = "") -> str:
         out.append("")
     if res["avisos"]:
         out.append(_t(("AVISOS", "WARNINGS"), en))
-        out += [f"  - {_t(_AVISOS[c], en).format(**d)}" for c, d in res["avisos"]]
+        out += [f"  - {_formatar(_AVISOS[c], d, en)}" for c, d in res["avisos"]]
         out.append("")
     out.append(_t(("Limites deste calculo", "Limits of this calculation"), en))
     out += [f"  - {x}" for x in REQUISITOS["en" if en else "pt"][4:]]

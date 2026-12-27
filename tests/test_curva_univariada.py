@@ -146,6 +146,8 @@ def test_comando_grava_arquivos_nos_dois_idiomas(tmp_path, capsys):
         for nome in ("resumo_curva.txt", "amostras.csv", "parametros.json", "curva_externa.png",
                      "adicao_01_extrato_C.png"):
             assert (saida / nome).stat().st_size > 0
+    en = (tmp_path / "en" / "resumo_curva.txt").read_text(encoding="utf-8")
+    assert "Addition extrato_C" in en and "Adicao" not in en and "Curva externa" not in en
     assert cc.executar([str(tmp_path / "nao_existe.csv"), "--idioma", "en"]) == 1
     assert "File not found" in capsys.readouterr().err
 
