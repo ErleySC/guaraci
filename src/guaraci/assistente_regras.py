@@ -751,6 +751,25 @@ REGRAS: Tuple[Regra, ...] = (
            "Cite the holdout, with its interval; check whether the holdout has few units."),
           valores=lambda c: dict(vc=_num(c.r("Balanced accuracy")) or 0, ho=_num(c.r("Holdout balanced acc")) or 0),
           refs=("varma2006", "westad2015")),
+    Regra("regressao_sem_poder", "resultado", "critico",
+          lambda c: bool(_regressao_sem_poder(c)),
+          ("Quantificacao sem poder preditivo: {lista}.", "Quantification with no predictive power: {lista}."),
+          ("R2 negativo quer dizer que o modelo erra mais do que responder sempre com a media dos teores.",
+           "A negative R2 means the model errs more than always answering with the mean content."),
+          ("Nao reporte o teor deste modelo; confira amostras fora do dominio, o pre-processamento, a faixa de teor e "
+           "o numero de amostras.",
+           "Do not report contents from this model; check samples outside the domain, pre-processing, content range and "
+           "number of samples."),
+          valores=lambda c: dict(lista="; ".join(_regressao_sem_poder(c))), refs=("westad2015",)),
+    Regra("regressao_fraca", "resultado", "aviso",
+          lambda c: not _regressao_sem_poder(c) and _r2_de_quantificacao(c) is not None and _r2_de_quantificacao(c) < 0.5,
+          ("R2 de {r2:.2f} na quantificacao: o modelo explica pouco do teor.",
+           "R2 of {r2:.2f} in quantification: the model explains little of the content."),
+          ("Abaixo de 0,5 (limite do programa, nao de norma) a predicao de uma amostra isolada diz pouco.",
+           "Below 0.5 (a program threshold, not a standard) the prediction for a single sample says little."),
+          ("Cite o RMSEP junto do desvio-padrao dos teores, nunca sozinho.",
+           "Quote the RMSEP next to the standard deviation of the contents, never alone."),
+          valores=lambda c: dict(r2=_r2_de_quantificacao(c))),
     Regra("lvs_no_teto", "resultado", "aviso",
           # o resumo grava "SIM - aumente max_lvs": vale a primeira palavra, nao o texto inteiro
           lambda c: (str(c.r("LVs no teto (max_lvs)") or "").strip().lower().split() or [""])[0].strip("-,;:")
@@ -762,6 +781,32 @@ REGRAS: Tuple[Regra, ...] = (
            "Before raising the cap, look at the selection plot: many components with few units is usually overfitting."),
           refs=("kjeldahl2010",)),
 )
+
+
+# ------------------------------------------------------------------ quantificacao
+def _regressao_sem_poder(c: "Caso") -> List[str]:
+    """Os R2 (teste, validacao cruzada, por especie) que ficaram abaixo do que preve a media."""
+    reg = (c.resultado or {}).get("_regressao")
+    if not reg:
+        return []
+    achados = []
+    r2 = (reg.get("holdout") or {}).get("r2")
+    if r2 is not None and r2 < 0:
+        achados.append(f"R2 {'test set' if c.lang == 'EN' else 'no teste'} = {r2:.2f}")
+    r2cv = (reg.get("pooled") or {}).get("r2cv")
+    if r2cv is not None and r2cv <= 0:
+        achados.append(f"R2cv = {r2cv:.2f}")
+    for e in reg.get("especies") or []:
+        if e.get("r2val") is not None and e["r2val"] < 0:
+            achados.append(f"{e.get('especie')}: R2 = {e['r2val']:.2f}")
+    return achados
+
+
+def _r2_de_quantificacao(c: "Caso") -> Optional[float]:
+    """R2 do teste; sem teste, o da validacao cruzada."""
+    reg = (c.resultado or {}).get("_regressao") or {}
+    r2 = (reg.get("holdout") or {}).get("r2")
+    return r2 if r2 is not None else (reg.get("pooled") or {}).get("r2cv")
 
 
 # ------------------------------------------------------------------ avaliacao
@@ -831,4 +876,7 @@ def resultado_de_resumo(texto: str) -> Dict[str, Any]:
         f = _num(valor.split()[0]) if valor else None
         out[chave] = f if (f is not None and len(valor.split()) == 1) else valor
     out["_auditoria_critica"] = [x.strip() for x in _CRITICO.findall(texto or "")]
+    from guaraci.resumo_parse import MODO_QUANTIFICACAO, modo_do_resumo, parse_regressao
+    if modo_do_resumo(texto or "") == MODO_QUANTIFICACAO:
+        out["_regressao"] = parse_regressao(texto)
     return out

@@ -9,6 +9,12 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 
 ## Não publicado
 
+### O assistente olha a quantificação
+
+- As regras de resultado só cobriam classificação: um modelo de teor com R² de teste negativo saía como "nenhum
+  problema" (também na v1.0.0 e na 1.0.1). Agora R² negativo (teste, validação cruzada ou de uma espécie) é crítico
+  e R² abaixo de 0,5 é aviso.
+
 ### Validação do método por nível (`guaraci validar-metodo`, tela `[4.4]`)
 
 - Na unidade do teor: viés por amostra com intervalo e recuperação, repetibilidade, precisão intermediária
