@@ -2189,6 +2189,11 @@
             "nome": "nan_variaveis",
             "tem_default": true,
             "tipo": "str"
+          },
+          {
+            "nome": "tem_chave_unidade",
+            "tem_default": true,
+            "tipo": "bool"
           }
         ],
         "forma": "dataclass"
@@ -2441,8 +2446,12 @@
         "forma": "constante",
         "tipo": "dict"
       },
+      "ler_falhas_etapa": {
+        "assinatura": "(pasta: str) -> list[str]",
+        "forma": "funcao"
+      },
       "montar_cartao": {
-        "assinatura": "(resumo: str, achados: Union[None, list[dict[str, str]]] = None, lang: str = 'PT') -> dict[str, Any]",
+        "assinatura": "(resumo: str, achados: Union[None, list[dict[str, str]]] = None, lang: str = 'PT', falhas: Union[None, list[str]] = None) -> dict[str, Any]",
         "forma": "funcao"
       }
     },
@@ -4943,6 +4952,24 @@
         "forma": "funcao"
       }
     },
+    "faixa_bruta": {
+      "espectros_constantes": {
+        "assinatura": "(X: Any) -> numpy.ndarray",
+        "forma": "funcao"
+      },
+      "motivos_fora_da_faixa": {
+        "assinatura": "(info: Union[None, dict[str, Any]], X_novo: Any) -> Union[None, list[str]]",
+        "forma": "funcao"
+      },
+      "picos_absurdos": {
+        "assinatura": "(X: Any) -> numpy.ndarray",
+        "forma": "funcao"
+      },
+      "referencia_do_treino": {
+        "assinatura": "(X: Any) -> Union[None, dict[str, Any]]",
+        "forma": "funcao"
+      }
+    },
     "faixas": {
       "NORMALIZACOES": {
         "forma": "constante",
@@ -5173,7 +5200,7 @@
         "forma": "funcao"
       },
       "fig_transferencia_calibracao": {
-        "assinatura": "(eixo, Xm, Xs, metodo: str, cfg, pasta: str, kw:janela: int = 5, kw:alpha: float = 1.0, kw:nome: str = 'fig_transferencia_mestre_escravo') -> tuple[str, float, float]",
+        "assinatura": "(eixo, Xm, Xs, metodo: str, cfg, pasta: str, kw:janela: int = 5, kw:alpha: Union[None, float] = None, kw:nome: str = 'fig_transferencia_mestre_escravo') -> tuple[str, float, float]",
         "forma": "funcao"
       },
       "fig_williams": {
@@ -8038,6 +8065,32 @@
       },
       "validate_input": {
         "assinatura": "(X: numpy.ndarray, wavenumbers: numpy.ndarray, rotulos: numpy.ndarray, conc: Union[None, numpy.ndarray] = None, mae_id: Union[None, numpy.ndarray] = None, tol_const: float = 1e-12, limiar_correlacao: float = 0.99995, max_n_para_corr: int = 500) -> tuple[numpy.ndarray, numpy.ndarray, numpy.ndarray, Union[None, numpy.ndarray], Union[None, numpy.ndarray], dict[str, object]]",
+        "forma": "funcao"
+      }
+    },
+    "planilha_segura": {
+      "blindar_xlsx": {
+        "assinatura": "(wb: Any) -> Any",
+        "forma": "funcao"
+      },
+      "celula": {
+        "assinatura": "(v: Any) -> Any",
+        "forma": "funcao"
+      },
+      "desfazer": {
+        "assinatura": "(v: Any) -> Any",
+        "forma": "funcao"
+      },
+      "linha": {
+        "assinatura": "(valores: Iterable[Any]) -> list[Any]",
+        "forma": "funcao"
+      },
+      "registro": {
+        "assinatura": "(d: dict[Any, Any]) -> dict[Any, Any]",
+        "forma": "funcao"
+      },
+      "tabela": {
+        "assinatura": "(df: Any) -> Any",
         "forma": "funcao"
       }
     },

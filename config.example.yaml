@@ -8,7 +8,8 @@
 
 # Origem dos dados: dx (JCAMP-DX, FT-NIR) | csv (tabela generica) |
 # imagem (colorimetria digital, prototipo) | sintetico (teste)
-#   opcoes: dx | csv | imagem | sintetico
+#   opcoes: dx | csv | imagem | sintetico | multielementar | opus | spc | sp | rmn | hplc | gcms | eem | spa | hsi
+#   (cada uma com suas chaves: MANUAL.md, secao 4)
 #   Use "sintetico" para testar sem dados reais (dados gerados em memoria)
 modo_entrada: sintetico
 

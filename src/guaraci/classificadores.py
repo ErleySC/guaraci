@@ -19,7 +19,7 @@ from sklearn.base import BaseEstimator
 from sklearn.cross_decomposition import PLSRegression
 from sklearn.decomposition import PCA
 
-from guaraci.chemometric_stats import (hotelling_t2_limit, q_residuals_limit,
+from guaraci.chemometric_stats import (hotelling_t2_limit, sem_ruido_numerico, q_residuals_limit,
                                        mean_and_dof_moments, combined_distance,
                                        q_residuals_loo)
 
@@ -327,7 +327,7 @@ class DDSimca:
                     "n_components + %d) — model skipped.",
                     cls, nc, _MIN_Q_RESIDUAL_DF)
                 continue
-            pca = PCA(n_components=n_comp)
+            pca = PCA(n_components=n_comp, random_state=0)
             T = pca.fit_transform(Xc)
             var_t = T.var(axis=0, ddof=1)
             var_t[var_t == 0] = 1.0
@@ -438,7 +438,7 @@ class DDSimca:
         pca = m["pca"]
         T = pca.transform(X)
         X_rec = pca.inverse_transform(T)
-        Q  = np.sum((X - X_rec) ** 2, axis=1)
+        Q  = sem_ruido_numerico(np.sum((X - X_rec) ** 2, axis=1), X)
         T2 = np.sum((T ** 2) / m["var_t"], axis=1)
         return T2, Q
 

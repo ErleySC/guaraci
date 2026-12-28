@@ -13,13 +13,14 @@ As regras do veredito sao conservadoras de proposito: na duvida, o cartao rebaix
 """
 from __future__ import annotations
 
+import os
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
 from guaraci.resultados_io import motivo_teste_nao_publicavel
 from guaraci.resumo_parse import MODO_QUANTIFICACAO, modo_do_resumo, parse_regressao
 
-__all__ = ["montar_cartao", "VEREDITOS"]
+__all__ = ["montar_cartao", "ler_falhas_etapa", "VEREDITOS"]
 
 #: niveis do veredito, do pior para o melhor: (chave, rotulo PT, rotulo EN, cor semantica dos design tokens)
 VEREDITOS: Dict[str, Tuple[str, str, str]] = {
@@ -77,7 +78,18 @@ def _ressalva(pt: bool, txt_pt: str, txt_en: str) -> str:
     return txt_pt if pt else txt_en
 
 
-def montar_cartao(resumo: str, achados: Optional[List[Dict[str, str]]] = None, lang: str = "PT") -> Dict[str, Any]:
+def ler_falhas_etapa(pasta: str) -> List[str]:
+    """Etapas principais que a rodada gravou como nao produzidas (ETAPAS_COM_FALHA.txt); [] se nenhuma."""
+    from guaraci.pipeline import NOME_MARCADOR_FALHA_ETAPA
+    try:
+        with open(os.path.join(pasta, NOME_MARCADOR_FALHA_ETAPA), encoding="utf-8") as fh:
+            return [ln[2:].strip() for ln in fh if ln.startswith("- ")]
+    except OSError:
+        return []
+
+
+def montar_cartao(resumo: str, achados: Optional[List[Dict[str, str]]] = None, lang: str = "PT",
+                  falhas: Optional[List[str]] = None) -> Dict[str, Any]:
     """Cartao de resultado a partir do texto do resumo e dos achados da auditoria de delineamento.
 
     Devolve dict com: `tipo` ('classificacao'|'quantificacao'), `rotulo` (nome da metrica), `valor` (texto),
@@ -161,7 +173,7 @@ def montar_cartao(resumo: str, achados: Optional[List[Dict[str, str]]] = None, l
         ressalvas.append(_ressalva(pt, "grupos declarados por você: o programa não verifica se são independentes",
                                    "groups declared by you: the software cannot check they are independent"))
 
-    if criticos or cv_pior_que_media:
+    if criticos or cv_pior_que_media or falhas:
         veredito = "nao_citar"
     elif garantia == "none":
         veredito = "exploratorio"
@@ -174,7 +186,10 @@ def montar_cartao(resumo: str, achados: Optional[List[Dict[str, str]]] = None, l
     rot_pt, rot_en, cor = VEREDITOS[veredito]
     texto = rot_pt if pt else rot_en
     if veredito == "nao_citar":
-        if criticos:
+        if falhas:
+            texto += (": parte do resultado principal não foi produzida (veja ETAPAS_COM_FALHA.txt)" if pt else
+                      ": part of the main result was not produced (see ETAPAS_COM_FALHA.txt)")
+        elif criticos:
             texto += (": problema crítico de delineamento" if pt else ": critical design problem")
         else:
             texto += (": a validação cruzada é pior que prever a média" if pt else

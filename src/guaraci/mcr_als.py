@@ -258,9 +258,8 @@ def mcr_als_com_restricao_correlacao(
         s_inicial: Optional[np.ndarray] = None,
         max_iter: int = 200, tol: float = 1e-6
         ) -> MCRALSResultadoSupervisionado:
-    """MCR-ALS com restrição de correlação (Bayat, Marín-García, Ghasemi &
-    Tauler, *Anal. Chim. Acta* 1113:52-65, 2020, DOI
-    10.1016/j.aca.2020.03.057) -- proposta T9 da rodada multiagente de
+    """MCR-ALS com restrição de correlação (regressão do perfil do alvo contra o
+    valor de referência; não é a "restrição de área" de Bayat et al. 2020) -- proposta T9 da rodada multiagente de
     2026-09-10.
 
     A CADA iteração, depois do passo usual de atualização de `C`, o perfil

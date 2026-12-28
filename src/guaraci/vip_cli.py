@@ -13,6 +13,8 @@ salvo `--variaveis`. O calculo e' o de `guaraci.vip_estabilidade`.
 """
 from __future__ import annotations
 
+from guaraci import planilha_segura as _ps
+
 import argparse
 import os
 
@@ -289,7 +291,7 @@ def executar(argv: Optional[Sequence[str]] = None) -> int:
         pd.DataFrame({"variavel": nomes, "vip": res["vip"], "vip_medio_dobras": res["media"],
                       "dp": res["dp"], "ic95_inf": res["ic95_inf"], "ic95_sup": res["ic95_sup"],
                       "frequencia_vip_maior_limiar": res["frequencia"], "classe": res["classe"]}
-                     ).to_csv(t, index=False, sep=";", decimal=",")
+                     ).pipe(_ps.tabela).to_csv(t, index=False, sep=";", decimal=",")
         escritos.append(t)
         figura: Optional[str] = None
         if not args.sem_figuras:

@@ -312,8 +312,21 @@ def hotelling_t2_limit(n: int, k: int, alpha: float = 0.05) -> float:
                   * f_dist.ppf(1 - alpha, k, n - k))
 
 
+#: residuo abaixo desta fracao da soma de quadrados da linha e' arredondamento, nao sinal (~1e-30 na pratica)
+_Q_RUIDO = 1e-20
+
+
+def sem_ruido_numerico(Q: np.ndarray, X: np.ndarray) -> np.ndarray:
+    """Zera o Q que e' so' erro de arredondamento. Com tantas componentes quanto variaveis (ou quantas o posto
+    dos dados) nao existe espaco de residuo: o Q sai ~1e-29 e, dividido por um q0 do mesmo tamanho, decidia
+    dentro/fora do dominio ao acaso."""
+    Q = np.asarray(Q, dtype=float)
+    X = np.asarray(X, dtype=float)
+    return np.where(Q <= _Q_RUIDO * np.sum(X ** 2, axis=1), 0.0, Q)
+
+
 def q_residuals(X: np.ndarray, T: np.ndarray, P: np.ndarray) -> np.ndarray:
-    return np.sum((X - T @ P) ** 2, axis=1)
+    return sem_ruido_numerico(np.sum((X - T @ P) ** 2, axis=1), X)
 
 
 #: acima deste numero de grupos, `q_residuals_loo` sai em blocos (um ajuste por grupo nao termina em tempo util)
@@ -388,9 +401,9 @@ def q_residuals_loo(X: np.ndarray, n_comp: int,
     if em_blocos:
         grupos = inverso % _Q_N_BLOCOS
     if n <= X.shape[1]:
-        return _q_residuals_loo_gram(X, n_comp, grupos)
+        return sem_ruido_numerico(_q_residuals_loo_gram(X, n_comp, grupos), X - X.mean(axis=0))
     if em_blocos:
-        return _q_residuals_loo_cov(X, n_comp, grupos)
+        return sem_ruido_numerico(_q_residuals_loo_cov(X, n_comp, grupos), X - X.mean(axis=0))
     for g in np.unique(grupos):
         fora = grupos == g
         X_tr = X[~fora]
@@ -398,11 +411,11 @@ def q_residuals_loo(X: np.ndarray, n_comp: int,
         if n_comp_i < 1:
             Q[fora] = 0.0
             continue
-        pca_i = PCA(n_components=n_comp_i).fit(X_tr)
+        pca_i = PCA(n_components=n_comp_i, random_state=0).fit(X_tr)
         Xg = X[fora]
         Q[fora] = np.sum((Xg - pca_i.inverse_transform(
             pca_i.transform(Xg))) ** 2, axis=1)
-    return Q
+    return sem_ruido_numerico(Q, X - X.mean(axis=0))
 
 
 def _q_residuals_loo_gram(X: np.ndarray, n_comp: int,
@@ -530,7 +543,7 @@ def q_residuals_pls_loo(X: np.ndarray, Y: np.ndarray, n_comp: int,
         Xc = X[fora] - np.asarray(pls_i._x_mean, dtype=float)  # noqa: SLF001
         T = np.asarray(pls_i.transform(X[fora]), dtype=float)
         Q[fora] = np.sum((Xc - T @ np.asarray(pls_i.x_loadings_).T) ** 2, axis=1)
-    return Q
+    return sem_ruido_numerico(Q, X - X.mean(axis=0))
 
 
 def q_residuals_limit(q: np.ndarray, alpha: float = 0.05) -> float:
@@ -1097,7 +1110,8 @@ def applicability_domain(pca, X_train: np.ndarray, X_new: np.ndarray,
     contra 5% nominal.
 
     Referencias: Jaworska, Nikolova-Jeliazkova & Aldenberg (2005), SAR QSAR
-    Environ. Res. 16:445-466; Gadaleta et al. (2016), J. Chem. Inf. Model.
+    Environ. Res. 16:445-466; Gadaleta et al. (2016), Int. J. Quant.
+    Struct.-Prop. Relat. 1(1):45-63.
     A convencao T2+Q e o "AD baseado em leverage/residuo" padrao em
     espectroscopia (equivalente ao par distance-to-model do SIMCA);
     Kucheryavskiy, Rodionova & Pomerantsev (2024), J. Chemometrics 38(7):
@@ -1162,6 +1176,9 @@ def training_applicability_domain(pca, X_train: np.ndarray,
 
     h0, Nh = mean_and_dof_moments(T2_train)
     q0, Nq = mean_and_dof_moments(q_train)
+    if k >= X_train.shape[1]:
+        # tantas componentes quanto variaveis: nao ha' residuo a julgar, o dominio decide so' por T2
+        q0, Nq = 1.0, 0.0
     f_crit = float(chi2.ppf(1 - alpha, Nh + Nq))
 
     return {
@@ -1322,7 +1339,7 @@ def ad_rejection_rate_cv(
             if progresso is not None:
                 progresso(i_fold + 1, len(folds))
             continue
-        pca = PCA(n_components=k).fit(X[tr])
+        pca = PCA(n_components=k, random_state=0).fit(X[tr])
         art = cast(Dict[str, Any], training_applicability_domain(
             pca, X[tr], alpha=alpha, groups=g[tr]))
         dentro = applicability_domain_new_samples(
