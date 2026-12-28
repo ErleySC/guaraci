@@ -5018,7 +5018,7 @@
         "forma": "funcao"
       },
       "fig_transferencia_calibracao": {
-        "assinatura": "(eixo, Xm, Xs, metodo: str, cfg, pasta: str, kw:janela: int = 5, kw:alpha: float = 1.0, kw:nome: str = 'fig_transferencia_mestre_escravo') -> tuple[str, float, float]",
+        "assinatura": "(eixo, Xm, Xs, metodo: str, cfg, pasta: str, kw:janela: int = 5, kw:alpha: Union[None, float] = None, kw:nome: str = 'fig_transferencia_mestre_escravo') -> tuple[str, float, float]",
         "forma": "funcao"
       },
       "fig_williams": {
