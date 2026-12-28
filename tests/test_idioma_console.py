@@ -247,7 +247,8 @@ def test_demo_em_ingles_sem_portugues(tmp_path):
 def test_comandos_curtos_em_ingles(tmp_path, args):
     r = _roda_em_ingles(tmp_path, *args, timeout=120)
     assert r.returncode == 0
-    sobras = _vazamentos_da_saida(r.stdout)
+    # o hash do commit de `--version` pode conter "de" (ex.: de0f7a7) e nao e' texto
+    sobras = _vazamentos_da_saida(re.sub(r"commit [0-9a-f]{7,40}", "commit", r.stdout))
     assert not sobras, "\n".join(f"{v}: {l}" for v, l in sobras[:15])
 
 

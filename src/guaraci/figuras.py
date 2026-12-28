@@ -365,7 +365,7 @@ def save(fig, nome: str, pasta: str, cfg: Config,
     from guaraci.estilo_figuras import aplicar as _aplicar_estilo
     _aplicar_estilo(fig, getattr(cfg, "estilo", None))
     from guaraci.idioma_figuras import traduzir_figura
-    traduzir_figura(fig)
+    traduzir_figura(fig, nome=nome)
     _nomes_de_variaveis_no_eixo(fig, cfg)
     paineis = _eixos_de_dados(fig)
     if len(paineis) > MAX_PAINEIS_POR_FIGURA:
@@ -499,7 +499,7 @@ def _ticks_x_inteiros(ax, valores, limiar: int = 15, nbins: int = 10):
 # com a unidade declarada (a tela [2.4] a grava), a orientacao vem DELA, e "csv" em nm,
 # min ou ms sai crescente. Cromatograma (gcms/hplc), EEM achatada, imagem, HSI (nm) e ICP
 # ficam crescentes.
-_MODOS_EIXO_DECRESCENTE = frozenset({"dx", "csv", "sintetico", "opus", "spc", "sp", "rmn"})
+_MODOS_EIXO_DECRESCENTE = frozenset({"dx", "csv", "sintetico", "opus", "spc", "sp", "spa", "rmn"})
 
 
 def eixo_x_decrescente(cfg) -> bool:
@@ -659,7 +659,7 @@ def _centroides_pca(X, rotulos, n_pcs):
     rotulos = np.asarray(rotulos, dtype=str)
     classes = np.unique(rotulos)
     n_comp = int(min(n_pcs, X.shape[1], X.shape[0]))
-    scores = PCA(n_components=n_comp).fit_transform(X)
+    scores = PCA(n_components=n_comp, random_state=0).fit_transform(X)
     M = np.vstack([scores[rotulos == c].mean(axis=0) for c in classes])
     return M, classes
 
@@ -823,6 +823,12 @@ def fig1_pca_scores(scores_pca, var_pca, rotulos, mapa_cores, cfg, pasta,
     # Scree (auditoria de figuras, secao D): variancia por componente das
     # n_pcs_pca componentes que a PCA ja calculou -- mesmo var_pca da fig1.
     _figura_extra("fig_pca_scree", np.asarray(var_pca, dtype=float), cfg, pasta)
+    # Numeros destes dois graficos para a pre-interpretacao (Tabelas/pca_resumo.json); falha so' nao grava.
+    try:
+        from guaraci.pre_interpretacao import gravar_resumo_pca
+        gravar_resumo_pca(scores_pca, var_pca, rotulos, cfg)
+    except Exception:  # noqa: BLE001 -- complemento de figura
+        pass
 
 
 def _figura_extra(nome_funcao: str, *args, **kwargs) -> None:
@@ -922,7 +928,7 @@ def fig2_plsda_scores(T_pls, var_lv_pls, rotulos, mapa_cores, cfg, pasta,
 
 def fig3_outliers(T_scores, P_loadings, X_processed, rotulos, mapa_cores,
                    n_lv, cfg, pasta, gerar_figura: bool = True,
-                   q_treino=None, x_mean=None):
+                   q_treino=None, x_mean=None, componentes: str = "LVs"):
     """T2/Q por amostra (sempre calculados: o resumo e o dominio usam) e, se
     `gerar_figura`, o grafico. A selecao de graficos (`graficos`) decide.
 
@@ -974,7 +980,7 @@ def fig3_outliers(T_scores, P_loadings, X_processed, rotulos, mapa_cores,
         ax1.set_yscale("log")
     ax1.set_xlabel("Sample index")
     ax1.set_ylabel("Hotelling T$^2$" + (" (log)" if _log_t2 else ""))
-    ax1.set_title(f"(a) Hotelling T$^2$ ({n_lv} LVs) — 95% limit",
+    ax1.set_title(f"(a) Hotelling T$^2$ ({n_lv} {componentes}) — 95% limit",
                    loc="left")
     ax1.grid(axis="y", color="0.94", lw=0.5); ax1.set_axisbelow(True)
 

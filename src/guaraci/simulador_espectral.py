@@ -168,13 +168,16 @@ def gerar_cenario(cen: CenarioSintetico, *, n_pontos: int,
                   adulterantes: Sequence[str] = (), seed: int = 42,
                   classes: Sequence[str] = ("Esp_A", "Esp_B", "Esp_C"),
                   codigos: Optional[Dict[str, str]] = None,
+                  teores: Optional[Sequence[float]] = None,
                   ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray,
                              np.ndarray, np.ndarray]:
     """Gera (eixo, X, rotulos, conc, mae_id, lote).
 
     `mae_id` segue o formato que o resto do GUARACI interpreta: 'ESA-00'
     (gradiente de teor sem adulterante), 'ESA-P00' (puro) e 'ESA-S05.00'
-    (adulterante S a 5 %). O eixo devolvido e' o eixo-modelo 4000 -> 400;
+    (adulterante S a 5 %). `teores` fixa os niveis (em %) de cada classe, uma
+    amostra fisica por item (repetir um nivel repete o `mae_id`); sem ele,
+    valem os gradientes padrao. O eixo devolvido e' o eixo-modelo 4000 -> 400;
     quem chama remapeia para a faixa configurada.
     """
     rng = np.random.default_rng(seed)
@@ -209,10 +212,10 @@ def gerar_cenario(cen: CenarioSintetico, *, n_pontos: int,
                 linhas.append((c, f"{cod}-P{i:02d}", 0.0, ""))
             n_niveis = max(3, n_por_classe // 2)
             for a in adulterantes:
-                for teor in np.linspace(5, 40, n_niveis):
+                for teor in (np.linspace(5, 40, n_niveis) if teores is None else teores):
                     linhas.append((c, f"{cod}-{a}{teor:.2f}", float(teor), a))
         else:
-            for i, teor in enumerate(np.linspace(0, 40, n_por_classe)):
+            for i, teor in enumerate(np.linspace(0, 40, n_por_classe) if teores is None else teores):
                 linhas.append((c, f"{cod}-{i:02d}", float(teor), ""))
 
     n_am = len(linhas)

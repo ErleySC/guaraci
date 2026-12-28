@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Testes de guaraci.fusao_multibloco -- fechamento do Grupo 2 (prova de
-conceito de fusao multibloco, ver docs/projeto/escopo_fusao_multibloco_e_mspc.md).
+conceito de fusao multibloco, ver o escopo de fusao multibloco e MSPC).
 
 Duas camadas: (1) testes SINTETICOS e rapidos da mecanica pura
 (`build_multiblock_dataset`/`fit_evaluate_pls_regression`) -- guarda

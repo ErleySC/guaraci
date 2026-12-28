@@ -28,7 +28,7 @@ _PROIBIDOS = frozenset({
 })
 
 #: Documentos publicos ou distribuidos varridos (inclui este proprio arquivo: o teste nao pode carregar os numeros em claro).
-_DOCUMENTOS = ("paper/paper.md", "MANUAL.md", "src/guaraci/dados_docs/manual.md", "docs/cientifico/limitacoes.md",
+_DOCUMENTOS = ("MANUAL.md", "src/guaraci/dados_docs/manual.md", "docs/cientifico/limitacoes.md",
                "src/guaraci/dados_docs/limitacoes.md", "src/guaraci/catalogo_validacao.py", "README.md", "README.pt-BR.md",
                "CHANGELOG.md", "docs/cientifico/numeros_publicos.yaml", "tests/test_numeros_publicos.py")
 
@@ -79,25 +79,6 @@ def test_nenhum_numero_derivado_de_conjunto_de_terceiros_em_documento_publico():
 def test_fonte_cobre_so_as_contagens_proprias():
     """O yaml nao volta a guardar numero de conjunto de dados: so' a contagem que os READMEs citam."""
     assert set(FONTE) == {"perfis_de_matriz_distribuidos"}
-
-
-def test_paper_tem_as_secoes_do_joss_e_respeita_o_limite_de_palavras():
-    """B7 do parecer de 2026-09-25 (JOSS exige estas secoes; corpo <= 1750 palavras)."""
-    txt = _le("paper/paper.md")
-    for secao in ("Summary", "Statement of need", "State of the field", "Software design",
-                  "Research impact statement", "AI usage disclosure"):
-        assert re.search(rf"^# {secao}\s*$", txt, re.M), f"paper sem a secao '{secao}'"
-    corpo = txt.split("# Summary", 1)[1].split("# References", 1)[0]
-    corpo = re.sub(r"<!--.*?-->", "", corpo, flags=re.S)
-    assert len(corpo.split()) <= 1750, len(corpo.split())
-
-
-def test_todo_citekey_do_paper_existe_no_bib():
-    txt = _le("paper/paper.md")
-    bib = _le("paper/paper.bib")
-    chaves = set(re.findall(r"@([A-Za-z0-9_]+)", " ".join(re.findall(r"\[[^\]]*@[^\]]*\]", txt))))
-    definidas = set(re.findall(r"^@\w+\{([^,]+),", bib, re.M))
-    assert chaves <= definidas, chaves - definidas
 
 
 def test_contagens_do_readme_batem_com_o_repositorio():

@@ -269,6 +269,7 @@ def test_pagina_de_confianca_com_licenca_sem_limites_e_sem_reproducao(monkeypatc
 
 
 def test_exemplos_sem_rodar_so_mostram_o_comando_e_a_pasta_so_com_arquivo_nao_tem_dx(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("GUARACI_IDIOMA", "pt")   # modulo com AppTest abre em ingles (conftest); este teste e' da CLI em PT
     monkeypatch.chdir(tmp_path)
     for cenario in ("vip", "monitorar", "transferir"):
         assert cc._cmd_exemplo([cenario, str(tmp_path / cenario)]) == 0
@@ -298,7 +299,8 @@ def test_cargas_distintas_com_separacao_explicita():
     assert list(escolhidas) == [0, 2]
 
 
-def test_cooman_esconde_os_paineis_que_sobram(tmp_path):
+def test_cooman_esconde_os_paineis_que_sobram(tmp_path, monkeypatch):
+    monkeypatch.setenv("GUARACI_IDIOMA", "pt")   # pastas de saida em PT (Graficos/); ver o conftest
     cfg = Config(output_format="png")
     rot = np.array(list("aaabbbcccddd"))
     rng = np.random.default_rng(0)

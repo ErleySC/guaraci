@@ -26,6 +26,8 @@ demais rodam exatamente o que foi pedido e, se o diagnostico sugeria outro, dize
 """
 from __future__ import annotations
 
+from guaraci import planilha_segura as _ps
+
 import argparse
 import os
 
@@ -413,8 +415,8 @@ def _escrever_tabelas(pasta: str, out: Dict[str, Any]) -> List[str]:
                           "p_ajustado": c["p_ajustado"], "z": c.get("z", nan), "p_bruto": c.get("p_bruto", nan)})
     t1 = os.path.join(pasta_execucao(pasta, "tabelas"), "anova_por_resposta.csv")
     t2 = os.path.join(pasta_execucao(pasta, "tabelas"), "anova_comparacoes.csv")
-    pd.DataFrame(linhas).to_csv(t1, index=False, sep=";", decimal=",")
-    pd.DataFrame(comps).to_csv(t2, index=False, sep=";", decimal=",")
+    _ps.tabela(pd.DataFrame(linhas)).to_csv(t1, index=False, sep=";", decimal=",")
+    _ps.tabela(pd.DataFrame(comps)).to_csv(t2, index=False, sep=";", decimal=",")
     return [t1, t2]
 
 

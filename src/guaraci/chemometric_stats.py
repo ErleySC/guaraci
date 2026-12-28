@@ -312,8 +312,26 @@ def hotelling_t2_limit(n: int, k: int, alpha: float = 0.05) -> float:
                   * f_dist.ppf(1 - alpha, k, n - k))
 
 
+#: residuo abaixo desta fracao da soma de quadrados da linha e' arredondamento, nao sinal (~1e-30 na pratica)
+_Q_RUIDO = 1e-20
+
+
+def sem_ruido_numerico(Q: np.ndarray, X: np.ndarray) -> np.ndarray:
+    """Zera o Q que e' so' erro de arredondamento. Com tantas componentes quanto variaveis (ou quantas o posto
+    dos dados) nao existe espaco de residuo: o Q sai ~1e-29 e, dividido por um q0 do mesmo tamanho, decidia
+    dentro/fora do dominio ao acaso."""
+    Q = np.asarray(Q, dtype=float)
+    X = np.asarray(X, dtype=float)
+    return np.where(Q <= _Q_RUIDO * np.sum(X ** 2, axis=1), 0.0, Q)
+
+
 def q_residuals(X: np.ndarray, T: np.ndarray, P: np.ndarray) -> np.ndarray:
-    return np.sum((X - T @ P) ** 2, axis=1)
+    return sem_ruido_numerico(np.sum((X - T @ P) ** 2, axis=1), X)
+
+
+#: acima deste numero de grupos, `q_residuals_loo` sai em blocos (um ajuste por grupo nao termina em tempo util)
+_Q_MAX_EXATOS = 500
+_Q_N_BLOCOS = 100
 
 
 def q_residuals_loo(X: np.ndarray, n_comp: int,
@@ -352,6 +370,12 @@ def q_residuals_loo(X: np.ndarray, n_comp: int,
     das amostras. Medido (243x1500): 31x mais rapido que um `PCA.fit` por
     grupo, Q igual a ~1e-12 relativo. Com n > p cai no ajuste de PCA por
     grupo, onde o lado das variaveis ja' e' o menor.
+
+    Acima de `_Q_MAX_EXATOS` grupos o custo (um ajuste por grupo, ~n^4) nao
+    termina em tempo util: os grupos sao reunidos em `_Q_N_BLOCOS` blocos (ordem
+    do grupo modulo `_Q_N_BLOCOS`, deterministico, grupos continuam inteiros) e
+    cada bloco sai de uma vez, como em `q_residuals_pls_loo`. Ate'
+    `_Q_MAX_EXATOS` grupos nada muda.
     """
     from sklearn.decomposition import PCA   # local: evita import pesado no topo
 
@@ -372,8 +396,14 @@ def q_residuals_loo(X: np.ndarray, n_comp: int,
         # com 1 grupo a validacao nao e' possivel.
         if np.unique(grupos).size < 2:
             grupos = np.arange(n)
+    unicos, inverso = np.unique(grupos, return_inverse=True)
+    em_blocos = unicos.size > _Q_MAX_EXATOS
+    if em_blocos:
+        grupos = inverso % _Q_N_BLOCOS
     if n <= X.shape[1]:
-        return _q_residuals_loo_gram(X, n_comp, grupos)
+        return sem_ruido_numerico(_q_residuals_loo_gram(X, n_comp, grupos), X - X.mean(axis=0))
+    if em_blocos:
+        return sem_ruido_numerico(_q_residuals_loo_cov(X, n_comp, grupos), X - X.mean(axis=0))
     for g in np.unique(grupos):
         fora = grupos == g
         X_tr = X[~fora]
@@ -381,11 +411,11 @@ def q_residuals_loo(X: np.ndarray, n_comp: int,
         if n_comp_i < 1:
             Q[fora] = 0.0
             continue
-        pca_i = PCA(n_components=n_comp_i).fit(X_tr)
+        pca_i = PCA(n_components=n_comp_i, random_state=0).fit(X_tr)
         Xg = X[fora]
         Q[fora] = np.sum((Xg - pca_i.inverse_transform(
             pca_i.transform(Xg))) ** 2, axis=1)
-    return Q
+    return sem_ruido_numerico(Q, X - X.mean(axis=0))
 
 
 def _q_residuals_loo_gram(X: np.ndarray, n_comp: int,
@@ -427,6 +457,33 @@ def _q_residuals_loo_gram(X: np.ndarray, n_comp: int,
         zz = G[F, F] - 2.0 * xm[F] + mm
         proj = np.sum((U.T @ cz) ** 2 / lam[:, None], axis=0)
         Q[F] = np.maximum(zz - proj, 0.0)
+    return Q
+
+
+def _q_residuals_loo_cov(X: np.ndarray, n_comp: int,
+                         grupos: np.ndarray) -> np.ndarray:
+    """O mesmo Q do lado das variaveis (n > p), por autovetores da covariancia de cada treino.
+
+    Exato e deterministico (o `PCA` do scikit-learn usa SVD aleatorizada nesses
+    tamanhos). A soma de produtos do treino sai da total menos a do bloco.
+    """
+    from scipy.linalg import eigh
+    n, p = X.shape
+    Xc = X - X.mean(axis=0)          # centrar antes evita cancelamento na subtracao
+    soma, XtX = Xc.sum(axis=0), Xc.T @ Xc
+    Q = np.zeros(n, dtype=float)
+    for g in np.unique(grupos):
+        fora = grupos == g
+        Xg = Xc[fora]
+        m1 = n - Xg.shape[0]
+        k = min(n_comp, m1 - 1, p)
+        if k < 1:
+            continue
+        m = (soma - Xg.sum(axis=0)) / m1
+        C = XtX - Xg.T @ Xg - m1 * np.outer(m, m)
+        _, V = eigh(C, subset_by_index=[p - k, p - 1])
+        D = Xg - m
+        Q[fora] = np.sum((D - (D @ V) @ V.T) ** 2, axis=1)
     return Q
 
 
@@ -486,7 +543,7 @@ def q_residuals_pls_loo(X: np.ndarray, Y: np.ndarray, n_comp: int,
         Xc = X[fora] - np.asarray(pls_i._x_mean, dtype=float)  # noqa: SLF001
         T = np.asarray(pls_i.transform(X[fora]), dtype=float)
         Q[fora] = np.sum((Xc - T @ np.asarray(pls_i.x_loadings_).T) ** 2, axis=1)
-    return Q
+    return sem_ruido_numerico(Q, X - X.mean(axis=0))
 
 
 def q_residuals_limit(q: np.ndarray, alpha: float = 0.05) -> float:
@@ -554,7 +611,8 @@ def combined_distance(T2: np.ndarray, Q: np.ndarray, h0: float, q0: float,
 
 
 def dmodx(Q: np.ndarray, n_variaveis: int, n_componentes: int,
-          n_amostras: int, alpha: float = 0.05) -> Dict[str, object]:
+          n_amostras: int, alpha: float = 0.05,
+          q_lim: Optional[float] = None) -> Dict[str, object]:
     """DModX (Distance to Model X) -- nomenclatura e normalizacao padrao do
     SIMCA-P/Unscrambler (Eriksson et al. 2006, "Multi- and Megavariate Data
     Analysis", cap. 9) para o MESMO Q-residuo ja calculado por
@@ -570,6 +628,11 @@ def dmodx(Q: np.ndarray, n_variaveis: int, n_componentes: int,
         DModX_critico       = sqrt(F_crit(alpha; K-A, (N-A-1)(K-A)))
 
     K = n_variaveis, A = n_componentes, N = n_amostras.
+
+    Com `q_lim` (o limite Q ja' calculado por `q_residuals_limit`), o critico e' o MESMO limite na
+    escala DModX, e "fora do modelo" e' exatamente `Q > q_lim`. O critico F acima supoe residuos
+    independentes em cada uma das K-A variaveis; num espectro eles sao correlacionados e o limite
+    rejeitava ~29% de amostras do proprio modelo (nominal 5%). O pipeline sempre passa `q_lim`.
     """
     Q = np.asarray(Q, dtype=float)
     K, A, N = int(n_variaveis), int(n_componentes), int(n_amostras)
@@ -581,7 +644,10 @@ def dmodx(Q: np.ndarray, n_variaveis: int, n_componentes: int,
     s0 = s0 if s0 > 1e-12 else 1.0
     dmodx_norm = dmodx_bruto / s0
 
-    dmodx_crit = float(np.sqrt(f_dist.ppf(1 - alpha, df_num, df_den)))
+    if q_lim is None:
+        dmodx_crit = float(np.sqrt(f_dist.ppf(1 - alpha, df_num, df_den)))
+    else:
+        dmodx_crit = float(np.sqrt(q_lim / df_num) / s0)
 
     return {
         "dmodx": dmodx_norm,
@@ -733,10 +799,38 @@ def interpret_rpd(rpd: float) -> str:
     return "controle de processo / quantificacao"
 
 
+def _leverage_do_branco(modelo: PLSRegression, X_cal: np.ndarray, y_cal: np.ndarray,
+                        grupos_cal: Optional[np.ndarray]) -> Optional[Dict[str, float]]:
+    """h0min, h0max, I e RMSEC de `regression_figures_of_merit` (Allegrini & Olivieri 2014).
+    None se nao ha' variacao de teor ou amostras suficientes."""
+    X = np.asarray(X_cal, dtype=float)
+    y = np.asarray(y_cal, dtype=float).reshape(-1)
+    if grupos_cal is not None:
+        ind = np.ravel(np.unique(np.asarray(grupos_cal), return_inverse=True)[1])
+        X = np.vstack([X[ind == g].mean(axis=0) for g in range(int(np.max(ind)) + 1)])
+        y = np.array([y[ind == g].mean() for g in range(int(np.max(ind)) + 1)])
+    n = y.size
+    yc = y - y.mean()
+    soma = float(yc @ yc)
+    T = np.asarray(modelo.transform(X), dtype=float)
+    T = T - T.mean(axis=0)
+    if soma <= 0.0 or n <= T.shape[1] + 1:
+        return None
+    h = np.sum((T @ np.linalg.pinv(T.T @ T)) * T, axis=1)
+    h0_min = float(y.mean() ** 2 / soma)
+    h0_max = float(max(h0_min, np.max(h + h0_min - yc ** 2 / soma)))
+    residuo = y - np.ravel(modelo.predict(X))
+    rmsec = float(np.sqrt(residuo @ residuo / (n - T.shape[1] - 1)))
+    return {"h0_min": h0_min, "h0_max": h0_max, "n": float(n), "rmsec": rmsec}
+
+
 def regression_figures_of_merit(modelo: PLSRegression, X_cal: np.ndarray,
                               grupos_replicas: List[np.ndarray],
-                              alpha_ic: float = 0.05
-                              ) -> Dict[str, float]:
+                              alpha_ic: float = 0.05,
+                              y_cal: Optional[np.ndarray] = None,
+                              grupos_cal: Optional[np.ndarray] = None,
+                              erro_referencia: float = 0.0
+                              ) -> Dict[str, Any]:
     """Figuras de merito analiticas para um modelo PLS de calibracao
     multivariada de um analito, seguindo Valderrama, Braga & Poppi (2009),
     Quim. Nova 32(5):1278-1287 ("Estado da arte de figuras de merito em
@@ -750,8 +844,37 @@ def regression_figures_of_merit(modelo: PLSRegression, X_cal: np.ndarray,
         Sensib. analitica   gamma = SEN / delta_x
         Seletividade        SEL_i = |b.(x_i-xbar)| / (||b|| . ||x_i-xbar||)
                             (reportada como a media sobre as amostras)
-        Limite de deteccao  LOD   = 3.3 * delta_x / SEN = 3.3 * delta_x * ||b||
-        Limite de quantif.  LOQ   = 10  * delta_x / SEN = 10  * delta_x * ||b||
+        Limite de deteccao  LOD(h0) = 3.3 * sqrt( var_x/SEN^2 * (1 + h0 + 1/I)
+                                                  + (h0 + 1/I) * var_y )
+        Limite de quantif.  LOQ     = LOD * 10/3.3
+
+    Com `y_cal` (teores de calibracao), o LOD segue Allegrini & Olivieri (2014),
+    Anal. Chem. 86:7858-7866: e' um INTERVALO, porque a
+    leverage h0 de um branco depende do fundo (matriz) da amostra.
+
+        h0min = ybar^2 / soma((y_i - ybar)^2)        branco no centro da matriz
+        h0cal_i = h_i + h0min - (y_i - ybar)^2 / soma((y_i - ybar)^2)
+                  (amostra de calibracao i com o analito retirado)
+        h0max = max(h0min, max_i h0cal_i)
+
+    h_i e' a leverage nos escores PLS; I e' o numero de amostras de calibracao
+    independentes (com `grupos_cal`, replicas viram a media: repetir a leitura
+    nao aumenta I). var_x/SEN^2 = ruido na predicao (ver abaixo); var_y = `erro_referencia`^2 (desvio-padrao
+    do metodo de referencia, na unidade do teor). Com 0 (nao informado) usa o erro medio de calibracao
+    (RMSEC), como o artigo faz nesse caso (secao "Experimental Data"). O valor usado sai em
+    `erro_concentracao_usado` e a origem em `erro_concentracao_origem` ("informado" ou "rmsec").
+    A LOQ = LOD*10/3,3 e' convencao; o artigo nao define LOQ.
+    `lod`/`loq` sao o extremo SUPERIOR (h0max), o valor conservador; o inferior sai
+    em `lod_min`/`loq_min`. `lod_formula` = "allegrini_olivieri" ou, sem `y_cal`,
+    "so_ruido" (3,3*delta_x/SEN, a aproximacao antiga).
+
+    Equacoes 5, 6 e 9-13 conferidas contra o artigo publicado; a Tabela 1 (sistema
+    simulado) e' reproduzida em `tests/test_lod_allegrini_olivieri.py`.
+    ADAPTACAO NOSSA ao artigo: o termo de ruido e' a variancia pooled de b.d (d =
+    replica menos a media do seu grupo), nao var_x/SEN^2. As duas coincidem com
+    ruido independente; derivada e suavizacao correlacionam o ruido e ai' a forma
+    do artigo subestima (2x num caso simulado). `delta_x` continua sendo reportado.
+    Mede so' repetibilidade: replicas lidas em sequencia nao veem a variacao entre dias.
 
     delta_x (ruido instrumental/repetibilidade) e estimado empiricamente a
     partir de REPLICAS FISICAS do mesmo ponto amostral (ex.: T1/T2/T3 via
@@ -766,28 +889,10 @@ def regression_figures_of_merit(modelo: PLSRegression, X_cal: np.ndarray,
     pre-processado usado para ajustar `modelo` (aplicar so `.transform()`,
     nunca reajustar o preprocessador, nas replicas).
 
-    LOD/LOQ COMO INTERVALO (Bloco 12): `delta_x_ruido` e' uma ESTIMATIVA com
-    `soma_df` graus de liberdade (soma de (n_replicas-1) por grupo), nao o
-    valor verdadeiro -- reportar so' o LOD/LOQ pontual esconde essa
-    incerteza de estimacao. O CONCEITO de nao reduzir o limite de deteccao a
-    um numero unico, tratando-o como um intervalo que reflete a incerteza da
-    propria calibracao, segue Allegrini & Olivieri (2014), Anal. Chem.
-    86(15):7858-7866 (abordagem consistente com IUPAC para LOD em PLS). A
-    CONSTRUCAO especifica do intervalo aqui e' nossa, nao necessariamente
-    identica ao algoritmo exato do artigo (que trata taxas de erro tipo
-    I/II explicitamente). LIMITACAO CONFERIDA:
-    o LOD/LOQ daqui usa SO' o ruido instrumental de replica (delta_x) e
-    OMITE os termos de leverage da amostra e de erro na referencia (y) que
-    a formula de Allegrini & Olivieri incluem -- portanto tende a SUBestimar
-    o limite; e' uma aproximacao de primeira ordem, nao a formula do artigo.
-    Intervalo de (1-`alpha_ic`) para a
-    VARIANCIA pooled via qui-quadrado (teoria ANOVA padrao,
-    `soma_df * var_pooled / sigma^2 ~ chi2(soma_df)`), propagado linearmente
-    para LOD/LOQ (ambos lineares em delta_x). APROXIMACAO: trata a
-    variancia agregada (RMS sobre variaveis espectrais correlacionadas)
-    como se fosse uma unica variancia pooled com `soma_df` graus de
-    liberdade -- ignora a correlacao entre variaveis espectrais vizinhas;
-    um intervalo multivariado exato exigiria propagacao mais completa.
+    `lod_ic_*`/`loq_ic_*` (construcao NOSSA, nao do artigo): quanto o limite
+    superior muda com a incerteza de estimar var_x com `soma_df` graus de
+    liberdade (qui-quadrado sobre a variancia pooled, tratando-a como uma unica
+    variancia; ignora a correlacao entre variaveis vizinhas).
     """
     X_cal = np.asarray(X_cal, dtype=float)
     # .coef_ varia de forma (n_features, 1) ou (1, n_features) conforme a
@@ -796,7 +901,7 @@ def regression_figures_of_merit(modelo: PLSRegression, X_cal: np.ndarray,
     b = np.asarray(modelo.coef_, dtype=float).reshape(-1)
     norm_b = float(np.linalg.norm(b))
 
-    resultado: Dict[str, float] = {
+    resultado: Dict[str, Any] = {
         "sensibilidade": float("nan"),
         "sensibilidade_analitica": float("nan"),
         "seletividade_media": float("nan"),
@@ -814,6 +919,15 @@ def regression_figures_of_merit(modelo: PLSRegression, X_cal: np.ndarray,
         "loq_ic_alto": float("nan"),
         "lod_ic_confianca": float(1.0 - alpha_ic),
         "lod_ic_graus_liberdade": 0.0,
+        "lod_min": float("nan"),
+        "loq_min": float("nan"),
+        "h0_min": float("nan"),
+        "h0_max": float("nan"),
+        "n_amostras_cal": 0.0,
+        "erro_referencia": float(erro_referencia),
+        "erro_concentracao_usado": float("nan"),
+        "erro_concentracao_origem": "",
+        "lod_formula": "so_ruido",
     }
     if norm_b < 1e-12:
         return resultado
@@ -835,6 +949,7 @@ def regression_figures_of_merit(modelo: PLSRegression, X_cal: np.ndarray,
     # fisicas -- soma dos quadrados dentro de cada grupo / soma dos graus de
     # liberdade, RMS sobre as variaveis.
     soma_ss = None
+    soma_ss_pred = 0.0     # soma dos quadrados do ruido JA projetado em b (unidade do teor)
     soma_df = 0
     n_grupos_validos = 0
     for grupo in grupos_replicas:
@@ -855,6 +970,7 @@ def regression_figures_of_merit(modelo: PLSRegression, X_cal: np.ndarray,
         d = grupo - grupo.mean(axis=0)
         ss = np.sum(d ** 2, axis=0)
         soma_ss = ss if soma_ss is None else soma_ss + ss
+        soma_ss_pred += float(np.sum((d @ b) ** 2))
         soma_df += (grupo.shape[0] - 1)
         n_grupos_validos += 1
     resultado["n_grupos_replicas"] = float(n_grupos_validos)
@@ -866,24 +982,57 @@ def regression_figures_of_merit(modelo: PLSRegression, X_cal: np.ndarray,
         resultado["lod_ic_graus_liberdade"] = float(soma_df)
         if delta_x > 1e-12:
             resultado["sensibilidade_analitica"] = sen / delta_x
-            resultado["lod"] = 3.3 * delta_x * norm_b
-            resultado["loq"] = 10.0 * delta_x * norm_b
+            h0 = None
+            if y_cal is not None:
+                h0 = _leverage_do_branco(modelo, X_cal, y_cal, grupos_cal)
+
+            # Ruido na predicao medido direto nas replicas (var de b.d), que ja' inclui a
+            # correlacao entre variaveis; com ruido independente vale var_x/SEN^2, a forma do artigo.
+            sigma_pred = float(np.sqrt(soma_ss_pred / soma_df))
+            if h0 is None:
+                sigma_pred = delta_x * norm_b
+
+            erro_conc = float(erro_referencia)
+            if h0 is not None:
+                origem = "informado"
+                if erro_conc <= 0:
+                    erro_conc, origem = h0["rmsec"], "rmsec"
+                resultado["erro_concentracao_usado"] = erro_conc
+                resultado["erro_concentracao_origem"] = origem
+
+            def _lod(fator: float = 1.0, h: str = "h0_max") -> float:
+                """LOD com o ruido escalado por `fator`; h escolhe o extremo do intervalo."""
+                ruido = fator * sigma_pred
+                if h0 is None:
+                    return 3.3 * ruido
+                lev = h0[h] + 1.0 / h0["n"]
+                return 3.3 * float(np.sqrt(ruido ** 2 * (1.0 + lev) + lev * erro_conc ** 2))
+
+            fator_loq = 10.0 / 3.3
+            if h0 is not None:
+                resultado["lod_formula"] = "allegrini_olivieri"
+                resultado["h0_min"] = h0["h0_min"]
+                resultado["h0_max"] = h0["h0_max"]
+                resultado["n_amostras_cal"] = h0["n"]
+                resultado["lod_min"] = _lod(h="h0_min")
+                resultado["loq_min"] = _lod(h="h0_min") * fator_loq
+            resultado["lod"] = _lod()
+            resultado["loq"] = _lod() * fator_loq
 
             # IC de (1-alpha_ic) para a variancia pooled via qui-quadrado
-            # (df*S^2/sigma^2 ~ chi2(df)) -- ver docstring para o
-            # significado e as limitacoes desta aproximacao.
+            # (df*S^2/sigma^2 ~ chi2(df)) -- ver docstring.
             chi2_baixo = float(chi2.ppf(alpha_ic / 2.0, soma_df))
             chi2_alto = float(chi2.ppf(1.0 - alpha_ic / 2.0, soma_df))
             if chi2_alto > 0:
                 sigma_baixo = float(np.sqrt(soma_df * var_media / chi2_alto))
                 resultado["delta_x_ruido_ic_baixo"] = sigma_baixo
-                resultado["lod_ic_baixo"] = 3.3 * sigma_baixo * norm_b
-                resultado["loq_ic_baixo"] = 10.0 * sigma_baixo * norm_b
+                resultado["lod_ic_baixo"] = _lod(sigma_baixo / delta_x)
+                resultado["loq_ic_baixo"] = _lod(sigma_baixo / delta_x) * fator_loq
             if chi2_baixo > 0:
                 sigma_alto = float(np.sqrt(soma_df * var_media / chi2_baixo))
                 resultado["delta_x_ruido_ic_alto"] = sigma_alto
-                resultado["lod_ic_alto"] = 3.3 * sigma_alto * norm_b
-                resultado["loq_ic_alto"] = 10.0 * sigma_alto * norm_b
+                resultado["lod_ic_alto"] = _lod(sigma_alto / delta_x)
+                resultado["loq_ic_alto"] = _lod(sigma_alto / delta_x) * fator_loq
 
     return resultado
 
@@ -961,7 +1110,8 @@ def applicability_domain(pca, X_train: np.ndarray, X_new: np.ndarray,
     contra 5% nominal.
 
     Referencias: Jaworska, Nikolova-Jeliazkova & Aldenberg (2005), SAR QSAR
-    Environ. Res. 16:445-466; Gadaleta et al. (2016), J. Chem. Inf. Model.
+    Environ. Res. 16:445-466; Gadaleta et al. (2016), Int. J. Quant.
+    Struct.-Prop. Relat. 1(1):45-63.
     A convencao T2+Q e o "AD baseado em leverage/residuo" padrao em
     espectroscopia (equivalente ao par distance-to-model do SIMCA);
     Kucheryavskiy, Rodionova & Pomerantsev (2024), J. Chemometrics 38(7):
@@ -1026,6 +1176,9 @@ def training_applicability_domain(pca, X_train: np.ndarray,
 
     h0, Nh = mean_and_dof_moments(T2_train)
     q0, Nq = mean_and_dof_moments(q_train)
+    if k >= X_train.shape[1]:
+        # tantas componentes quanto variaveis: nao ha' residuo a julgar, o dominio decide so' por T2
+        q0, Nq = 1.0, 0.0
     f_crit = float(chi2.ppf(1 - alpha, Nh + Nq))
 
     return {
@@ -1186,7 +1339,7 @@ def ad_rejection_rate_cv(
             if progresso is not None:
                 progresso(i_fold + 1, len(folds))
             continue
-        pca = PCA(n_components=k).fit(X[tr])
+        pca = PCA(n_components=k, random_state=0).fit(X[tr])
         art = cast(Dict[str, Any], training_applicability_domain(
             pca, X[tr], alpha=alpha, groups=g[tr]))
         dentro = applicability_domain_new_samples(

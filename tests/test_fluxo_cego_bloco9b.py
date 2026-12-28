@@ -228,6 +228,8 @@ def test_predict_blind_nunca_forca_classe_nem_numero(pkg_bloco9b):
     wn = np.asarray(pkg["wavenumbers"], dtype=float)
     rng = np.random.default_rng(7)
     X_novos = rng.normal(loc=0.5, scale=0.05, size=(4, len(wn)))
+    # ruido seria barrado antes pelo sinal bruto; aqui o alvo e' o bloqueio pela identificacao
+    pkg = {k: v for k, v in pkg.items() if k != "faixa_bruta"}
 
     df, resultados = predict_blind(pkg, X_novos, wn)
     assert len(df) == len(resultados) == 4

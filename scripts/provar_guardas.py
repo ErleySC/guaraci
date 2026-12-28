@@ -112,7 +112,7 @@ def casos(tmp: Path) -> List[Caso]:
         Caso("pulados esperados", "teste que pula com motivo nao previsto", _novo("tests/test_zz_injetado.py", "import pytest\n\n\ndef test_x():\n    pytest.skip('motivo novo e imprevisto')\n"),
              [("teste", _pytest("tests/test_zz_injetado.py"))], "tests/test_pulados_esperados.py",
              benigno=_novo("tests/test_zz_injetado.py", "def test_x():\n    assert True\n")),
-        Caso("remissao a script inexistente", "documento cita um script que nao existe", _anexar("docs/projeto/ROADMAP.md", "rode `scripts/" + "nao_existe_xyz.py`"),
+        Caso("remissao a script inexistente", "documento cita um script que nao existe", _anexar("docs/contribuir/arquitetura.md", "rode `scripts/" + "nao_existe_xyz.py`"),
              [("teste", _pytest("tests/test_referencias_a_scripts.py"))], "tests/test_referencias_a_scripts.py"),
         Caso("licenca unica", "README oferece termos diferentes da GPL", _anexar("README.md", "For terms other than the GPLv3, ask the copyright holder."),
              [("teste", _pytest("tests/test_autoria_e_licencas.py", k="outros_termos"))], "tests/test_autoria_e_licencas.py::test_nenhuma_oferta_de_outros_termos_de_licenca"),

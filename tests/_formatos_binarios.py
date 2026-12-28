@@ -49,6 +49,24 @@ def escrever_sp(caminho, x_ini: float, x_fim: float, y: Sequence[float]) -> str:
     return str(caminho)
 
 
+def escrever_spa(caminho, x_ini: float, x_fim: float, y: Sequence[float], unidade_x: int = 1, unidade_y: int = 17,
+                 n_pontos_cabecalho: int | None = None, assinatura: bytes = b"Spectral Data File") -> str:
+    """`.spa` Thermo OMNIC minimo no layout dos arquivos reais: nome de 30 bytes, bloco '<hhhh' no byte 288 com o numero de
+    secoes, tabela de secoes no byte 304 (16 bytes cada: chave, offset, tamanho), cabecalho de 140 bytes na secao 2
+    ('<iiiifff': tipo, pontos, unidade do eixo, unidade de Y, 1o X, ultimo X, ruido) e intensidades float32 na secao 3.
+    Unidade 1 = cm-1, 2 = pontos (interferograma); Y 17 = absorbancia, 22 = volts."""
+    y = np.asarray(y, dtype="<f4")
+    n_cab = y.size if n_pontos_cabecalho is None else n_pontos_cabecalho
+    cab = struct.pack("<iiiifff", 3, n_cab, unidade_x, unidade_y, x_ini, x_fim, 0.0).ljust(140, b"\x00")
+    inicio = 304 + 16 * 2
+    secoes = [(2, inicio, len(cab)), (3, inicio + len(cab), y.nbytes)]
+    topo = (assinatura + b"\r\n").ljust(30, b"\x00").ljust(288, b"\x00") + struct.pack("<hhhh", 1, 521, 0, len(secoes))
+    topo = topo.ljust(304, b"\x00")
+    tabela = b"".join(struct.pack("<hii", k, o, t).ljust(16, b"\x00") for k, o, t in secoes)
+    Path(caminho).write_bytes(topo + tabela + cab + y.tobytes())
+    return str(caminho)
+
+
 def escrever_rmn_bruker(pasta, ppm_ini: float, ppm_fim: float, y: Sequence[float], sf_mhz: float = 400.0) -> str:
     """`pdata/1/` Bruker com `procs` e o espectro real `1r` (int32), mais o `acqus` do experimento. Devolve a pasta `pdata/1`
     (o argumento de `parse_rmn_bruker`). O eixo vai de `ppm_ini` (esquerda) a `ppm_fim` (direita), decrescente como no TopSpin."""

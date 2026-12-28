@@ -4,10 +4,366 @@
 
 Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). A versão atual vive em
-`guaraci.__version__` (hoje `1.0.0`). A política de compatibilidade está em
+`guaraci.__version__` (hoje `1.0.1`). A política de compatibilidade está em
 `docs/contribuir/compatibilidade_da_api.md`.
 
-## Não lançado — rótulos de figura e de relatório (2026-12-09)
+## v1.0.1 — 2026-12-26
+
+Primeira versão com etiqueta nunca movida e a primeira pensada para Release com DOI e para o PyPI (`guaraci-lab`).
+Muda número, como descrito abaixo, no LOD e no LOQ, nos conjuntos escolhidos por **DUPLEX** e nas execuções com CSV **sem**
+`coluna_grupo`, que agora são recusadas no pré-voo. O Python mínimo continua 3.11.
+
+### Figura 15 da transferência usava outro alpha (2026-12-28)
+
+- Sem `--alpha`, o `guaraci transferir` escolhia o alpha por validação para converter os espectros e escrever o
+  resumo, mas a figura 15 era desenhada com alpha 1,0 e mostrava outro erro. Os espectros convertidos e o resumo
+  estavam certos. Agora a figura usa o mesmo alpha; refaça figuras geradas sem `--alpha`.
+
+### PCA com semente fixa (2026-12-27)
+
+- Em matrizes grandes o scikit-learn usa um solver com sorteio, e a PCA rodava sem semente: duas rodadas iguais
+  gravavam modelos com limites de domínio um pouco diferentes (Nh, variâncias dos escores). Agora toda PCA fixa a
+  semente (`seed` da configuração no pipeline). Existe desde a 1.0.0; modelos já salvos continuam válidos, mas só
+  os retreinados são reproduzíveis.
+
+### Resíduo Q sem espaço de resíduo (2026-12-27)
+
+- Com tantas componentes quanto variáveis (poucas variáveis, como no perfil multielementar) o Q é zero por
+  construção, mas saía como erro de arredondamento e pesava na decisão dentro/fora do domínio e nos alertas de Q.
+  Agora vale zero e o domínio decide só pelo T². Existe desde a 1.0.0; **retreine** os modelos nessa situação.
+
+### Código de amostra deixa de ser lido como adulterante (2026-12-27)
+
+- Código de grupo como `A000`, `S001` ou `lote-A12` (CSV ou arquivo de grupos) era lido como código de adulterante. O
+  modelo ganhava uma identificação falsa, que podia sair como **validada** e dar "adulterante A" e teor a amostra pura.
+  Existe desde a 1.0.0. Arquivos `.dx` com `##TITLE` no padrão não são afetados. **Retreine** os modelos treinados com
+  códigos assim. Sem perfil que declare os códigos, o adulterante só é reconhecido em `prefixo-A1.05` (duas casas).
+
+### Nome de classe ou de amostra não vira fórmula na planilha (2026-12-27)
+
+- Um nome como `=1+1` era gravado cru nos CSV e XLSX e a planilha o executava. Agora sai com um apóstrofo na
+  frente (CSV) ou como texto (XLSX). Números e nomes comuns, inclusive os que começam com `-` ou `+`, não mudam.
+
+### Leitura de arquivos: números errados sem aviso (2026-12-27)
+
+- Documentação: as afirmações sobre leitores, macOS, HSI e seleção de variáveis passaram a dizer só o que foi conferido (e o que não foi: EEM).
+
+Presentes também na 1.0.0.
+
+- Texto de duas colunas (`.txt`, `.csv`, `.spectrum` no modo `dx`) separado por vírgula com eixo inteiro:
+  `4000,0.512` era lido como 512, não 0,512. Linha com vírgula ambígua ou separador de milhar agora é recusada.
+- `.dx` com vírgula decimal (`1000 0,1 0,2`) era lido como `0, 1, 0, 2`.
+- `.dx`: o marcador `?` (dado inválido) era ignorado e os pontos seguintes da linha andavam uma posição.
+- `.dx` comprimido (forma DIF) com rótulo de abscissa arredondado: pontos deslocados em uma posição (no arquivo de teste
+  oficial `SPECFILE.DX`, 732 de 1801).
+- Pasta `.dx` misturando unidades declaradas (cm⁻¹ com nm, absorbância com transmitância) agora é recusada.
+- `.spc` com vários espectros no arquivo: continua lendo só o 1º, agora com aviso.
+- Foto com orientação no EXIF era lida deitada, e o recorte relativo pegava outra região.
+- HPLC de fabricante com vários canais passa a dizer qual arquivo e canal leu; EEM passa a avisar linhas descartadas.
+- A ficha anti-vazamento dizia "uma leitura por unidade" quando não havia chave de amostra física.
+- Ajuda dos modos `rmn`, `hplc` e `gcms` deixava de dizer que JCAMP é o modo `dx` e tabela é o modo `csv`.
+
+### Sinal bruto conferido na predição e no treino (2026-12-27)
+
+- Um modelo salvo aceitava como válido o espectro com sinal invertido, 100 ou 1000 vezes maior, 100 vezes menor ou
+  deslocado em +5, porque o pré-processamento remove escala e deslocamento antes do domínio de aplicabilidade. O pacote
+  do modelo passa a guardar a faixa do sinal bruto do treino; o espectro fora dela sai com `aceito = False`, sem teor e
+  com o motivo na coluna `sinal_fora_do_treino`. **Modelos salvos antes precisam ser retreinados** para ter a conferência.
+- É uma heurística do GUARACI para erro grosseiro: não detecta desvio pequeno (por exemplo, caminho óptico 25 % maior).
+- Espectro zerado ou constante no treino passa a ser achado crítico da auditoria de delineamento (o veredito diz para
+  não citar a rodada); ponto muito fora de todos os outros espectros vira aviso, com a posição da amostra.
+
+### Rodada sem o resultado principal não sai mais como "utilizável" (2026-12-27)
+
+- Quando a quantificação não rodava (poucos teores, teores iguais, vazios ou negativos), a pré-interpretação e o
+  cartão de resultado podiam dizer "Utilizável com ressalvas". Agora dizem para não citar a rodada e mostram o
+  motivo registrado em `ETAPAS_COM_FALHA.txt`.
+
+### Referências conferidas uma a uma (2026-12-27)
+
+- Corrigidos periódico, páginas ou autoria de: Robertson & Zaragoza (BM25), Immerkaer, Gadaleta, a curva DET
+  (Martin et al.), o sPLS-DA (Lê Cao 2011) e o livro de bootstrap (Chapman & Hall).
+- A tela de referências deixa de citar método que o programa não faz: conjunto conformal adaptativo (Romano),
+  validação cruzada dupla repetida (Filzmoser), Q2 externo (Consonni), PCA composicional (Filzmoser) e
+  imputação composicional (Palarea-Albaladejo). A restrição de correlação do MCR-ALS deixa de ser atribuída a
+  Bayat et al., que descrevem a restrição por área.
+- Na pré-interpretação e no manual, três cortes que são do próprio GUARACI passam a ser ditos como tais; a
+  referência ao lado sustenta só o princípio. Nenhum número calculado mudou.
+
+### LOD e LOQ pela fórmula de Allegrini & Olivieri (2026-12-27)
+
+**Muda número:** LOD e LOQ, e por consequência a faixa "não detectável / zona cinzenta / quantificado" na predição.
+Modelo e predições de teor não mudam. Ver `docs/cientifico/metodo_lod.md`.
+- O LOD leva a alavancagem e, com a nova chave `erro_referencia`, o erro do método de referência; é o limite superior
+  da faixa (o inferior sai como "LOD mínimo"). O ruído passa a ser medido na predição (pega ruído correlacionado).
+- Sem `erro_referencia`, usa o erro de calibração (RMSEC), como o artigo. "Não detectável" só abaixo do LOD mínimo.
+- Equações conferidas contra o artigo publicado; a Tabela 1 dele é reproduzida em teste (5 de 7 linhas).
+- Núcleo congelado alterado: `chemometric_stats.py`, `pipeline.py`, `config.py`, `config_io.py`.
+
+### ASCA em delineamento desbalanceado (também na v1.0.0)
+
+- Com grupos de tamanhos diferentes, o ASCA podia marcar como significativo um fator sem efeito (em simulação com
+  grupos 16/4 e um segundo fator forte, em todas as repetições). Agora cada fator é ajustado pelos outros (ASCA+,
+  soma de quadrados parcial, permutação de Freedman-Lane); no mesmo cenário o falso positivo fica em cerca de 5 %.
+  Em delineamento balanceado a decomposição é a mesma de antes, mas o p-valor pode mudar, porque o teste agora
+  compara com o resíduo. Quem usou o ASCA com grupos desiguais deve refazer.
+- Fatores totalmente confundidos saem sem p-valor, e um fator que muda entre réplicas da mesma amostra passa a ser
+  recusado (antes valia o nível da primeira réplica, sem aviso).
+
+### Três defeitos achados com conjuntos públicos (também na v1.0.0)
+
+- Eixo gravado arredondado (428, 429, 431...) era lido como dezenas de lacunas e a derivada saía errada sem aviso
+  (num conjunto de fermentação, erro de validação 10,75 contra 2,60 com o eixo regular). Quem rodou derivada num eixo
+  assim deve refazer.
+- Poucos picos muito altos faziam a linha de base ser lida como saturação e todos os espectros serem removidos.
+- MIR de 600 a 4000 cm⁻¹ na configuração padrão sobrava com uma variável; agora usa o eixo inteiro.
+
+- O RMSEP de teste saía rotulado "número publicável" mesmo com 3 amostras ou validação cruzada negativa. Agora o
+  rótulo só aparece com pelo menos 10 amostras de teste e R²cv de 0,5 ou mais (limites do programa, não de norma);
+  com R²cv até zero o cartão diz "não cite".
+
+### Outros cinco defeitos dos conjuntos públicos
+
+- **Cerca de 2.000 amostras não terminava.** O limite Q deixava um grupo de fora por vez. Acima de 500 grupos, eles
+  passam a sair em 100 blocos (grupos inteiros, sempre os mesmos blocos). Muda número só acima de 500 grupos: em
+  simulações com 800 amostras o limite Q mudou menos de 0,1 % (o Q de uma amostra isolada chega a mudar 25 %).
+- **Eixo de pontos (1, 2, 3... 5000) era cortado pela faixa de NIR.** Agora, na faixa padrão, um eixo de índice é
+  usado inteiro. Um eixo em outra unidade que só se sobreponha em parte a 4000-10000 (tempo em segundos, por exemplo)
+  ainda é cortado, com aviso: defina a faixa.
+- **Classe com 2 amostras derrubava a validação cruzada.** As duas ficam no treino, a classe não é testada no holdout
+  e o programa diz isso.
+- **`transferir` agora diz que a diferença entre espectros não é o erro de predição**, com alerta próprio para DS com
+  menos amostras que variáveis (num conjunto público o DS levou o erro de 6,0 para 19,3 e a diferença caiu). O cálculo
+  não mudou e o programa não detecta o caso sozinho: confira em amostras de referência.
+- **Pré-interpretação da exploratória** não diz mais "não há números suficientes" quando há descrição dos dados.
+
+### Web e exemplos
+
+- Na interface web, só uma análise roda por vez no servidor: duas abas ou duas pessoas ao mesmo tempo misturavam log,
+  paleta e figuras. A segunda recebe um aviso.
+- Os exemplos de EEM e GC-MS dão a cada arquivo um nome único entre as classes, para o arquivo de grupos não juntar
+  amostras de classes diferentes. Ao criar o arquivo de grupos, nomes repetidos entre pastas são recusados.
+
+### Requisitos visíveis no menu do terminal
+
+- A tela Dados e o checklist antes de rodar mostram o que a leitura e o objetivo exigem (grupos de réplicas, amostras
+  por classe, quando o erro de teste é publicável, faixa do eixo), em português e inglês.
+- Nova ação **Grupos de réplicas** na tela Dados: informar o arquivo, criar um modelo para preencher ou declarar que
+  não há réplicas. O modelo sai com a coluna `amostra` vazia, e o programa o recusa até ser preenchido.
+
+### Modos de um arquivo por medida sem `arquivo_grupos` (também na v1.0.0)
+
+- **`opus`, `spc`, `sp`, `spa`, `rmn`, `hplc`, `gcms` e `eem` agora são recusados no pré-voo** quando o objetivo valida
+  modelo, como o CSV sem `coluna_grupo`. Antes o programa seguia e réplicas da mesma amostra podiam cair em treino e
+  teste (num conjunto público de azeite em EEM, acerto 1,00 sem valor). Quem não tem réplicas declara um grupo por
+  arquivo, ou usa `--sem-preflight`.
+- **`dx` cujos arquivos não dizem a amostra no `##TITLE=`** recebe a mesma recusa; se só alguns não dizem, sai um
+  aviso com a contagem.
+
+### CSV com cabeçalhos de eixo repetidos (2026-12-27)
+
+- **Agora é recusado, dizendo quais colunas.** Antes o programa terminava normalmente com o eixo errado: `40, 40` virava
+  `40, 40.1`, e `0.5, 0.5` (que vira `0.5.1`, não numérico) trocava o eixo pela posição da coluna, e a faixa espectral
+  cortava quase todas as variáveis. Vale para CSV (treino e predição) e Excel. Nomes de coluna repetidos e números
+  escritos de formas diferentes (`40` e `40.0`) continuam sendo lidos como antes.
+
+### Ressalva quando o LOD não se sustenta (2026-12-27)
+
+Nenhum número muda. Se o LOD fica abaixo do erro de predição (RMSECV ou RMSEP), o `resumo_modelo.txt` e o
+`model_card.md` passam a dizer para não citá-lo como limite de detecção.
+
+### Relatórios citam só o que foi calculado (2026-12-26)
+
+Nenhum número muda; muda o texto dos relatórios.
+- LOD/LOQ: deixa de atribuir o intervalo a Allegrini & Olivieri (2014). A fórmula deles (alavancagem da amostra e
+  erro de referência) não é usada; o intervalo é a incerteza da estimativa do ruído de réplica.
+- Modelo LaTeX: não afirma mais OPLS-DA, DD-SIMCA ou "comparação de pipelines" que não rodaram, nem "poder
+  discriminante significativo" ou "desempenho satisfatório"; a escolha de VLs deixa de citar Chong & Jun (artigo
+  do VIP). Bibliografia só com o que o texto cita.
+- PDF e Word: a lista de referências e a capa só trazem os métodos que a execução rodou.
+
+### Pré-interpretação dos resultados (2026-12-26)
+
+Nenhum número do modelo muda; a rodada grava dois arquivos a mais.
+
+- Correção: um LOQ menor ou igual ao erro fora da amostra (RMSEP do teste ou, sem teste, RMSECV) deixou de
+  sair como "próximo do indicado"; passa a "não dá para concluir". O cálculo do LOD/LOQ não mudou.
+- **`Relatorios/pre_interpretacao.md`** (MANUAL §5.4b): ao fim da rodada (terminal, `guaraci run` e web), uma leitura
+  preliminar que liga cada gráfico aos números e diz se o resultado está próximo do indicado, intermediário, fora do
+  indicado ou se não dá para concluir, sempre com o número, o critério, a fonte e os gráficos onde se vê. Regras fixas,
+  sem IA; os achados de resultado são os mesmos das regras do assistente, e um problema crítico de delineamento põe teto
+  na leitura. O terminal mostra o resumo dos itens; a tela Validação da web, o texto inteiro.
+  Sai em português ou inglês conforme a interface em uso, e cada item explica o termo e o motivo da marca (na web, no `?`).
+- **`guaraci checar CONFIG --resultado PASTA --interpretar`** grava e mostra a pré-interpretação de uma rodada já pronta.
+- **`Tabelas/pca_resumo.json`**: variância explicada por componente e separação das classes no plano PC1 × PC2, os
+  números que o gráfico de scores e o scree desenham.
+
+### Dois resultados que não valiam (2026-12-26)
+
+- **Conjunto de uma única classe** (por exemplo, quantificação de uma só espécie): o PLS-DA não tem o que separar, os
+  scores saíam zerados e o **T² valia zero para toda amostra**, no relatório e na predição de amostra nova. T² e Q
+  passam a ser calculados na PCA (PCs até 95 % da variância, mínimo 2), o resumo diz isso em `Espaço de T2/Q`, a tabela
+  por amostra traz colunas `PC` e o modelo exportado leva esse espaço. Com duas classes ou mais nada muda. Um modelo
+  de uma classe treinado antes precisa ser treinado de novo.
+- **DD-SIMCA sem amostra de treino** (N2 em modo `puros` sem amostra pura): todas as amostras saíam como
+  "desconhecidas". Agora o resumo diz que o DD-SIMCA **não foi calibrado** (o resto da rodada sai normalmente).
+  Classe sem modelo, quando outras têm, ganha um aviso próprio. O exemplo sintético de autenticação não tem amostra
+  pura, então é o caso que ele mostra hoje.
+
+### O modo exploratório roda só PCA (2026-12-26)
+
+Muda o que o objetivo `exploratorio` grava. Classificação e quantificação não mudam.
+- Antes ele ajustava um PLS-DA interno e gravava resumo "PLS-DA Model Summary", métricas sem valor de validação e um
+  modelo exportado. Agora não há PLS-DA, validação cruzada nem modelo: resumo, *model card*, tabela por amostra (scores
+  em PCs) e relatórios são da PCA.
+- T² e Q passam a ser calculados no espaço da PCA (PCs até 95 % da variância), então os valores e as amostras acima do
+  limite diferem dos que saíam antes (espaço do PLS).
+- Pastas exploratórias antigas continuam abrindo como estavam.
+
+### Nomes, títulos e escolha de gráficos (2026-12-26)
+
+Só figura e tela; nenhum número muda. Sem as chaves novas, as figuras saem byte a byte iguais.
+- **Seção `estilo:` ganha 5 chaves** (MANUAL 6.3): `nomes_classes` (código da classe ou do adulterante vira o nome por
+  extenso nas legendas, títulos e rótulos de categoria; as tabelas mantêm o código), `titulos` (título de uma figura pelo
+  nome do arquivo; `""` tira), `sem_titulos` (tira todos, para figura de artigo), `cores_classes` (cor fixa de uma
+  classe pelo nome, estável entre corridas) e `estilos_linha` (traço das linhas por classe). Também na tela de estilo do
+  terminal (tecla `E` em 5.1).
+- **Escolha de gráficos na interface web**: Modelo > Figuras > Gráficos gerados (essenciais, todos ou só os marcados).
+  A chave `graficos:` já existia; antes ela só aparecia como texto livre em "Parâmetros avançados".
+
+### Limite do DModX
+
+- "Amostras fora do DModX" contradizia os outliers Q (33 % contra 0 % no exemplo de classificação).
+  O limite F do SIMCA supõe resíduos independentes por variável; em espectro rejeitava muito mais que
+  os 5 % nominais. Agora o DModX crítico é o próprio limite Q na escala DModX, e as duas contagens
+  coincidem. **A v1.0.0 publicada tem esse defeito**, em classificação e quantificação: quem citou
+  o número de amostras fora do DModX deve refazê-lo.
+
+### Interface web e dependências
+
+- O menu abre sem carregar scipy/sklearn mesmo quando o config salvo tem `faixas_excluir`.
+- `guaraci web` passa a abrir o navegador (a ajuda já dizia que abria).
+- `requirements-lock.txt` ganhou `glasbey`, `colorcet` e `colorspacious` (extra `cores`), e o
+  `guaraci doctor` passa a listar esse extra.
+
+### R2Y, Q2, CV-ANOVA e Wold no PLS-LDA
+
+- Com `classificador: plslda` (o que `auto` escolhe abaixo de 100 unidades) essas quatro medidas
+  eram calculadas sobre a probabilidade da LDA, não sobre a regressão PLS, e chegavam a 1,0 em
+  dado bem separado. Agora usam a regressão. Classificação, matriz de confusão e AUC não mudam.
+  **A v1.0.0 publicada tem esse defeito**: quem usou Q2, R2Y, CV-ANOVA ou Wold de uma classificação
+  com PLS-LDA deve refazê-los. A regressão (quantificação) não é afetada.
+- O golden numérico foi regravado: o padrão passou a PLS-LDA (5 para 4 variáveis latentes no
+  conjunto sintético) e o golden antigo era de PLS-DA. A CI agora roda essa comparação com as
+  versões fixadas; antes ela era sempre pulada porque a CI instala versões mais novas.
+
+### O caminho do README cumpre o que o README promete (2026-12-26)
+
+Achados de uma auditoria de uso que seguiu o README literalmente, como quem acabou de instalar.
+- **CSV sem `coluna_grupo` não roda mais classificação nem quantificação em silêncio.** Antes, quem copiava o
+  `config.example.yaml` (que não tinha o campo) e apontava para um CSV recebia métricas sem validação agrupada, 100 %
+  de acerto e saída 0; o pré-voo dizia "aviso" e a auditoria dizia "crítico". Agora a regra `grupo_nao_declarado` é
+  **crítica** quando o objetivo valida modelo: `guaraci run` não começa e `guaraci checar` sai com 1, como o MANUAL já
+  dizia; `--sem-preflight` roda assim mesmo, com o aviso. No objetivo exploratório (só PCA/HCA) a regra não dispara.
+  O `config.example.yaml` ganhou o campo `coluna_grupo`, com a explicação.
+- **Notebook do Colab** volta a funcionar: procurava a pasta `Relatorios/`, mas a sessão em inglês (o padrão no Colab)
+  grava `Reports/`; agora usa `pasta_execucao()` e mostra as figuras que existem (inclusive em subpastas). O teste do
+  notebook passa a rodar sem `GUARACI_IDIOMA`, que a suíte fixava em português e escondia o defeito. Novo
+  `tests/test_padrao_sem_idioma.py`: comando desconhecido e `guaraci demo` no idioma padrão de quem acabou de instalar.
+- "Comando desconhecido" sai no idioma da sessão (antes, sempre em português).
+- **`.[all]` não inclui mais o `benchmark`** (xgboost e shap): no Linux ele puxava cerca de 400 MB, com uma biblioteca
+  CUDA, para uma comparação que vem desligada. `pip install ".[all,benchmark]"` traz tudo.
+- **Linux Mint, Ubuntu e Debian**: README e guia de instalação explicam o erro `externally-managed-environment`
+  (PEP 668) e a instalação por `pipx`; novo `iniciar_guaraci.sh` abre o menu sem ativar o ambiente. `guaraci doctor
+  --instalar` num ambiente sem `pip` (pipx, uv tool) diz o comando que funciona, em vez de culpar a conexão.
+- **README**: a frase "toda técnica da lista tem perfil" estava errada (`guaraci perfis` lista 8, de NIR, Vis-NIR e
+  imagem). Agora diz o que cada técnica tem: entrada no catálogo (`tecnica_analitica`) e testes.
+- **Segurança (CI)**: piso do `pypdf` (extra `[dev]`, só testes) sobe para 7.2, correção do CVE-2026-150312. O
+  CVE-2026-137940 do Pillow 13.0.0 (sem versão corrigida, em `ImageMath`, que o GUARACI não usa) fica ignorado no
+  `pip-audit` com o motivo registrado em `SECURITY.md`.
+- `--perfil=` com nome desconhecido responde no idioma da sessão; se o nome é de uma técnica (`raman`, `mir`...), diz
+  que técnica e perfil de matriz são coisas diferentes e mostra a chave `tecnica_analitica`.
+- Assistente: "how do I use my CSV file?" recebia a resposta de arquivo que não abre; agora tem resposta própria
+  (modo `csv`, `coluna_classe`, `coluna_grupo`, `guaraci checar`).
+- A instalação deixa de mostrar os avisos "Package would be ignored" do setuptools (`assets`, `dados_docs` e
+  `perfis_matriz` declarados como subpacotes de dados; o conteúdo do wheel não muda).
+
+### Oráculos externos e correção do DUPLEX (2026-12-26)
+
+Muda número só no DUPLEX (conjuntos de calibração e validação escolhidos por ele); o resto é teste e documentação.
+- **Oráculos externos automatizados** (`tests/test_oraculo_*.py`, saídas gravadas em `tests/oraculos_python/` e
+  `tests/oraculos_r/`; a CI só lê os JSON): DD-SIMCA contra `ddsimca` e `mdatools`, conformal contra MAPIE e crepes,
+  OPLS-DA e VIP contra `ropls`, Selectivity Ratio contra `mdatools`, Kennard-Stone contra `prospectr`. Tudo bate; as
+  diferenças achadas estão em `docs/cientifico/validacao_numerica.md` (seção "Oráculos externos").
+- **DD-SIMCA**: o padrão do Guaraci (Q de calibração leave-one-out) muda a decisão em 0 a 12 de 30 objetos por caso
+  frente às referências; com p ≫ n a referência rejeita 12 de 15 membros novos e o Guaraci 0 a 1. Registrado no teste.
+- **DUPLEX corrigido** (`dados_io.duplex_split`, tela [2.8] Seleção de amostras): cada ponto novo passa a ser o mais
+  distante do **próprio** conjunto que o recebe, como diz a docstring e como faz o laço do `duplex` do prospectr. Antes a
+  distância de cada conjunto era atualizada também com os pontos que iam para o outro, o que tornava a escolha uma espécie
+  de Kennard-Stone alternado. Achado pelo oráculo do prospectr: em 4 conjuntos sintéticos, 30 % a 35 % do treino mudam.
+  Conjuntos escolhidos por DUPLEX antes desta versão não se reproduzem. Teste:
+  `tests/test_oraculo_prospectr.py::test_duplex_usa_a_distancia_ao_proprio_conjunto` (falha nos 8 casos sem a correção).
+  Manifesto do núcleo regenerado.
+
+### Preparação da Release e do PyPI (2026-12-26)
+
+Nada foi publicado; nenhum número muda. Deixa pronto o que a primeira Release com DOI e o envio ao PyPI precisam
+(`docs/contribuir/publicar_release.md`).
+- **A distribuição passa a se chamar `guaraci-lab`** (era `guaraci-chemometrics`, nunca publicada). O módulo e o
+  comando continuam `guaraci`, e modelos `.joblib` salvos seguem abrindo. Quem instalou a partir da pasta deve rodar
+  `pip uninstall guaraci-chemometrics` antes de reinstalar.
+- **Comando `guaraci-lab`**, o mesmo programa que `guaraci`, para `uvx guaraci-lab` e `pipx run guaraci-lab`.
+- **Aviso de colisão:** o pacote `guaraci` do PyPI (outro projeto) instala o mesmo módulo e o mesmo comando
+  `guaraci`; os dois não podem ficar no mesmo ambiente (READMEs e `docs/usuario/instalacao.md`).
+- **Commit no pacote do PyPI.** O wheel construído a partir do sdist (o caminho do `python -m build` e do PyPI) saía
+  sem commit, e a tela Sobre dizia `commit desconhecido`. O `setup.py` agora grava o commit na cópia do sdist.
+- **README do PyPI sem link quebrado.** Os 17 links relativos do README (LICENSE, SECURITY.md, docs/...) viravam 404
+  na página do PyPI; o `setup.py` os troca por links do GitHub fixos no commit do build.
+- **Workflow `publicar-pypi.yml`**, só disparado à mão, com Trusted Publishing (sem token guardado), TestPyPI ou PyPI,
+  aprovação no ambiente e as conferências de `scripts/conferir_release.py` (versão igual em todo lugar, conteúdo do
+  pacote, commit gravado, instalação limpa).
+- **Workflow `scorecard.yml`** (OpenSSF Scorecard), que só lê o repositório.
+- **`CITATION.cff`**: `date-released` passa de 2026-11-10 para 2026-12-09, a data da etiqueta `v1.0.0` atual.
+
+### Interface: Dados enxuta, cartão de resultado, Explorar amostras (2026-12-26)
+
+Da pesquisa de interface de 2026-12-26 (nível 2). MANUAL §6, §6.1c e §6.1d.
+- **Tela Dados do web**: modo de entrada primeiro e depois só os campos que valem para ele, em blocos (Arquivo →
+  Classes e grupos → Eixo e faixa); opções do modo e de saída recolhidas. Antes eram ~50 campos de uma vez, HSI, ICP
+  e EEM inclusive. Aviso quando falta grupo no CSV.
+- **Idioma**: o web abre no idioma do menu e dos relatórios e o repassa ao motor (tela em português gerava resultado
+  em inglês). Sem escolha gravada, um sistema em português abre em português (antes, sempre inglês), no menu também.
+- **Cartão de resultado** no topo da Validação e do Início: métrica do teste com o intervalo BCa e um veredito de uma
+  linha com as ressalvas. Só lê o que o pipeline já grava.
+- Telas novas no mesmo modelo das demais, com explicação "?" (PT/EN) nos termos, opções e vereditos; botões do topo
+  deixam de ser cortados abaixo de ~1366 px.
+- **Explorar amostras** (tela nova, Plotly): scores, T² × Q, espectros e loadings ligados por seleção com laço ou caixa,
+  com a tabela das marcadas. Dependência nova no extra `web`: `plotly`.
+- **`excluir_amostras`** (+ `excluir_amostras_motivo`, `excluir_amostras_total`): exclusão de espectros citados como
+  `#posição@impressão` (impressão = hash curto do espectro; recusa se a ordem de leitura mudou, mesmo com o mesmo
+  total), aplicada antes da partição, com motivo obrigatório e registro no model card e na ficha
+  anti-vazamento. **Muda arquivos do núcleo** (`config.py`, `config_io.py`, `pipeline.py`): o manifesto do núcleo foi
+  regravado com `scripts/congelar_nucleo.py` (núcleo aberto para a 1.0.1 por decisão do autor). Sem a chave, nenhum número muda.
+- CLI: o "Próximo passo" aponta a tela onde está o campo da fonte ([2.2] para a pasta, [2.3] para o CSV; antes ia
+  sempre para [2.3], onde a pasta não aparece); "ainda não escolhida" em vez de "Pasta inválida" na primeira abertura;
+  `guaraci run` sem caminho avisa quando o menu guarda outro config.
+- Web: sem o botão *Deploy* no modo local; a instrução de tema saiu do topo das telas; Início com botão para a
+  demonstração sintética e sem o texto-padrão "a matriz analisada" na linha Técnica.
+
+### Leitor Thermo OMNIC `.spa` (2026-12-26)
+
+- **Modo de entrada `spa`**: lê espectros Thermo OMNIC `.spa` (um espectro por arquivo, `.spa` ou `.SPA`), sem
+  dependência extra. Leitura portada do orange-spectroscopy (GPL-3.0-or-later, aviso em `THIRD_PARTY_NOTICES.md`), com
+  portões que o original não tem: interferograma, série `.srs`, seção fora do arquivo e número de pontos que não bate
+  são recusados com mensagem, em vez de virarem um eixo 0..n-1. `.spg` não é lido.
+- **Conferido com 85 arquivos reais de FT-IR** de dois projetos abertos (cópias fora do repositório): nos 84 espectros, a
+  intensidade é idêntica à do leitor do SpectroChemPy e o eixo difere em menos de 0,001 cm⁻¹; o interferograma é
+  recusado. Registro em `docs/qualidade/leitores_publicos_spa.json`; script em `scripts/conferir_spa_publicos.py`.
+  Arquivos em nm, de Raman, reflectância ou %T não foram conferidos (nenhum real encontrado).
+- Nos formatos de FT-NIR e MIR da [2.4], `Thermo OMNIC (.spa)` aparece entre as opções. Mexe no núcleo congelado
+  (`importadores_proprietarios.py`, `leitores_avancados.py`, `config_io.py`): manifesto regenerado.
+
+### Rótulos de figura e de relatório (2026-12-09)
 
 Só texto; nenhum número muda. Achado ao conferir as figuras de um trabalho acadêmico contra o programa.
 - **"Teste externo" / "holdout externo" viram "teste" / "holdout"** em figuras, relatórios, console, ajuda e README. O

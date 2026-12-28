@@ -53,7 +53,9 @@ _PRE_PROC_INV: Dict[str, str] = {v: k for k, v in _PRE_PROC_FRIENDLY.items()}
 _CONFIG_SPEC: List[Dict[str, Any]] = [
     {"key": "modo_entrada", "attr": "mode", "tipo": "choice",
      "opcoes": ["dx", "csv", "imagem", "hsi", "opus", "spc", "sp", "rmn",
-                "hplc", "gcms", "eem", "multielementar", "sintetico"]},
+                "hplc", "gcms", "eem", "multielementar", "sintetico",
+                # novos modos no FIM: os numeros das opcoes no menu nao mudam
+                "spa"]},
     {"key": "perfil_matriz", "attr": "matrix_profile", "tipo": "choice",
      "opcoes": perfis_disponiveis(apenas="matriz")},
     # Dimensao INDEPENDENTE de perfil_matriz (Agente 5B, 2026-09-01): so'
@@ -167,6 +169,12 @@ _CONFIG_SPEC: List[Dict[str, Any]] = [
      "opcoes": None, "validar": "janela"},
     {"key": "excluir_classes", "attr": "exclude_classes", "tipo": "list",
      "opcoes": None},
+    {"key": "excluir_amostras", "attr": "exclude_samples", "tipo": "list",
+     "opcoes": None},
+    {"key": "excluir_amostras_motivo", "attr": "exclude_samples_reason", "tipo": "str",
+     "opcoes": None},
+    {"key": "excluir_amostras_total", "attr": "exclude_samples_total", "tipo": "int",
+     "opcoes": None, "min": 0, "max": 10000000},
     {"key": "max_lvs", "attr": "max_lvs", "tipo": "int",
      "opcoes": None,
      "min": 1, "max": 200},
@@ -289,6 +297,7 @@ _CONFIG_SPEC: List[Dict[str, Any]] = [
     {'key': 'holdout_preservar_puras', 'attr': 'holdout_preserves_pure', 'tipo': 'bool', 'opcoes': None},
     {'key': 'semente_holdout', 'attr': 'seed_holdout', 'tipo': 'int', 'opcoes': None, 'min': 0, 'max': 2147483647},
     {'key': 'fracao_calibracao', 'attr': 'frac_cal', 'tipo': 'float', 'opcoes': None, 'min': 0.3, 'max': 0.95},
+    {'key': 'erro_referencia', 'attr': 'erro_referencia', 'tipo': 'float', 'opcoes': None, 'min': 0.0, 'max': 1000000.0},
     {'key': 'divisao_calibracao', 'attr': 'cal_val_split', 'tipo': 'choice', 'opcoes': ['aleatoria', 'kennard_stone', 'spxy']},
     {'key': 'monte_carlo_fracao_teste', 'attr': 'monte_carlo_test_size', 'tipo': 'float', 'opcoes': None, 'min': 0.05, 'max': 0.5},
     {'key': 'sintetico_n_por_classe', 'attr': 'n_per_class', 'tipo': 'int', 'opcoes': None, 'min': 2, 'max': 1000},
@@ -371,13 +380,13 @@ def _coagir_valor(spec: Dict[str, Any], val: Any) -> Any:
     validando opcoes. Lanca ValueError com mensagem amigavel se invalido."""
     t = spec["tipo"]
     if spec.get("validar") == "faixas":
-        from guaraci.preprocessamento import formatar_faixas, interpretar_faixas
+        from guaraci.faixas import formatar_faixas, interpretar_faixas
         try:
             return formatar_faixas(interpretar_faixas(val))
         except ValueError as e:
             raise ValueError(f"{spec['key']}: {e}") from e
     if spec.get("validar") == "janela":
-        from guaraci.preprocessamento import formatar_faixas, interpretar_janela
+        from guaraci.faixas import formatar_faixas, interpretar_janela
         try:
             jan = interpretar_janela(val)
         except ValueError as e:
@@ -493,7 +502,7 @@ def _validar_semantico(cfg: "Config") -> List[str]:
     # Faixas excluidas e normalizacao por RIP: formato (a<b) e coerencia entre as chaves. O cruzamento com
     # o EIXO dos dados so' e' possivel depois de ler o arquivo (pipeline e `guaraci checar --dados`).
     try:
-        from guaraci.preprocessamento import interpretar_faixas, interpretar_janela
+        from guaraci.faixas import interpretar_faixas, interpretar_janela
         interpretar_faixas(getattr(cfg, "exclude_ranges", ()))
         jan_rip = interpretar_janela(getattr(cfg, "rip_window", None))
         norm = str(getattr(cfg, "normalization", "nenhuma") or "nenhuma")
@@ -734,11 +743,11 @@ def _validar_pasta_dados(cfg: Config) -> Tuple[bool, str]:
         if n_img == 0:
             return False, f"nenhuma imagem em '{p_img}' (nem nas subpastas)"
         return True, f"OK — {n_img} imagens encontradas"
-    if mode in ("spc", "sp", "gcms"):
+    if mode in ("spc", "sp", "spa", "gcms"):
         p = cfg.input_folder
         if not p or not os.path.isdir(p):
             return False, f"pasta nao encontrada: '{p}' (confira o caminho)"
-        ext = {"spc": ".spc", "sp": ".sp", "gcms": ".cdf"}[mode]
+        ext = {"spc": ".spc", "sp": ".sp", "spa": ".spa", "gcms": ".cdf"}[mode]
         # em sistema de arquivos que ignora maiuscula (Windows/macOS) os dois padroes acham os MESMOS arquivos: conta distintos
         n = len({os.path.normcase(f) for e in (ext, ext.upper())
                  for f in glob.glob(os.path.join(p, "**", f"*{e}"), recursive=True)})

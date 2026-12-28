@@ -18,6 +18,8 @@ Preset padrao: MSC -> SG -> MC (FT-NIR difuso com espalhamento forte).
 
 # __version__ e _NIVEL_NOME sao a fonte unica em config.py (modulo sem
 # dependencias); reexportados aqui p/ `pipeline.__version__` e `pq._NIVEL_NOME`.
+from guaraci import planilha_segura as _ps
+from guaraci.idioma_relatorio import t as _idioma_t
 from guaraci.config import __version__, _NIVEL_NOME, NIVEL_NOME, _NIVEL_SLUG_PASTA  # noqa: F401,E402
 from guaraci.config import (   # noqa: F401,E402
     NOME_GRAFICOS,
@@ -32,6 +34,7 @@ import logging
 import os
 import glob
 import time
+import hashlib
 import contextlib
 import functools
 import warnings
@@ -288,6 +291,10 @@ def _gravar_falhas_etapa(pasta: str, pasta_logs: Optional[str]) -> None:
 
 NOME_ARQUIVOS_IGNORADOS = "ARQUIVOS_IGNORADOS.txt"
 
+#: Checagens da auditoria de delineamento que so' julgam um modelo validado; fora do objetivo exploratorio.
+_CHECAGENS_DE_VALIDACAO = frozenset({"agrupamento", "unidade_independente", "n_insuficiente",
+                                     "faixa_validacao_uso", "validacao_externa", "classe_unica"})
+
 
 def _gravar_arquivos_ignorados(pasta: str, pasta_logs: Optional[str]) -> int:
     """Lista na pasta da execucao (e no model card) os arquivos da pasta de dados que a leitura pulou.
@@ -497,6 +504,7 @@ from guaraci.preprocessamento import (   # noqa: E402
 #  Extraidos para chemometric_stats.py (Fase H — modularizacao). Reexportados
 #  aqui para nao quebrar `pipeline.vip_scores(...)` nem as chamadas internas.
 # =========================================================================
+from guaraci.faixa_bruta import referencia_do_treino  # noqa: E402
 from guaraci.saturacao import MODOS_COM_SATURACAO, detectar_saturacao  # noqa: E402
 from guaraci.chemometric_stats import (   # noqa: E402
     vip_scores,
@@ -506,6 +514,7 @@ from guaraci.chemometric_stats import (   # noqa: E402
     hotelling_t2_limit,
     q_residuals,
     q_residuals_limit,
+    q_residuals_loo,
     q_residuals_pls_loo,
     dmodx,
     dmody,
@@ -546,7 +555,7 @@ from guaraci.classificadores import (   # noqa: E402
 # testes/consumidores usam via `pipeline.X`.
 from guaraci.resultados_io import (   # noqa: F401
     alerta_holdout_regressao,
-    pls_model_metrics, save_identifiers, _NOTAS_METODOLOGICAS,
+    pls_model_metrics, save_identifiers, save_identifiers_pca, generate_pca_model_card, _NOTAS_METODOLOGICAS,
     save_model_summary, append_regression_summary, _md_tabela,
     generate_model_card, append_regression_model_card, append_heatmap_summary,
     append_identification_model_card, append_purity_model_card,
@@ -1387,7 +1396,9 @@ def pls_regression_by_species(
         _grupos_rep = _agrupar_replicas_processadas(
             Xc, mae_c[ic] if mae_c is not None else None, _preproc_ajustado)
         _fom = regression_figures_of_merit(
-            pipe_final.named_steps["pls"], _X_cal_proc, _grupos_rep)
+            pipe_final.named_steps["pls"], _X_cal_proc, _grupos_rep,
+            y_cal=np.ravel(Yc), grupos_cal=mae_c[ic] if mae_c is not None else None,
+            erro_referencia=cfg.erro_referencia)
 
         # T1 (rodada multiagente 2026-09-10): margem de predicao conforme
         # para o teor de adulterante, fechando a lacuna #10 (Quantificacao
@@ -1425,6 +1436,9 @@ def pls_regression_by_species(
             "rmsecv": float(erros_reg[n_opt_reg - 1]),
             "rmsep": rmsep_c, "r2val": r2v_c,
             "lod": _fom["lod"], "loq": _fom["loq"],
+            "lod_min": _fom["lod_min"], "loq_min": _fom["loq_min"],
+            "erro_referencia": _fom["erro_referencia"],
+            "erro_concentracao_usado": _fom["erro_concentracao_usado"],
             "lod_ic_baixo": _fom["lod_ic_baixo"],
             "lod_ic_alto": _fom["lod_ic_alto"],
             "loq_ic_baixo": _fom["loq_ic_baixo"],
@@ -1447,7 +1461,7 @@ def pls_regression_by_species(
             # junto com o pipeline -- sem isso, `quantify_sample` (que so
             # recebe UMA amostra nova, sem dado de calibracao/replicas) nao
             # teria como categorizar o teor predito em faixa de decisao.
-            "lod": _fom["lod"], "loq": _fom["loq"],
+            "lod": _fom["lod"], "loq": _fom["loq"], "lod_min": _fom["lod_min"],
             # T1: margem de predicao conforme persistida junto com o
             # pipeline -- `quantify_sample` so' recebe UMA amostra nova,
             # sem dado de calibracao, entao a margem precisa vir pronta.
@@ -1724,7 +1738,9 @@ def pls_regressao_pooled(
         Xc_raw, mae_id[ic] if mae_id is not None else None,
         _preproc_ajustado_reg)
     _fom_reg = regression_figures_of_merit(
-        pipe_final.named_steps["pls"], _X_cal_proc_reg, _grupos_rep_reg)
+        pipe_final.named_steps["pls"], _X_cal_proc_reg, _grupos_rep_reg,
+        y_cal=np.ravel(Yc), grupos_cal=mae_id[ic] if mae_id is not None else None,
+        erro_referencia=cfg.erro_referencia)
     # Figura de merito dedicada (auditoria jul/2026, item 5): caminho
     # single-especie so' tem 1 modelo pooled, entao a "tabela" tem 1 linha.
     _especies_unicas_reg = np.unique(rotulos)
@@ -1737,10 +1753,20 @@ def pls_regressao_pooled(
             "seletividade_media": _fom_reg["seletividade_media"],
         }], cfg, pasta)
     if np.isfinite(_fom_reg["lod"]):
-        log.info(f"  LOD    : {_fom_reg['lod']:.2f}  |  "
-              f"LOQ: {_fom_reg['loq']:.2f}  (unidade do teor; aproximado: so' o ruido de "
-              f"replica; sem leverage nem erro de referencia -> tende a "
-              f"SUBestimar)")
+        log.info("  " + _idioma_t(
+            f"LOD    : {_fom_reg['lod']:.2f}  |  LOQ: {_fom_reg['loq']:.2f}  (unidade do teor; limite superior, "
+            "Allegrini & Olivieri 2014)",
+            f"LOD    : {_fom_reg['lod']:.2f}  |  LOQ: {_fom_reg['loq']:.2f}  (content unit; upper limit, "
+            "Allegrini & Olivieri 2014)"))
+        log.info("  " + _idioma_t(
+            f"LOD conforme o fundo da amostra: {_fom_reg['lod_min']:.2f} a {_fom_reg['lod']:.2f}",
+            f"LOD over sample background: {_fom_reg['lod_min']:.2f} to {_fom_reg['lod']:.2f}"))
+        if cfg.erro_referencia <= 0:
+            log.info("  " + _idioma_t(
+                "Erro do metodo de referencia NAO informado (chave erro_referencia): usado o erro de calibracao "
+                f"(RMSEC = {_fom_reg['erro_concentracao_usado']:.2f}).",
+                "Reference method error NOT stated (key erro_referencia): calibration error used instead "
+                f"(RMSEC = {_fom_reg['erro_concentracao_usado']:.2f})."))
         log.info(f"  SEN    : {_fom_reg['sensibilidade']:.3g}  |  "
               f"gamma: {_fom_reg['sensibilidade_analitica']:.2f}  |  "
               f"SEL: {_fom_reg['seletividade_media']:.3f}")
@@ -1749,7 +1775,7 @@ def pls_regressao_pooled(
         if _fom_reg["lod"] < rmsep:
             log.warning(
                 f"  [!] LOD ({_fom_reg['lod']:.2f}) esta ABAIXO do RMSEP "
-                f"({rmsep:.2f}): o LOD calculado so' com ruido de replica e' "
+                f"({rmsep:.2f}): esse LOD e' "
                 f"irreal. NAO o cite como limite de deteccao; use o RMSEP como "
                 f"piso do que o modelo distingue.")
     else:
@@ -2016,7 +2042,13 @@ def _resolver_classificador_auto(cfg: "Config", n_amostras: int, mae_id: Any, n_
                  f"[CONTEXT] classifier auto -> plsda ({n_un} independent units >= {_MIN}).")
 
 
-def _abrir_faixa_padrao_se_fora_do_eixo(cfg: "Config", eixo: Tuple[float, float]) -> None:
+def _eixo_e_indice(wn: np.ndarray) -> bool:
+    """Eixo 0/1, 2, 3...: numero de ponto (cromatograma, tabela de variaveis), nao numero de onda."""
+    w = np.asarray(wn, dtype=float)
+    return bool(w.size > 2 and w.min() <= 10 and np.all(w == np.round(w)) and np.median(np.diff(w)) == 1)
+
+
+def _abrir_faixa_padrao_se_fora_do_eixo(cfg: "Config", eixo: Tuple[float, float], indice: bool = False) -> None:
     """Faixa ainda e' a padrao de NIR (4000-10000 cm-1) e nao toca o eixo dos dados -> usa o eixo todo.
 
     So' age onde a execucao falharia (nenhuma variavel sobreviveria); quem escolheu uma faixa propria,
@@ -2026,12 +2058,17 @@ def _abrir_faixa_padrao_se_fora_do_eixo(cfg: "Config", eixo: Tuple[float, float]
         return
     if getattr(cfg, "mode", "") == "multielementar" or getattr(cfg, "modo_entrada", "") in _ctx.MODOS_TABULARES + ("imagem",):
         return      # tabela de elementos/imagem: o "eixo" e' so' indice de coluna, nao numero de onda
-    if not (eixo[1] < cfg.wn_min or eixo[0] > cfg.wn_max):
+    # "Tocar na borda" nao conta: um MIR de 600 a 4000 cm-1 so' encosta no 4000 e sobrava uma variavel.
+    comum = min(eixo[1], cfg.wn_max) - max(eixo[0], cfg.wn_min)
+    if comum > 0.05 * (eixo[1] - eixo[0]) and not indice:
         return
-    motivo = ("a faixa padrao de NIR (4000 a 10000) nao cruza o eixo dos dados "
+    motivo = ((f"o eixo dos dados e' um indice de pontos ({eixo[0]:.0f} a {eixo[1]:.0f}), nao numero de onda: "
+               "a faixa padrao de NIR nao se aplica; usando o eixo inteiro",
+               f"the data axis is a point index ({eixo[0]:.0f} to {eixo[1]:.0f}), not a wavenumber: "
+               "the default NIR range does not apply; using the whole axis") if indice else ("a faixa padrao de NIR (4000 a 10000) nao cruza o eixo dos dados "
               f"({eixo[0]:.4g} a {eixo[1]:.4g}); usando o eixo inteiro",
               "the default NIR range (4000 to 10000) does not overlap the data axis "
-              f"({eixo[0]:.4g} to {eixo[1]:.4g}); using the whole axis")
+              f"({eixo[0]:.4g} to {eixo[1]:.4g}); using the whole axis"))
     for regra, campo, novo in (("faixa_fora_do_eixo_min", "faixa_min_cm", float(eixo[0])),
                                ("faixa_fora_do_eixo_max", "faixa_max_cm", float(eixo[1]))):
         aj = _ctx.ajustar_tardio(cfg, regra, campo, novo, motivo, lang=_lang_sessao(),
@@ -2049,6 +2086,16 @@ def _novo_pls_classificador(cfg: "Config", n_componentes: int) -> PLSRegression:
     if nome not in ("plsda", "auto"):    # 'auto' ainda aberto aqui = fora da execucao principal: PLS-DA
         raise ValueError(f"classificador='{nome}' invalido. Use 'auto' (padrao), 'plsda' ou 'plslda'.")
     return PLSRegression(n_components=n_componentes, scale=False)
+
+
+def _resposta_pls(pipe: Pipeline, X: np.ndarray) -> np.ndarray:
+    """Resposta linear do PLS de um pipeline ajustado. No PLS-LDA o `predict` devolve a
+    probabilidade da LDA, que satura em 0 e 1: R2Y/Q2 calculados sobre ela chegam a 1,0 sem a
+    regressao ajustar Y. Essas metricas usam sempre a regressao."""
+    modelo = pipe.steps[-1][1]
+    if hasattr(modelo, "predict_pls"):
+        return modelo.predict_pls(pipe[:-1].transform(X))
+    return pipe.predict(X)
 
 
 def _predicoes_pls_ate_k(pls: PLSRegression, Xp_tr: np.ndarray,
@@ -2764,6 +2811,8 @@ def _etapa_exportar_modelo(*, Q, T2, X_processed, X_raw, _G, cfg, conc, conforma
             # Teto de saturacao do treino (None = nada detectado): a predicao avisa/bloqueia
             # espectro novo no teto. Pacotes antigos nao tem a chave e seguem como antes.
             "saturacao":      _saturacao_do_pacote(cfg),
+            # Faixa do sinal bruto do treino: o pre-processamento apaga escala/deslocamento (ver faixa_bruta).
+            "faixa_bruta":    referencia_do_treino(X_raw),
             # Conversao do sinal bruto (None = absorbancia): a predicao reaplica a mesma.
             "sinal_entrada":  _cs_info_pacote(getattr(cfg, "sinal_info", None)),
             # Faixas excluidas e normalizacao por espectro (a predicao reaplica as MESMAS):
@@ -2787,6 +2836,10 @@ def _etapa_exportar_modelo(*, Q, T2, X_processed, X_raw, _G, cfg, conc, conforma
             # aviso, indistinguivel de dado real no manifesto/model card.
             "dados_sinteticos": bool(cfg.mode == "sintetico"),
         }
+        # Uma unica classe: T2/Q do pacote vivem na PCA (o PLS-DA e' degenerado); `predicao` le' `t2q_pca`.
+        if len(lb.classes_) < 2:
+            _t2q = _espaco_t2q_pca(pca, X_processed, grupos_cv)
+            pacote_modelo["t2q_pca"] = {k: _t2q[k] for k in ("media", "cargas", "var_t")}
         # Perfil multielementar: o modelo exportado precisa dizer em que
         # unidade, com que elementos (na ordem das colunas), com que politica
         # de censura e transformacao foi treinado -- sem isso, uma amostra
@@ -3091,13 +3144,17 @@ def _etapa_benchmark_monte_carlo(*, X_holdout, X_raw, cfg, grupos_cv, lb, n_opt,
                 log.info(f"  [AVISO] Monte Carlo CV falhou: {_e_mc}")
 
 
-def _etapa_resumo_e_relatorios(*, Q, T2, T_pls, X_holdout, X_raw, _G, _achados_auditoria, _classes_fora_holdout, _dmodx_res, _hw, _martens_n_folds, _martens_n_sig, _opls_n_ortho, _unidade_grupo, aucs_roc, bca, bca_holdout, cfg, classes_unicas, conformal_classificacao, cv_anova_res, cv_label, ddsimca_pcv_esp, ddsimca_res, ddsimca_sens_esp, diag_faixa, etapa4_res, lb, lvs_no_teto, mae_id, metricas_finais, metricas_holdout, modo_dd, n_holdout, n_opt, n_splits, objetivo, out_q, out_t2, pasta_dados, pasta_logs, perm_p, perm_res, pred_lab, q2, q_lim, r2x, r2y, relatorio_balanco, relatorio_entrada, rotulos, simca_pred, t2_lim, usar_grupos, wold_res):
+def _etapa_resumo_e_relatorios(*, Q, T2, T_pls, X_holdout, X_raw, _G, _achados_auditoria, _classes_fora_holdout, _dmodx_res, _hw, _martens_n_folds, _martens_n_sig, _opls_n_ortho, _unidade_grupo, aucs_roc, bca, bca_holdout, cfg, classes_unicas, conformal_classificacao, cv_anova_res, cv_label, ddsimca_pcv_esp, ddsimca_res, ddsimca_sens_esp, diag_faixa, etapa4_res, lb, lvs_no_teto, mae_id, metricas_finais, metricas_holdout, modo_dd, n_holdout, n_opt, n_splits, objetivo, out_q, out_t2, pasta_dados, pasta_logs, perm_p, perm_res, pred_lab, q2, q_lim, r2x, r2y, relatorio_balanco, relatorio_entrada, rotulos, simca_pred, t2_lim, usar_grupos, wold_res, pca_t2q=None):
     """Etapa 9: identificadores da execucao, dicionario resumo, resumo_modelo.txt, model card, tabelas e metadados.
 
     Extraido de `_executar_impl` (P6, 2026-09-26) sem mudanca de logica:
     entradas e saidas explicitas; paridade bit a bit conferida."""
-    save_identifiers(rotulos, pred_lab, T_pls, T2, Q,
-                            t2_lim, q_lim, pasta_dados)
+    if len(classes_unicas) < 2:
+        _pcs = np.asarray(pca_t2q["scores"], dtype=float)
+        save_identifiers(rotulos, pred_lab, _pcs, T2, Q, t2_lim, q_lim, pasta_dados, prefixo="PC")
+    else:
+        save_identifiers(rotulos, pred_lab, T_pls, T2, Q,
+                                t2_lim, q_lim, pasta_dados)
     log.info(f"  -> {os.path.join(pasta_dados, 'amostras_identificadores.csv')}")
 
     # Formata strings de CI para o resumo
@@ -3164,46 +3221,12 @@ def _etapa_resumo_e_relatorios(*, Q, T2, T_pls, X_holdout, X_raw, _G, _achados_a
             for a in _achados_auditoria],
         "Total samples":      int(X_raw.shape[0]),
         "Total variables":     int(X_raw.shape[1]),
-        **({"Variaveis (nomes, na ordem do arquivo)": ", ".join(cfg.nomes_variaveis)}
-           if getattr(cfg, "nomes_variaveis", None)
-           and len(cfg.nomes_variaveis) == X_raw.shape[1] else {}),
-        **({"Reamostragem do eixo (n original -> n final)": (
-                f"{cfg.reamostragem_aplicada['n_original_min']}"
-                + (f"-{cfg.reamostragem_aplicada['n_original_max']}"
-                   if cfg.reamostragem_aplicada['n_original_max'] != cfg.reamostragem_aplicada['n_original_min'] else "")
-                + f" -> {cfg.reamostragem_aplicada['n_final']} pontos, {cfg.reamostragem_aplicada['metodo']}, "
-                  f"passo {cfg.reamostragem_aplicada['largura_bin']:.6g}")}
-           if getattr(cfg, "reamostragem_aplicada", None) else {}),
-        **({"Canais DAD lidos": (", ".join(cfg.canais_dad_lidos[:12])
-                                 + (f" ... (+{len(cfg.canais_dad_lidos) - 12})" if len(cfg.canais_dad_lidos) > 12 else ""))}
-           if getattr(cfg, "canais_dad_lidos", None) else {}),
+        **_campos_do_eixo(cfg, int(X_raw.shape[1])),
         "Total classes":       int(len(classes_unicas)),
         "Method":                 "PLS-DA",
         "Pre-processamento":      _pp_descr,
         chave_faixa_espectral(cfg): f"[{cfg.wn_min:.0f}, {cfg.wn_max:.0f}]",
-        # So' aparecem quando ligadas: o resumo de quem nao usa nao muda.
-        **({"Faixas excluidas": (f"{', '.join(cfg.exclusion_info['faixas'])} "
-                                 f"({cfg.exclusion_info['n_removidas']} var.)")}
-           if (getattr(cfg, "exclusion_info", None) or {}).get("faixas") else {}),
-        **({"Normalizacao por espectro": (cfg.exclusion_info["normalizacao"]
-                                          + (f" (janela {cfg.exclusion_info['janela_rip']})"
-                                             if cfg.exclusion_info.get("janela_rip") else ""))}
-           if (getattr(cfg, "exclusion_info", None) or {}).get("normalizacao", "nenhuma") != "nenhuma" else {}),
-        **({"Saturacao do detector": (
-                f"{cfg.saturacao_info['variaveis_removidas']} variaveis e "
-                f"{cfg.saturacao_info['espectros_removidos']} de "
-                f"{cfg.saturacao_info.get('espectros_total', '?')} espectro(s) no teto "
-                f"({cfg.saturacao_info['teto']:.3g})"
-                + (f"; faixa de teor {cfg.saturacao_info['faixa_teor_antes'][0]:g}-"
-                   f"{cfg.saturacao_info['faixa_teor_antes'][1]:g} -> "
-                   + (f"{cfg.saturacao_info['faixa_teor_depois'][0]:g}-"
-                      f"{cfg.saturacao_info['faixa_teor_depois'][1]:g}"
-                      if cfg.saturacao_info.get("faixa_teor_depois") else "nenhuma")
-                   if cfg.saturacao_info.get("faixa_teor_antes")
-                   and cfg.saturacao_info.get("faixa_teor_depois") != cfg.saturacao_info.get("faixa_teor_antes")
-                   else "")
-                + ("" if cfg.saturacao_info.get("aplicado") else " -- NAO removidos (saturacao=avisar)"))}
-           if getattr(cfg, "saturacao_info", None) else {}),
+        **_campos_do_tratamento(cfg),
         "Tecnica (perfil)":       tecnica_do_perfil(cfg) or "-",
         # Diagnostico de faixa: fica no relatorio (nao so' no terminal) para
         # que a decisao de manter/reduzir a faixa seja auditavel depois.
@@ -3247,14 +3270,7 @@ def _etapa_resumo_e_relatorios(*, Q, T2, T_pls, X_holdout, X_raw, _G, _achados_a
         "N outliers Q":           int(out_q.size),
         "DModX critical (SIMCA)":  round(float(_dmodx_res["dmodx_crit"]), 4),
         "N samples outside DModX": int(_dmodx_res["n_fora_do_modelo"]),
-        "Imbalance ratio":        cast(float, relatorio_balanco["imbalance_ratio"]),
-        "Largest class":           cast(int, relatorio_balanco["n_max"]),
-        "Smallest class":           cast(int, relatorio_balanco["n_min"]),
-        "NaN integrity":        cast(int, relatorio_entrada["n_nan_amostras"]),
-        "Integridade Inf":        cast(int, relatorio_entrada["n_inf_amostras"]),
-        "Constant variables":   cast(int, relatorio_entrada["n_constantes_removidas"]),
-        "Exact duplicates":      cast(int, relatorio_entrada["n_duplicatas_exatas"]),
-        "Approximate duplicates": cast(int, relatorio_entrada["n_duplicatas_aproximadas"]),
+        **_campos_de_integridade(relatorio_balanco, relatorio_entrada),
     }
     # Permutacao + BCa (v.jul/2026): computados so' em objetivo Classificacao
     # (ver otimizacao de desempenho acima) -- por isso so' aparecem no resumo
@@ -3306,8 +3322,12 @@ def _etapa_resumo_e_relatorios(*, Q, T2, T_pls, X_holdout, X_raw, _G, _achados_a
                 f"{1 - conformal_classificacao['alpha_nominal']:.0%}")
         resumo["Conformal classif. n_grupos"] = int(
             conformal_classificacao["n_grupos"])
+    if pca_t2q is not None:
+        resumo["Espaco de T2/Q"] = (f"PCA, {int(pca_t2q['n_pc'])} PCs (uma unica classe: o PLS-DA nao separa nada)")
     # Sprint 3 — append to summary after dict already exists
-    if cfg.run_ddsimca and ddsimca_res is not None:
+    if cfg.run_ddsimca and ddsimca_res is not None and not ddsimca_res:
+        resumo["DD-SIMCA"] = "NAO calibrado: " + _motivo_ddsimca_sem_modelo(modo_dd)
+    elif cfg.run_ddsimca and ddsimca_res is not None:
         resumo["DD-SIMCA n_components"]    = int(cfg.ddsimca_n_components)
         resumo["DD-SIMCA n_desconhecidos"] = int(np.sum(simca_pred == "Desconhecido"))
         resumo["DD-SIMCA n_ambiguos"]      = int(np.sum(simca_pred == "Ambiguo"))
@@ -3320,6 +3340,9 @@ def _etapa_resumo_e_relatorios(*, Q, T2, T_pls, X_holdout, X_raw, _G, _achados_a
         # A sensibilidade NUNCA aparece sem o numero de grupos LOGO ao lado:
         # com poucos grupos ela e exploratoria e o AVISO explicita a incerteza.
         for cls in classes_unicas:
+            if cls not in ddsimca_res:
+                resumo[f"DD-SIMCA {cls} AVISO"] = ("sem modelo (amostras de treino insuficientes): as amostras "
+                                                   "desta classe nao foram autenticadas nem rejeitadas")
             if cls in ddsimca_sens_esp:
                 s_c, e_c, npc, nac, ng, av = ddsimca_sens_esp[cls]
                 sens_s = (f"{s_c*100:.1f}%" if s_c == s_c
@@ -3468,24 +3491,13 @@ def _etapa_avaliar_holdout(*, X_holdout, _mae_id_holdout, cfg, lb, metricas_fina
     return (bca_holdout, conformal_classificacao, metricas_holdout,)
 
 
-def _etapa_diagnosticos_e_figuras(*, P_pls, T_pls, X_processed, X_raw, Y_bin, Y_cv, _G, _fig_explor_on, cfg, classes_unicas, cm_mat, conc, cv_indices, erros_rmsecv, grupos_cv, lb, lv_cap, mae_id, mapa_cores, mapa_marcadores, metricas_por_lv, n_opt, pasta, pasta_dados, pca, pls_final, pred_lab, rotulos, scores_pca, var_lv_pls, var_pca, vip, wavenumbers, wold_res, y_int):
-    """Etapa [6/7]: diagnosticos (T2/Q, DModX, DD-SIMCA, Etapa 4) e figuras (visao geral, exploratorias, classificacao, SR, DD-SIMCA, Etapa 4 de selecao de variaveis) filtradas pelo objetivo.
-
-    Extraido de `_executar_impl` (P6, 2026-09-26) sem mudanca de logica:
-    entradas e saidas explicitas; paridade bit a bit conferida."""
-    log.info("\n[6/7] Gerando figuras...")
-    aucs_roc: Dict[str, float] = {}
-    # M1: mascara de puros para marcadores diferenciados
-    # Pure samples: conc loaded as None -> NaN after asarray(float), OR stored as 0.0
-    # Must handle BOTH cases to avoid false-negative mask for pure samples.
-    _conc_f = np.asarray(conc, dtype=float) if conc is not None else None
-    puros_mask_fig = (np.isnan(_conc_f) | (_conc_f == 0.0)) if _conc_f is not None else None
-    # Flag de simbolos por classe (None -> todos circulo 'o')
-    marcadores_fig = (mapa_marcadores if cfg.show_class_markers
-                      else None)
+def _figuras_nao_supervisionadas(*, X_processed, X_raw, cfg, rotulos, pca, scores_pca, var_pca, wavenumbers,
+                                 mapa_cores, puros_mask_fig, marcadores_fig, _fig_explor_on, pasta) -> None:
+    """Espectros medios, scores da PCA e figuras exploratorias (HCA, loadings, biplot): servem a qualquer
+    objetivo que tenha PCA, com ou sem modelo supervisionado."""
     # ---- OVERVIEW (sempre — contexto valido em qualquer objetivo) ----
     # Espectros medios por classe: dado BRUTO, antes de qualquer modelagem
-    # -- mesma logica de "sempre" do PCA/T2-Q abaixo (nao e' uma analise
+    # -- mesma logica de "sempre" do PCA/T2-Q (nao e' uma analise
     # exploratoria opcional, e' contexto quimico minimo para ler o resto).
     if should_generate(cfg, "espectros_medios"):
         fig_class_mean_spectra(wavenumbers, X_raw, rotulos, mapa_cores,
@@ -3505,6 +3517,223 @@ def _etapa_diagnosticos_e_figuras(*, P_pls, T_pls, X_processed, X_raw, Y_bin, Y_
                            cfg, pasta)
     if cfg.compare_hca_pipelines and _fig_explor_on and should_generate(cfg, "hca_comparacao"):
         fig_hca_comparacao_pipelines(X_raw, rotulos, mapa_cores, cfg, pasta)
+
+
+def _campos_do_eixo(cfg: Any, n_variaveis: int) -> Dict[str, Any]:
+    """Linhas do resumo sobre as variaveis lidas (nomes, reamostragem, canais); vazio quando nao se aplicam."""
+    return {
+        **({"Variaveis (nomes, na ordem do arquivo)": ", ".join(cfg.nomes_variaveis)}
+           if getattr(cfg, "nomes_variaveis", None)
+           and len(cfg.nomes_variaveis) == n_variaveis else {}),
+        **({"Reamostragem do eixo (n original -> n final)": (
+                f"{cfg.reamostragem_aplicada['n_original_min']}"
+                + (f"-{cfg.reamostragem_aplicada['n_original_max']}"
+                   if cfg.reamostragem_aplicada['n_original_max'] != cfg.reamostragem_aplicada['n_original_min'] else "")
+                + f" -> {cfg.reamostragem_aplicada['n_final']} pontos, {cfg.reamostragem_aplicada['metodo']}, "
+                  f"passo {cfg.reamostragem_aplicada['largura_bin']:.6g}")}
+           if getattr(cfg, "reamostragem_aplicada", None) else {}),
+        **({"Canais DAD lidos": (", ".join(cfg.canais_dad_lidos[:12])
+                                 + (f" ... (+{len(cfg.canais_dad_lidos) - 12})" if len(cfg.canais_dad_lidos) > 12 else ""))}
+           if getattr(cfg, "canais_dad_lidos", None) else {}),
+    }
+
+
+def _campos_do_tratamento(cfg: Any) -> Dict[str, Any]:
+    """Linhas do resumo que so' aparecem quando ligadas (faixas excluidas, normalizacao, saturacao)."""
+    return {
+        # So' aparecem quando ligadas: o resumo de quem nao usa nao muda.
+        **({"Faixas excluidas": (f"{', '.join(cfg.exclusion_info['faixas'])} "
+                                 f"({cfg.exclusion_info['n_removidas']} var.)")}
+           if (getattr(cfg, "exclusion_info", None) or {}).get("faixas") else {}),
+        **({"Normalizacao por espectro": (cfg.exclusion_info["normalizacao"]
+                                          + (f" (janela {cfg.exclusion_info['janela_rip']})"
+                                             if cfg.exclusion_info.get("janela_rip") else ""))}
+           if (getattr(cfg, "exclusion_info", None) or {}).get("normalizacao", "nenhuma") != "nenhuma" else {}),
+        **({"Saturacao do detector": (
+                f"{cfg.saturacao_info['variaveis_removidas']} variaveis e "
+                f"{cfg.saturacao_info['espectros_removidos']} de "
+                f"{cfg.saturacao_info.get('espectros_total', '?')} espectro(s) no teto "
+                f"({cfg.saturacao_info['teto']:.3g})"
+                + (f"; faixa de teor {cfg.saturacao_info['faixa_teor_antes'][0]:g}-"
+                   f"{cfg.saturacao_info['faixa_teor_antes'][1]:g} -> "
+                   + (f"{cfg.saturacao_info['faixa_teor_depois'][0]:g}-"
+                      f"{cfg.saturacao_info['faixa_teor_depois'][1]:g}"
+                      if cfg.saturacao_info.get("faixa_teor_depois") else "nenhuma")
+                   if cfg.saturacao_info.get("faixa_teor_antes")
+                   and cfg.saturacao_info.get("faixa_teor_depois") != cfg.saturacao_info.get("faixa_teor_antes")
+                   else "")
+                + ("" if cfg.saturacao_info.get("aplicado") else " -- NAO removidos (saturacao=avisar)"))}
+           if getattr(cfg, "saturacao_info", None) else {}),
+    }
+
+
+def _campos_de_integridade(relatorio_balanco, relatorio_entrada) -> Dict[str, Any]:
+    """Balanco de classes e integridade da entrada, iguais para qualquer objetivo."""
+    return {
+        "Imbalance ratio":        cast(float, relatorio_balanco["imbalance_ratio"]),
+        "Largest class":           cast(int, relatorio_balanco["n_max"]),
+        "Smallest class":           cast(int, relatorio_balanco["n_min"]),
+        "NaN integrity":        cast(int, relatorio_entrada["n_nan_amostras"]),
+        "Integridade Inf":        cast(int, relatorio_entrada["n_inf_amostras"]),
+        "Constant variables":   cast(int, relatorio_entrada["n_constantes_removidas"]),
+        "Exact duplicates":      cast(int, relatorio_entrada["n_duplicatas_exatas"]),
+        "Approximate duplicates": cast(int, relatorio_entrada["n_duplicatas_aproximadas"]),
+    }
+
+
+def _etapa_analise_exploratoria(*, X_raw, X_processed, preproc_full, cfg, conc, mae_id, rotulos, classes_unicas,
+                                mapa_cores, mapa_marcadores, wavenumbers, diag_faixa, pasta, pasta_dados,
+                                pasta_logs, pasta_modelos, relatorio_balanco, relatorio_entrada, usar_grupos, _G,
+                                _unidade_grupo, _achados_auditoria, _hw, _fig_explor_on) -> Dict[str, Any]:
+    """Objetivo exploratorio do comeco ao fim: PCA (com T2 de Hotelling e residuo Q), figuras nao
+    supervisionadas, identificadores, resumo e model card. Sem PLS-DA, validacao cruzada, holdout ou modelo
+    exportado."""
+    log.info("\n[3/7] PCA")
+    pca = PCA(n_components=min(cfg.n_pcs_pca, X_processed.shape[1], X_processed.shape[0]),
+              random_state=cfg.seed)
+    scores_pca = pca.fit_transform(X_processed)
+    var_pca = pca.explained_variance_ratio_ * 100
+    log.info(f"  PC1: {var_pca[0]:.2f}%  PC2: {var_pca[1]:.2f}%  acumulado(2): {sum(var_pca[:2]):.2f}%")
+
+    log.info("\n[6/7] Gerando figuras...")
+    _conc_f = np.asarray(conc, dtype=float) if conc is not None else None
+    puros_mask_fig = (np.isnan(_conc_f) | (_conc_f == 0.0)) if _conc_f is not None else None
+    _figuras_nao_supervisionadas(
+        X_processed=X_processed, X_raw=X_raw, cfg=cfg, rotulos=rotulos, pca=pca, scores_pca=scores_pca,
+        var_pca=var_pca, wavenumbers=wavenumbers, mapa_cores=mapa_cores, puros_mask_fig=puros_mask_fig,
+        marcadores_fig=(mapa_marcadores if cfg.show_class_markers else None),
+        _fig_explor_on=_fig_explor_on, pasta=pasta)
+    # T2/Q no espaco da PCA. Com tantos componentes quanto amostras o limite de T2 nao existe (n <= k).
+    # Quantos PCs: o menor numero que chega a 95% da variancia (no minimo 2). Usar todos os calculados poria no
+    # T2 componentes que sao so' ruido e deixaria o Q perto de zero.
+    n_95 = int(np.searchsorted(np.cumsum(var_pca), 95.0)) + 1
+    n_pc = max(1, min(max(2, n_95), int(pca.components_.shape[0]), int(X_processed.shape[0]) - 2))
+    T2, Q, t2_lim, q_lim, out_t2, out_q = fig3_outliers(
+        scores_pca, np.asarray(pca.components_, dtype=float), X_processed, rotulos, mapa_cores, n_pc, cfg, pasta,
+        gerar_figura=should_generate(cfg, "outliers_t2q"), x_mean=pca.mean_, componentes="PCs")
+    if _fig_explor_on and should_generate(cfg, "preprocessamento"):
+        fig6_preprocessing(wavenumbers, X_raw, X_processed, rotulos, mapa_cores, cfg, pasta)
+
+    save_identifiers_pca(rotulos, scores_pca, T2, Q, t2_lim, q_lim, pasta_dados)
+    log.info(f"  -> {os.path.join(pasta_dados, 'amostras_identificadores.csv')}")
+
+    from guaraci.preprocessamento import descrever_preprocessamento
+    resumo: Dict[str, Any] = {
+        "Input mode":             str(cfg.mode),
+        "Objetivo":               EXPLORATORIO,
+        "parametros_efetivos": {
+            "n_pcs_pca": int(cfg.n_pcs_pca),
+            "seed": int(cfg.seed),
+            "pre_processamento": str(cfg.default_preprocessing),
+            **campos_faixa_espectral(cfg),
+            "faixas_excluir": list((getattr(cfg, "exclusion_info", None) or {}).get("faixas", [])),
+            "normalizacao": str((getattr(cfg, "exclusion_info", None) or {}).get("normalizacao", "nenhuma")),
+            "sinal_entrada": str((getattr(cfg, "sinal_info", None) or {}).get("sinal", "absorbancia")),
+            "ajustes_hardware": list(getattr(cfg, "ajustes_hardware", [])),
+            "correcoes_locais": dict(getattr(cfg, "correcoes_locais_aplicadas", {})),
+        },
+        "auditoria_delineamento": [
+            {"nome": a.nome, "severidade": a.severidade, "mensagem": a.mensagem}
+            for a in (_achados_auditoria or [])],
+        "Total samples":          int(X_raw.shape[0]),
+        "Total variables":        int(X_raw.shape[1]),
+        **_campos_do_eixo(cfg, int(X_raw.shape[1])),
+        "Total classes":          int(len(classes_unicas)),
+        "Method":                 "PCA",
+        "Pre-processamento":      descrever_preprocessamento(cfg)[1],
+        chave_faixa_espectral(cfg): f"[{cfg.wn_min:.0f}, {cfg.wn_max:.0f}]",
+        **_campos_do_tratamento(cfg),
+        "Tecnica (perfil)":       tecnica_do_perfil(cfg) or "-",
+        "Variaveis com sinal (SNR>=3)": f"{diag_faixa['frac_util'] * 100:.0f}%",
+        chave_faixa_espectral(cfg, "Faixa com sinal"): (
+            f"[{diag_faixa['faixa_sugerida'][0]:.0f}, {diag_faixa['faixa_sugerida'][1]:.0f}]"
+            if diag_faixa.get("faixa_sugerida") else "faixa toda util"),
+        "N grupos mae_id":        int(len(np.unique(mae_id))) if mae_id is not None else 0,
+        "Unidade de agrupamento": _unidade_grupo,
+        "N unidades independentes": int(len(np.unique(_G(mae_id)))) if (usar_grupos and mae_id is not None) else 0,
+        "Tag":                    cfg.tag if cfg.tag else "-",
+        "PCs calculados":         int(len(var_pca)),
+        **{f"Variancia PC{i + 1} (%)": round(float(v), 2) for i, v in enumerate(var_pca)},
+        "Variancia acumulada (%)": round(float(np.sum(var_pca)), 2),
+        "PCs usados em T2/Q":     int(n_pc),
+        "Hotelling T2 (95%)":     float(t2_lim),
+        "Q-residual (95%)":       (f"{q_lim:.4g}" if abs(q_lim) < 1e-3 else f"{q_lim:.4f}"),
+        "N outliers T2":          int(out_t2.size),
+        "N outliers Q":           int(out_q.size),
+        **_campos_de_integridade(relatorio_balanco, relatorio_entrada),
+    }
+    resumo["--- Outliers T2 por classe ---"] = ""
+    _fora = set(out_t2.tolist())
+    for cls in classes_unicas:
+        idx_cls = np.where(rotulos == cls)[0]
+        n_out_c = int(sum(1 for i in idx_cls if i in _fora))
+        frac_c = n_out_c / max(len(idx_cls), 1)
+        resumo[f"  T2-outliers {cls}"] = (f"{n_out_c}/{len(idx_cls)} ({frac_c * 100:.1f}%)"
+                                          + ("  <-- ANOMALO (>30%)" if frac_c > 0.30 else ""))
+
+    save_model_summary(pasta_logs, resumo)
+    log.info(f"  -> {os.path.join(pasta_logs, 'resumo_modelo.txt')}")
+    generate_pca_model_card(pasta_logs, cfg, resumo, _hw, classes_unicas)
+    log.info(f"  -> {os.path.join(pasta_logs, 'model_card.md')}")
+    save_design_audit(pasta_logs, cast(List[Dict[str, str]], resumo["auditoria_delineamento"]))
+    log.info(f"  -> {os.path.join(pasta_logs, 'auditoria_delineamento.json')}")
+    _registrar_alinhamento(preproc_full, mae_id, pasta_logs, anexar=True)
+    try:   # a legenda das pastas lista so' os grupos que esta execucao gerou
+        from guaraci.grupos_figuras import restringir_leiame
+        restringir_leiame(pasta_execucao(pasta, NOME_GRAFICOS),
+                          ("01_dados_preprocessamento", "02_exploracao_PCA_HCA", "04_diagnostico_outliers"))
+    except OSError as e:
+        log.warning(f"  [AVISO] legenda das figuras nao atualizada: {e}")
+    try:   # nada e' exportado aqui: a pasta de modelos vazia so' confundiria
+        os.rmdir(pasta_modelos)
+    except OSError:
+        pass
+    return resumo
+
+
+def _motivo_ddsimca_sem_modelo(modo_dd: str) -> str:
+    quais = "amostras puras" if modo_dd == "puros" else "amostras"
+    return (f"nenhuma classe tem {quais} suficientes para treinar o modelo; nenhuma amostra foi autenticada "
+            f"nem rejeitada.")
+
+
+def _espaco_t2q_pca(pca: Any, X_processed: np.ndarray, grupos: Optional[np.ndarray]) -> Dict[str, Any]:
+    """T2/Q no espaco da PCA, para o conjunto com UMA unica classe (ex.: quantificacao de uma so' especie).
+
+    Ali o PLS-DA nao tem o que separar: scores e cargas saem zerados, T2 vale zero para toda amostra, treino ou
+    nova, e nunca acusa nada. Usa o menor numero de PCs que chega a 95% da variancia (minimo 2) e o Q de treino
+    leave-one-GROUP-out (o do proprio ajuste e' otimista; mesma regra do dominio de aplicabilidade)."""
+    acumulada = np.cumsum(pca.explained_variance_ratio_) * 100
+    n_95 = int(np.searchsorted(acumulada, 95.0)) + 1
+    n_pc = max(1, min(max(2, n_95), int(pca.components_.shape[0]), int(X_processed.shape[0]) - 2))
+    scores = np.asarray(pca.transform(X_processed), dtype=float)[:, :n_pc]
+    var_t = scores.var(axis=0, ddof=1)
+    var_t[var_t == 0] = 1.0
+    return {"n_pc": n_pc, "scores": scores, "var_t": var_t,
+            "cargas": np.asarray(pca.components_, dtype=float)[:n_pc],
+            "media": np.asarray(pca.mean_, dtype=float),
+            "q_treino": q_residuals_loo(X_processed, n_pc, groups=grupos)}
+
+
+def _etapa_diagnosticos_e_figuras(*, P_pls, T_pls, X_processed, X_raw, Y_bin, Y_cv, _G, _fig_explor_on, cfg, classes_unicas, cm_mat, conc, cv_indices, erros_rmsecv, grupos_cv, lb, lv_cap, mae_id, mapa_cores, mapa_marcadores, metricas_por_lv, n_opt, pasta, pasta_dados, pca, pls_final, pred_lab, rotulos, scores_pca, var_lv_pls, var_pca, vip, wavenumbers, wold_res, y_int):
+    """Etapa [6/7]: diagnosticos (T2/Q, DModX, DD-SIMCA, Etapa 4) e figuras (visao geral, exploratorias, classificacao, SR, DD-SIMCA, Etapa 4 de selecao de variaveis) filtradas pelo objetivo.
+
+    Extraido de `_executar_impl` (P6, 2026-09-26) sem mudanca de logica:
+    entradas e saidas explicitas; paridade bit a bit conferida."""
+    log.info("\n[6/7] Gerando figuras...")
+    aucs_roc: Dict[str, float] = {}
+    # M1: mascara de puros para marcadores diferenciados
+    # Pure samples: conc loaded as None -> NaN after asarray(float), OR stored as 0.0
+    # Must handle BOTH cases to avoid false-negative mask for pure samples.
+    _conc_f = np.asarray(conc, dtype=float) if conc is not None else None
+    puros_mask_fig = (np.isnan(_conc_f) | (_conc_f == 0.0)) if _conc_f is not None else None
+    # Flag de simbolos por classe (None -> todos circulo 'o')
+    marcadores_fig = (mapa_marcadores if cfg.show_class_markers
+                      else None)
+    _figuras_nao_supervisionadas(X_processed=X_processed, X_raw=X_raw, cfg=cfg, rotulos=rotulos, pca=pca,
+                                 scores_pca=scores_pca, var_pca=var_pca, wavenumbers=wavenumbers,
+                                 mapa_cores=mapa_cores, puros_mask_fig=puros_mask_fig,
+                                 marcadores_fig=marcadores_fig, _fig_explor_on=_fig_explor_on, pasta=pasta)
     # ---- CLASSIFICACAO (supervisionada) — filtrada fora de N1/N2 ----
     if should_generate(cfg, "plsda_scores"):
         fig2_plsda_scores(T_pls, var_lv_pls, rotulos, mapa_cores, cfg, pasta,
@@ -3514,17 +3743,26 @@ def _etapa_diagnosticos_e_figuras(*, P_pls, T_pls, X_processed, X_raw, Y_bin, Y_
     # ajuste e' otimista e o limite derivado dele (q_ucl, pls_q0/Nq e a coluna
     # `aceito` da predicao) rejeitava amostras novas legitimas. Leave-one-group-
     # out com o mesmo agrupamento da CV (mae_id) e X centrado pela media do PLS.
-    q_treino = q_residuals_pls_loo(X_processed, Y_bin, n_opt, groups=grupos_cv)
-    T2, Q, t2_lim, q_lim, out_t2, out_q = fig3_outliers(
-        T_pls, P_pls, X_processed, rotulos, mapa_cores, n_opt, cfg, pasta,
-        gerar_figura=should_generate(cfg, "outliers_t2q"), q_treino=q_treino)
+    if len(classes_unicas) < 2:
+        espaco = _espaco_t2q_pca(pca, X_processed, grupos_cv)
+        n_t2q = int(espaco["n_pc"])
+        log.info(f"  [AVISO] Uma unica classe: o PLS-DA nao separa nada; T2/Q calculados na PCA ({n_t2q} PCs).")
+        T2, Q, t2_lim, q_lim, out_t2, out_q = fig3_outliers(
+            espaco["scores"], espaco["cargas"], X_processed, rotulos, mapa_cores, n_t2q, cfg, pasta,
+            gerar_figura=should_generate(cfg, "outliers_t2q"), q_treino=espaco["q_treino"], componentes="PCs")
+    else:
+        n_t2q = n_opt
+        q_treino = q_residuals_pls_loo(X_processed, Y_bin, n_opt, groups=grupos_cv)
+        T2, Q, t2_lim, q_lim, out_t2, out_q = fig3_outliers(
+            T_pls, P_pls, X_processed, rotulos, mapa_cores, n_opt, cfg, pasta,
+            gerar_figura=should_generate(cfg, "outliers_t2q"), q_treino=q_treino)
     # DModX (Eriksson et al. 2006) -- mesma reapresentacao do Q-residuo
     # acima, na nomenclatura/escala que usuarios de SIMCA-P/Unscrambler
     # esperam. Nao gera figura nova (seria redundante com o painel T2/Q
     # acima); reportado no resumo/console/model card.
     _dmodx_res = cast(Dict[str, Any], dmodx(
         Q, n_variaveis=X_processed.shape[1],
-        n_componentes=n_opt, n_amostras=X_processed.shape[0]))
+        n_componentes=n_t2q, n_amostras=X_processed.shape[0], q_lim=q_lim))
     if should_generate(cfg, "confusao"):
         fig4_confusao(cm_mat, lb.classes_, rotulos, pred_lab, cfg, pasta)
     if should_generate(cfg, "roc"):
@@ -3594,7 +3832,7 @@ def _etapa_diagnosticos_e_figuras(*, P_pls, T_pls, X_processed, X_raw, Y_bin, Y_
             "significativo": martens["significativo"],
         })
         cam_martens = os.path.join(pasta_dados, "teste_martens.csv")
-        df_martens.to_csv(cam_martens, index=False, sep=";", decimal=",")
+        _ps.tabela(df_martens).to_csv(cam_martens, index=False, sep=";", decimal=",")
         log.info(f"  -> {cam_martens}")
 
     # DD-SIMCA — configurable training mode (v14).
@@ -3669,7 +3907,12 @@ def _etapa_diagnosticos_e_figuras(*, P_pls, T_pls, X_processed, X_raw, Y_bin, Y_
         # valor correto para elas.
         ddsimca_res   = ddsimca.score_matrix(       # pontua em TODOS
             X_processed, mask_treino=mask_treino, y=rotulos)
-        simca_pred    = ddsimca.predict(X_processed)
+        if ddsimca_res:
+            simca_pred = ddsimca.predict(X_processed)
+        else:
+            # Sem nenhum modelo de classe, `predict` chamaria TODA amostra de "Desconhecido": e' ausencia de
+            # modelo, nao resultado.
+            log.warning(f"  [AVISO] DD-SIMCA NAO calibrado: {_motivo_ddsimca_sem_modelo(modo_dd)}")
         n_unknown     = int(np.sum(simca_pred == "Desconhecido"))
         n_ambig       = int(np.sum(simca_pred == "Ambiguo"))
 
@@ -3813,7 +4056,7 @@ def _etapa_diagnosticos_e_figuras(*, P_pls, T_pls, X_processed, X_raw, Y_bin, Y_
         comp = compare_pipelines(cfg, X_raw, Y_bin, y_int, cv_indices,
                                     max_lv=lv_cap)
         fig_extra_comparacao_pipelines(comp, cfg, pasta)
-        pd.DataFrame(comp).T.to_csv(
+        _ps.tabela(pd.DataFrame(comp).T).to_csv(
             os.path.join(pasta_dados, "comparacao_pipelines.csv"),
             sep=";", decimal=",")
 
@@ -3883,6 +4126,23 @@ def _etapa_holdout_e_estrategia_cv(*, X_raw, _G, _eixo_orig, cfg, conc, mae_id, 
             ho_idx = elegiveis[ho_e]
             if n_puros_reserv > 0:
                 tipo_ho += f" + {n_puros_reserv} puros preservados"
+            # Classe com poucas unidades: o holdout nao pode deixar menos de 2 no treino, ou a validacao
+            # cruzada nao tem como ser feita. As unidades voltam ao treino e a classe fica fora do holdout.
+            unidades = _G(mae_id) if (usar_grupos and mae_id is not None) else np.arange(n_all)
+            for c in np.unique(rotulos):
+                do_c = rotulos == c
+                if len(np.unique(unidades[do_c])) < 2 or len(np.unique(unidades[tr_idx][rotulos[tr_idx] == c])) >= 2:
+                    continue
+                volta = ho_idx[rotulos[ho_idx] == c]
+                if not volta.size:
+                    continue
+                tr_idx = np.sort(np.concatenate([tr_idx, volta]))
+                ho_idx = np.setdiff1d(ho_idx, volta)
+                log.warning(
+                    f"[AVISO] Classe '{c}' tem so' {len(np.unique(unidades[do_c]))} amostras independentes: "
+                    "todas ficam no treino (a validacao cruzada precisa de 2) e a classe nao e' testada no holdout.")
+            if not ho_idx.size:
+                raise ValueError("nenhuma amostra pode ser reservada sem inviabilizar a validacao cruzada")
             # M-05a: classe que ficou FORA do holdout e' um fato que o resumo
             # precisa dizer (bal.acc do holdout so' cobre as classes presentes).
             _cls_todas = sorted({str(c) for c in rotulos})
@@ -3986,7 +4246,7 @@ def _etapa_holdout_e_estrategia_cv(*, X_raw, _G, _eixo_orig, cfg, conc, mae_id, 
         n_splits = max(2, min(cfg.n_splits_cv, _n_unid))
         _cv_exploratoria = True
         log.info("[AVISO] Ha' classe com uma so' unidade: sem validacao por classe. No objetivo exploratorio isso "
-                 "nao impede os graficos; o modelo PLS-DA interno usa divisao simples e nao e' validado.")
+                 "nao impede os graficos.")
     if n_splits < 2:
         _pequenas = sorted(c for c in classes_unicas if contagem[c] < 2)
         if usar_grupos and mae_id is not None:
@@ -4046,6 +4306,12 @@ def _etapa_selecao_lvs(*, X_raw, Y_bin, _G, cfg, classes_unicas, cv, cv_label, l
         return Pipeline([
             ("preproc", build_preprocessor(cfg)),
             ("pls", _novo_pls_classificador(cfg, n_lv)),
+        ])
+
+    def fabrica_regressao(n_lv: int):
+        return Pipeline([
+            ("preproc", build_preprocessor(cfg)),
+            ("pls", PLSRegression(n_components=n_lv, scale=False)),
         ])
 
     erros_rmsecv: List[float] = []
@@ -4123,6 +4389,7 @@ def _etapa_selecao_lvs(*, X_raw, Y_bin, _G, cfg, classes_unicas, cv, cv_label, l
                  "aceitando a metrica otimista.")
         t0_aninhada = time.time()
         Y_cv_aninhado = np.zeros_like(Y_bin)
+        Y_reg_aninhado = np.zeros_like(Y_bin, dtype=float)
         n_opts_aninhado = []
         n_folds_aninhado = len(cv_indices)
         for _i_fold_aninhado, (tr, va) in enumerate(cv_indices):
@@ -4156,6 +4423,7 @@ def _etapa_selecao_lvs(*, X_raw, Y_bin, _G, cfg, classes_unicas, cv, cv_label, l
             pipe_i = fabrica_pipeline(n_opt_i)
             pipe_i.fit(X_raw[tr], Y_bin[tr])
             Y_cv_aninhado[va] = pipe_i.predict(X_raw[va])
+            Y_reg_aninhado[va] = _resposta_pls(pipe_i, X_raw[va])
             # Indicacao de progresso (Grupo 3 do MAPA_COMPLETUDE_V1.md,
             # 2026-09-11): sem isto, esta etapa fica ate' ~16min em
             # silencio total entre o log de "ativada" e o de resultado
@@ -4179,12 +4447,19 @@ def _etapa_selecao_lvs(*, X_raw, Y_bin, _G, cfg, classes_unicas, cv, cv_label, l
                  f"reportada a partir da v1.0) = "
                  f"{metricas_cv_aninhada['balanced_accuracy']:.4f}")
         Y_cv = Y_cv_aninhado
+        Y_cv_reg = Y_reg_aninhado
     else:
         log.info(f"  [AVISO] CV aninhada DESATIVADA (selecao_lv_cv_aninhada="
                  f"False) -- a metrica de CV reportada abaixo pode estar "
                  f"otimisticamente enviesada (a escolha de LVs reusou o mesmo dado, "
                  f"da avaliacao). Balanced accuracy "
                  f"naive = {metricas_cv_naive['balanced_accuracy']:.4f}.")
+
+    if not cfg.selecao_lv_cv_aninhada:
+        Y_cv_reg = Y_cv
+        if isinstance(_novo_pls_classificador(cfg, n_opt), PLSLDAClassifier):
+            Y_cv_reg = _predicoes_cv_por_lv(fabrica_regressao, X_raw, Y_bin,
+                                            cv_indices, n_opt)[n_opt]
 
     pred_lab = lb.classes_[np.argmax(Y_cv, axis=1)]
     lvs_no_teto = (n_opt >= lv_cap)
@@ -4196,10 +4471,10 @@ def _etapa_selecao_lvs(*, X_raw, Y_bin, _G, cfg, classes_unicas, cv, cv_label, l
         log.info(f"  [ATENCAO] LVs otimas ({n_opt}) == max_lvs ({cfg.max_lvs}): "
               f"RMSECV ainda nao atingiu plateau. Aumente max_lvs "
               f"(ex: {cfg.max_lvs + 10}) e rode novamente.")
-    return (Y_cv, cv_indices, erros_rmsecv, fabrica_pipeline, grupos_cv, lv_cap, lvs_no_teto, metricas_por_lv, n_opt, pred_lab,)
+    return (Y_cv, Y_cv_reg, cv_indices, erros_rmsecv, fabrica_pipeline, grupos_cv, lv_cap, lvs_no_teto, metricas_por_lv, n_opt, pred_lab,)
 
 
-def _etapa_testes_estatisticos(*, X_raw, Y_bin, Y_cv, _G, cfg, fabrica_pipeline, grupos_cv, lb, mae_id, n_opt, n_splits, objetivo, pred_lab, rotulos, usar_grupos, y_int):
+def _etapa_testes_estatisticos(*, X_raw, Y_bin, Y_cv_reg, _G, cfg, fabrica_pipeline, grupos_cv, lb, mae_id, n_opt, n_splits, objetivo, pred_lab, rotulos, usar_grupos, y_int):
     """Etapas [4/7]-[5/7]: teste de permutacao, Wold, CV-ANOVA, metricas finais de CV e IC BCa.
 
     Extraido de `_executar_impl` (P6, 2026-09-26) sem mudanca de logica:
@@ -4260,8 +4535,9 @@ def _etapa_testes_estatisticos(*, X_raw, Y_bin, Y_cv, _G, cfg, fabrica_pipeline,
     if cfg.run_wold and objetivo == CLASSIFICACAO:
         log.info(f"\n[4b/7] Teste de Wold (R2Y/Q2Y intercept, "
               f"n={cfg.n_permutations_wold})")
-        wold_res = wold_test(
-            lambda: fabrica_pipeline(n_opt),
+        wold_res = wold_test(                       # R2Y/Q2Y: regressao, nao a LDA
+            lambda: Pipeline([("preproc", build_preprocessor(cfg)),
+                              ("pls", PLSRegression(n_components=n_opt, scale=False))]),
             X_raw, Y_bin, y_int, cv_perm, cfg.n_permutations_wold, cfg.seed,
             groups=grupos_cv, n_jobs=cfg.n_jobs_permutation)
         _wr2 = cast(float, wold_res['intercept_r2'])
@@ -4287,7 +4563,7 @@ def _etapa_testes_estatisticos(*, X_raw, Y_bin, Y_cv, _G, cfg, fabrica_pipeline,
     # Classificacao -- Y_bin/Y_cv sao rotulos de classe.
     cv_anova_res: Optional[Dict[str, float]] = None
     if cfg.run_cv_anova and objetivo == CLASSIFICACAO:
-        cv_anova_res = cv_anova_eriksson(Y_bin, Y_cv, n_opt)
+        cv_anova_res = cv_anova_eriksson(Y_bin, Y_cv_reg, n_opt)
         log.info(f"\n[4c/7] CV-ANOVA (Eriksson): F = {cv_anova_res['F']:.3f}  "
               f"p = {cv_anova_res['p_value']:.4g}  "
               f"(df = {cv_anova_res['df_model']}, {cv_anova_res['df_resid']})")
@@ -4403,6 +4679,74 @@ def _converter_sinal_entrada(cfg, X_raw, wavenumbers, rotulos, conc, mae_id, met
     return X_conv, rotulos, conc, mae_id, metadados_df
 
 
+def impressao_espectro(linha) -> str:
+    """Impressao curta (12 hex do SHA-256) de um espectro como o leitor o devolve: identifica a amostra sem
+    expor o nome do arquivo. Arredonda a 9 casas e troca -0.0 por 0.0 para nao depender de detalhe de parse."""
+    v = np.round(np.asarray(linha, dtype=np.float64).ravel(), 9) + 0.0
+    return hashlib.sha256(np.ascontiguousarray(v).tobytes()).hexdigest()[:12]
+
+
+def _excluir_amostras_marcadas(cfg, X_raw, rotulos, conc, mae_id, metadados_df):
+    """`excluir_amostras`: itens "#k@impressao" (k-esimo espectro na ordem de leitura + `impressao_espectro` dele),
+    como a tela Explorar amostras do web grava. A posicao sozinha nao basta: se a ordem dos arquivos mudar com o
+    mesmo total, "#k" aponta outra amostra. Por isso a impressao e' obrigatoria e tem de bater com o espectro lido
+    agora; se nao bater, a execucao recusa (e diz para onde a amostra foi, se ela ainda estiver nos dados).
+    Recusa tambem lista sem motivo, id fora da faixa ou total diferente do gravado junto. Registra
+    `cfg.exclusao_amostras_info` para o model card e a ficha anti-vazamento."""
+    cfg.exclusao_amostras_info = None   # atributo de execucao (nao e' campo da Config)
+    lista = [str(s).strip() for s in (getattr(cfg, "exclude_samples", None) or ()) if str(s).strip()]
+    if not lista:
+        return X_raw, rotulos, conc, mae_id, metadados_df
+    n = int(len(X_raw))
+    total = int(getattr(cfg, "exclude_samples_total", 0) or 0)
+    if total and total != n:
+        raise ValueError(f"excluir_amostras foi feita com {total} espectros, mas agora foram lidos {n}: as posicoes "
+                         f"(#1, #2, ...) mudaram. Refaca a exclusao na tela Explorar amostras ou esvazie a lista.")
+    motivo = str(getattr(cfg, "exclude_samples_reason", "") or "").strip()
+    if not motivo:
+        raise ValueError("excluir_amostras sem motivo: preencha excluir_amostras_motivo (vai para o model card).")
+    impressoes = None   # calculadas uma vez, so' quando preciso
+    posicoes, itens = [], []
+    for s in lista:
+        pos_txt, _, imp = s.partition("@")
+        imp = imp.strip().lower()
+        try:
+            k = int(pos_txt.strip().lstrip("#"))
+        except ValueError:
+            raise ValueError(f"excluir_amostras: '{s}' nao e' um id valido (use #k@impressao, como a tela Explorar "
+                             f"amostras grava).") from None
+        if not 1 <= k <= n:
+            raise ValueError(f"excluir_amostras: '{s}' fora da faixa (ha' {n} espectros).")
+        atual = impressao_espectro(X_raw[k - 1])
+        if not imp:
+            raise ValueError(f"excluir_amostras: '{s}' sem a impressao do espectro; so' a posicao nao garante que e' a "
+                             f"mesma amostra. Refaca na tela Explorar amostras ou, se #{k} e' mesmo a amostra certa, "
+                             f"escreva '#{k}@{atual}'.")
+        if imp != atual:
+            if impressoes is None:
+                impressoes = [impressao_espectro(x) for x in X_raw]
+            onde = [f"#{j + 1}" for j, h in enumerate(impressoes) if h == imp]
+            raise ValueError(f"excluir_amostras: o espectro em #{k} nao e' o que foi excluido ('{s}'): a ordem de leitura "
+                             f"mudou. " + (f"Essa amostra agora esta' em {', '.join(onde)}. " if onde else
+                                           "Essa amostra nao esta' mais nos dados. ")
+                             + "Refaca a exclusao na tela Explorar amostras.")
+        posicoes.append(k - 1)
+        itens.append((k, f"#{k}@{atual}"))
+    fica = np.ones(n, dtype=bool)
+    fica[sorted(set(posicoes))] = False
+    ids = [t for _, t in sorted(set(itens))]
+    log.warning(f"[AVISO] excluir_amostras: {len(ids)} de {n} espectros saem da analise antes da particao "
+                f"({', '.join(ids[:20])}{' ...' if len(ids) > 20 else ''}). Motivo: {motivo}. Fica registrado no "
+                f"model card e na ficha anti-vazamento.")
+    cfg.exclusao_amostras_info = {"ids": ids, "n_total": n, "motivo": motivo}
+    X_raw, rotulos = X_raw[fica], rotulos[fica]
+    conc = conc[fica] if conc is not None else None
+    mae_id = mae_id[fica] if mae_id is not None else None
+    if metadados_df is not None and len(metadados_df) == n:
+        metadados_df = metadados_df.loc[fica].reset_index(drop=True)
+    return X_raw, rotulos, conc, mae_id, metadados_df
+
+
 def _etapa_carregar_e_validar(*, cfg):
     """Etapas 1-1c2: carrega os dados (mae_id + metadados), trunca a faixa espectral, exclui classes, cria as pastas de saida, valida a integridade e roda a auditoria de delineamento.
 
@@ -4418,7 +4762,11 @@ def _etapa_carregar_e_validar(*, cfg):
     if mae_id is not None:
         mae_id = np.asarray(mae_id, dtype=str)
 
-    if cfg.grouping_guarantee != "high":
+    # --- 1-0. Amostras excluidas a mao (excluir_amostras), antes de tudo: posicoes da ordem de leitura -----
+    X_raw, rotulos, conc, mae_id, metadados_df = _excluir_amostras_marcadas(
+        cfg, X_raw, rotulos, conc, mae_id, metadados_df)
+
+    if cfg.grouping_guarantee != "high" and resolve_objective(cfg) != EXPLORATORIO:
         log.info(f"[WARNING] Grouping guarantee: {cfg.grouping_guarantee.upper()} "
               f"-- ver 'Grouping guarantee' no resumo/model card para o que "
               f"isso significa para a validacao desta execucao.")
@@ -4465,7 +4813,7 @@ def _etapa_carregar_e_validar(*, cfg):
     # top-VIP com estabilidade 100% (artefato, nao quimica).
     n_orig = X_raw.shape[1]
     _eixo_orig = (float(wavenumbers.min()), float(wavenumbers.max()))
-    _abrir_faixa_padrao_se_fora_do_eixo(cfg, _eixo_orig)
+    _abrir_faixa_padrao_se_fora_do_eixo(cfg, _eixo_orig, _eixo_e_indice(wavenumbers))
     mask_wn = (wavenumbers >= cfg.wn_min) & (wavenumbers <= cfg.wn_max)
     if cfg.mode == "multielementar":
         # tabela amostra x elemento: o "eixo" e' so' o indice do elemento;
@@ -4671,7 +5019,7 @@ def _etapa_carregar_e_validar(*, cfg):
         # pipeline precisa dele, e nunca vai para um arquivo que depois
         # viaja junto com os resultados. `grupo_replica` preserva o
         # agrupamento de forma anonima. Ver dados_io.sanitizar_metadados.
-        sanitizar_metadados(metadados_df).to_csv(
+        _ps.tabela(sanitizar_metadados(metadados_df)).to_csv(
             cam_meta, index=False, sep=";", decimal=",")
         log.info(f"[INFO] Metadados salvos: {cam_meta}")
     cfg.multielementar_resumo = {}
@@ -4706,6 +5054,10 @@ def _etapa_carregar_e_validar(*, cfg):
         from guaraci.auditoria_delineamento import run_audit as _rodar_auditoria
         _achados_auditoria = _rodar_auditoria(
             X_raw, wavenumbers, rotulos, cfg, conc, mae_id, unidade=_unidade_grupo)
+        if resolve_objective(cfg) == EXPLORATORIO:
+            # Sem modelo nao ha' validacao: checagens sobre vazamento, unidade independente e n por classe nao
+            # tem o que julgar (e "uma unica classe" nao estraga uma PCA).
+            _achados_auditoria = [a for a in _achados_auditoria if a.nome not in _CHECAGENS_DE_VALIDACAO]
         _n_criticos_audit = sum(1 for a in _achados_auditoria
                                  if a.severidade == "critico")
         _n_avisos_audit = sum(1 for a in _achados_auditoria
@@ -4752,6 +5104,69 @@ def _etapa_carregar_e_validar(*, cfg):
         log.info(f"[INFO] Validacao group-aware ATIVA: {n_grupos} grupos "
               f"unicos via {'sessao de coleta' if _unidade_grupo == 'sessao' else 'mae_id'}.")
     return (X_raw, _G, _a, _achados_auditoria, _eixo_orig, _unidade_grupo, conc, mae_id, n_orig, pasta, pasta_dados, pasta_logs, pasta_modelos, relatorio_balanco, relatorio_entrada, rotulos, usar_grupos, wavenumbers,)
+
+
+def _finalizar_execucao(cfg: Config, pasta: str, pasta_logs: Optional[str]) -> None:
+    """Fecho comum a toda execucao: marcadores, compactacao das figuras e a ultima mensagem."""
+    _concluir_execucao(pasta)
+    _gravar_falhas_etapa(pasta, pasta_logs)
+    _n_ignorados = _gravar_arquivos_ignorados(pasta, pasta_logs)
+    if getattr(cfg, "graficos_compactos", True):
+        from guaraci.grupos_figuras import compactar_graficos
+        try:
+            compactar_graficos(pasta_execucao(pasta, NOME_GRAFICOS))
+        except OSError as _e_cg:   # arrumacao: nunca derruba a execucao
+            log.warning(f"  [AVISO] pastas de figuras nao compactadas: {_e_cg}")
+    _falhas_salvamento = obter_falhas_salvamento()
+    log.info(f"\n{'=' * 60}")
+    if _n_ignorados:
+        log.warning(f"  [AVISO] {_n_ignorados} arquivo(s) da pasta de dados foram pulados na leitura e NAO "
+                    f"estao neste resultado: lista e motivo em {NOME_ARQUIVOS_IGNORADOS}.")
+    if _FALHAS_ETAPA:
+        log.warning(f"  Pipeline INCOMPLETO: {len(_FALHAS_ETAPA)} etapa(s) do "
+                    "resultado principal falharam:")
+        for _f in _FALHAS_ETAPA:
+            log.warning(f"    - {_f}")
+        log.warning(f"  Detalhes em {NOME_MARCADOR_FALHA_ETAPA} e no model card. "
+                    "Nao use esta execucao como resultado completo.")
+        for _f in _falhas_salvamento:
+            log.warning(f"    - falha de salvamento: {_f}")
+    elif _falhas_salvamento:
+        # Achado de auditoria funcional (2026-09-01): em pasta de saida
+        # muito profunda (MAX_PATH do Windows, 260 chars), ate 3 arquivos
+        # falhavam ao salvar e o pipeline terminava dizendo "concluido"
+        # do mesmo jeito -- um "[ERROR]" perdido em centenas de linhas de
+        # log e' facil de nao notar. Nao falha a corrida (o resto do
+        # resultado continua valido e usavel), mas o resumo final NUNCA
+        # pode dizer "concluido" sem ressalva quando algo nao foi salvo.
+        log.warning(f"  Pipeline concluido COM {len(_falhas_salvamento)} "
+                    "FALHA(S) DE SALVAMENTO:")
+        for _f in _falhas_salvamento:
+            log.warning(f"    - {_f}")
+        log.warning("  O resto do resultado desta corrida e' valido, mas "
+                    "os arquivos acima NAO foram gravados -- confira "
+                    "espaco em disco/permissao, e se o caminho de saida "
+                    "nao excede o limite do sistema operacional "
+                    "(Windows: 260 caracteres sem prefixo \\\\?\\).")
+    else:
+        log.info("  Pipeline concluido.")
+    log.info(f"  Resultados em: {pasta}")
+    if (getattr(cfg, "grouping_guarantee", "high") in ("none", "medium")
+            and resolve_objective(cfg) != EXPLORATORIO):     # sem modelo nao ha' validacao a ressalvar
+        # Ressalva PERSISTENTE (B4b): repetida no fim, onde o usuario olha,
+        # nao so' no log do inicio.
+        if cfg.grouping_guarantee == "none":
+            log.warning(
+                "  [!] VALIDACAO NAO AGRUPADA: sem chave de grupo "
+                "(coluna_grupo/arquivo_grupos), a CV usou StratifiedKFold e "
+                "replicas da mesma amostra podem estar nos dois lados. Trate "
+                "as metricas como EXPLORATORIAS.")
+        else:
+            log.warning(
+                "  [!] Validacao agrupada pelo grupo DECLARADO pelo usuario "
+                "(garantia MEDIA): o software nao verifica que os grupos "
+                "sao de fato independentes.")
+    log.info(f"{'=' * 60}")
 
 
 def _executar_impl(cfg: Config):
@@ -4857,8 +5272,22 @@ def _executar_impl(cfg: Config):
         log.info("          Considere reduzir faixa_min_cm/faixa_max_cm e "
                  "reexecutar; compare Q2 antes de adotar.")
 
+    # --- Objetivo exploratorio: SO' PCA/HCA. Nenhum modelo supervisionado e' ajustado, entao nada do que
+    # sai desta pasta leva nome, metrica ou arquivo de PLS-DA.
+    if objetivo == EXPLORATORIO:
+        _etapa_analise_exploratoria(
+            X_raw=X_raw, X_processed=X_processed, preproc_full=preproc_full, cfg=cfg, conc=conc, mae_id=mae_id,
+            rotulos=rotulos, classes_unicas=classes_unicas, mapa_cores=mapa_cores, mapa_marcadores=mapa_marcadores,
+            wavenumbers=wavenumbers, diag_faixa=diag_faixa, pasta=pasta, pasta_dados=pasta_dados,
+            pasta_logs=pasta_logs, pasta_modelos=pasta_modelos, relatorio_balanco=relatorio_balanco,
+            relatorio_entrada=relatorio_entrada, usar_grupos=usar_grupos, _G=_G,
+            _unidade_grupo=_unidade_grupo, _achados_auditoria=_achados_auditoria, _hw=_hw,
+            _fig_explor_on=_fig_explor_on)
+        _finalizar_execucao(cfg, pasta, pasta_logs)
+        return
+
     # --- 3. LV selection by CV (no leakage, group-aware if possible) -------
-    Y_cv, cv_indices, erros_rmsecv, fabrica_pipeline, grupos_cv, lv_cap, lvs_no_teto, metricas_por_lv, n_opt, pred_lab = _etapa_selecao_lvs(X_raw=X_raw, Y_bin=Y_bin, _G=_G, cfg=cfg, classes_unicas=classes_unicas, cv=cv, cv_label=cv_label, lb=lb, mae_id=mae_id, n_splits=n_splits, usar_grupos=usar_grupos, y_int=y_int)
+    Y_cv, Y_cv_reg, cv_indices, erros_rmsecv, fabrica_pipeline, grupos_cv, lv_cap, lvs_no_teto, metricas_por_lv, n_opt, pred_lab = _etapa_selecao_lvs(X_raw=X_raw, Y_bin=Y_bin, _G=_G, cfg=cfg, classes_unicas=classes_unicas, cv=cv, cv_label=cv_label, lb=lb, mae_id=mae_id, n_splits=n_splits, usar_grupos=usar_grupos, y_int=y_int)
 
     # --- 4. Modelo final (para VIP, scores, T2/Q) --------------------------
     pls_final = _novo_pls_classificador(cfg, n_opt)
@@ -4871,7 +5300,7 @@ def _executar_impl(cfg: Config):
     # --- 5. PCA exploratoria -----------------------------------------------
     log.info("\n[3/7] PCA exploratoria")
     pca = PCA(n_components=min(cfg.n_pcs_pca, X_processed.shape[1],
-                                X_processed.shape[0]))
+                                X_processed.shape[0]), random_state=cfg.seed)
     scores_pca = pca.fit_transform(X_processed)
     var_pca = pca.explained_variance_ratio_ * 100
     log.info(f"  PC1: {var_pca[0]:.2f}%  PC2: {var_pca[1]:.2f}%  "
@@ -4881,10 +5310,10 @@ def _executar_impl(cfg: Config):
     # cv_perm e' construido sempre (barato, so' um objeto de split) pois o
     # teste de Wold (bloco 6b, opt-in) o reaproveita mesmo quando o teste de
     # permutacao abaixo e' pulado.
-    bca, cm_mat, cv_anova_res, metricas_finais, metricas_funcoes, perm_p, perm_res, wold_res = _etapa_testes_estatisticos(X_raw=X_raw, Y_bin=Y_bin, Y_cv=Y_cv, _G=_G, cfg=cfg, fabrica_pipeline=fabrica_pipeline, grupos_cv=grupos_cv, lb=lb, mae_id=mae_id, n_opt=n_opt, n_splits=n_splits, objetivo=objetivo, pred_lab=pred_lab, rotulos=rotulos, usar_grupos=usar_grupos, y_int=y_int)
+    bca, cm_mat, cv_anova_res, metricas_finais, metricas_funcoes, perm_p, perm_res, wold_res = _etapa_testes_estatisticos(X_raw=X_raw, Y_bin=Y_bin, Y_cv_reg=Y_cv_reg, _G=_G, cfg=cfg, fabrica_pipeline=fabrica_pipeline, grupos_cv=grupos_cv, lb=lb, mae_id=mae_id, n_opt=n_opt, n_splits=n_splits, objetivo=objetivo, pred_lab=pred_lab, rotulos=rotulos, usar_grupos=usar_grupos, y_int=y_int)
 
     # --- 7b. R²X, R²Y, Q² ---------------------------------------------------
-    r2x, r2y, q2 = pls_model_metrics(pls_final, X_processed, Y_bin, Y_cv)
+    r2x, r2y, q2 = pls_model_metrics(pls_final, X_processed, Y_bin, Y_cv_reg)
     log.info(f"\n[5b/7] R2X = {r2x:.4f}  |  R2Y = {r2y:.4f}  |  Q2 = {q2:.4f}")
 
     # --- 8. Figuras --------------------------------------------------------
@@ -4894,7 +5323,8 @@ def _executar_impl(cfg: Config):
     bca_holdout, conformal_classificacao, metricas_holdout = _etapa_avaliar_holdout(X_holdout=X_holdout, _mae_id_holdout=_mae_id_holdout, cfg=cfg, lb=lb, metricas_finais=metricas_finais, metricas_funcoes=metricas_funcoes, n_holdout=n_holdout, pasta=pasta, pls_final=pls_final, preproc_full=preproc_full, rotulos_holdout=rotulos_holdout)
 
     # --- 9. Identificadores e resumo (separados dos graficos) --------------
-    resumo = _etapa_resumo_e_relatorios(Q=Q, T2=T2, T_pls=T_pls, X_holdout=X_holdout, X_raw=X_raw, _G=_G, _achados_auditoria=locals().get('_achados_auditoria'), _classes_fora_holdout=_classes_fora_holdout, _dmodx_res=_dmodx_res, _hw=_hw, _martens_n_folds=_martens_n_folds, _martens_n_sig=_martens_n_sig, _opls_n_ortho=_opls_n_ortho, _unidade_grupo=_unidade_grupo, aucs_roc=aucs_roc, bca=bca, bca_holdout=bca_holdout, cfg=cfg, classes_unicas=classes_unicas, conformal_classificacao=conformal_classificacao, cv_anova_res=cv_anova_res, cv_label=locals().get('cv_label'), ddsimca_pcv_esp=ddsimca_pcv_esp, ddsimca_res=ddsimca_res, ddsimca_sens_esp=ddsimca_sens_esp, diag_faixa=diag_faixa, etapa4_res=etapa4_res, lb=lb, lvs_no_teto=lvs_no_teto, mae_id=mae_id, metricas_finais=metricas_finais, metricas_holdout=metricas_holdout, modo_dd=modo_dd, n_holdout=n_holdout, n_opt=n_opt, n_splits=n_splits, objetivo=objetivo, out_q=out_q, out_t2=out_t2, pasta_dados=pasta_dados, pasta_logs=pasta_logs, perm_p=locals().get('perm_p'), perm_res=locals().get('perm_res'), pred_lab=pred_lab, q2=q2, q_lim=q_lim, r2x=r2x, r2y=r2y, relatorio_balanco=relatorio_balanco, relatorio_entrada=relatorio_entrada, rotulos=rotulos, simca_pred=simca_pred, t2_lim=t2_lim, usar_grupos=usar_grupos, wold_res=wold_res)
+    pca_t2q = _espaco_t2q_pca(pca, X_processed, grupos_cv) if len(classes_unicas) < 2 else None
+    resumo = _etapa_resumo_e_relatorios(pca_t2q=pca_t2q, Q=Q, T2=T2, T_pls=T_pls, X_holdout=X_holdout, X_raw=X_raw, _G=_G, _achados_auditoria=locals().get('_achados_auditoria'), _classes_fora_holdout=_classes_fora_holdout, _dmodx_res=_dmodx_res, _hw=_hw, _martens_n_folds=_martens_n_folds, _martens_n_sig=_martens_n_sig, _opls_n_ortho=_opls_n_ortho, _unidade_grupo=_unidade_grupo, aucs_roc=aucs_roc, bca=bca, bca_holdout=bca_holdout, cfg=cfg, classes_unicas=classes_unicas, conformal_classificacao=conformal_classificacao, cv_anova_res=cv_anova_res, cv_label=locals().get('cv_label'), ddsimca_pcv_esp=ddsimca_pcv_esp, ddsimca_res=ddsimca_res, ddsimca_sens_esp=ddsimca_sens_esp, diag_faixa=diag_faixa, etapa4_res=etapa4_res, lb=lb, lvs_no_teto=lvs_no_teto, mae_id=mae_id, metricas_finais=metricas_finais, metricas_holdout=metricas_holdout, modo_dd=modo_dd, n_holdout=n_holdout, n_opt=n_opt, n_splits=n_splits, objetivo=objetivo, out_q=out_q, out_t2=out_t2, pasta_dados=pasta_dados, pasta_logs=pasta_logs, perm_p=locals().get('perm_p'), perm_res=locals().get('perm_res'), pred_lab=pred_lab, q2=q2, q_lim=q_lim, r2x=r2x, r2y=r2y, relatorio_balanco=relatorio_balanco, relatorio_entrada=relatorio_entrada, rotulos=rotulos, simca_pred=simca_pred, t2_lim=t2_lim, usar_grupos=usar_grupos, wold_res=wold_res)
 
     # --- 9-aviso. Classes em rampa (R14) e registro do alinhamento COW (R9) ---
     _avisar_classes_em_rampa(cfg=cfg, T_pls=T_pls, rotulos=rotulos, pred_lab=pred_lab, X_raw=X_raw,
@@ -4919,64 +5349,7 @@ def _executar_impl(cfg: Config):
     #     signal than adulteration level.
     _etapa_regressao_pls(X_holdout=X_holdout, X_raw=X_raw, _G=_G, _conc_holdout=_conc_holdout, cam_modelo=locals().get('cam_modelo'), cfg=cfg, classes_unicas=classes_unicas, conc=conc, joblib=locals().get('joblib'), lb=lb, mae_id=mae_id, n_splits=n_splits, objetivo=objetivo, pacote_modelo=locals().get('pacote_modelo'), pasta=pasta, pasta_logs=pasta_logs, perfil=perfil, pls_final=pls_final, pred_lab=pred_lab, preproc_full=preproc_full, rotulos=rotulos, rotulos_holdout=rotulos_holdout, wavenumbers=wavenumbers, mae_holdout=_mae_id_holdout)
 
-    _concluir_execucao(pasta)
-    _gravar_falhas_etapa(pasta, pasta_logs)
-    _n_ignorados = _gravar_arquivos_ignorados(pasta, pasta_logs)
-    if getattr(cfg, "graficos_compactos", True):
-        from guaraci.grupos_figuras import compactar_graficos
-        try:
-            compactar_graficos(pasta_execucao(pasta, NOME_GRAFICOS))
-        except OSError as _e_cg:   # arrumacao: nunca derruba a execucao
-            log.warning(f"  [AVISO] pastas de figuras nao compactadas: {_e_cg}")
-    _falhas_salvamento = obter_falhas_salvamento()
-    log.info(f"\n{'=' * 60}")
-    if _n_ignorados:
-        log.warning(f"  [AVISO] {_n_ignorados} arquivo(s) da pasta de dados foram pulados na leitura e NAO "
-                    f"estao neste resultado: lista e motivo em {NOME_ARQUIVOS_IGNORADOS}.")
-    if _FALHAS_ETAPA:
-        log.warning(f"  Pipeline INCOMPLETO: {len(_FALHAS_ETAPA)} etapa(s) do "
-                    "resultado principal falharam:")
-        for _f in _FALHAS_ETAPA:
-            log.warning(f"    - {_f}")
-        log.warning(f"  Detalhes em {NOME_MARCADOR_FALHA_ETAPA} e no model card. "
-                    "Nao use esta execucao como resultado completo.")
-        for _f in _falhas_salvamento:
-            log.warning(f"    - falha de salvamento: {_f}")
-    elif _falhas_salvamento:
-        # Achado de auditoria funcional (2026-09-01): em pasta de saida
-        # muito profunda (MAX_PATH do Windows, 260 chars), ate 3 arquivos
-        # falhavam ao salvar e o pipeline terminava dizendo "concluido"
-        # do mesmo jeito -- um "[ERROR]" perdido em centenas de linhas de
-        # log e' facil de nao notar. Nao falha a corrida (o resto do
-        # resultado continua valido e usavel), mas o resumo final NUNCA
-        # pode dizer "concluido" sem ressalva quando algo nao foi salvo.
-        log.warning(f"  Pipeline concluido COM {len(_falhas_salvamento)} "
-                    "FALHA(S) DE SALVAMENTO:")
-        for _f in _falhas_salvamento:
-            log.warning(f"    - {_f}")
-        log.warning("  O resto do resultado desta corrida e' valido, mas "
-                    "os arquivos acima NAO foram gravados -- confira "
-                    "espaco em disco/permissao, e se o caminho de saida "
-                    "nao excede o limite do sistema operacional "
-                    "(Windows: 260 caracteres sem prefixo \\\\?\\).")
-    else:
-        log.info("  Pipeline concluido.")
-    log.info(f"  Resultados em: {pasta}")
-    if getattr(cfg, "grouping_guarantee", "high") in ("none", "medium"):
-        # Ressalva PERSISTENTE (B4b): repetida no fim, onde o usuario olha,
-        # nao so' no log do inicio.
-        if cfg.grouping_guarantee == "none":
-            log.warning(
-                "  [!] VALIDACAO NAO AGRUPADA: sem chave de grupo "
-                "(coluna_grupo/arquivo_grupos), a CV usou StratifiedKFold e "
-                "replicas da mesma amostra podem estar nos dois lados. Trate "
-                "as metricas como EXPLORATORIAS.")
-        else:
-            log.warning(
-                "  [!] Validacao agrupada pelo grupo DECLARADO pelo usuario "
-                "(garantia MEDIA): o software nao verifica que os grupos "
-                "sao de fato independentes.")
-    log.info(f"{'=' * 60}")
+    _finalizar_execucao(cfg, pasta, pasta_logs)
 
 
 @functools.wraps(_executar_impl)

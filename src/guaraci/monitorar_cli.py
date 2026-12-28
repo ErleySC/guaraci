@@ -12,6 +12,8 @@ subiu em relacao a taxa que a propria calibracao rejeita em validacao cruzada
 """
 from __future__ import annotations
 
+from guaraci import planilha_segura as _ps
+
 import argparse
 import os
 
@@ -136,8 +138,8 @@ def _calibrar(X_ref, lotes_ref, pcs: str, alpha: float, autoescala: bool):
     escala = X_ref.std(axis=0, ddof=1) if autoescala else np.ones(X_ref.shape[1])
     escala[escala == 0] = 1.0
     Z = X_ref / escala
-    k = escolher_pcs(PCA().fit(Z).explained_variance_ratio_, pcs, Z.shape[0], Z.shape[1])
-    pca = PCA(n_components=k).fit(Z)
+    k = escolher_pcs(PCA(random_state=0).fit(Z).explained_variance_ratio_, pcs, Z.shape[0], Z.shape[1])
+    pca = PCA(n_components=k, random_state=0).fit(Z)
     grupos = None if lotes_ref is None else np.asarray(list(map(str, lotes_ref)))
     dominio = training_applicability_domain(pca, Z, alpha=alpha, groups=grupos)
     ref_r, ref_n = ad_rejection_rate_cv(Z, k, alpha=alpha, groups=grupos)
@@ -317,8 +319,8 @@ def executar(argv: Optional[Sequence[str]] = None) -> int:
             amostras.insert(0, "id", list(df_nov[args.coluna_id].astype(str)))
         t1 = os.path.join(pasta_execucao(args.saida, "tabelas"), "monitor_amostras.csv")
         t2 = os.path.join(pasta_execucao(args.saida, "tabelas"), "monitor_lotes.csv")
-        amostras.to_csv(t1, index=False, sep=";", decimal=",")
-        pd.DataFrame(res["por_lote"]).drop(columns=["mensagem"]).to_csv(t2, index=False, sep=";", decimal=",")
+        _ps.tabela(amostras).to_csv(t1, index=False, sep=";", decimal=",")
+        _ps.tabela(pd.DataFrame(res["por_lote"]).drop(columns=["mensagem"])).to_csv(t2, index=False, sep=";", decimal=",")
         info = {"n_ref": len(df_ref), "n_lotes_ref": len(set(lotes_ref)) if lotes_ref else 1, "k": k,
                 "alpha": args.alpha, "ref": ref, "por_lote": res["por_lote"], "sugestoes": sugestoes}
         rel = os.path.join(pasta_execucao(args.saida, "relatorio"), "monitor_resumo.txt")

@@ -27,6 +27,8 @@ espectros dos puros, que le os arquivos brutos (so' para desenhar; nada entra em
 """
 from __future__ import annotations
 
+from guaraci import planilha_segura as _ps
+
 import csv
 import os
 from typing import Any, Dict, List, Optional, Sequence, Tuple
@@ -173,9 +175,19 @@ def fig_r2cv_r2teste(linhas: Sequence[Dict[str, Any]], saida: str, cfg: Any = No
                    label=t(f"R² teste abaixo de {piso:g} (na borda)", f"Test R² below {piso:g} (at the edge)"))
     lista: List[Tuple[int, Dict[str, Any]]] = []
     if len(rs) <= MAX_ROTULOS:
+        # pontos praticamente no mesmo lugar (dois pares com R2 iguais) dividem um rotulo, um nome por linha:
+        # escritos um sobre o outro nenhum dos dois se le
+        grupos: List[Tuple[float, float, List[str]]] = []
         for xi, yi, r in zip(x, yv, rs):
-            ax.annotate(_rotulo(r, nomes_adulterantes), (xi, yi), fontsize=7, xytext=(5, 3),
-                        textcoords="offset points")
+            nome = _rotulo(r, nomes_adulterantes)
+            for px, py, nomes_g in grupos:
+                if abs(px - xi) < 0.02 * (1.05 - lo_x) and abs(py - yi) < 0.03 * (1.05 - lo_y):
+                    nomes_g.append(nome)
+                    break
+            else:
+                grupos.append((float(xi), float(yi), [nome]))
+        for px, py, nomes_g in grupos:
+            ax.annotate("\n".join(nomes_g), (px, py), fontsize=7, xytext=(5, 3), textcoords="offset points")
     else:
         # numera so' os pares divergentes, com a lista num quadro: 30 nomes no grafico nao se leem
         div = pares_divergentes(rs)
@@ -559,7 +571,7 @@ def fig_espectros_puros(pares: Dict[Tuple[str, str], Dict[str, List[str]]], linh
         with open(os.path.join(pasta_tab, "espectros_medios_puros.csv"), "w", encoding="utf-8", newline="") as fh:
             w = csv.writer(fh)
             esps = sorted(medias)
-            w.writerow(["numero_de_onda_cm-1", *esps])
+            w.writerow(_ps.linha(["numero_de_onda_cm-1", *esps]))
             for i, xi in enumerate(eixo):
                 w.writerow([f"{xi:g}", *[f"{medias[e][i]:.6g}" for e in esps]])
     except OSError:

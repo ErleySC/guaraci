@@ -37,7 +37,6 @@ PADROES_PUBLICOS = (
     r"\bdados?\s+p[uú]blicos?\b", r"\bpublic\s+data\b",
 )
 #: Documentos versionados fora da varredura: so' `tests/` (entradas dos detectores; o codigo do pacote tem teste proprio).
-#: O `paper/` entra na varredura (lote 10): o manuscrito segue a mesma politica de dados de terceiros.
 DOCS_FORA = ("tests/",)
 
 
