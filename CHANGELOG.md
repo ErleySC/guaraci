@@ -108,7 +108,7 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
   `predict_portable`, recusa fora da raiz) e de ponta a ponta no exemplo sintético de classificação (teste lento).
   Nenhum cliente de terceiros foi testado. Módulo novo `servidor_mcp.py`, fora do núcleo congelado.
 
-## v1.0.1 — 2026-12-26
+## v1.0.1 — 2026-12-28
 
 Primeira versão com etiqueta nunca movida e a primeira pensada para Release com DOI e para o PyPI (`guaraci-lab`).
 Muda número, como descrito abaixo, no LOD e no LOQ, nos conjuntos escolhidos por **DUPLEX** e nas execuções com CSV **sem**
