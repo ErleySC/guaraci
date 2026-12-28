@@ -7,6 +7,17 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 `guaraci.__version__` (hoje `1.0.1`). A política de compatibilidade está em
 `docs/contribuir/compatibilidade_da_api.md`.
 
+## Não lançado — escrita em JCAMP-DX (2026-12-26)
+
+- **`guaraci jcamp ENTRADA SAIDA --modo sp|spa|spc|opus`** converte uma pasta de arquivos de instrumento em `.jdx`
+  JCAMP-DX 4.24 (um espectro por arquivo, subpastas preservadas), o formato aberto que repositórios de dados de química
+  aceitam. Módulo novo `jcamp_escrita.py` (fora do núcleo congelado).
+- **Sem perda**: os valores saem no menor texto que volta ao mesmo número; a ida e volta é bit a bit pelo leitor do
+  GUARACI e pelo leitor JCAMP do `nmrglue` (independente). Nos 83 espectros `.spa` reais da conferência do leitor
+  OMNIC, os dois leitores devolvem exatamente as intensidades do arquivo de origem.
+- **Não inventa**: a unidade de Y vem de `--unidade-y` (sem ela, `ARBITRARY UNITS`, com aviso); NaN/Inf é recusado em
+  vez de virar `?`; `.jdx` existente não é sobrescrito sem `--sobrescrever`.
+
 ## v1.0.1 — 2026-12-28
 
 Primeira versão com etiqueta nunca movida e a primeira pensada para Release com DOI e para o PyPI (`guaraci-lab`).
