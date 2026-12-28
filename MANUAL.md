@@ -49,8 +49,8 @@ projeto:
 pip install -e .
 ```
 
-Para a versão visual e os relatórios em PDF/Word/Excel, instale também os extras:
-`pip install -e .[web,reports]`.
+Para os relatórios em PDF/Word/Excel, instale também o extra (a interface web é opcional e pesa mais: `.[web,reports]`):
+`pip install -e .[reports]`.
 
 Alguns formatos e recursos dependem de pacotes opcionais que a instalação base não traz: `opus`
 (Bruker OPUS), `spc` (Thermo/Galactic SPC), `rmn` (pasta Bruker de RMN), `hplc` (pasta
@@ -67,8 +67,8 @@ metílicos de ácidos graxos (para poucas variáveis em escalas diferentes, troq
 autoscaling em `[2.3]`). O LC-MS lê só a tabela amostra × pico exportada do software do equipamento
 (o arquivo bruto não é lido; autoscaling após log). A FRX usa o mesmo leitor `multielementar` do ICP.
 Nenhuma das três tem validação com dado real de equipamento; a evidência de cada técnica fica em `guaraci confianca`.
-Se preferir que o GUARACI instale só o que falta (navegador, relatórios e os leitores disponíveis para o seu Python,
-sem o `xgboost` e o `shap`), rode `guaraci doctor --instalar`: ele mostra a lista, pede confirmação (`--sim` não pergunta)
+Se preferir que o GUARACI instale só o que falta (relatórios e os leitores disponíveis para o seu Python,
+sem a interface web, o `xgboost` e o `shap`), rode `guaraci doctor --instalar`: ele mostra a lista, pede confirmação (`--sim` não pergunta)
 e usa o `pip` do mesmo Python do GUARACI.
 
 **2. Confira o ambiente.** Este comando diz se falta alguma dependência (e grava um arquivo
@@ -2897,6 +2897,10 @@ por regra, sem rede e sem modelo de linguagem. Se nada resolver, ver a seção 1
   e centenas de variáveis), conforme medido pelo autor em dados sintéticos. Tabelas CSV de
   centenas de MB exigem bem mais memória só para serem abertas; com pouca RAM, prefira tabelas
   menores ou uma máquina maior.
+- **Medido em 2026-12-28** (nuvem Linux, dados sintéticos; sem teste em computador fraco de verdade): o exemplo de
+  60 espectros roda em 18 s com pico de 630 MB (280 MB com `dpi: 300`, que não muda nenhum número); 1000 espectros
+  × 1500 variáveis levam 3 min em 2 núcleos, com pico de 630 MB a 300 dpi. A tabela completa está no guia de instalação.
+- **Disco:** cerca de 360 MB só com o núcleo e 800 MB com `".[all]"`; deixe 2 GB livres.
 - **Instalação:** alguns minutos com boa conexão (o `pip` baixa as bibliotecas científicas); o
   extra `".[all]"` baixa e ocupa bem mais que o núcleo. Reserve folga em disco para os resultados:
   cada execução grava de poucos MB, com gráficos e tabelas.

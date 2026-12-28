@@ -11,7 +11,7 @@
   "src/guaraci/auditoria_delineamento.py": "47517a093cfb64e382d8c0fa5ec6c0f4687eff6bc8f547cb6f0a71dc9d3230a6",
   "src/guaraci/aumento_dados.py": "208c2bd7586d38663bcf49fc7e6c00d250757f66a9adfa7dbc6b9951feb94332",
   "src/guaraci/avaliacao_modelos.py": "5350b881b4c765813821b07ec236494fc0549bdc60a474304fb47c2580ad3e92",
-  "src/guaraci/chemometric_stats.py": "75789bb72aa5f3cdbe8a5133391c66bc002a4260ddbd0cc60673933a05993a89",
+  "src/guaraci/chemometric_stats.py": "51bcbb4d23e29012885123cfd35a771205d3a60cb21698e10387dd25b1c05b07",
   "src/guaraci/classificadores.py": "2c50f4fc4acae5547856efac30bf6da4e6d57b3f9dce4238bda0124f8e1737db",
   "src/guaraci/config.py": "f97cc8c5672442afb8c65199e8274b99b22bfac4bf23b43058eaf182bd16e758",
   "src/guaraci/config_io.py": "3e2c75bf2b9a43cbd61287d6488f1992c87e3fb32d469db291bbba94f5262dcf",

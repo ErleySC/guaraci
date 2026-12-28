@@ -429,6 +429,7 @@ def _q_residuals_loo_gram(X: np.ndarray, n_comp: int,
     e' entao ||z - m||^2 - sum_j (u_j^T (X_S - m)(z - m))^2 / lambda_j, e
     todos esses produtos internos saem de G = X X^T, calculada uma vez.
     """
+    from scipy.linalg import eigh
     n, p = X.shape
     G = X @ X.T
     rs = G.sum(axis=1)
@@ -446,9 +447,10 @@ def _q_residuals_loo_gram(X: np.ndarray, n_comp: int,
         xm = soma_S / m1                            # x_j . m
         mm = float(soma_S[S].sum()) / m1 ** 2       # m . m
         K = G[np.ix_(S, S)] - xm[S][:, None] - xm[S][None, :] + mm
-        lam, U = np.linalg.eigh(K)
-        lam = lam[::-1][:k]
-        U = U[:, ::-1][:, :k]
+        # so' os k maiores autopares (LAPACK, exato): a decomposicao completa de uma
+        # matriz m1 x m1 era o passo mais lento da exportacao do modelo com n grande
+        lam, U = eigh(K, subset_by_index=[m1 - k, m1 - 1])
+        lam, U = lam[::-1], U[:, ::-1]
         # componentes de variancia numericamente nula nao definem direcao
         # (a PCA do sklearn devolveria uma direcao arbitraria ali)
         ok = lam > max(float(lam[0]), 0.0) * 1e-12
