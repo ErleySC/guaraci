@@ -33,6 +33,7 @@ CATEGORIAS: Dict[str, str] = {
 
 #: (arquivo de teste, categoria) -> (estado, motivo). `corrigido` = tinha dependencia real e foi trocada nesta rodada.
 DECISOES: Dict[Tuple[str, str], Tuple[str, str]] = {
+    ("tests/test_servidor_mcp.py", "ambiente"): ("legitimo", "repassa o PYTHONPATH ao processo filho do servidor MCP para ele importar este checkout, e fixa GUARACI_IDIOMA; nao le nada da maquina"),
     ("tests/test_simulador_espectral.py", "ambiente"): ("legitimo", "le e apaga (monkeypatch) GUARACI_SINTETICO_CENARIO para provar que o padrao do usuario e' 'nir' e que a suite fixa 'classico'; a variavel e' o proprio objeto do teste"),
     ("tests/test_hardware.py", "ram"): ("injetado", "psutil e' bloqueado ou substituido por uma memoria falsa; as fontes sem psutil (/proc/meminfo por caminho injetavel, sysconf, ctypes) sao trocadas por arquivo/funcao falsos; hardware.py le o ambiente por natureza e a chamada real so' confere as chaves"),
     ("tests/test_hardware.py", "cpu"): ("injetado", "o fallback sem psutil e' exercitado bloqueando o import; nenhum valor de CPU e' afirmado"),
@@ -94,6 +95,7 @@ DECISOES.update({
     ("tests/test_suite_sem_tk.py", "ambiente"): ("isolado", "herda o ambiente e sobrescreve TCL_LIBRARY/TK_LIBRARY com pastas inexistentes, para quebrar o Tk de proposito"),
     ("tests/test_verificar_hash_final.py", "ambiente"): ("legitimo", "GUARACI_WSL_DISTRO escolhe a distro do WSL, como no verificador de producao; o padrao e' Ubuntu"),
 })
+DECISOES[("tests/test_curva_univariada.py", "ambiente")] = ("isolado", "o subprocesso da tela 3.8 herda o ambiente com GUARACI_IDIOMA, COLUMNS e PYTHONIOENCODING sobrescritos e roda em tmp_path")
 # Lote 2.2 da vistoria 2026-10 (guarda de dados de terceiros)
 DECISOES.update({
     ("tests/test_guarda_dados_de_terceiros.py", "caminho"): ("legitimo", "le o dossie privado de calibracao (fora do git) so' se existir, para os nomes de conjuntos nunca ficarem no repositorio; sem ele a guarda usa so' os padroes publicos"),

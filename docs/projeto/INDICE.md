@@ -18,6 +18,12 @@ Todo documento versionado aparece uma vez, no destino a que pertence (menos os `
 
 | documento | o que é |
 |---|---|
+| [`docs/usuario/en/limitations.md`](../usuario/en/limitations.md) | Tradução para o inglês de docs/cientifico/limitacoes.md, entregue no pacote. |
+| [`docs/usuario/en/manual.md`](../usuario/en/manual.md) | Tradução para o inglês do MANUAL.md, entregue no pacote. |
+| [`docs/usuario/en/privacy.md`](../usuario/en/privacy.md) | Tradução para o inglês de docs/usuario/privacidade.md, entregue no pacote. |
+| [`docs/usuario/en/security.md`](../usuario/en/security.md) | Tradução para o inglês de SECURITY.md, entregue no pacote. |
+| [`docs/usuario/en/support.md`](../usuario/en/support.md) | Tradução para o inglês de SUPPORT.md, entregue no pacote. |
+| [`docs/usuario/en/terms.md`](../usuario/en/terms.md) | Tradução para o inglês de docs/usuario/termos_de_uso.md, entregue no pacote. |
 | [`docs/usuario/expectativas_teste_usabilidade.md`](../usuario/expectativas_teste_usabilidade.md) | O que se espera aprender com um teste de usabilidade e como interpretar os resultados. |
 | [`docs/usuario/guia_do_testador_externo.md`](../usuario/guia_do_testador_externo.md) | Guia para quem testa o programa sem conhecer o projeto: o que fazer e o que relatar. |
 | [`docs/usuario/instalacao.md`](../usuario/instalacao.md) | Instalação passo a passo no Windows, Linux e WSL, com requisitos mínimos e problemas comuns. |
@@ -32,7 +38,14 @@ Todo documento versionado aparece uma vez, no destino a que pertence (menos os `
 |---|---|
 | [`docs/cientifico/glossario_referencias_no_codigo.md`](../cientifico/glossario_referencias_no_codigo.md) | Glossário único dos rótulos que aparecem em comentários e docstrings (Passo, Bloco, achados). |
 | [`docs/cientifico/limitacoes.md`](../cientifico/limitacoes.md) | O que o projeto não garante, com a evidência de cada limitação. |
+| [`docs/cientifico/metodo_comparar_preproc_aninhado.md`](../cientifico/metodo_comparar_preproc_aninhado.md) | Comparação de pré-processamentos com CV aninhada e agrupada (biblioteca): método e conferência. |
+| [`docs/cientifico/metodo_conformal_adaptativo.md`](../cientifico/metodo_conformal_adaptativo.md) | Conformal adaptativo agrupado (escore normalizado, Mondrian, CV+): método, conferência e limites. |
+| [`docs/cientifico/metodo_curva.md`](../cientifico/metodo_curva.md) | Curva de calibração univariada e adição de padrão: contas, recusas, conferência e limites. |
 | [`docs/cientifico/metodo_lod.md`](../cientifico/metodo_lod.md) | LOD e LOQ: formula usada, calibracao exigida, cenarios e limitacoes |
+| [`docs/cientifico/metodo_opls_regressao.md`](../cientifico/metodo_opls_regressao.md) | OPLS para regressão, RPD/RPIQ e número de VL por parcimônia: método e conferência. |
+| [`docs/cientifico/metodo_pls_local.md`](../cientifico/metodo_pls_local.md) | PLS local kNN-LWPLSR (biblioteca): método, conferência contra o rchemo e limites. |
+| [`docs/cientifico/metodo_sopls.md`](../cientifico/metodo_sopls.md) | SO-PLS multibloco (biblioteca): método, conferência contra o multiblock e limites. |
+| [`docs/cientifico/metodos_opcionais.md`](../cientifico/metodos_opcionais.md) | Envoltórios opcionais de pybaselines, ikpls e diPLSlib: o que fazem e como foram conferidos. |
 | [`docs/cientifico/numeros_publicos.yaml`](../cientifico/numeros_publicos.yaml) | Contagens próprias do repositório citadas nos READMEs (sem número de conjunto de dados). |
 | [`docs/cientifico/referencias.md`](../cientifico/referencias.md) | Tabela única de referências (fonte, DOI, data de conferência, onde é citada), gerada do registro. |
 | [`docs/cientifico/referencias_verificadas.yaml`](../cientifico/referencias_verificadas.yaml) | Tabela única de referências: fonte, DOI, data de conferência e onde é citada. |
@@ -88,6 +101,7 @@ Todo documento versionado aparece uma vez, no destino a que pertence (menos os `
 | [`docs/qualidade/cobertura/mutacao_cobertura_excecoes.json`](../qualidade/cobertura/mutacao_cobertura_excecoes.json) | Teste de mutação da guarda de exclusões de cobertura (`scripts/cobertura_excecoes.py`), primeira rodada. |
 | [`docs/qualidade/cobertura/mutacao_cobertura_excecoes_2.json`](../qualidade/cobertura/mutacao_cobertura_excecoes_2.json) | Teste de mutação da guarda de exclusões de cobertura, nova rodada só dos sobreviventes. |
 | [`docs/qualidade/cobertura_lacunas.md`](../qualidade/cobertura_lacunas.md) | Linhas e ramos que a suíte não cobre, por camada, com a categoria de cada lacuna e as exclusões registradas (gerado da cobertura medida). |
+| [`docs/qualidade/condicoes_ruins.md`](../qualidade/condicoes_ruins.md) | O que acontece com fotos e espectros em condicoes ruins, com os limites medidos |
 | [`docs/qualidade/dependencias_de_maquina.md`](../qualidade/dependencias_de_maquina.md) | Testes que usam RAM, CPU, relógio, caminho, ambiente ou rede, com a decisão de cada um (gerado por varredura). |
 | [`docs/qualidade/escala.json`](../qualidade/escala.json) | Tempo e memória de pico do pipeline com cada vez mais espectros (scripts/medir_escala.py), com a máquina da medida. |
 | [`docs/qualidade/estado_do_projeto.md`](../qualidade/estado_do_projeto.md) | Estado do projeto medido por script: documentos por destino, auditores, links e referências. |

@@ -2441,6 +2441,28 @@
         "forma": "funcao"
       }
     },
+    "biblioteca_espectral": {
+      "avaliar_biblioteca": {
+        "assinatura": "(P: numpy.ndarray, materiais: numpy.ndarray, kw:quantil: float = 0.05) -> dict[str, Any]",
+        "forma": "funcao"
+      },
+      "executar": {
+        "assinatura": "(args: Sequence[str]) -> int",
+        "forma": "funcao"
+      },
+      "identificar": {
+        "assinatura": "(Pq: numpy.ndarray, P: numpy.ndarray, materiais: numpy.ndarray, limite: Union[None, float], quantos: int = 3) -> list[dict[str, Any]]",
+        "forma": "funcao"
+      },
+      "preparar": {
+        "assinatura": "(X: numpy.ndarray, janela: int = 11) -> numpy.ndarray",
+        "forma": "funcao"
+      },
+      "semelhanca": {
+        "assinatura": "(consulta: numpy.ndarray, biblioteca: numpy.ndarray) -> numpy.ndarray",
+        "forma": "funcao"
+      }
+    },
     "cartao_resultado": {
       "VEREDITOS": {
         "forma": "constante",
@@ -2938,6 +2960,75 @@
         "forma": "funcao"
       }
     },
+    "comparar_preproc_aninhado": {
+      "ResultadoComparacaoAninhada": {
+        "campos": [
+          {
+            "nome": "tarefa",
+            "tem_default": false,
+            "tipo": "str"
+          },
+          {
+            "nome": "metricas_aninhadas",
+            "tem_default": false,
+            "tipo": "Dict[str, float]"
+          },
+          {
+            "nome": "y_pred_externo",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          },
+          {
+            "nome": "escolhas",
+            "tem_default": false,
+            "tipo": "List[Dict[str, Any]]"
+          },
+          {
+            "nome": "frequencia_presets",
+            "tem_default": false,
+            "tipo": "Dict[str, float]"
+          },
+          {
+            "nome": "tabela_otimista_nao_aninhada",
+            "tem_default": false,
+            "tipo": "Dict[str, Dict[str, float]]"
+          },
+          {
+            "nome": "melhor_otimista",
+            "tem_default": false,
+            "tipo": "Dict[str, Any]"
+          },
+          {
+            "nome": "dobras_externas",
+            "tem_default": false,
+            "tipo": "List[Tuple[np.ndarray, np.ndarray]]"
+          },
+          {
+            "nome": "max_vl",
+            "tem_default": false,
+            "tipo": "int"
+          },
+          {
+            "nome": "avisos",
+            "tem_default": true,
+            "tipo": "List[str]"
+          }
+        ],
+        "forma": "dataclass"
+      },
+      "codificar_classes": {
+        "assinatura": "(y, classes) -> numpy.ndarray",
+        "forma": "funcao"
+      },
+      "comparar_pre_processamentos_aninhado": {
+        "assinatura": "(X, y, grupos = None, tarefa: str = 'regressao', presets: Union[None, dict[str, Callable[[], list[tuple[str, Any]]]]] = None, max_vl: int = 10, n_dobras_externas: int = 5, n_dobras_internas: int = 4, seed: int = 42, sg_janela: int = 25, sg_ordem: int = 2, sg_derivada: int = 1, divisor_externo: Any = None, divisor_interno: Any = None) -> guaraci.ResultadoComparacaoAninhada",
+        "forma": "funcao"
+      },
+      "presets_padrao": {
+        "assinatura": "(sg_janela: int = 25, sg_ordem: int = 2, sg_derivada: int = 1) -> dict[str, Callable[[], list[tuple[str, Any]]]]",
+        "forma": "funcao"
+      }
+    },
     "confianca": {
       "buscar_entrada": {
         "assinatura": "(termo: str) -> Union[None, tuple[str, str]]",
@@ -2953,6 +3044,14 @@
       },
       "pagina": {
         "assinatura": "(tipo: str, ident: str, lang: str = 'PT', ascii_only: bool = False) -> str",
+        "forma": "funcao"
+      },
+      "resumo_por_nivel": {
+        "assinatura": "(itens: list[tuple[str, str, str, str]], lang: str = 'PT', ascii_only: bool = False) -> list[tuple[str, str, int, str]]",
+        "forma": "funcao"
+      },
+      "selo": {
+        "assinatura": "(estado: str, lang: str = 'PT', ascii_only: bool = False) -> str",
         "forma": "funcao"
       }
     },
@@ -3882,6 +3981,43 @@
         "forma": "funcao"
       }
     },
+    "conformal_adaptativo": {
+      "ConformalMondrianClasse": {
+        "bases": [],
+        "forma": "classe",
+        "init": "(self, alpha: float = 0.05)",
+        "metodos_publicos": [
+          "fit",
+          "predict_set"
+        ]
+      },
+      "ConformalRegressaoNormalizada": {
+        "bases": [],
+        "forma": "classe",
+        "init": "(self, alpha: float = 0.05, beta: float = 0.0, limites_bins: Union[None, Sequence[float]] = None)",
+        "metodos_publicos": [
+          "fit",
+          "predict_int"
+        ]
+      },
+      "DificuldadeKnnResiduos": {
+        "bases": [],
+        "forma": "classe",
+        "init": "(self, fabrica: Any, n_vizinhos: int = 5, n_dobras: int = 5)",
+        "metodos_publicos": [
+          "fit",
+          "predict"
+        ]
+      },
+      "cv_plus_agrupado": {
+        "assinatura": "(fabrica: Any, X: numpy.ndarray, y: numpy.ndarray, grupos: Union[None, Sequence[Any]], alpha: float, X_novo: numpy.ndarray, n_dobras: int = 5, cv: Any = None) -> dict[str, Any]",
+        "forma": "funcao"
+      },
+      "limites_bins_por_quantis": {
+        "assinatura": "(yhat_treino: numpy.ndarray, n_bins: int) -> numpy.ndarray",
+        "forma": "funcao"
+      }
+    },
     "contexto": {
       "AJUSTES": {
         "forma": "constante",
@@ -4072,6 +4208,24 @@
         "forma": "funcao"
       }
     },
+    "controle_resultados": {
+      "carta_cusum": {
+        "assinatura": "(diferencas: Sequence[float], sigma: float, kw:k: float = 0.5, kw:h: float = 5.0, kw:alvo: float = 0.0) -> dict[str, Any]",
+        "forma": "funcao"
+      },
+      "carta_ewma": {
+        "assinatura": "(diferencas: Sequence[float], sigma: float, kw:lam: float = 0.2, kw:L: float = 3.0, kw:alvo: float = 0.0) -> dict[str, Any]",
+        "forma": "funcao"
+      },
+      "executar": {
+        "assinatura": "(args: Sequence[str]) -> int",
+        "forma": "funcao"
+      },
+      "vies_e_inclinacao": {
+        "assinatura": "(referencia: Sequence[float], predito: Sequence[float], kw:alfa: float = 0.05, kw:poder: float = 0.8) -> dict[str, Any]",
+        "forma": "funcao"
+      }
+    },
     "conversao_sinal": {
       "SINAIS": {
         "forma": "constante",
@@ -4087,6 +4241,188 @@
       },
       "info_para_pacote": {
         "assinatura": "(info: Union[None, dict[str, Any]]) -> Union[None, dict[str, Any]]",
+        "forma": "funcao"
+      }
+    },
+    "curva_cli": {
+      "REQUISITOS": {
+        "forma": "constante",
+        "tipo": "dict"
+      },
+      "analisar": {
+        "assinatura": "(caminho: str, peso: str = 'nenhum', alpha: float = 0.05) -> dict[str, Any]",
+        "forma": "funcao"
+      },
+      "executar": {
+        "assinatura": "(argv: Sequence[str]) -> int",
+        "forma": "funcao"
+      },
+      "gerar_exemplo": {
+        "assinatura": "(pasta: str, seed: int = 5) -> str",
+        "forma": "funcao"
+      }
+    },
+    "curva_univariada": {
+      "ErroCurva": {
+        "bases": [
+          "ValueError"
+        ],
+        "forma": "classe",
+        "init": "(self, codigo: str, **dados: object) -> None",
+        "metodos_publicos": []
+      },
+      "Estimativa": {
+        "campos": [
+          {
+            "nome": "conc",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "ep",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "ic_inf",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "ic_sup",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "m",
+            "tem_default": false,
+            "tipo": "int"
+          },
+          {
+            "nome": "gl",
+            "tem_default": false,
+            "tipo": "int"
+          }
+        ],
+        "forma": "dataclass"
+      },
+      "PESOS": {
+        "forma": "constante",
+        "tipo": "dict"
+      },
+      "Reta": {
+        "campos": [
+          {
+            "nome": "a",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "b",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "s",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "n",
+            "tem_default": false,
+            "tipo": "int"
+          },
+          {
+            "nome": "gl",
+            "tem_default": false,
+            "tipo": "int"
+          },
+          {
+            "nome": "peso",
+            "tem_default": false,
+            "tipo": "str"
+          },
+          {
+            "nome": "x",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          },
+          {
+            "nome": "y",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          },
+          {
+            "nome": "w",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          },
+          {
+            "nome": "escala_w",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "xm",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "ym",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "sxx",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "ep_a",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "ep_b",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "r2",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "g",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "alpha",
+            "tem_default": false,
+            "tipo": "float"
+          }
+        ],
+        "forma": "dataclass"
+      },
+      "adicao_padrao": {
+        "assinatura": "(x: Sequence[float], y: Sequence[float], brancos: Sequence[float] = (), diluicao: float = 1.0, alpha: float = 0.05) -> tuple[guaraci.Reta, guaraci.Estimativa]",
+        "forma": "funcao"
+      },
+      "ajustar_reta": {
+        "assinatura": "(x: Sequence[float], y: Sequence[float], peso: str = 'nenhum', alpha: float = 0.05) -> guaraci.Reta",
+        "forma": "funcao"
+      },
+      "estimar_amostra": {
+        "assinatura": "(r: guaraci.Reta, sinais: Sequence[float], diluicao: float = 1.0) -> guaraci.Estimativa",
+        "forma": "funcao"
+      },
+      "falta_de_ajuste": {
+        "assinatura": "(r: guaraci.Reta) -> guaraci.FaltaDeAjuste",
+        "forma": "funcao"
+      },
+      "limites": {
+        "assinatura": "(r: guaraci.Reta, brancos: Sequence[float] = ()) -> guaraci.Limites",
         "forma": "funcao"
       }
     },
@@ -4119,6 +4455,10 @@
         "assinatura": "(img: numpy.ndarray, caixa: tuple[float, float, float, float]) -> tuple[numpy.ndarray, dict[str, object]]",
         "forma": "funcao"
       },
+      "nota_de_captura": {
+        "assinatura": "(ingles: bool = False, com_cartao: bool = False) -> str",
+        "forma": "funcao"
+      },
       "parametros_imagem_de_config": {
         "assinatura": "(cfg) -> dict[str, object]",
         "forma": "funcao"
@@ -4128,7 +4468,7 @@
         "forma": "funcao"
       },
       "segmentar_objeto": {
-        "assinatura": "(img: numpy.ndarray, metodo: str) -> tuple[Union[None, numpy.ndarray], dict[str, object]]",
+        "assinatura": "(img: numpy.ndarray, metodo: str, excluir: Union[None, numpy.ndarray] = None) -> tuple[Union[None, numpy.ndarray], dict[str, object]]",
         "forma": "funcao"
       }
     },
@@ -4317,16 +4657,24 @@
         "forma": "constante",
         "tipo": "dict"
       },
+      "caminho": {
+        "assinatura": "(topico: str, idioma: str = 'PT') -> str",
+        "forma": "funcao"
+      },
       "ler": {
-        "assinatura": "(topico: str) -> str",
+        "assinatura": "(topico: str, idioma: str = 'PT') -> str",
         "forma": "funcao"
       },
       "lista": {
         "assinatura": "(idioma: str = 'PT') -> str",
         "forma": "funcao"
       },
+      "resumo": {
+        "assinatura": "(topico: str, idioma: str = 'PT') -> str",
+        "forma": "funcao"
+      },
       "secao_do_manual": {
-        "assinatura": "(numero: str) -> Union[None, str]",
+        "assinatura": "(numero: str, idioma: str = 'PT') -> Union[None, str]",
         "forma": "funcao"
       }
     },
@@ -4771,6 +5119,10 @@
       }
     },
     "faixa_bruta": {
+      "eixo_embaralhado": {
+        "assinatura": "(eixo: Any) -> bool",
+        "forma": "funcao"
+      },
       "espectros_constantes": {
         "assinatura": "(X: Any) -> numpy.ndarray",
         "forma": "funcao"
@@ -7081,6 +7433,10 @@
         "assinatura": "(descricao: str, lang: Union[None, str] = None) -> str",
         "forma": "funcao"
       },
+      "menu_no_idioma": {
+        "assinatura": "() -> Iterator[None]",
+        "forma": "funcao"
+      },
       "saida_traduzida": {
         "bases": [],
         "forma": "classe",
@@ -7110,6 +7466,16 @@
         "forma": "funcao"
       },
       "virgula_decimal": {
+        "assinatura": "(texto: str) -> str",
+        "forma": "funcao"
+      }
+    },
+    "idioma_mensagens": {
+      "MENSAGENS": {
+        "forma": "constante",
+        "tipo": "list"
+      },
+      "traduzir": {
         "assinatura": "(texto: str) -> str",
         "forma": "funcao"
       }
@@ -7241,6 +7607,28 @@
       },
       "registered_modes": {
         "assinatura": "() -> tuple[str, Ellipsis]",
+        "forma": "funcao"
+      }
+    },
+    "jcamp_escrita": {
+      "LEITORES_CONVERSAO": {
+        "forma": "constante",
+        "tipo": "tuple"
+      },
+      "converter_pasta": {
+        "assinatura": "(entrada: str, saida: str, modo: str, kw:sobrescrever: bool = False, **kw) -> tuple[list[tuple[str, str]], list[tuple[str, str]]]",
+        "forma": "funcao"
+      },
+      "escrever_jcamp": {
+        "assinatura": "(caminho: str, x: Union[Sequence[float], numpy.ndarray], y: Union[Sequence[float], numpy.ndarray], **kw) -> str",
+        "forma": "funcao"
+      },
+      "executar": {
+        "assinatura": "(args: Sequence[str]) -> int",
+        "forma": "funcao"
+      },
+      "texto_jcamp": {
+        "assinatura": "(x: Union[Sequence[float], numpy.ndarray], y: Union[Sequence[float], numpy.ndarray], kw:titulo: str, kw:tipo_dado: str = 'INFRARED SPECTRUM', kw:unidade_x: str = '1/CM', kw:unidade_y: str = 'ARBITRARY UNITS', kw:origem: str = '', kw:dono: str = '', kw:extras: Union[None, dict[str, str]] = None) -> str",
         "forma": "funcao"
       }
     },
@@ -7445,6 +7833,105 @@
         "forma": "funcao"
       }
     },
+    "metodos_opcionais": {
+      "LinhaDeBasePybaselines": {
+        "bases": [
+          "BaseEstimator",
+          "TransformerMixin"
+        ],
+        "forma": "classe",
+        "init": "(self, metodo: str = 'asls', eixo: Union[Any, None] = None, **parametros: Any)",
+        "metodos_publicos": [
+          "fit",
+          "get_params",
+          "linha_de_base",
+          "set_params",
+          "transform"
+        ]
+      },
+      "PACOTES_METODOS": {
+        "forma": "constante",
+        "tipo": "dict"
+      },
+      "ResultadoCVPLS": {
+        "campos": [
+          {
+            "nome": "rmsecv",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          },
+          {
+            "nome": "predicoes",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          },
+          {
+            "nome": "dobras",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          },
+          {
+            "nome": "n_vl",
+            "tem_default": false,
+            "tipo": "int"
+          },
+          {
+            "nome": "agrupado",
+            "tem_default": false,
+            "tipo": "bool"
+          }
+        ],
+        "forma": "dataclass"
+      },
+      "ResultadoDiPLS": {
+        "campos": [
+          {
+            "nome": "b",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          },
+          {
+            "nome": "b0",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "media_alvo",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          },
+          {
+            "nome": "n_vl",
+            "tem_default": false,
+            "tipo": "int"
+          },
+          {
+            "nome": "l",
+            "tem_default": false,
+            "tipo": "Union[float, Tuple[float, ...]]"
+          },
+          {
+            "nome": "predicoes_alvo",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          },
+          {
+            "nome": "discrepancia",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          }
+        ],
+        "forma": "dataclass"
+      },
+      "cv_pls_rapida": {
+        "assinatura": "(X: Any, y: Any, n_vl: int, grupos: Union[None, Sequence[Any]] = None, n_dobras: int = 5, algoritmo: int = 1, n_jobs: int = 1) -> guaraci.ResultadoCVPLS",
+        "forma": "funcao"
+      },
+      "transferir_sem_padroes": {
+        "assinatura": "(Xs: Any, ys: Any, Xt: Any, n_vl: int, l: Union[Sequence[float], float]) -> guaraci.ResultadoDiPLS",
+        "forma": "funcao"
+      }
+    },
     "model_export": {
       "UnsupportedModelError": {
         "bases": [
@@ -7546,6 +8033,86 @@
       },
       "executar": {
         "assinatura": "(argv: Union[None, Sequence[str]] = None) -> int",
+        "forma": "funcao"
+      }
+    },
+    "opls_regressao": {
+      "OPLSRegressao": {
+        "bases": [
+          "BaseEstimator",
+          "RegressorMixin"
+        ],
+        "forma": "classe",
+        "init": "(self, n_ortogonais: int = 1, escala: bool = False)",
+        "metodos_publicos": [
+          "filtrar",
+          "fit",
+          "predict",
+          "transform"
+        ]
+      },
+      "ResultadoParcimonia": {
+        "campos": [
+          {
+            "nome": "regra",
+            "tem_default": false,
+            "tipo": "str"
+          },
+          {
+            "nome": "n_vl",
+            "tem_default": false,
+            "tipo": "int"
+          },
+          {
+            "nome": "n_vl_minimo",
+            "tem_default": false,
+            "tipo": "int"
+          },
+          {
+            "nome": "rmsecv",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          },
+          {
+            "nome": "detalhe",
+            "tem_default": true,
+            "tipo": "Dict[str, Any]"
+          }
+        ],
+        "forma": "dataclass"
+      },
+      "escolher_vl_parcimonia": {
+        "assinatura": "(y: Any, pred_cv: Any, regra: str = 'um_sigma', grupos: Union[Any, None] = None, alpha: float = 0.01, n_perm: int = 999, limiar_wold: float = 0.95, seed: int = 0) -> guaraci.ResultadoParcimonia",
+        "forma": "funcao"
+      },
+      "metricas_rpd_rpiq": {
+        "assinatura": "(y_ref: Any, y_prev: Any) -> dict[str, float]",
+        "forma": "funcao"
+      },
+      "predicoes_cv_por_vl": {
+        "assinatura": "(X: Any, y: Any, max_vl: int, grupos: Union[Any, None] = None, n_dobras: int = 5, dobras: Union[None, Sequence[numpy.ndarray]] = None, seed: int = 0) -> numpy.ndarray",
+        "forma": "funcao"
+      }
+    },
+    "pacote": {
+      "ErroPacote": {
+        "bases": [
+          "ValueError"
+        ],
+        "forma": "classe",
+        "init": null,
+        "metodos_publicos": []
+      },
+      "conferir_pacote": {
+        "assinatura": "(arquivo: str) -> dict[str, list[str]]",
+        "forma": "funcao"
+      },
+      "criar_pacote": {
+        "assinatura": "(pasta: str, destino: str = '', dados: str = '') -> str",
+        "forma": "funcao"
+      },
+      "executar": {
+        "assinatura": "(args: Sequence[str]) -> int",
         "forma": "funcao"
       }
     },
@@ -7886,6 +8453,28 @@
         "forma": "funcao"
       }
     },
+    "planejamento_experimentos": {
+      "ajustar": {
+        "assinatura": "(C: numpy.ndarray, y: Union[Sequence[float], numpy.ndarray], nomes: Sequence[str], modelo: str = 'quadratico') -> dict[str, Any]",
+        "forma": "funcao"
+      },
+      "composto_central": {
+        "assinatura": "(k: int, centrais: int = 4, alfa: str = 'face') -> numpy.ndarray",
+        "forma": "funcao"
+      },
+      "executar": {
+        "assinatura": "(args: Sequence[str]) -> int",
+        "forma": "funcao"
+      },
+      "fatorial_completo": {
+        "assinatura": "(k: int, centrais: int = 3) -> numpy.ndarray",
+        "forma": "funcao"
+      },
+      "matriz_do_modelo": {
+        "assinatura": "(C: numpy.ndarray, nomes: Sequence[str], modelo: str) -> tuple[numpy.ndarray, list[str]]",
+        "forma": "funcao"
+      }
+    },
     "planilha_segura": {
       "blindar_xlsx": {
         "assinatura": "(wb: Any) -> Any",
@@ -8044,6 +8633,84 @@
       },
       "texto_lacunas": {
         "assinatura": "(lac: dict[str, Any], lang: str = 'PT') -> list[str]",
+        "forma": "funcao"
+      }
+    },
+    "pls_local": {
+      "PLSLocal": {
+        "bases": [
+          "BaseEstimator",
+          "RegressorMixin"
+        ],
+        "forma": "classe",
+        "init": "(self, n_vizinhos: int = 50, n_vl: int = 5, n_vl_global: int = 5, distancia: str = 'mahalanobis', h: float = 2.0, cri: float = 4.0, peso_minimo: float = 1e-05)",
+        "metodos_publicos": [
+          "fit",
+          "predict",
+          "predizer_por_vl",
+          "vizinhos"
+        ]
+      },
+      "ResultadoSelecaoPLSLocal": {
+        "campos": [
+          {
+            "nome": "n_vizinhos",
+            "tem_default": false,
+            "tipo": "int"
+          },
+          {
+            "nome": "n_vl",
+            "tem_default": false,
+            "tipo": "int"
+          },
+          {
+            "nome": "rmsecv",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          },
+          {
+            "nome": "grade_k",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          },
+          {
+            "nome": "grade_vl",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          },
+          {
+            "nome": "rmsecv_global",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          },
+          {
+            "nome": "dobras",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          },
+          {
+            "nome": "agrupada",
+            "tem_default": false,
+            "tipo": "bool"
+          },
+          {
+            "nome": "predicoes",
+            "tem_default": true,
+            "tipo": "Dict[Tuple[int, int], np.ndarray]"
+          }
+        ],
+        "forma": "dataclass"
+      },
+      "pesos_wdist": {
+        "assinatura": "(d: numpy.ndarray, h: float, cri: float = 4.0) -> numpy.ndarray",
+        "forma": "funcao"
+      },
+      "pls_kernel_ponderado": {
+        "assinatura": "(X: numpy.ndarray, Y: numpy.ndarray, pesos: Union[None, numpy.ndarray], n_vl: int) -> tuple[numpy.ndarray, numpy.ndarray, numpy.ndarray, numpy.ndarray]",
+        "forma": "funcao"
+      },
+      "selecionar_pls_local": {
+        "assinatura": "(X, y, grupos: Union[None, Sequence, numpy.ndarray] = None, grade_k: Sequence[int] = (20, 40, 80), grade_vl: Sequence[int] = (1, 2, 3, 4, 5, 6), n_dobras: int = 5, n_vl_global: int = 5, distancia: str = 'mahalanobis', h: float = 2.0, cri: float = 4.0, semente: int = 0) -> guaraci.ResultadoSelecaoPLSLocal",
         "forma": "funcao"
       }
     },
@@ -8485,6 +9152,10 @@
         "assinatura": "(caminho: str) -> str",
         "forma": "funcao"
       },
+      "carregar_pasta_predicao": {
+        "assinatura": "(pasta: str) -> tuple[list[tuple[numpy.ndarray, numpy.ndarray, pandas.DataFrame]], list[tuple[str, str]]]",
+        "forma": "funcao"
+      },
       "detect_purity": {
         "assinatura": "(pkg: dict[str, Any], especie: Union[None, str], X_proc_amostra: numpy.ndarray) -> guaraci.PurityResult",
         "forma": "funcao"
@@ -8509,8 +9180,16 @@
         "assinatura": "(pkg: dict, X_new_raw: numpy.ndarray, wn_new: Union[None, numpy.ndarray]) -> pandas.DataFrame",
         "forma": "funcao"
       },
+      "quantificar_por_classe": {
+        "assinatura": "(pkg: dict[str, Any], X_new_raw: numpy.ndarray, wn_new: numpy.ndarray, df: pandas.DataFrame) -> pandas.DataFrame",
+        "forma": "funcao"
+      },
       "quantify_sample": {
         "assinatura": "(pkg: dict[str, Any], X_interp_amostra: numpy.ndarray, identificacao: guaraci.IdentificationResult) -> guaraci.QuantificationResult",
+        "forma": "funcao"
+      },
+      "resumir_erro_herdado": {
+        "assinatura": "(df: pandas.DataFrame, classe_referencia = None, teor_referencia = None) -> Union[None, dict[str, Any]]",
         "forma": "funcao"
       },
       "save_manifest": {
@@ -9365,6 +10044,48 @@
         "forma": "funcao"
       }
     },
+    "servidor_mcp": {
+      "Raiz": {
+        "bases": [],
+        "forma": "classe",
+        "init": "(self, pasta: str)",
+        "metodos_publicos": [
+          "resolver"
+        ]
+      },
+      "criar_servidor": {
+        "assinatura": "(raiz: guaraci.Raiz)",
+        "forma": "funcao"
+      },
+      "executar": {
+        "assinatura": "(args: Sequence[str]) -> int",
+        "forma": "funcao"
+      },
+      "ferramenta_checar_config": {
+        "assinatura": "(raiz: guaraci.Raiz, config: str, carregar_dados: bool = False) -> dict[str, Any]",
+        "forma": "funcao"
+      },
+      "ferramenta_descrever_modelo": {
+        "assinatura": "(raiz: guaraci.Raiz, modelo: str) -> dict[str, Any]",
+        "forma": "funcao"
+      },
+      "ferramenta_ler_arquivo": {
+        "assinatura": "(raiz: guaraci.Raiz, caminho: str) -> dict[str, Any]",
+        "forma": "funcao"
+      },
+      "ferramenta_listar": {
+        "assinatura": "(raiz: guaraci.Raiz, pasta: str = '.', padrao: str = '*', max_itens: int = 300) -> dict[str, Any]",
+        "forma": "funcao"
+      },
+      "ferramenta_prever": {
+        "assinatura": "(raiz: guaraci.Raiz, modelo: str, espectros: str, max_linhas: int = 500) -> dict[str, Any]",
+        "forma": "funcao"
+      },
+      "ferramenta_rodar_analise": {
+        "assinatura": "(raiz: guaraci.Raiz, config: str, tempo_maximo_s: int = 3600) -> dict[str, Any]",
+        "forma": "funcao"
+      }
+    },
     "simulador_espectral": {
       "CENARIOS": {
         "forma": "constante",
@@ -9501,6 +10222,72 @@
       },
       "gerar_cenario": {
         "assinatura": "(cen: guaraci.CenarioSintetico, kw:n_pontos: int, kw:n_por_classe: int, kw:n_replicas: int, kw:adulterantes: Sequence[str] = (), kw:seed: int = 42, kw:classes: Sequence[str] = ('Esp_A', 'Esp_B', 'Esp_C'), kw:codigos: Union[None, dict[str, str]] = None, kw:teores: Union[None, Sequence[float]] = None) -> tuple[numpy.ndarray, numpy.ndarray, numpy.ndarray, numpy.ndarray, numpy.ndarray, numpy.ndarray]",
+        "forma": "funcao"
+      }
+    },
+    "sopls": {
+      "ResultadoCVSOPLS": {
+        "campos": [
+          {
+            "nome": "combinacoes",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          },
+          {
+            "nome": "rmsecv",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          },
+          {
+            "nome": "rmsecv_por_resposta",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          },
+          {
+            "nome": "predicoes_cv",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          },
+          {
+            "nome": "segmento",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          },
+          {
+            "nome": "agrupada",
+            "tem_default": false,
+            "tipo": "bool"
+          },
+          {
+            "nome": "melhor",
+            "tem_default": false,
+            "tipo": "Tuple[int, ...]"
+          }
+        ],
+        "forma": "dataclass"
+      },
+      "SOPLS": {
+        "bases": [
+          "BaseEstimator",
+          "RegressorMixin"
+        ],
+        "forma": "classe",
+        "init": "(self, n_vl_por_bloco: Sequence[int] = (2, 2), escala: Union[None, str] = None) -> None",
+        "metodos_publicos": [
+          "fit",
+          "predict"
+        ]
+      },
+      "combinacoes_vl": {
+        "assinatura": "(max_vl_por_bloco: Sequence[int], max_total: Union[None, int] = None) -> numpy.ndarray",
+        "forma": "funcao"
+      },
+      "sopls_cv_agrupada": {
+        "assinatura": "(blocos: Sequence[Any], y: Any, max_vl_por_bloco: Sequence[int], grupos: Union[Any, None] = None, n_segmentos: int = 5, max_total: Union[None, int] = None, escala: Union[None, str] = None, random_state: Union[None, int] = 0) -> guaraci.ResultadoCVSOPLS",
+        "forma": "funcao"
+      },
+      "tabela_mage": {
+        "assinatura": "(resultado: guaraci.ResultadoCVSOPLS) -> Any",
         "forma": "funcao"
       }
     },
@@ -9770,6 +10557,11 @@
             "nome": "visivel",
             "tem_default": true,
             "tipo": "Optional[Callable[[Mapping[str, Any]], bool]]"
+          },
+          {
+            "nome": "aceita_pasta",
+            "tem_default": true,
+            "tipo": "bool"
           }
         ],
         "forma": "dataclass"
@@ -9882,6 +10674,24 @@
       },
       "wold_test": {
         "assinatura": "(pipeline_factory: Callable[[], sklearn.Pipeline], X: numpy.ndarray, Y_bin: numpy.ndarray, y_int: numpy.ndarray, cv, n_perm: int, seed: int, groups: Union[None, numpy.ndarray] = None, n_jobs: int = 1) -> dict[str, object]",
+        "forma": "funcao"
+      }
+    },
+    "validacao_metodo": {
+      "avaliar": {
+        "assinatura": "(tabela: pandas.DataFrame, ref: str, pred: str, amostra: str, sessao: str = '', limite: Union[None, float] = None, alfa: float = 0.05) -> list[dict[str, Any]]",
+        "forma": "funcao"
+      },
+      "componentes_de_precisao": {
+        "assinatura": "(valores: Sequence[float], amostras: Sequence[Any], sessoes: Sequence[Any]) -> dict[str, Any]",
+        "forma": "funcao"
+      },
+      "executar": {
+        "assinatura": "(args: Sequence[str]) -> int",
+        "forma": "funcao"
+      },
+      "intervalo_wilson": {
+        "assinatura": "(acertos: int, n: int, alfa: float = 0.05) -> tuple",
         "forma": "funcao"
       }
     },

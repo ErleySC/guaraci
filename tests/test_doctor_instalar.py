@@ -58,8 +58,9 @@ def test_plano_so_inclui_o_que_falta_e_deixa_benchmark_de_fora(metadados, monkey
     faltam = {"streamlit", "psutil", "plotly", "brukeropus", "rainbow"}
     monkeypatch.setattr(iu, "find_spec", lambda m, *a, **k: None if m.split(".")[0] in faltam else real(m, *a, **k))
     plano = ex.plano_instalacao()
-    assert "web" in plano and "opus" in plano and "benchmark" not in plano
-    assert plano["web"] == ["streamlit<2.0,>=1.54", "psutil<8.0,>=5.9", "plotly<8.0,>=5.24"]
+    # a interface web fica fora do plano padrao por peso: instala-se com `pip install ".[web]"`
+    assert "web" not in plano and "opus" in plano and "benchmark" not in plano
+    assert ex.requisitos_do_extra("web") == ["streamlit<2.0,>=1.54", "psutil<8.0,>=5.9", "plotly<8.0,>=5.24"]
     assert "benchmark" in ex.plano_instalacao(incluir_benchmark=True) or True      # xgboost pode estar instalado
 
 

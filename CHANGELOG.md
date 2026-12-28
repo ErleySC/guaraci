@@ -7,6 +7,202 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 `guaraci.__version__` (hoje `1.0.1`). A política de compatibilidade está em
 `docs/contribuir/compatibilidade_da_api.md`.
 
+## Não publicado
+
+### Mais leve e mais rápido (2026-12-28)
+
+- A calibração do domínio de aplicabilidade calcula só os autovalores que usa. Mesmos números (diferença relativa da
+  ordem de 1e-14); com 1000 espectros × 1500 variáveis a execução caiu de 4 min 47 s para 2 min 59 s.
+- `.[all]` deixa de instalar o `glasbey` (e com ele `numba` e `llvmlite`, ~190 MB). Figuras com mais de 20 classes
+  usam a paleta glasbey já calculada do `colorcet`; as cores dessas figuras podem mudar. Quem já tem o `glasbey`
+  instalado continua com ele.
+- Requisitos mínimos medidos no guia de instalação.
+- A interface web sai da instalação padrão e do `guaraci doctor --instalar`: instale com `pip install ".[web]"`. Em disco,
+  de cerca de 690 MB para 380 MB (Linux); download, de 193 MB para 105 MB.
+
+### Fotos em condições ruins
+
+- **Cartão de referência entrava na cor do objeto** quando usado junto com a segmentação, sem aviso. Agora o
+  cartão sai da máscara. **Retreine** modelos de foto que usam os dois.
+- Foto de 12 MP usava cerca de 2 GB de memória (48 MP, 8 GB); agora cerca de 350 MB, com os mesmos valores.
+- A predição da linha de comando aceita **fotos novas** (arquivo ou pasta) com um modelo do modo `imagem`.
+- Fotos HEIC, WEBP, DNG, AVIF ou GIF ficavam de fora sem mensagem; agora há aviso no treino e recusa na predição.
+- Limites medidos em [`docs/qualidade/condicoes_ruins.md`](docs/qualidade/condicoes_ruins.md) e ditos na execução.
+
+- Curva de calibração univariada e adição de padrão: tela [3.8] e `guaraci curva`, em português e inglês, com
+  requisitos mostrados antes de rodar, intervalo de confiança por amostra, LOD, LOQ, teste de falta de ajuste
+  e exemplo sintético (`guaraci exemplo curva`). Conferida contra o R (`docs/cientifico/metodo_curva.md`);
+  ainda sem conjunto real com valor de referência.
+
+### Planejamento de experimentos (`guaraci doe`, tela `[3.10]`)
+
+- Gera fatorial de dois níveis com centrais ou composto central (face centrada por padrão) em ordem sorteada, e
+  analisa: coeficientes com teste t, R² (ajustado e de predição), falta de ajuste e ponto estacionário, avisando
+  quando ele cai fora da região ensaiada. Coeficientes, erros padrão e p conferidos contra o statsmodels.
+- Limites: não há fatorial fracionado nem misturas; os resíduos não são testados.
+
+### Busca em biblioteca de espectros (`guaraci biblioteca`, tela `[3.9]`)
+
+- Semelhança por correlação da 1ª derivada com SNV; o limite de aceitação sai dos espectros repetidos da própria
+  biblioteca, e o programa mostra, antes das respostas, quantos reconhece e **quantos compostos ausentes ainda
+  passariam** (retirando um material por vez).
+- Limites: só dado sintético até aqui; sem réplicas não há recusa; semelhança não confirma identidade.
+
+### O assistente olha a quantificação
+
+- As regras de resultado só cobriam classificação: um modelo de teor com R² de teste negativo saía como "nenhum
+  problema" (também na v1.0.0 e na 1.0.1). Agora R² negativo (teste, validação cruzada ou de uma espécie) é crítico
+  e R² abaixo de 0,5 é aviso.
+
+### Validação do método por nível (`guaraci validar-metodo`, tela `[4.4]`)
+
+- Na unidade do teor: viés por amostra com intervalo e recuperação, repetibilidade, precisão intermediária
+  (componentes de variância), erro total e taxa de detecção por nível com intervalo de Wilson. Aprova ou reprova
+  só pelo critério que o usuário declarar.
+- Limites: não é incerteza no sentido do GUM nem perfil de exatidão com intervalo de tolerância; o programa não
+  verifica se as amostras são independentes da calibração.
+
+### Conferir o modelo em uso (`guaraci vies`, tela `[4.3]`)
+
+- Compara a predição com o método de referência: viés (teste t, intervalo e o menor viés que o teste enxergaria com
+  aquele número de amostras), inclinação contra 1, SEP e, com o erro da validação em `--sep`, cartas EWMA e CUSUM.
+  O `monitorar` olha só o espectro e deixa passar um desvio pequeno na direção do analito.
+- Teste conjunto de intercepto e inclinação (elipse EJCR, referência × predito), com a faixa que a elipse aceita.
+  Fora da elipse é alerta (código 1). Supõe o erro da referência desprezível.
+- Limites: "não detectado" não prova ausência de viés; sem `--sep` não há cartas; réplicas entram como média.
+
+### Pacote reprodutível `.eln`
+
+- `guaraci pacote PASTA` junta uma execução num `.eln` (RO-Crate 1.2, formato do ELN Consortium) com o SHA-256 de
+  cada arquivo; `--dados` inclui os dados originais só se baterem com a impressão da execução;
+  `guaraci pacote --conferir X.eln` recalcula tudo. Também na tela de relatórios (`[5.2]`).
+- Limite: o pacote não é assinado; a conferência mostra integridade, não autoria.
+
+### Impressão dos dados de entrada
+
+- Cada execução pelo terminal ou pela web grava `procedencia_entrada.json` (SHA-256 de cada arquivo de entrada e do
+  conjunto) e uma seção no model card. Se o dado mudar durante a execução, o card diz. Não muda nenhum número.
+- Limites: em modo de pasta entram todos os arquivos presentes, inclusive os que o leitor pulou; a API Python
+  (`pipeline.executar`) e o modo `pares` ainda não registram.
+
+## Não lançado — escrita em JCAMP-DX (2026-12-26)
+
+- **`guaraci jcamp ENTRADA SAIDA --modo sp|spa|spc|opus`** converte uma pasta de arquivos de instrumento em `.jdx`
+  JCAMP-DX 4.24 (um espectro por arquivo, subpastas preservadas), o formato aberto que repositórios de dados de química
+  aceitam. Módulo novo `jcamp_escrita.py` (fora do núcleo congelado).
+- **Sem perda**: os valores saem no menor texto que volta ao mesmo número; a ida e volta é bit a bit pelo leitor do
+  GUARACI e pelo leitor JCAMP do `nmrglue` (independente). Nos 83 espectros `.spa` reais da conferência do leitor
+  OMNIC, os dois leitores devolvem exatamente as intensidades do arquivo de origem.
+- **Não inventa**: a unidade de Y vem de `--unidade-y` (sem ela, `ARBITRARY UNITS`, com aviso); NaN/Inf é recusado em
+  vez de virar `?`; `.jdx` existente não é sobrescrito sem `--sobrescrever`.
+
+## Não lançado — servidor MCP por stdio (2026-12-26)
+
+- **`guaraci mcp [--raiz PASTA]`** (extra `pip install ".[mcp]"`, SDK oficial `mcp`, MIT): servidor MCP só por stdio
+  para um assistente de IA conferir (`checar_config`) e rodar (`rodar_analise`) um `config.yaml`, listar e ler os
+  relatórios (`listar`, `ler_arquivo`) e predizer com o modelo portátil (`descrever_modelo`, `prever`).
+- **Limites**: sem porta de rede; caminhos fora da raiz recusados (inclusive por link); `.joblib`/pickle nunca é
+  aberto; a análise vem só do `config.yaml`, rodada em processo separado; leitura só de texto até 256 KB; nada do
+  GUARACI vai para o stdout do protocolo. Ver `SECURITY.md`.
+- **Testado** com o cliente oficial do SDK numa sessão stdio real (lista das ferramentas, predição igual à do
+  `predict_portable`, recusa fora da raiz) e de ponta a ponta no exemplo sintético de classificação (teste lento).
+  Nenhum cliente de terceiros foi testado. Módulo novo `servidor_mcp.py`, fora do núcleo congelado.
+
+## v1.0.1 — 2026-12-28
+
+Primeira versão com etiqueta nunca movida e a primeira pensada para Release com DOI e para o PyPI (`guaraci-lab`).
+Muda número, como descrito abaixo, no LOD e no LOQ, nos conjuntos escolhidos por **DUPLEX** e nas execuções com CSV **sem**
+`coluna_grupo`, que agora são recusadas no pré-voo. O Python mínimo continua 3.11.
+
+### Figura 15 da transferência usava outro alpha (2026-12-28)
+
+- Sem `--alpha`, o `guaraci transferir` escolhia o alpha por validação para converter os espectros e escrever o
+  resumo, mas a figura 15 era desenhada com alpha 1,0 e mostrava outro erro. Os espectros convertidos e o resumo
+  estavam certos. Agora a figura usa o mesmo alpha; refaça figuras geradas sem `--alpha`.
+
+### PCA com semente fixa (2026-12-27)
+
+- Em matrizes grandes o scikit-learn usa um solver com sorteio, e a PCA rodava sem semente: duas rodadas iguais
+  gravavam modelos com limites de domínio um pouco diferentes (Nh, variâncias dos escores). Agora toda PCA fixa a
+  semente (`seed` da configuração no pipeline). Existe desde a 1.0.0; modelos já salvos continuam válidos, mas só
+  os retreinados são reproduzíveis.
+
+### Resíduo Q sem espaço de resíduo (2026-12-27)
+
+- Com tantas componentes quanto variáveis (poucas variáveis, como no perfil multielementar) o Q é zero por
+  construção, mas saía como erro de arredondamento e pesava na decisão dentro/fora do domínio e nos alertas de Q.
+  Agora vale zero e o domínio decide só pelo T². Existe desde a 1.0.0; **retreine** os modelos nessa situação.
+
+### Código de amostra deixa de ser lido como adulterante (2026-12-27)
+
+- Código de grupo como `A000`, `S001` ou `lote-A12` (CSV ou arquivo de grupos) era lido como código de adulterante. O
+  modelo ganhava uma identificação falsa, que podia sair como **validada** e dar "adulterante A" e teor a amostra pura.
+  Existe desde a 1.0.0. Arquivos `.dx` com `##TITLE` no padrão não são afetados. **Retreine** os modelos treinados com
+  códigos assim. Sem perfil que declare os códigos, o adulterante só é reconhecido em `prefixo-A1.05` (duas casas).
+
+## Não publicado (depois da 1.0.1)
+
+### Teor de amostra nova na predição (2026-12-27)
+
+Nenhum número de treino ou validação muda; a predição passa a dar um número onde antes não dava.
+- `3.3 Predição em lote`: modelos de quantificação sem identificação de adulterante passam a estimar o teor
+  pelo modelo da classe prevista, com o risco de classe errada exposto (`classe_errada_no_treino`,
+  `teor_se_outra_classe`, `teor_alerta`). Com identificação, o fluxo cego continua igual, inclusive o bloqueio.
+- A tela aceita uma pasta de `.dx` e, quando há a resposta certa, mostra o erro do teor separado por classe certa e
+  errada.
+- O pacote do modelo passa a guardar a faixa de teor calibrada e o erro de classe da validação cruzada. **Modelos
+  salvos antes precisam ser retreinados** para ter essas duas informações.
+
+### Menu do terminal: acesso, perfis e clareza (2026-12-27)
+
+Nenhum número calculado muda.
+- Menu principal: em modo imagem, EEM, GC-MS, multielementar e HSI, o programa deixava de reconhecer os dados já
+  apontados e pedia para apontá-los de novo. A barra de status e o "Próximo passo" agora seguem o modo de entrada.
+- Cabeçalho e resumo da execução não chamam mais de "FT-NIR" dados de fotos, cromatografia, fluorescência, ICP ou
+  tabela sem técnica declarada.
+- `1.2 Perfis prontos`: cada rigor redefine as mesmas opções (antes "padrão" depois de "máximo" mantinha PDF e o
+  protocolo de robustez); o programa avisa quando o modo de entrada continua em "imagem"; novos objetivos que
+  abrem a tela própria (transferir, par, ANOVA, lotes, hiperespectral, técnicas especiais).
+- `3.3 Predição em lote`: o texto da tela passa a dizer o que ela de fato pede (ver a seção acima).
+- Painel de execução: etapas em português na sessão em português e sem "10/3 planejadas".
+- Manual: a tabela de telas usava as teclas antigas (letras).
+
+### Mensagens em ingles (2026-12-28)
+- Erros, avisos, mensagens de execucao e a ajuda de `monitorar`, `transferir` e `relatorio` que so' existiam em
+  portugues saem em ingles quando a interface esta' em ingles (nos comandos, no painel e no menu). O texto em
+  portugues e o calculo nao mudaram. Telas web ficaram de fora.
+
+### Referencias que faltavam no Sobre (2026-12-28)
+- Sobre 6.3 passa a citar PCA, HCA (Ward), algoritmo genetico, os modelos de comparacao (Random Forest,
+  Gradient Boosting, XGBoost, Ridge, Lasso, Elastic Net), Kubelka-Munk e o dominio de aplicabilidade.
+- Correcao de atribuicao: o limite de Q-residuos e' g.chi2(h) por momentos (Box, 1954; Nomikos e MacGregor,
+  1995). O manual o atribuia a Jackson-Mudholkar, cuja formula e' outra. O calculo nao mudou.
+- As referencias novas foram conferidas por busca web; falta rodar `scripts/verificar_citacoes.py` onde o
+  Crossref for acessivel.
+
+### Textos de telas apontados em uso (2026-12-28)
+- Fim da rodada: a pre-interpretacao diz quantos itens ficaram so no arquivo (antes cortava no oitavo sem avisar);
+  "nenhum problema" das regras do assistente nao aparece mais como aprovacao logo antes das ressalvas; RPD que
+  nao vem do teste deixa de ser marcado como bom quando o erro no teste passa do dobro da validacao cruzada.
+
+- O pre-voo nao avisa mais sobre opcoes `icp_*` que ninguem escolheu: um campo opcional vazio era lido como alterado depois de salvar e carregar a configuracao.
+- Um erro que o proprio programa explica (por exemplo eixo repetido no CSV) nao termina mais em "Erro sem codigo conhecido".
+- O manual completo tem versao em ingles, usada quando a interface esta em ingles (`guaraci manual`).
+
+### Telas explicam cada campo ao editar (2026-12-28)
+
+Nenhum número calculado muda.
+- Editar um campo de configuração ou de formulário mostra o que é, o valor atual, como mudar, o efeito e o
+  significado das palavras usadas; listas explicam cada opção.
+- Campos de nome de coluna listam as colunas da sua tabela, com exemplos, e aceitam o número.
+- 12 campos de formulário sem explicação ganharam uma; textos de grupo, classe e unidade de agrupamento reescritos.
+- Assistente de confiança: primeiro quantos itens há em cada nível e o que o nível quer dizer ("validado: 0"
+  aparece), depois os itens do nível.
+- `6.2 Ajuda`: campos separados por tela, em vez de uma lista única, com busca por palavra.
+- Documentos (`6.2`, opção 0): abrem em resumo curto; o texto inteiro só se pedido, com o caminho do arquivo local.
+- Interface em inglês: exemplos dos formulários e dois nomes de pasta que saíam em português.
+- Limitações, segurança, suporte, privacidade e termos ganharam versão em inglês (`docs/usuario/en/`). O manual ganhou a versão em inglês depois.
+
 ## v1.0.1 — 2026-12-28
 
 Primeira versão com etiqueta nunca movida e a primeira pensada para Release com DOI e para o PyPI (`guaraci-lab`).
@@ -62,6 +258,12 @@ Presentes também na 1.0.0.
 - HPLC de fabricante com vários canais passa a dizer qual arquivo e canal leu; EEM passa a avisar linhas descartadas.
 - A ficha anti-vazamento dizia "uma leitura por unidade" quando não havia chave de amostra física.
 - Ajuda dos modos `rmn`, `hplc` e `gcms` deixava de dizer que JCAMP é o modo `dx` e tabela é o modo `csv`.
+
+### Eixo fora de ordem e aviso trocado do DD-SIMCA (2026-12-27)
+
+- Tabela com as colunas do eixo embaralhadas era aceita; a auditoria de delineamento passa a apontar (crítico quando
+  há Savitzky-Golay).
+- No nível N1, `modo_ddsimca` deixa de mandar ligar `ddsimca: true` (o N1 não usa DD-SIMCA).
 
 ### Sinal bruto conferido na predição e no treino (2026-12-27)
 
@@ -364,6 +566,30 @@ Da pesquisa de interface de 2026-12-26 (nível 2). MANUAL §6, §6.1c e §6.1d.
   (`importadores_proprietarios.py`, `leitores_avancados.py`, `config_io.py`): manifesto regenerado.
 
 ### Rótulos de figura e de relatório (2026-12-09)
+
+## Não lançado — métodos novos como opção de biblioteca (v1.1, 2026-12-26)
+
+Seis módulos novos, **fora do pipeline, do CLI e da interface**: nenhum resultado padrão muda e o núcleo congelado não foi
+tocado. Cada um foi conferido contra uma implementação de referência independente; onde não há, o texto diz. Detalhes,
+números e limites em `docs/cientifico/metodo_*.md` e em `limitacoes.md` §9.
+- **`conformal_adaptativo`**: predição conformal com escore normalizado (intervalo por amostra `ŷ ± q·(σ+β)`), Mondrian
+  por faixa de `ŷ` e por classe (LAC) e CV+/jackknife+ com dobras agrupadas. O escore do grupo é o máximo das réplicas e o
+  `n` da garantia é o número de grupos. Sem grupos, idêntico ao crepes 0.9.1 e ao MAPIE 1.6.0; com grupos, só simulação.
+- **`comparar_preproc_aninhado`**: compara os 8 pré-processamentos para PLS (regressão) e PLS-DA com validação cruzada
+  aninhada e agrupada; a tabela não aninhada sai à parte, rotulada como otimista. Mesmas escolhas e predições
+  (< 1e-10) que `GridSearchCV` + `cross_validate` do scikit-learn.
+- **`pls_local`**: PLS local kNN-LWPLSR (Lesnoff, Metz & Roger 2020) com escolha de (k, n_VL) por CV agrupada.
+  Igual ao `rchemo::lwplsr` 0.1-4 (diferença máxima ~1e-12 em 9 conjuntos).
+- **`opls_regressao`**: OPLS para regressão (Trygg & Wold 2002), RPD e RPIQ, e número de VL por parcimônia (regra de um
+  desvio, aleatorização de van der Voet, critério de Wold). Conferido contra pyopls e contra o pacote R pls 2.8.3
+  (`plsr`, `selectNcomp`).
+- **`metodos_opcionais`**: envoltórios de pybaselines (linha de base), ikpls (CV exata de PLS ~40x mais rápida, conferida
+  contra o scikit-learn) e diPLSlib (transferência de calibração sem amostras-padrão; sem referência independente).
+  Os pacotes não entram em nenhum extra do `pyproject.toml` ainda.
+- **`sopls`**: SO-PLS para dois ou mais blocos, com CV agrupada sobre a grade de VLs e tabela do gráfico de Måge.
+  Igual ao pacote R multiblock 0.8.11 (diferença máxima 6e-14).
+
+## Não lançado — rótulos de figura e de relatório (2026-12-09)
 
 Só texto; nenhum número muda. Achado ao conferir as figuras de um trabalho acadêmico contra o programa.
 - **"Teste externo" / "holdout externo" viram "teste" / "holdout"** em figuras, relatórios, console, ajuda e README. O

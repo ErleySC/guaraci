@@ -73,6 +73,9 @@ __all__ = [
     "quantify_sample",
     "predict_blind",
     "anexar_colunas_fluxo_cego",
+    "carregar_pasta_predicao",
+    "quantificar_por_classe",
+    "resumir_erro_herdado",
 ]
 
 
@@ -524,6 +527,69 @@ def load_prediction_csv(caminho_ou_buffer) -> Tuple[np.ndarray, np.ndarray, pd.D
     return X, wn, meta_df
 
 
+_EXTENSOES_FOTO = (".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff")
+
+
+def load_prediction_photos(pkg: Dict, caminho: str, *, ingles: bool = False
+                           ) -> Tuple[np.ndarray, np.ndarray, pd.DataFrame]:
+    """Fotos novas (um arquivo ou uma pasta, com subpastas) para um modelo do modo imagem.
+
+    Aplica o MESMO recorte, cartao de referencia e segmentacao gravados no modelo e devolve
+    (X, eixo, metadados), como `load_prediction_csv`. Foto ilegivel interrompe com o nome dela
+    (nunca e' pulada em silencio); problema de cartao ou segmentacao vai na coluna de aviso."""
+    from guaraci.dados_imagem import _NOMES_FEATURES_COR, _NOMES_FEATURES_TEXTURA, extrair_features_foto, load_image_file
+    from guaraci.dados_imagem import fotos_em_formato_nao_lido
+
+    def t(pt: str, en: str) -> str:
+        return en if ingles else pt
+
+    params = pkg.get("imagem")
+    if not params:
+        raise ValueError(t("Este modelo nao foi treinado com fotos: informe um CSV de espectros.",
+                           "This model was not trained on photos: give a spectra CSV."))
+    if os.path.isdir(caminho):
+        arquivos = sorted(os.path.join(d, a) for d, _s, nomes in os.walk(caminho) for a in nomes
+                          if a.lower().endswith(_EXTENSOES_FOTO))
+        fora = fotos_em_formato_nao_lido(caminho)
+        if fora:
+            raise ValueError(t(f"{len(fora)} foto(s) em formato nao lido (ex.: {fora[0]}): converta para JPG ou PNG.",
+                               f"{len(fora)} photo(s) in an unsupported format (e.g. {fora[0]}): convert to JPG or PNG."))
+    else:
+        arquivos = [caminho] if os.path.isfile(caminho) else []
+    if not arquivos:
+        raise ValueError(t(f"Nenhuma foto ({', '.join(_EXTENSOES_FOTO)}) em '{caminho}'.",
+                           f"No photo ({', '.join(_EXTENSOES_FOTO)}) in '{caminho}'."))
+    nomes_features = list(_NOMES_FEATURES_COR)
+    if params.get("incluir_textura"):
+        nomes_features += list(_NOMES_FEATURES_TEXTURA)
+    linhas, avisos = [], []
+    for arq in arquivos:
+        try:
+            feats, info = extrair_features_foto(load_image_file(arq), **params)
+            linhas.append([feats[n] for n in nomes_features])
+        except KeyError as e:
+            raise ValueError(t("O modelo usa textura: instale scikit-image.",
+                               "The model uses texture: install scikit-image.")) from e
+        except (OSError, ValueError) as e:
+            raise ValueError(f"{os.path.basename(arq)}: {e}") from e
+        av = []
+        if "motivo" in info.get("segmentacao", {}):
+            av.append(t("objeto nao separado do fundo: foto inteira usada",
+                        "object not separated from background: whole photo used"))
+        ref = info.get("referencia", {})
+        if ref.get("saturado"):
+            av.append(t("cartao estourado: luz nao corrigida", "reference card clipped: light not corrected"))
+        if ref.get("cv", 0.0) > 0.15:
+            av.append(t("cartao nao uniforme (sombra, reflexo ou fora do lugar)",
+                        "reference card not uniform (shadow, glare or out of place)"))
+        avisos.append("; ".join(av))
+    X = np.array(linhas, dtype=float)
+    meta = pd.DataFrame({t("arquivo", "file"): [os.path.relpath(a, caminho) if os.path.isdir(caminho)
+                                                else os.path.basename(a) for a in arquivos],
+                         t("aviso_foto", "photo_warning"): avisos})
+    return X, np.arange(X.shape[1], dtype=float), meta
+
+
 def anexar_metadados(meta_df: pd.DataFrame, df_res: pd.DataFrame) -> pd.DataFrame:
     """Coloca as colunas nao espectrais do CSV do usuario (ex.: `amostra`) na
     frente do resultado. Coluna do usuario com o MESMO nome de uma coluna do
@@ -971,6 +1037,11 @@ def quantify_sample(pkg: Dict[str, Any], X_interp_amostra: np.ndarray,
             especie_usada=especie,
             motivo_bloqueio="sem_modelo_de_regressao_para_especie")
 
+    return _aplicar_modelo_da_classe(info, especie, X_interp_amostra)
+
+
+def _aplicar_modelo_da_classe(info: Dict[str, Any], especie: str, X_interp_amostra: np.ndarray) -> QuantificationResult:
+    """Teor de UMA amostra pelo modelo de regressao de `especie`, com faixa LOD/LOQ e intervalo conforme quando o pacote os traz."""
     X = np.asarray(X_interp_amostra, dtype=float).reshape(1, -1)
     pred = np.asarray(info["pipeline"].predict(X)).flatten()
     teor = float(pred[0])
@@ -1125,3 +1196,161 @@ def anexar_colunas_fluxo_cego(df_res: pd.DataFrame,
         r.quantificacao.motivo_bloqueio for r in resultados_cego]
     df_res["alpha_total"] = [r.alpha_total for r in resultados_cego]
     return df_res
+
+
+# =========================================================================
+#  Teor de amostra nova em modelo SEM ensemble de identificacao: a classe
+#  prevista pelo PLS-DA escolhe o modelo de teor, e o erro dela vai junto.
+# =========================================================================
+
+def carregar_pasta_predicao(pasta: str) -> Tuple[List[Tuple[np.ndarray, np.ndarray, pd.DataFrame]], List[Tuple[str, str]]]:
+    """Le os espectros de uma PASTA (.dx; na falta, .spectrum/.txt/.csv) para predicao. Devolve (lotes, ignorados).
+
+    Cada lote e' `(X, wavenumbers, metadados)` de arquivos com o MESMO eixo: nada e' reamostrado aqui, a conferencia de
+    cobertura do eixo fica com `predict_samples`. `metadados` traz a coluna `arquivo` e, quando houver referencia,
+    `classe_referencia` (##TITLE no padrao do Guaraci, senao o nome da subpasta) e `teor_referencia` (so' do ##TITLE).
+    Arquivo ilegivel entra em `ignorados` com o motivo, nunca some em silencio."""
+    from guaraci import dados_io as _dio
+    subpastas = _dio._detectar_subpastas_classe(pasta)  # noqa: SLF001 -- mesma regra de pastas do treino
+    arquivos = [(a, "") for a in _dio._listar_arquivos_espectro(pasta)[0]]  # noqa: SLF001
+    for sp in subpastas:
+        arquivos += [(a, os.path.basename(sp)) for a in _dio._listar_arquivos_espectro(sp)[0]]  # noqa: SLF001
+    if not arquivos:
+        raise ValueError(f"Nenhum espectro (.dx, .spectrum, .txt, .csv) na pasta: {pasta}")
+
+    _dio._conferir_unidades_dx([a for a, _ in arquivos if a.lower().endswith(".dx")])  # noqa: SLF001 -- como no treino
+    grupos: Dict[bytes, List[Tuple[np.ndarray, np.ndarray, Dict[str, Any]]]] = {}
+    ignorados: List[Tuple[str, str]] = []
+    for caminho, subpasta in arquivos:
+        nome = os.path.relpath(caminho, pasta)
+        e_dx = caminho.lower().endswith(".dx")
+        try:
+            x, y = (_dio.parse_dx if e_dx else _dio.parse_spectrum)(caminho)
+            x, y = np.asarray(x, dtype=float), np.asarray(y, dtype=float)
+            if x.size < 2 or x.size != y.size:
+                raise ValueError("nenhum ponto de dados lido")
+            if not (np.isfinite(x).all() and np.isfinite(y).all()):
+                raise ValueError("valor vazio ou infinito no espectro")
+        except Exception as e:  # noqa: BLE001 -- arquivo externo: um ruim nao derruba a pasta; vai para `ignorados`
+            ignorados.append((nome, str(e)))
+            continue
+        meta: Dict[str, Any] = {"arquivo": nome, "classe_referencia": subpasta or None, "teor_referencia": None}
+        titulo = _dio.extract_dx_title(caminho) if e_dx else None
+        lido = _dio.parse_title(titulo) if titulo else None
+        if lido is not None:
+            meta["classe_referencia"] = lido["especie"]
+            meta["teor_referencia"] = 0.0 if lido["puro"] else lido["teor"]
+        grupos.setdefault(x.tobytes(), []).append((x, y, meta))
+    if not grupos:
+        raise ValueError(f"Nenhum arquivo da pasta pode ser lido ({len(ignorados)} com erro; primeiro: "
+                         f"{ignorados[0][0]}: {ignorados[0][1]})")
+    lotes = [(np.vstack([y for _, y, _ in g]), g[0][0], pd.DataFrame([m for _, _, m in g])) for g in grupos.values()]
+    return lotes, ignorados
+
+
+def quantificar_por_classe(pkg: Dict[str, Any], X_new_raw: np.ndarray, wn_new: np.ndarray,
+                           df: pd.DataFrame) -> pd.DataFrame:
+    """Acrescenta o teor estimado ao resultado de `predict_samples`, pelo modelo de teor da classe PREVISTA.
+
+    A classe nao e' verificada: se ela estiver errada, o teor sai do modelo errado. Por isso cada linha leva tambem
+    `classe_errada_no_treino` (quantas vezes a validacao cruzada errou ao dizer essa classe), `teor_se_outra_classe`
+    (o que os outros modelos de teor diriam) e `teor_alerta`, que NAO detecta por si a classe errada. `rmsep_da_classe` e' o erro
+    medido na validacao do treino SUPONDO a classe certa; ele nao inclui o erro de classificacao. Espectro saturado ou
+    com sinal bruto fora do treino nao recebe teor. Sem `regressao_por_especie` no pacote, ou com ensemble de
+    identificacao (fluxo cego), `df` volta igual."""
+    modelos = pkg.get("regressao_por_especie") or {}
+    if not modelos or pkg.get("identification_ensemble"):
+        return df   # com ensemble vale o portao do fluxo cego (D4), validado ou nao: nada e' preenchido por fora
+    from guaraci.conversao_sinal import converter_pelo_pacote
+    X = _interpolate_to_reference(pkg, converter_pelo_pacote(pkg, X_new_raw, wn_new), wn_new)
+    n_classes = len(pkg["label_binarizer"].classes_)
+    linhas: List[Dict[str, Any]] = []
+    for i in range(X.shape[0]):
+        linha = df.iloc[i]
+        especie = str(linha["classe_pred"])
+        info = modelos.get(especie)
+        bloqueio = None
+        if bool(linha.get("saturado", False)):
+            bloqueio = "espectro_saturado"
+        elif linha.get("sinal_fora_do_treino", ""):
+            bloqueio = "sinal_fora_do_treino"
+        elif info is None:
+            bloqueio = "sem_modelo_de_regressao_para_especie"
+        q = (QuantificationResult(especie_usada=especie, motivo_bloqueio=bloqueio) if bloqueio
+             else _aplicar_modelo_da_classe(info, especie, X[i]))
+
+        alertas: List[str] = []
+        outras = ""
+        if q.teor_estimado is not None:
+            conjunto = str(linha.get("classes_plausiveis", "NAO_VALIDADO"))
+            if n_classes > 1 and conjunto != "NAO_VALIDADO" and conjunto != especie:
+                alertas.append(f"classe_incerta (plausiveis: {conjunto or 'nenhuma'})")
+            if not bool(linha.get("aceito", True)):
+                alertas.append("fora_do_ajuste_do_classificador")
+            if not bool(linha.get("AD_dentro_dominio", True)):
+                alertas.append("fora_do_dominio_de_aplicabilidade")
+            tmin, tmax, folga = info.get("teor_min"), info.get("teor_max"), info.get("rmsep")
+            if tmin is not None and tmax is not None:
+                folga = float(folga) if folga is not None and np.isfinite(folga) else 0.0
+                if not tmin - folga <= q.teor_estimado <= tmax + folga:
+                    alertas.append(f"teor_fora_da_faixa_calibrada ({tmin:.3g} a {tmax:.3g})".replace(".", ","))
+            outras = "; ".join(
+                f"{c}: {np.asarray(m['pipeline'].predict(X[i:i + 1])).ravel()[0]:.3g}".replace(".", ",")
+                for c, m in sorted(modelos.items()) if c != especie)
+        linhas.append({
+            "teor_estimado": q.teor_estimado,
+            "teor_classe_usada": especie,
+            "classe_errada_no_treino": _texto_erro_de_classe(pkg, especie) if n_classes > 1 else "",
+            "teor_alerta": " | ".join(alertas),
+            "teor_se_outra_classe": outras,
+            "rmsep_da_classe": None if q.teor_estimado is None else info.get("rmsep"),
+            "faixa_decisao": q.faixa_decisao,
+            "lod": q.lod,
+            "loq": q.loq,
+            "intervalo_baixo": q.intervalo_baixo,
+            "intervalo_alto": q.intervalo_alto,
+            "quantificacao_motivo_bloqueio": q.motivo_bloqueio,
+        })
+    novas = pd.DataFrame(linhas, index=df.index)
+    for col in ("teor_estimado", "rmsep_da_classe", "lod", "loq", "intervalo_baixo", "intervalo_alto"):
+        novas[col] = pd.to_numeric(novas[col])
+    return pd.concat([df, novas], axis=1)
+
+
+def _texto_erro_de_classe(pkg: Dict[str, Any], especie: str) -> str:
+    """"3 de 80" = dos espectros que o treino (validacao cruzada) pos em `especie`, quantos eram de outra classe."""
+    e = (pkg.get("erro_de_classe_no_treino") or {}).get(especie)
+    return f"{e['n_errada']} de {e['n']}" if e and e["n"] else ""
+
+
+def resumir_erro_herdado(df: pd.DataFrame, classe_referencia=None, teor_referencia=None) -> Optional[Dict[str, Any]]:
+    """Quando os arquivos novos trazem a resposta certa: quanto a classe errou e o que isso fez com o teor.
+
+    Devolve contagens de classe (`n_classe`, `n_classe_errada`) e o RMSE do teor no total e separado por classe certa
+    x errada (`rmse`, `rmse_classe_certa`, `rmse_classe_errada`, com os `n_` de cada). None sem nenhuma referencia."""
+    if "classe_pred" not in df.columns:
+        return None
+    n = len(df)
+    vazio = pd.Series([None] * n, index=df.index, dtype=object)
+    classe = vazio if classe_referencia is None else pd.Series(list(classe_referencia), index=df.index, dtype=object)
+    teor = pd.to_numeric(vazio if teor_referencia is None else
+                         pd.Series(list(teor_referencia), index=df.index).map(
+                             lambda v: str(v).strip().replace(",", ".") if isinstance(v, str) else v), errors="coerce")
+    tem_classe = classe.notna() & (classe.astype(str).str.strip() != "")
+    certa = classe.astype(str).str.strip() == df["classe_pred"].astype(str)
+    estimado = df["teor_estimado"] if "teor_estimado" in df.columns else pd.Series(np.nan, index=df.index)
+    tem_teor = teor.notna() & estimado.notna()
+    if not tem_classe.any() and not tem_teor.any():
+        return None
+
+    def _rmse(m: pd.Series) -> Tuple[int, Optional[float]]:
+        k = int(m.sum())
+        return k, (float(np.sqrt(np.mean((estimado[m].astype(float) - teor[m]) ** 2))) if k else None)
+
+    out: Dict[str, Any] = {"n_classe": int(tem_classe.sum()), "n_classe_errada": int((tem_classe & ~certa).sum())}
+    for chave, mascara in (("", tem_teor), ("_classe_certa", tem_teor & tem_classe & certa),
+                           ("_classe_errada", tem_teor & tem_classe & ~certa)):
+        out["n_teor" + chave], out["rmse" + chave] = _rmse(mascara)
+    return out
+
+

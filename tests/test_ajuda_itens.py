@@ -66,7 +66,7 @@ def test_rigor_maximo_so_liga_o_protocolo_de_robustez_na_quantificacao():
 def test_nenhum_perfil_pronto_deixa_opcao_sem_efeito():
     from guaraci import contexto as cx
     for o in cat.PERFIS_OBJETIVO:
-        if cat.PERFIS_OBJETIVO[o].get("comando"):
+        if cat.PERFIS_OBJETIVO[o].get("tela"):
             continue
         for r in cat.PERFIS_RIGOR:
             c = g.Config()

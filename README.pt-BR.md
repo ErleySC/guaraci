@@ -78,7 +78,7 @@ inteiro (auditoria do delineamento, validação agrupada, holdout, relatório) s
 - Acompanhar deriva de um processo ou instrumento
 - Analisar fotos ou cubos hiperespectrais
 
-**Cenários sintéticos prontos** (`guaraci exemplo <cenário>`): `explorar`, `classificar`, `quantificar`, `multielementar`, `comparar`, `imagem`, `hsi`, `transferir`, `monitorar`, `pares`, `fluorescencia_eem`, `cromatograma_gcms`, `vip`.
+**Cenários sintéticos prontos** (`guaraci exemplo <cenário>`): `explorar`, `classificar`, `quantificar`, `multielementar`, `comparar`, `imagem`, `hsi`, `transferir`, `monitorar`, `pares`, `curva`, `fluorescencia_eem`, `cromatograma_gcms`, `vip`.
 <!-- guaraci:tecnicas:fim -->
 
 Estar nesta lista quer dizer que a técnica tem uma entrada no catálogo de técnicas (`tecnica_analitica: raman` no
@@ -117,15 +117,19 @@ opção que você precisa saber ligar.
 - **Modo cego (padrão):** uma amostra desconhecida é classificada e depois quantificada *a partir da classe prevista* — nunca da verdadeira — com identificação de conjunto aberto calibrada por conformal, que reporta uma garantia de cobertura em vez de um rótulo nu.
 - **Conjuntos de predição conformal** para classificação e regressão; `NÃO VALIDADO` em vez de um conjunto inventado quando o holdout não tem grupos independentes.
 - **Transferência de calibração** (DS, PDS) e **seleção do conjunto de calibração** (Kennard-Stone, Duplex, SPXY).
+- **Calibração univariada** (`guaraci curva`): padrão externo ou adição de padrão, intervalo de confiança por amostra, LOD, LOQ e teste de falta de ajuste.
 - **Monitoramento de processo** (`guaraci monitorar`): PCA com limites T²/Q e sentinela de deriva entre lotes.
 - **Planejamento experimental:** tamanho de amostra, plano de sessões com ordem de leitura aleatorizada e auditoria do delineamento que sinaliza confundimento classe/sessão.
 - **Multivias e cromatografia:** PARAFAC para matrizes de excitação-emissão, MCR-ALS, alinhamento de retenção (COW).
 - **Fusão multibloco** (prova de conceito, com guarda contra blocos desalinhados) e **análise de perfil de elementos** (censura, padrão interno, QC).
 - **Imagens e cubos hiperespectrais:** estatísticas de cor por foto e classificação HSI por pixel com agregação por objeto. Ambos declaram qual garantia de agrupamento os dados sustentam.
-- **Leitores de instrumento** (OPUS, SPC, PerkinElmer `.sp`, Thermo OMNIC `.spa`, espectros processados de RMN Bruker, cromatogramas Agilent/Waters, ANDI-MS, arquivos de excitação-emissão) convertem um arquivo de instrumento no mesmo par `(X, Y)` que o pipeline consome. A suíte pública usa arquivos gravados pelo próprio projeto (para OPUS e Agilent/Waters a biblioteca de leitura é substituída por um dublê); arquivo real de instrumento só foi lido para alguns formatos. Veja [O que já rodou com dado real](#o-que-já-rodou-com-dado-real).
+- **Leitores de instrumento** (OPUS, SPC, PerkinElmer `.sp`, Thermo OMNIC `.spa`, espectros processados de RMN Bruker, cromatogramas Agilent/Waters, ANDI-MS, arquivos de excitação-emissão) convertem um arquivo de instrumento no mesmo par `(X, Y)` que o pipeline consome. A suíte pública usa só arquivos gerados a partir da especificação do formato; arquivo real de instrumento só foi lido para alguns formatos. Veja [O que já rodou com dado real](#o-que-já-rodou-com-dado-real).
+- **Exportação em JCAMP-DX** (`guaraci jcamp`): uma pasta de arquivos OPUS, SPC, `.sp` ou `.spa` vira arquivos JCAMP-DX 4.24, sem perda, para depósito em repositório de dados.
 - **Exportação portátil de modelo** (JSON, sem pickle) para os presets suportados.
 
 ## Instalação
+
+**Requisitos:** 4 GB de RAM, 2 núcleos e 2 GB de disco livre bastam para conjuntos típicos ([números medidos](docs/usuario/instalacao.md#requisitos-mínimos)).
 
 Leva cerca de 10 minutos, precisa de internet só nesta etapa e **não exige saber programar**. Escolha o seu sistema e siga na ordem. Em qualquer um deles, cole **uma linha por vez** e espere terminar antes da próxima.
 
@@ -138,8 +142,7 @@ Leva cerca de 10 minutos, precisa de internet só nesta etapa e **não exige sab
    ```powershell
    py -m venv .venv
    .venv\Scripts\Activate.ps1
-   pip install ".[web,reports]"
-   python -m guaraci doctor --instalar
+   pip install ".[reports]"
    python -m guaraci demo
    ```
 
@@ -154,8 +157,7 @@ Se o PowerShell reclamar de "execução de scripts desabilitada", rode `Set-Exec
    ```bash
    python3 -m venv .venv
    source .venv/bin/activate
-   pip install ".[web,reports]"
-   python -m guaraci doctor --instalar
+   pip install ".[reports]"
    python -m guaraci demo
    ```
 
@@ -169,8 +171,7 @@ sudo apt install python3 python3-venv unzip
 unzip guaraci-master.zip && cd guaraci-master      # o ZIP baixado em Code → Download ZIP
 python3 -m venv .venv
 source .venv/bin/activate
-pip install ".[web,reports]"
-python -m guaraci doctor --instalar
+pip install ".[reports]"
 python -m guaraci demo
 ```
 
@@ -179,15 +180,17 @@ Em outras distribuições, instale o pacote equivalente de `python3-venv`.
 No Ubuntu, no Debian e no Linux Mint, um `pip install` fora do ambiente falha com `externally-managed-environment`
 (PEP 668): ative o `.venv` antes, como acima, e nunca use `sudo pip` nem `--break-system-packages`. Para instalar como
 aplicativo, sem ambiente para ativar: `sudo apt install pipx && pipx ensurepath` e depois, dentro da pasta,
-`pipx install ".[all]"`. Nos dois casos, `./iniciar_guaraci.sh` abre o menu (`./iniciar_guaraci.sh web` abre o app no
+`pipx install ".[reports]"`. Nos dois casos, `./iniciar_guaraci.sh` abre o menu (`./iniciar_guaraci.sh web` abre o app no
 navegador) sem ativar nada.
 
 ### Depois de instalar
 
+A instalação padrão deixa a interface web de fora, o que reduz o tamanho quase à metade (cerca de 380 MB em disco em vez de 690 MB, medido em Linux). Para incluí-la: `pip install ".[web]"`.
+
 Em cada nova sessão do terminal, abra a pasta do GUARACI, ative o ambiente de novo (`.venv\Scripts\Activate.ps1` no Windows, `source .venv/bin/activate` no Mac e Linux) e use:
 
 ```bash
-python -m guaraci web    # interface no navegador
+python -m guaraci web    # interface no navegador (exige ".[web]")
 python -m guaraci        # menu no terminal
 ```
 
@@ -199,7 +202,7 @@ python -m guaraci        # menu no terminal
 
 ### Extras opcionais e desenvolvimento
 
-O comando `python -m guaraci doctor --instalar` acima já instala o que falta (navegador, relatórios e os leitores de instrumento disponíveis para o seu Python), depois da sua confirmação. Sem um extra o programa roda, mas o formato correspondente não abre: a tela [2.4] marca o formato com `(extra: pip install ...)`, e `guaraci doctor` e `guaraci checar` listam o que falta. Leitores avulsos: `opus`, `spc`, `rmn`, `hplc`; análises: `multiway` (PARAFAC), `imagem`, `robusto` (PCV do DD-SIMCA). Fica de fora o `benchmark` (`xgboost` e `shap`, grandes): `pip install ".[benchmark]"` (no Mac, antes: `brew install libomp`). `pip install ".[all]"` instala tudo menos o `benchmark`, e no 3.14 termina **sem** o leitor de HPLC/GC, sem avisar.
+Se quiser, `python -m guaraci doctor --instalar` instala os relatórios e todos os leitores de instrumento disponíveis para o seu Python, depois da sua confirmação (a interface web não; a instalação fica maior). Sem um extra o programa roda, mas o formato correspondente não abre: a tela [2.4] marca o formato com `(extra: pip install ...)`, e `guaraci doctor` e `guaraci checar` listam o que falta. Leitores avulsos: `opus`, `spc`, `rmn`, `hplc`; análises: `multiway` (PARAFAC), `imagem`, `robusto` (PCV do DD-SIMCA). Fica de fora o `benchmark` (`xgboost` e `shap`, grandes): `pip install ".[benchmark]"` (no Mac, antes: `brew install libomp`). `pip install ".[all]"` instala tudo menos o `benchmark`, e no 3.14 termina **sem** o leitor de HPLC/GC, sem avisar.
 
 Para desenvolver (a partir de um clone): `pip install -e ".[all]"`. O código mora no pacote `guaraci` em `src/`.
 
@@ -217,7 +220,7 @@ guaraci assistente "sua pergunta"   # resposta offline a partir do catálogo; `g
 guaraci --version # versão e o commit de onde ela veio
 ```
 
-Também: `anova`, `vip`, `monitorar`, `pares`, `transferir`, `relatorio` — cada um é descrito por `guaraci --help`.
+Também: `anova`, `vip`, `monitorar`, `curva`, `pares`, `transferir`, `relatorio` — cada um é descrito por `guaraci --help`.
 
 ## Uso (3 jeitos, sem editar código)
 
@@ -232,6 +235,10 @@ guaraci                                       # 1. interface de terminal (recome
 guaraci run config.yaml                       # 2. rodar direto do config.yaml
 guaraci web                                   # 3. aplicativo web (navegador, modo local)
 ```
+
+Um assistente de IA que fala MCP pode fazer os mesmos passos: `guaraci mcp --raiz PASTA` (extra `.[mcp]`) é um
+servidor só por stdio que confere e roda um `config.yaml`, lê os relatórios e prediz com o modelo JSON portátil,
+nunca com `.joblib`. Veja o MANUAL §5.11 e o [`SECURITY.md`](SECURITY.md).
 
 `guaraci web` abre o aplicativo em **modo local** (caminhos livres, modelos `.joblib`, ligado a 127.0.0.1). O `streamlit run app_quimiometria.py` puro sobe o **modo servidor** (só upload, pasta de sessão isolada, só modelo JSON portátil) — o padrão seguro para qualquer coisa alcançável por rede. Veja [`SECURITY.md`](SECURITY.md).
 

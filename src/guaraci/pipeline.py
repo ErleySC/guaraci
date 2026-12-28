@@ -1466,6 +1466,8 @@ def pls_regression_by_species(
             # pipeline -- `quantify_sample` so' recebe UMA amostra nova,
             # sem dado de calibracao, entao a margem precisa vir pronta.
             "conformal": _conformal_reg,
+            # Faixa de teor da calibracao: amostra nova com teor fora dela e' extrapolacao.
+            "teor_min": float(np.min(Yc)), "teor_max": float(np.max(Yc)),
         }
 
         # keep the RMSECV curve of the species with most samples (for panel a)
@@ -1863,7 +1865,8 @@ def pls_regressao_pooled(
         # `exportar` (dict do chamador) recebe o pipeline ajustado no formato de `regressao_por_especie`, para o
         # pacote de modelo poder quantificar amostra nova (antes o modelo unico so' gerava metricas).
         exportar.update({"pipeline": pipe_final, "n_lv": n_opt_reg, "rmsep": rmsep, "r2val": r2v,
-                         "lod": _fom_reg["lod"], "loq": _fom_reg["loq"]})
+                         "lod": _fom_reg["lod"], "loq": _fom_reg["loq"],
+                         "teor_min": float(np.min(Yc)), "teor_max": float(np.max(Yc))})
     return resultado_pooled
 
 
@@ -2433,6 +2436,14 @@ def _quant_treina_com_classe_verdadeira(cfg: "Config", modo_rotulo: str) -> bool
     return escolha == "verdadeiro" and modo_rotulo == "cego"
 
 
+def _erro_de_classe_por_prevista(rotulos: np.ndarray, pred_lab: np.ndarray) -> Dict[str, Dict[str, int]]:
+    """Para cada classe PREVISTA na validacao cruzada: quantos espectros cairam nela (`n`) e quantos eram de outra
+    classe (`n_errada`). Vai no pacote do modelo: e' o risco de a amostra nova usar o modelo de teor errado."""
+    verdade, previsto = np.asarray(rotulos, dtype=str), np.asarray(pred_lab, dtype=str)
+    return {str(c): {"n": int(np.sum(previsto == c)), "n_errada": int(np.sum((previsto == c) & (verdade != c)))}
+            for c in np.unique(previsto)}
+
+
 def _avisar_roteamento_da_quantificacao(*, pasta_logs: str, rotulos: np.ndarray, pred_lab: np.ndarray,
                                         modo_rotulo: str, treino_verdadeiro: bool,
                                         reg_esp: Dict[str, Any]) -> None:
@@ -2624,6 +2635,8 @@ def _etapa_regressao_pls(*, X_holdout, X_raw, _G, _conc_holdout, cam_modelo, cfg
                             try:
                                 pacote_modelo["regressao_por_especie"] = (
                                     reg_esp["pipelines_especie"])
+                                pacote_modelo["erro_de_classe_no_treino"] = _erro_de_classe_por_prevista(
+                                    rotulos, pred_lab)
                                 joblib.dump(pacote_modelo, cam_modelo)
                                 save_manifest(cam_modelo, pacote_modelo)
                                 log.info(
@@ -5211,6 +5224,10 @@ def _executar_impl(cfg: Config):
             "com dataset real. A validacao so' e' agrupada por amostra fisica "
             "com subpasta por amostra ou amostras.csv (ver 'Grouping "
             "guarantee' abaixo); sem isso os relatorios sairao carimbados.")
+        from guaraci.dados_imagem import nota_de_captura
+        from guaraci.idioma_relatorio import idioma
+        log.warning("[IMAGEM] " + nota_de_captura(idioma(None) == "en",
+                                                    bool(getattr(cfg, "image_reference", ()))))
 
     # --- 0. Hardware probe + auto-ajuste preventivo -------------------------
     _hw = hardware_probe()

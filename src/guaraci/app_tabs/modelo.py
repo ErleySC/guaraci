@@ -83,7 +83,8 @@ def _rodar_worker(pq, cfg, logger: _LogThreadSafe, estado: Dict, lang: str = "EN
     try:
         with contextlib.redirect_stdout(logger), \
              contextlib.redirect_stderr(logger):
-            pq.executar(cfg)
+            from guaraci.procedencia import executar_registrando
+            executar_registrando(pq.executar, cfg)
             try:   # leitura preliminar ao lado do resumo (a tela Validacao mostra); falha so' nao grava
                 from guaraci.pre_interpretacao import gravar_pre_interpretacao
                 _pasta = str(getattr(cfg, "output_folder", "") or "")
