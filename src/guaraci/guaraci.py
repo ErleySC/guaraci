@@ -5335,7 +5335,9 @@ def _menu_prediction(cfg: Optional[Config] = None) -> None:
             # Bloco 9b (D6): com ensemble de identificacao, fluxo completo
             # Detectar -> Identificar -> Quantificar. Sem ele, o teor sai do
             # modelo da classe prevista, com o erro dela exposto.
-            partes, resultados_cego, refs_classe, refs_teor = [], [], [], []
+            partes, resultados_cego = [], []
+            refs_classe: list = []
+            refs_teor: list = []
             for X_new, wn_new, meta_df in lotes:
                 if pkg.get("identification_ensemble"):
                     df_lote, cego = _pred.predict_blind(pkg, X_new, wn_new)
