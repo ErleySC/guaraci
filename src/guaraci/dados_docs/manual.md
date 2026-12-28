@@ -1907,6 +1907,19 @@ funcionando) e o modo de entrada esconde as opções que não se aplicam a ele (
   Eixo uniforme sai em `##XYDATA=(X++(Y..Y))`, não uniforme em `##XYPOINTS`; NaN/Inf é recusado. Um arquivo que o
   leitor recusa (por exemplo um interferograma) é listado e os outros seguem; código 1 se algum falhou. Não
   sobrescreve sem `--sobrescrever`. Não escreve blocos, NTUPLES nem tabela de picos.
+- `guaraci mcp [--raiz PASTA]`: servidor MCP (Model Context Protocol) **só por stdio**, para um assistente de IA
+  que fala MCP (Claude Desktop, Claude Code e outros) usar o GUARACI na sua máquina. Precisa do extra
+  `pip install ".[mcp]"` (SDK oficial `mcp`, MIT). Quem inicia o comando é o cliente; no Claude Desktop, por exemplo,
+  em `claude_desktop_config.json`:
+  `{"mcpServers": {"guaraci": {"command": "guaraci", "args": ["mcp", "--raiz", "/caminho/da/pasta/de/trabalho"]}}}`.
+  Ferramentas: `checar_config` (pré-voo do `config.yaml`), `rodar_analise` (`guaraci run` com esse `config.yaml`,
+  num processo separado; devolve o fim do log, a pasta da execução e os relatórios), `listar` e `ler_arquivo`
+  (só texto, até 256 KB), `descrever_modelo` e `prever` (só o modelo portátil `*.portatil.json`). Limites de
+  propósito: não abre porta de rede; todo caminho fora de `--raiz` (padrão: a pasta onde o servidor iniciou) é
+  recusado, inclusive por link simbólico; os parâmetros da análise vêm só do `config.yaml`, que o assistente não
+  edita; **nunca abre `.joblib`/pickle** (carregar pickle executa código). O assistente não ganha nada que o terminal
+  não dê: um `config.yaml` com `pasta_saida` fora da raiz grava lá, como no `guaraci run`. Testado com o cliente
+  oficial do SDK numa sessão stdio real; nenhum cliente de terceiros foi testado.
 - `guaraci transferir --mestre M.csv --escravo E.csv --novos N.csv [--metodo pds|ds]`: transfere
   espectros do instrumento escravo para o espaço do mestre (amostras de transferência medidas nos
   dois); mostra o erro antes e depois. O `--alpha` (regularização do ridge) é escolhido por

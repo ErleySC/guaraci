@@ -15,10 +15,6 @@ Todo documento versionado aparece uma vez, no destino a que pertence (menos os `
 | [`MANUAL.md`](../../MANUAL.md) | Manual de uso: telas, comandos, técnicas, opções e limitações de cada uma. |
 | [`MANUAL.md`](../../MANUAL.md) | Manual de uso: telas, comandos, técnicas, opções e limitações de cada uma. |
 | [`README.md`](../../README.md) | Visão geral em inglês: o que é, instalação, primeiros passos e limitações. |
-| [`README.md`](../../README.md) | Visão geral em inglês: o que é, instalação, primeiros passos e limitações. |
-| [`README.md`](../../README.md) | Visão geral em inglês: o que é, instalação, primeiros passos e limitações. |
-| [`README.pt-BR.md`](../../README.pt-BR.md) | Versão completa em português do README. |
-| [`README.pt-BR.md`](../../README.pt-BR.md) | Versão completa em português do README. |
 | [`README.pt-BR.md`](../../README.pt-BR.md) | Versão completa em português do README. |
 | [`docs/index.md`](../index.md) | Página inicial do site de documentação. |
 
@@ -64,6 +60,8 @@ Todo documento versionado aparece uma vez, no destino a que pertence (menos os `
 | [`docs/api/selecao_variaveis.md`](../api/selecao_variaveis.md) | Referência da API: seleção de variáveis. |
 | [`docs/api/validacao_estatistica.md`](../api/validacao_estatistica.md) | Referência da API: validação estatística. |
 | [`docs/contribuir/arquitetura.md`](../contribuir/arquitetura.md) | Mapa dos módulos do pacote e de como se encaixam. |
+| [`docs/contribuir/compatibilidade_da_api.md`](../contribuir/compatibilidade_da_api.md) | Contrato da API pública e política de compatibilidade entre versões. |
+| [`docs/contribuir/compatibilidade_da_api.md`](../contribuir/compatibilidade_da_api.md) | Contrato da API pública e política de compatibilidade entre versões. |
 | [`docs/contribuir/compatibilidade_da_api.md`](../contribuir/compatibilidade_da_api.md) | Contrato da API pública e política de compatibilidade entre versões. |
 | [`docs/contribuir/publicar_release.md`](../contribuir/publicar_release.md) | Como sai uma versão: etiqueta, Release com DOI, TestPyPI/PyPI (guaraci-lab) e Software Heritage. |
 

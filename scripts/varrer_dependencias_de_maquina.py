@@ -33,6 +33,7 @@ CATEGORIAS: Dict[str, str] = {
 
 #: (arquivo de teste, categoria) -> (estado, motivo). `corrigido` = tinha dependencia real e foi trocada nesta rodada.
 DECISOES: Dict[Tuple[str, str], Tuple[str, str]] = {
+    ("tests/test_servidor_mcp.py", "ambiente"): ("legitimo", "repassa o PYTHONPATH ao processo filho do servidor MCP para ele importar este checkout, e fixa GUARACI_IDIOMA; nao le nada da maquina"),
     ("tests/test_simulador_espectral.py", "ambiente"): ("legitimo", "le e apaga (monkeypatch) GUARACI_SINTETICO_CENARIO para provar que o padrao do usuario e' 'nir' e que a suite fixa 'classico'; a variavel e' o proprio objeto do teste"),
     ("tests/test_hardware.py", "ram"): ("injetado", "psutil e' bloqueado ou substituido por uma memoria falsa; as fontes sem psutil (/proc/meminfo por caminho injetavel, sysconf, ctypes) sao trocadas por arquivo/funcao falsos; hardware.py le o ambiente por natureza e a chamada real so' confere as chaves"),
     ("tests/test_hardware.py", "cpu"): ("injetado", "o fallback sem psutil e' exercitado bloqueando o import; nenhum valor de CPU e' afirmado"),
