@@ -3589,7 +3589,8 @@ def _etapa_analise_exploratoria(*, X_raw, X_processed, preproc_full, cfg, conc, 
     supervisionadas, identificadores, resumo e model card. Sem PLS-DA, validacao cruzada, holdout ou modelo
     exportado."""
     log.info("\n[3/7] PCA")
-    pca = PCA(n_components=min(cfg.n_pcs_pca, X_processed.shape[1], X_processed.shape[0]))
+    pca = PCA(n_components=min(cfg.n_pcs_pca, X_processed.shape[1], X_processed.shape[0]),
+              random_state=cfg.seed)
     scores_pca = pca.fit_transform(X_processed)
     var_pca = pca.explained_variance_ratio_ * 100
     log.info(f"  PC1: {var_pca[0]:.2f}%  PC2: {var_pca[1]:.2f}%  acumulado(2): {sum(var_pca[:2]):.2f}%")
@@ -5303,7 +5304,7 @@ def _executar_impl(cfg: Config):
     # --- 5. PCA exploratoria -----------------------------------------------
     log.info("\n[3/7] PCA exploratoria")
     pca = PCA(n_components=min(cfg.n_pcs_pca, X_processed.shape[1],
-                                X_processed.shape[0]))
+                                X_processed.shape[0]), random_state=cfg.seed)
     scores_pca = pca.fit_transform(X_processed)
     var_pca = pca.explained_variance_ratio_ * 100
     log.info(f"  PC1: {var_pca[0]:.2f}%  PC2: {var_pca[1]:.2f}%  "
