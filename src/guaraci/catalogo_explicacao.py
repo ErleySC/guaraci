@@ -196,3 +196,35 @@ def texto_opcao(chave: str, valor: Any, lang: str = "PT") -> Optional[str]:
     """Efeito de uma opcao de lista num formulario, ou None."""
     t = OPCOES_FORMULARIO.get((chave, str(valor)))
     return t[1 if lang == "EN" else 0] if t else None
+
+
+# Exemplos dos formularios que tem palavras em portugues: a versao mostrada na interface em ingles.
+_EXEMPLOS_EN: Dict[str, str] = {
+    "(vazio = a pasta da tabela)": "(empty = the table's folder)",
+    "(vazio = a pasta da ultima tabela)": "(empty = the last table's folder)",
+    "(vazio = escolhida por validacao)": "(empty = chosen by validation)",
+    "3 (vazio = automatico)": "3 (empty = automatic)",
+    "C:\\dados\\cubos": "C:\\data\\cubes",
+    "ESA=Especie A, ESB=Especie B": "ESA=Species A, ESB=Species B",
+    "Teor": "Content", "teor": "content", "teor, umidade": "content, moisture", "amostra": "sample", "lote": "batch",
+    "origem": "origin", "classe  |  r:teor": "class  |  r:content", "dados_nir  |  nir.csv": "data_nir  |  nir.csv",
+    "dia_de_analise": "analysis_day", "amostras_novas.csv": "new_samples.csv",
+    "amostras_novas_predicao.csv": "new_samples_prediction.csv", "dados/especies": "data/species",
+    "espectros.csv (1 amostra por linha)": "spectra.csv (1 sample per row)", "escravo.csv": "slave.csv",
+    "mestre.csv": "master.csv", "novos.csv": "new.csv", "novos_escravo.csv": "new_slave.csv",
+    "fig1_pca_scores=PCA das amostras": "fig1_pca_scores=PCA of the samples",
+    "iodo_adulterantes.csv (letra,iodo)": "iodine_adulterants.csv (letter,iodine)",
+    "iodo_especies.csv (especie,iodo)": "iodine_species.csv (species,iodine)", "laudo, artigo": "report, paper",
+    "meu_modelo.joblib": "my_model.joblib", "nomes.csv (letra,nome)": "names.csv (letter,name)",
+    "pdf,xlsx  (pdf, docx, xlsx, tex, pptx ou todos)": "pdf,xlsx  (pdf, docx, xlsx, tex, pptx or todos)",
+    "plano_coleta": "sampling_plan", "referencia.csv": "reference.csv", "resultados_pares": "pair_results",
+    "resultados_pares/tabela_pares.csv": "pair_results/tabela_pares.csv", "resultados/.../PLSDA_OE_...": "results/.../PLSDA_OE_...",
+    "selecao_amostras.csv": "sample_selection.csv", "tabela.csv": "table.csv",
+}
+
+
+def exemplo(texto: str, lang: str = "PT") -> str:
+    """O exemplo de um campo de formulario no idioma da interface."""
+    if lang != "EN":
+        return texto
+    return _EXEMPLOS_EN.get(texto, texto.replace("(padrao)", "(default)"))

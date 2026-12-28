@@ -7127,7 +7127,7 @@ def _editar_campo_formulario(campo: Any, valores: Dict[str, Any], tela: str) -> 
         [("What:" if en else "O que e':", ajuda, PW),
          ("Current:" if en else "Atual:", tf.texto_valor(campo, valores.get(campo.chave), en), PS),
          ("Change:" if en else "Como mudar:", como, PA),
-         ("Example:" if en else "Exemplo:", campo.exemplo or "", PM)],
+         ("Example:" if en else "Exemplo:", _expl.exemplo(campo.exemplo or "", _lang()), PM)],
         f"{rot} {ajuda}", PA))
     if colunas:
         _print_colunas(colunas, str(valores.get(campo.chave) or ""))
@@ -7141,7 +7141,7 @@ def _editar_campo_formulario(campo: Any, valores: Dict[str, Any], tela: str) -> 
                 console.print(Padding(Text(efeito, style=PM), (0, 0, 0, 8)))
         bruto = _ask(f"  [{PA}]{escape(rot)} [1-{len(campo.escolhas)}]:[/{PA}] ").strip()
     else:
-        dica = f" [{'e.g.' if en else 'ex.'}: {campo.exemplo}]" if campo.exemplo else ""
+        dica = f" [{'e.g.' if en else 'ex.'}: {_expl.exemplo(campo.exemplo, _lang())}]" if campo.exemplo else ""
         atual = tf.texto_valor(campo, valores.get(campo.chave), en)
         manter = f" (Enter = {'keep' if en else 'manter'}: {atual})" if atual != "—" else ""
         bruto = _ask(f"  [{PA}]{escape(rot + dica + manter)}:[/{PA}] ").strip()
@@ -7208,7 +7208,7 @@ def _formulario(tela: str, cfg: Config, campos: Sequence[Any], acoes: Sequence[T
             nome = Text(("* " if c.obrigatorio else "  ") + c.rotulo[L], style=PR if pend else PW)
             v = tf.texto_valor(c, valores.get(c.chave), en)
             val = Text(("falta" if not en else "missing") if pend else v, style=PR if pend else (PM if v == "—" else PS))
-            dica = c.exemplo or ""
+            dica = _expl.exemplo(c.exemplo or "", "EN" if en else "PT")
             if c.padrao not in ("", None) and c.tipo != "simnao":
                 dica = (dica + "  " if dica else "") + f"{'default' if en else 'padrao'}: {tf.texto_valor(c, c.padrao, en)}"
             t.add_row(Text.from_markup(f"  [{PA}][{i}][/{PA}]"), nome, val, Text(dica, style=PM))
@@ -7219,7 +7219,7 @@ def _formulario(tela: str, cfg: Config, campos: Sequence[Any], acoes: Sequence[T
         if any(c.obrigatorio for c in vis):
             console.print(f"  [{PM}]{'* campo obrigatorio' if not en else '* required field'}[/{PM}]")
         _rodape_tela()
-        ajudas: List[Any] = [(c.rotulo[L], c.ajuda[L] or c.exemplo or c.rotulo[L],
+        ajudas: List[Any] = [(c.rotulo[L], c.ajuda[L] or _expl.exemplo(c.exemplo, _lang()) or c.rotulo[L],
                               (lambda c_: lambda: _ajuda_acao(c_.rotulo[L], tela, c_.ajuda[L]))(c)) for c in vis]
         ajudas += [(a[L], a[2 + L], (lambda a_: lambda: _ajuda_acao(a_[L], tela, a_[2 + L]))(a)) for a in acoes]
         raw = _input(f"\n  {_t('opcao')}: ", ajuda=False).strip()
@@ -7560,7 +7560,7 @@ def _menu_relatorios(cfg: Optional[Config] = None) -> None:
         tf.Campo("pasta", ("Pasta da execucao", "Run folder"), "pasta", padrao=ultima if os.path.isdir(ultima) else "",
                  exemplo="resultados/.../PLSDA_OE_...", obrigatorio=True,
                  ajuda=("A pasta de uma execucao que ja' terminou (a que tem Graficos, Tabelas e Relatorios).",
-                        "The folder of a run that already finished (the one with Graficos, Tabelas and Relatorios).")),
+                        "The folder of a run that already finished (the one with Figures, Tables and Reports).")),
         tf.Campo("formato", ("Formatos", "Formats"), "texto", padrao="pdf", exemplo="pdf,xlsx  (pdf, docx, xlsx, tex, pptx ou todos)",
                  obrigatorio=True,
                  ajuda=("Quais arquivos gerar, separados por virgula: pdf, docx, xlsx, tex, pptx, ou todos.",

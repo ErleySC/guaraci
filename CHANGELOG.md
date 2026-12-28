@@ -69,7 +69,8 @@ Nenhum número calculado muda. Fora da 1.0.1.
   aparece), depois os itens do nível.
 - `6.2 Ajuda`: campos separados por tela, em vez de uma lista única, com busca por palavra.
 - Documentos (`6.2`, opção 0): abrem em resumo curto; o texto inteiro só se pedido, com o caminho do arquivo local.
-- Limitações, segurança, suporte, privacidade e termos ganharam versão em inglês (`docs/en/`). O manual segue só em
+- Interface em inglês: exemplos dos formulários e dois nomes de pasta que saíam em português.
+- Limitações, segurança, suporte, privacidade e termos ganharam versão em inglês (`docs/usuario/en/`). O manual segue só em
   português.
 
 ### Nome de classe ou de amostra não vira fórmula na planilha (2026-12-27)

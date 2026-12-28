@@ -88,3 +88,8 @@ def test_confianca_abre_no_resumo_por_nivel_e_nao_esconde_o_nao_validado(monkeyp
     saida = capsys.readouterr().out
     assert ("Quer dizer" if idioma == "PT" else "Means") in saida
     assert itens[0][2] not in saida          # nenhum item listado antes de escolher o nivel
+
+
+def test_exemplos_de_formulario_seguem_o_idioma():
+    assert expl.exemplo("amostra", "EN") == "sample" and expl.exemplo("amostra", "PT") == "amostra"
+    assert expl.exemplo("5 (padrao)", "EN") == "5 (default)"
