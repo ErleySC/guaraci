@@ -1,0 +1,36 @@
+"""O manual em ingles acompanha a estrutura do portugues: se uma secao, tabela ou bloco de comando entrar em um e nao no
+outro, o teste aponta. Nao confere o sentido do texto."""
+import re
+from pathlib import Path
+
+from guaraci import docs_pacote as dp
+
+RAIZ = Path(__file__).resolve().parents[1]
+PT = (RAIZ / "MANUAL.md").read_text(encoding="utf-8")
+EN = (RAIZ / "docs/usuario/en/manual.md").read_text(encoding="utf-8")
+_BLOCO = re.compile(r"^[ \t]*```.*?^[ \t]*```[ \t]*$", re.M | re.S)
+
+
+def _secoes(texto):
+    return [(len(a), b) for a, b in re.findall(r"^(#{2,4}) (\d[\d.a-z]*)", _BLOCO.sub("", texto), re.M)]
+
+
+def test_mesmas_secoes_numeradas_na_mesma_ordem():
+    assert _secoes(EN) == _secoes(PT)
+
+
+def test_mesmas_tabelas_e_blocos_de_codigo():
+    linhas = [sum(ln.startswith("|") and ln.rstrip().endswith("|") for ln in _BLOCO.sub("", t).splitlines()) for t in (PT, EN)]
+    assert linhas[0] == linhas[1]
+    assert len(_BLOCO.findall(EN)) == len(_BLOCO.findall(PT))
+
+
+def test_comandos_dos_blocos_sao_os_mesmos():
+    def comandos(t):
+        return [ln.split("#")[0].rstrip() for b in _BLOCO.findall(t) if b.lstrip().startswith("```bash") for ln in b.splitlines()]
+    assert comandos(EN) == comandos(PT)
+
+
+def test_interface_em_ingles_recebe_o_manual_em_ingles():
+    assert dp.ler("manual", "EN").startswith("# GUARACI MANUAL")
+    assert dp.secao_do_manual("5.8", "EN").startswith("### 5.8 Multi-element")

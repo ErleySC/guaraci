@@ -41,7 +41,7 @@
 | de la Mata-Espinosa (2011), olive oil quantification of edible vegetable | `10.1016/j.talanta.2011.03.049` | 2026-09-25 contra Crossref | - |
 | Dieterle (2006), probabilistic quotient normalization as robust method | `10.1021/ac051632c` | 2026-09-25 contra Crossref | `src/guaraci/catalogo_referencias.py`, `src/guaraci/preprocessamento.py`, `tests/test_pqn.py` |
 | Digman (2022), the relative performance of a benchtop | `10.3390/s22020658` | 2026-09-25 contra Crossref | - |
-| Dunn (1964), multiple comparisons using rank sums | `10.1080/00401706.1964.10490181` | 2026-10-06 contra Crossref | `MANUAL.md`, `docs/qualidade/anova_blindagem.md`, `scripts/gerar_blindagem_anova.py`, `src/guaraci/anova_grupos.py` e mais 3 |
+| Dunn (1964), multiple comparisons using rank sums | `10.1080/00401706.1964.10490181` | 2026-10-06 contra Crossref | `MANUAL.md`, `docs/qualidade/anova_blindagem.md`, `docs/usuario/en/manual.md`, `scripts/gerar_blindagem_anova.py` e mais 5 |
 | Efron (1987), better bootstrap confidence intervals | `10.1080/01621459.1987.10478410` | 2026-10-15 contra Crossref via api.crossref.org | `src/guaraci/catalogo_referencias.py` |
 | Engel (2013), breaking with trends in pre-processing | `10.1016/j.trac.2013.04.015` | 2026-10-06 contra Crossref | `src/guaraci/catalogo_referencias.py` |
 | Eriksson (2008), cv anova for significance testing of | `10.1002/cem.1187` | 2026-09-25 contra Crossref | `src/guaraci/catalogo_referencias.py`, `src/guaraci/reports.py` |
@@ -51,7 +51,7 @@
 | Feudale (2002), transfer of multivariate calibration models a | `10.1016/s0169-7439(02)00085-0` | 2026-09-25 contra Crossref | `src/guaraci/catalogo_referencias.py` |
 | Filzmoser (2009), repeated double cross validation | `10.1002/cem.1225` | 2026-09-25 contra Crossref | - |
 | Filzmoser (2009), principal component analysis for compositional data with outliers | `10.1002/env.966` | 2026-10-06 contra Crossref | - |
-| GALVAO (2005), a method for calibration and validation | `10.1016/j.talanta.2005.03.025` | 2026-09-25 contra Crossref | `MANUAL.md`, `src/guaraci/catalogo_referencias.py`, `src/guaraci/dados_docs/manual.md`, `src/guaraci/dados_io.py` |
+| GALVAO (2005), a method for calibration and validation | `10.1016/j.talanta.2005.03.025` | 2026-09-25 contra Crossref | `MANUAL.md`, `docs/usuario/en/manual.md`, `src/guaraci/catalogo_referencias.py`, `src/guaraci/dados_docs/manual.en.md` e mais 2 |
 | Gama (2014), survey on concept drift adaptation | `10.1145/2523813` | 2026-10-06 contra Crossref | `src/guaraci/catalogo_referencias.py` |
 | Games (1976), pairwise multiple comparison procedures with unequal | `10.3102/10769986001002113` | 2026-10-03 contra Crossref | `docs/qualidade/anova_blindagem.md`, `scripts/gerar_blindagem_anova.py`, `src/guaraci/anova_grupos.py`, `src/guaraci/catalogo_referencias.py` |
 | Geladi (1985), linearization and scatter correction for near | `10.1366/0003702854248656` | 2026-09-25 contra Crossref | `src/guaraci/catalogo_referencias.py`, `src/guaraci/cli_assistente.py` |
@@ -59,7 +59,7 @@
 | Guo (2017), common mistakes in cross-validating classification models | `10.1039/c7ay01363a` | 2026-10-16 contra Crossref via api.crossref.org | `src/guaraci/assistente_regras.py` |
 | Helsel (2006), fabricating data how substituting values | `10.1016/j.chemosphere.2006.04.051` | 2026-12-28 por busca web | `src/guaraci/catalogo_referencias.py` |
 | Hornung (1990), estimation of average concentration in the | `10.1080/1047322x.1990.10389587` | 2026-12-28 por busca web | `src/guaraci/catalogo_referencias.py` |
-| Jensen (2006), effects of parameter estimation on control | `10.1080/00224065.2006.11918623` | 2026-09-25 contra Crossref | `MANUAL.md`, `src/guaraci/catalogo_referencias.py`, `src/guaraci/chemometric_stats.py`, `src/guaraci/dados_docs/manual.md` e mais 1 |
+| Jensen (2006), effects of parameter estimation on control | `10.1080/00224065.2006.11918623` | 2026-09-25 contra Crossref | `MANUAL.md`, `docs/usuario/en/manual.md`, `src/guaraci/catalogo_referencias.py`, `src/guaraci/chemometric_stats.py` e mais 3 |
 | Johnson (2006), adjusting batch effects in microarray expression | `10.1093/biostatistics/kxj037` | 2026-09-25 contra Crossref | - |
 | Jørgensen (2004), a comparison of methods for analysing | `10.1002/cem.890` | 2026-09-25 contra Crossref | - |
 | Kapoor (2023), leakage and the reproducibility crisis in | `10.1016/j.patter.2023.100804` | 2026-09-25 contra Crossref | `src/guaraci/assistente_regras.py`, `src/guaraci/assistente_vazamento.py`, `src/guaraci/catalogo_referencias.py`, `src/guaraci/reports.py` e mais 1 |
@@ -105,7 +105,7 @@
 | Rashedi (2026), regularized regression in ultra small chemometric | `10.1371/journal.pone.0341850` | 2026-09-25 contra Crossref | - |
 | Rinnan (2009), review of the most common pre | `10.1016/j.trac.2009.07.007` | 2026-09-25 contra Crossref | `src/guaraci/assistente_regras.py`, `src/guaraci/catalogo_referencias.py`, `src/guaraci/reports.py` |
 | Robertson (2009), the probabilistic relevance framework bm25 and beyond | `10.1561/1500000019` | 2026-11-05 contra Crossref via api.crossref.org | `src/guaraci/assistente_busca.py` |
-| Rochon (2012), to test or not to test preliminary assessment of normality | `10.1186/1471-2288-12-81` | 2026-10-06 contra Crossref | `MANUAL.md`, `docs/qualidade/anova_blindagem.md`, `scripts/gerar_blindagem_anova.py`, `src/guaraci/anova_cli.py` e mais 3 |
+| Rochon (2012), to test or not to test preliminary assessment of normality | `10.1186/1471-2288-12-81` | 2026-10-06 contra Crossref | `MANUAL.md`, `docs/qualidade/anova_blindagem.md`, `docs/usuario/en/manual.md`, `scripts/gerar_blindagem_anova.py` e mais 5 |
 | Rodionova (2016), discriminant analysis is an inappropriate method | `10.1016/j.trac.2016.01.010` | 2026-09-25 contra Crossref | `src/guaraci/catalogo_referencias.py` |
 | Roger (2003), epo pls external parameter orthogonalisation of | `10.1016/s0169-7439(03)00051-0` | 2026-09-25 contra Crossref | `src/guaraci/catalogo_referencias.py`, `src/guaraci/epo_glsw.py`, `tests/test_epo_glsw.py` |
 | Rohman (2017), the use of infrared spectroscopy in | `10.1080/05704928.2016.1266493` | 2026-09-25 contra Crossref | `src/guaraci/catalogo_referencias.py`, `src/guaraci/cli_assistente.py` |
@@ -117,7 +117,7 @@
 | SHAPIRO (1965), an analysis of variance test for | `10.1093/biomet/52.3-4.591` | 2026-10-15 contra Crossref via api.crossref.org | `src/guaraci/catalogo_referencias.py` |
 | Smilde (2005), anova simultaneous component analysis asca a | `10.1093/bioinformatics/bti476` | 2026-09-25 contra Crossref | `src/guaraci/asca.py`, `src/guaraci/catalogo_referencias.py`, `tests/test_asca.py` |
 | Smola (2004), a tutorial on support vector regression | `10.1023/b:stco.0000035301.49549.88` | 2026-10-06 contra Crossref | `src/guaraci/catalogo_referencias.py` |
-| Snee (1977), validation of regression models methods and | `10.1080/00401706.1977.10489581` | 2026-09-25 contra Crossref | `MANUAL.md`, `src/guaraci/catalogo_referencias.py`, `src/guaraci/dados_docs/manual.md`, `src/guaraci/dados_io.py` |
+| Snee (1977), validation of regression models methods and | `10.1080/00401706.1977.10489581` | 2026-09-25 contra Crossref | `MANUAL.md`, `docs/usuario/en/manual.md`, `src/guaraci/catalogo_referencias.py`, `src/guaraci/dados_docs/manual.en.md` e mais 2 |
 | Stein (1999), an integrated method for spectrum extraction | `10.1016/s1044-0305(99)00047-1` | 2026-09-25 contra Crossref | - |
 | Tauler (1995), multivariate curve resolution applied to second | `10.1016/0169-7439(95)00047-x` | 2026-09-25 contra Crossref | `src/guaraci/catalogo_referencias.py`, `src/guaraci/mcr_als.py` |
 | Tauler (2006), multivariate curve resolution | `10.1201/9781420018301.ch11` | 2026-09-25 contra Crossref | `src/guaraci/catalogo_referencias.py`, `src/guaraci/mcr_als.py` |
@@ -131,7 +131,7 @@
 | van den Berg (2006), centering scaling and transformations improving | `10.1186/1471-2164-7-142` | 2026-12-28 por busca web | `src/guaraci/catalogo_referencias.py` |
 | Vander Heyden (2001), guidance for robustness/ruggedness tests in method | `10.1016/s0731-7085(00)00529-x` | 2026-10-15 contra Crossref via api.crossref.org | `src/guaraci/catalogo_referencias.py` |
 | Varma (2006), bias in error estimation when using | `10.1186/1471-2105-7-91` | 2026-09-25 contra Crossref | `src/guaraci/assistente_regras.py`, `src/guaraci/catalogo_referencias.py` |
-| Wang (1991), multivariate instrument standardization | `10.1021/ac00023a016` | 2026-09-25 contra Crossref | `MANUAL.md`, `src/guaraci/catalogo_referencias.py`, `src/guaraci/dados_docs/manual.md`, `src/guaraci/transferencia_calibracao.py` |
+| Wang (1991), multivariate instrument standardization | `10.1021/ac00023a016` | 2026-09-25 contra Crossref | `MANUAL.md`, `docs/usuario/en/manual.md`, `src/guaraci/catalogo_referencias.py`, `src/guaraci/dados_docs/manual.en.md` e mais 2 |
 | Wehrens (2016), improved batch correction in untargeted ms | `10.1007/s11306-016-1015-8` | 2026-09-25 contra Crossref | `src/guaraci/catalogo_referencias.py` |
 | Westad (2015), validation of chemometric models a tutorial | `10.1016/j.aca.2015.06.056` | 2026-09-25 contra Crossref | `src/guaraci/assistente_regras.py`, `src/guaraci/catalogo_referencias.py` |
 | Westerhuis (2008), assessment of plsda cross validation | `10.1007/s11306-007-0099-6` | 2026-09-25 contra Crossref | `src/guaraci/avaliacao_modelos.py`, `src/guaraci/catalogo_referencias.py`, `src/guaraci/reports.py`, `src/guaraci/validacao_estatistica.py` |
@@ -140,7 +140,7 @@
 | Williams (2014), the i rpd i statistic a | `10.1255/nirn.1419` | 2026-09-25 contra Crossref | `src/guaraci/catalogo_referencias.py`, `src/guaraci/chemometric_stats.py` |
 | Wold (1978), cross validatory estimation of the number | `10.1080/00401706.1978.10489693` | 2026-09-25 contra Crossref | `src/guaraci/catalogo_referencias.py`, `src/guaraci/reports.py` |
 | Wold (1998), orthogonal signal correction of near infrared | `10.1016/s0169-7439(98)00109-9` | 2026-09-25 contra Crossref | `src/guaraci/catalogo_referencias.py`, `src/guaraci/preprocessamento.py` |
-| Wold (2001), pls regression a basic tool of chemometrics | `10.1016/s0169-7439(01)00155-1` | 2026-10-06 contra Crossref | `MANUAL.md`, `docs/qualidade/anova_blindagem.md`, `scripts/gerar_blindagem_anova.py`, `src/guaraci/catalogo_referencias.py` e mais 3 |
+| Wold (2001), pls regression a basic tool of chemometrics | `10.1016/s0169-7439(01)00155-1` | 2026-10-06 contra Crossref | `MANUAL.md`, `docs/qualidade/anova_blindagem.md`, `docs/usuario/en/manual.md`, `scripts/gerar_blindagem_anova.py` e mais 5 |
 | Workman (2017), a review of calibration transfer practices | `10.1177/0003702817736064` | 2026-09-25 contra Crossref | `src/guaraci/catalogo_referencias.py` |
 | Xu (2001), monte carlo cross validation | `10.1016/s0169-7439(00)00122-2` | 2026-09-25 contra Crossref | `src/guaraci/avaliacao_modelos.py`, `src/guaraci/catalogo_referencias.py`, `src/guaraci/cli_assistente.py`, `tests/test_verificar_citacoes.py` |
 | Zhang (2010), baseline correction using adaptive iteratively reweighted | `10.1039/b922045c` | 2026-09-25 contra Crossref | `src/guaraci/catalogo_referencias.py`, `src/guaraci/preprocessamento.py` |

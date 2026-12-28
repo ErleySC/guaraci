@@ -8282,7 +8282,7 @@ def _manual_interativo(cfg: Optional[Config] = None) -> None:
                 continue
             console.print(Text(dp.ler(a, lang), style=PW))
         else:
-            texto = dp.secao_do_manual(a)
+            texto = dp.secao_do_manual(a, lang)
             if texto is None:
                 console.print(f"  [{PM}]{'Not found.' if en else 'Nao encontrado.'}[/{PM}]")
             else:

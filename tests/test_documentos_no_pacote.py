@@ -26,7 +26,7 @@ def test_copias_do_pacote_estao_em_dia_com_as_fontes():
 
 def test_topicos_e_fontes_do_gerador_sao_os_mesmos_arquivos():
     originais = {arq for arq, _ in dp.TOPICOS.values()}
-    ingles = {arq.replace(".md", ".en.md") for arq in originais - {"manual.md"}}      # o manual so' em portugues
+    ingles = {arq.replace(".md", ".en.md") for arq in originais}
     assert originais | ingles == set(gdp.FONTES)
 
 
