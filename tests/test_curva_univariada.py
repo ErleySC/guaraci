@@ -35,6 +35,7 @@ def test_adicao_de_padrao_igual_ao_investr():
     _r, e = cu.adicao_padrao(D["xa"], D["ya"])
     np.testing.assert_allclose(e.conc, REF["adicao"]["conc"][0], rtol=1e-4)    # invest acha a raiz numericamente
     np.testing.assert_allclose(e.ep, REF["adicao"]["ep"][0], rtol=1e-4)
+    np.testing.assert_allclose([e.ic_inf, e.ic_sup], REF["adicao"]["ic"], rtol=1e-4)
 
 
 def test_branco_descontado_e_diluicao_na_adicao():
@@ -171,3 +172,104 @@ def test_tela_3_8_mostra_requisitos_e_roda_o_exemplo(tmp_path, lang, requisitos,
     assert requisitos in r.stdout, r.stdout[-3000:] + r.stderr[-3000:]
     assert "Traceback" not in r.stdout + r.stderr
     assert (tmp_path / "GUARACI_Exemplo" / "curva" / pasta / "amostras.csv").stat().st_size > 0
+
+
+# ---------------------------------------------------------------- exemplos publicados com resposta conhecida
+PUB = json.loads((Path(__file__).parent / "oraculos_publicados" / "curva_publicados.json").read_text(encoding="utf-8"))
+
+
+def test_nist_norris_valores_certificados():
+    n = PUB["norris"]
+    r = cu.ajustar_reta(n["x"], n["y"])
+    np.testing.assert_allclose([r.a, r.b, r.ep_a, r.ep_b, r.s, r.r2],
+                               [n[k] for k in ("a", "b", "ep_a", "ep_b", "s", "r2")], rtol=1e-11)
+
+
+def test_massart_exemplo_7_regressao_inversa():
+    m = PUB["massart_ex7"]
+    r = cu.ajustar_reta(m["x"], m["y"])
+    for caso in m["casos"]:
+        e = cu.estimar_amostra(r, caso["sinais"])
+        assert (round(e.conc, 1), round(e.ic_sup - e.conc, 1)) == (caso["conc"], caso["meio_ic"])
+
+
+def test_din_32645_meio_intervalo():
+    d = PUB["din32645"]
+    e = cu.estimar_amostra(cu.ajustar_reta(d["x"], d["y"], alpha=d["alpha"]), [d["sinal"]])
+    assert round(e.ic_sup - e.conc, 5) == d["meio_ic"]
+
+
+def test_adicao_de_padrao_publicada_nandrolona():
+    n = PUB["nandrolona"]
+    r, e = cu.adicao_padrao(n["x"], n["y"])
+    assert int(r.b) == n["b"] and round(e.conc, 2) == n["conc"]
+    assert [round(e.ic_inf, 2), round(e.ic_sup, 2)] == n["ic"]
+
+
+@pytest.mark.parametrize("n_brancos,ruido_branco", [(2, 1), (3, 1), (7, 1), (3, 3)])
+def test_cobertura_da_adicao_com_branco_por_simulacao(n_brancos, ruido_branco):
+    """A parcela do branco nao tem referencia externa: a conferencia e' a cobertura do IC de 95 %."""
+    rng = np.random.default_rng(1)
+    x, sinais_sem_branco = np.arange(6.0), []
+    dentro = 0
+    for _ in range(3000):
+        y = 10 + (2.0 + x) + rng.normal(0, 0.1, x.size)
+        brancos = 10 + rng.normal(0, 0.1 * ruido_branco, n_brancos)
+        _r, e = cu.adicao_padrao(x, y, brancos)
+        dentro += e.ic_inf <= 2.0 <= e.ic_sup
+        _r, s = cu.adicao_padrao(x, y - brancos.mean())                     # mesma conta sem a parcela
+        sinais_sem_branco.append(s.ic_inf <= 2.0 <= s.ic_sup)
+    assert 0.935 < dentro / 3000 < 0.970
+    assert dentro / 3000 > np.mean(sinais_sem_branco)
+
+
+# ---------------------------------------------------------------- dados ruins
+@pytest.mark.parametrize("escala", [1e-12, 1e-10, 1.0, 1e9])
+def test_escala_da_concentracao_nao_muda_o_resultado(escala):
+    """mol/L: arredondar a casas decimais fixas juntava todas as concentracoes em uma."""
+    x = np.array([1.0, 1, 2, 2, 4, 4, 8, 8])
+    y = 0.01 + 0.05 * x + 0.001 * np.tile([1, -1], 4)
+    ref = cu.ajustar_reta(x, y)
+    r = cu.ajustar_reta(x * escala, y)
+    lof = cu.falta_de_ajuste(r)
+    assert lof.niveis == 4 and lof.F == pytest.approx(cu.falta_de_ajuste(ref).F)
+    assert cu.estimar_amostra(r, [0.16]).conc == pytest.approx(cu.estimar_amostra(ref, [0.16]).conc * escala)
+
+
+def test_curvatura_detectada_com_sinal_pequeno():
+    """Sinal em amperes: a tolerancia absoluta antiga declarava 'sem falta de ajuste' para qualquer curva."""
+    x = np.repeat([1.0, 2, 4, 6, 8], 2)
+    y = (1 - np.exp(-0.4 * x)) * 1e-12 + np.tile([1, -1], 5) * 1e-15
+    lof = cu.falta_de_ajuste(cu.ajustar_reta(x, y))
+    assert lof.computavel and lof.p < 1e-6
+
+
+def test_pontos_exatos_nao_viram_lod_zero(tmp_path):
+    res = cc.analisar(_csv(tmp_path, [f"padrao,{c},{2 * c + 1}," for c in (1, 2, 4, 6, 8)] + ["amostra,,9,a"]))
+    assert res["externa"]["limites"].lod is None
+    codigos = [c for c, _ in res["avisos"]]
+    assert "sem_ruido" in codigos and "lod_nao_calculado" not in codigos
+
+
+def test_cabecalho_e_tipo_com_acento(tmp_path):
+    p = tmp_path / "d.csv"
+    p.write_text("Tipo;Concentração;Sinal;Amostra;Diluição\n" + "".join(
+        f"Padrão;{c};{0.05 * c + 0.001 * (c % 2)};;\n" for c in (1, 2, 3, 4, 5)) + "Amostra;;0,125;água;2\n",
+        encoding="latin-1")
+    res = cc.analisar(str(p))
+    assert res["amostras"][0]["diluicao"] == 2
+
+
+@pytest.mark.parametrize("linhas,aviso", [
+    (["branco,,0.9,", "branco,,0.91,"] + [f"adicao,{c},{0.2 + 0.05 * c + 0.001 * (c % 3)},b" for c in (0, 2, 4, 6)],
+     "intercepto_negativo"),
+    ([f"adicao,{c},{5 + 0.05 * c + 0.0005 * (i % 2)},b" for i, c in enumerate((0, 0.5, 1, 1.5, 2))], "adicao_pequena"),
+])
+def test_avisos_de_adicao_suspeita(tmp_path, linhas, aviso):
+    assert aviso in [c for c, _ in cc.analisar(_csv(tmp_path, linhas))["avisos"]]
+
+
+def test_linha_incompleta_e_informada_sem_nan(tmp_path):
+    with pytest.raises(cu.ErroCurva) as e:
+        cc.analisar(_csv(tmp_path, ["padrao,1"]))
+    assert e.value.codigo == "numero" and e.value.dados["valor"] == ""

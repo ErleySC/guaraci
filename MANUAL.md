@@ -2133,7 +2133,12 @@ adicao,2,0.1849,extrato_C
 
 Saem `resumo_curva.txt`, `amostras.csv`, `parametros.json` e as figuras da reta com os resíduos. Cada amostra
 vem com o intervalo de confiança e uma situação: `ok`, abaixo do LOD, abaixo do LOQ, fora da faixa dos padrões
-ou não confiável (reta reprovada). Contas, conferência e limites em `docs/cientifico/metodo_curva.md` (só na cópia do repositório).
+ou não confiável (reta reprovada).
+
+Na adição de padrão o intervalo é **assimétrico** (o valor não fica no meio), porque o resultado é uma
+extrapolação. O programa avisa quando a estimativa passa de 5 vezes a maior adição, quando o resultado sai
+negativo além do erro (confira o branco) e quando os pontos caem exatamente na reta (não há ruído para estimar).
+Contas, conferência e limites em `docs/cientifico/metodo_curva.md` (só na cópia do repositório).
 
 ## 6 Fluxo típico na interface web
 
