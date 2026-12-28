@@ -7,37 +7,7 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 `guaraci.__version__` (hoje `1.0.1`). A política de compatibilidade está em
 `docs/contribuir/compatibilidade_da_api.md`.
 
-## v1.0.1 — 2026-12-28
-
-Primeira versão com etiqueta nunca movida e a primeira pensada para Release com DOI e para o PyPI (`guaraci-lab`).
-Muda número, como descrito abaixo, no LOD e no LOQ, nos conjuntos escolhidos por **DUPLEX** e nas execuções com CSV **sem**
-`coluna_grupo`, que agora são recusadas no pré-voo. O Python mínimo continua 3.11.
-
-### Figura 15 da transferência usava outro alpha (2026-12-28)
-
-- Sem `--alpha`, o `guaraci transferir` escolhia o alpha por validação para converter os espectros e escrever o
-  resumo, mas a figura 15 era desenhada com alpha 1,0 e mostrava outro erro. Os espectros convertidos e o resumo
-  estavam certos. Agora a figura usa o mesmo alpha; refaça figuras geradas sem `--alpha`.
-
-### PCA com semente fixa (2026-12-27)
-
-- Em matrizes grandes o scikit-learn usa um solver com sorteio, e a PCA rodava sem semente: duas rodadas iguais
-  gravavam modelos com limites de domínio um pouco diferentes (Nh, variâncias dos escores). Agora toda PCA fixa a
-  semente (`seed` da configuração no pipeline). Existe desde a 1.0.0; modelos já salvos continuam válidos, mas só
-  os retreinados são reproduzíveis.
-
-### Resíduo Q sem espaço de resíduo (2026-12-27)
-
-- Com tantas componentes quanto variáveis (poucas variáveis, como no perfil multielementar) o Q é zero por
-  construção, mas saía como erro de arredondamento e pesava na decisão dentro/fora do domínio e nos alertas de Q.
-  Agora vale zero e o domínio decide só pelo T². Existe desde a 1.0.0; **retreine** os modelos nessa situação.
-
-### Código de amostra deixa de ser lido como adulterante (2026-12-27)
-
-- Código de grupo como `A000`, `S001` ou `lote-A12` (CSV ou arquivo de grupos) era lido como código de adulterante. O
-  modelo ganhava uma identificação falsa, que podia sair como **validada** e dar "adulterante A" e teor a amostra pura.
-  Existe desde a 1.0.0. Arquivos `.dx` com `##TITLE` no padrão não são afetados. **Retreine** os modelos treinados com
-  códigos assim. Sem perfil que declare os códigos, o adulterante só é reconhecido em `prefixo-A1.05` (duas casas).
+## Não publicado (depois da 1.0.1)
 
 ### Teor de amostra nova na predição (2026-12-27)
 
@@ -88,7 +58,7 @@ Nenhum número calculado muda.
 
 ### Telas explicam cada campo ao editar (2026-12-28)
 
-Nenhum número calculado muda. Fora da 1.0.1.
+Nenhum número calculado muda.
 - Editar um campo de configuração ou de formulário mostra o que é, o valor atual, como mudar, o efeito e o
   significado das palavras usadas; listas explicam cada opção.
 - Campos de nome de coluna listam as colunas da sua tabela, com exemplos, e aceitam o número.
@@ -98,8 +68,39 @@ Nenhum número calculado muda. Fora da 1.0.1.
 - `6.2 Ajuda`: campos separados por tela, em vez de uma lista única, com busca por palavra.
 - Documentos (`6.2`, opção 0): abrem em resumo curto; o texto inteiro só se pedido, com o caminho do arquivo local.
 - Interface em inglês: exemplos dos formulários e dois nomes de pasta que saíam em português.
-- Limitações, segurança, suporte, privacidade e termos ganharam versão em inglês (`docs/usuario/en/`). O manual segue só em
-  português.
+- Limitações, segurança, suporte, privacidade e termos ganharam versão em inglês (`docs/usuario/en/`). O manual ganhou a versão em inglês depois.
+
+## v1.0.1 — 2026-12-28
+
+Primeira versão com etiqueta nunca movida e a primeira pensada para Release com DOI e para o PyPI (`guaraci-lab`).
+Muda número, como descrito abaixo, no LOD e no LOQ, nos conjuntos escolhidos por **DUPLEX** e nas execuções com CSV **sem**
+`coluna_grupo`, que agora são recusadas no pré-voo. O Python mínimo continua 3.11.
+
+### Figura 15 da transferência usava outro alpha (2026-12-28)
+
+- Sem `--alpha`, o `guaraci transferir` escolhia o alpha por validação para converter os espectros e escrever o
+  resumo, mas a figura 15 era desenhada com alpha 1,0 e mostrava outro erro. Os espectros convertidos e o resumo
+  estavam certos. Agora a figura usa o mesmo alpha; refaça figuras geradas sem `--alpha`.
+
+### PCA com semente fixa (2026-12-27)
+
+- Em matrizes grandes o scikit-learn usa um solver com sorteio, e a PCA rodava sem semente: duas rodadas iguais
+  gravavam modelos com limites de domínio um pouco diferentes (Nh, variâncias dos escores). Agora toda PCA fixa a
+  semente (`seed` da configuração no pipeline). Existe desde a 1.0.0; modelos já salvos continuam válidos, mas só
+  os retreinados são reproduzíveis.
+
+### Resíduo Q sem espaço de resíduo (2026-12-27)
+
+- Com tantas componentes quanto variáveis (poucas variáveis, como no perfil multielementar) o Q é zero por
+  construção, mas saía como erro de arredondamento e pesava na decisão dentro/fora do domínio e nos alertas de Q.
+  Agora vale zero e o domínio decide só pelo T². Existe desde a 1.0.0; **retreine** os modelos nessa situação.
+
+### Código de amostra deixa de ser lido como adulterante (2026-12-27)
+
+- Código de grupo como `A000`, `S001` ou `lote-A12` (CSV ou arquivo de grupos) era lido como código de adulterante. O
+  modelo ganhava uma identificação falsa, que podia sair como **validada** e dar "adulterante A" e teor a amostra pura.
+  Existe desde a 1.0.0. Arquivos `.dx` com `##TITLE` no padrão não são afetados. **Retreine** os modelos treinados com
+  códigos assim. Sem perfil que declare os códigos, o adulterante só é reconhecido em `prefixo-A1.05` (duas casas).
 
 ### Nome de classe ou de amostra não vira fórmula na planilha (2026-12-27)
 

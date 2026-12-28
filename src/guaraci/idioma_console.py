@@ -23,16 +23,19 @@ ASCII por convencao do projeto (as frases do nucleo vem sem acento, salvo as lis
 """
 from __future__ import annotations
 
+import builtins
+import contextlib
 import io
+import logging
 import re
 import sys
-from typing import Any, Callable, Dict, List, Optional, Pattern, Tuple, Union
+from typing import Any, Callable, Dict, Iterator, List, Optional, Pattern, Tuple, Union
 
 from guaraci import idioma_mensagens as _im
 from guaraci import idioma_relatorio as _ir
 
 __all__ = ["traduzir_linha", "traduzir_texto", "FRASES_CONSOLE", "saida_traduzida", "TradutorSaida", "ativar",
-           "ativo", "descricao_perfil"]
+           "ativo", "descricao_perfil", "menu_no_idioma"]
 
 _Repl = Union[str, Callable[["re.Match[str]"], str]]
 
@@ -795,6 +798,35 @@ class TradutorSaida(io.TextIOBase):
 
     def writable(self) -> bool:
         return True
+
+
+@contextlib.contextmanager
+def menu_no_idioma() -> Iterator[None]:
+    """No menu interativo, numa sessao em ingles, traduz o que os leitores de dados escrevem com `print` e com
+    `logging` (os modulos deles sao do nucleo e continuam gravando em portugues). Nao troca `sys.stdout`: as
+    telas em Rich e os campos de digitacao ficam como estao. O idioma e' lido a cada mensagem."""
+    print_antigo = builtins.print
+    fabrica_antiga = logging.getLogRecordFactory()
+
+    def _print(*args: Any, **kw: Any) -> None:
+        if (args and kw.get("file") is None and _ir.idioma() == "en" and all(isinstance(a, str) for a in args)):
+            sep = kw.pop("sep", " ")
+            args = (traduzir_texto((" " if sep is None else sep).join(args), "en"),)
+        print_antigo(*args, **kw)
+
+    def _registro(*args: Any, **kw: Any) -> logging.LogRecord:
+        r = fabrica_antiga(*args, **kw)
+        if r.name.startswith("guaraci") and _ir.idioma() == "en":
+            r.msg, r.args = traduzir_texto(r.getMessage(), "en"), ()
+        return r
+
+    builtins.print = _print
+    logging.setLogRecordFactory(_registro)
+    try:
+        yield
+    finally:
+        builtins.print = print_antigo
+        logging.setLogRecordFactory(fabrica_antiga)
 
 
 def ativar() -> Callable[[], None]:
