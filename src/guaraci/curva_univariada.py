@@ -73,7 +73,7 @@ class Reta:
     @property
     def sem_ruido(self) -> bool:
         """Pontos exatamente sobre a reta (ate' o arredondamento): nao ha' ruido para estimar."""
-        return self.s <= 1e-9 * float(np.max(np.abs(self.y)))
+        return self.s <= 1e-12 * float(np.max(np.abs(self.y)))
 
     @property
     def t(self) -> float:
@@ -139,6 +139,8 @@ def _ajustar(x: np.ndarray, y: np.ndarray, peso: str, alpha: float) -> Reta:
         raise ErroCurva("alpha")
     if x.shape != y.shape or not np.all(np.isfinite(x)) or not np.all(np.isfinite(y)):
         raise ErroCurva("nao_finito")
+    if x.size and max(np.abs(x).max(), np.abs(y).max()) > 1e100:       # os quadrados estourariam
+        raise ErroCurva("nao_finito")
     niveis = _niveis(x)
     if len(niveis) < MIN_NIVEIS:
         raise ErroCurva("poucos_niveis", n=len(niveis), minimo=MIN_NIVEIS)
@@ -173,21 +175,16 @@ def _ajustar(x: np.ndarray, y: np.ndarray, peso: str, alpha: float) -> Reta:
 
 def falta_de_ajuste(r: Reta) -> FaltaDeAjuste:
     """F de falta de ajuste, com os mesmos pesos da reta. So' computavel com replica em algum nivel."""
-    chave = _chave(r.x)
-    niveis = np.unique(chave)
-    ss_puro, gl_puro = 0.0, 0
-    for v in niveis:
-        m = chave == v
-        if m.sum() >= 2:
-            media = float((r.w[m] * r.y[m]).sum() / r.w[m].sum())
-            ss_puro += float((r.w[m] * (r.y[m] - media) ** 2).sum())
-            gl_puro += int(m.sum()) - 1
+    niveis, grupo = np.unique(_chave(r.x), return_inverse=True)
+    media = np.bincount(grupo, r.w * r.y) / np.bincount(grupo, r.w)
+    ss_puro = float((r.w * (r.y - media[grupo]) ** 2).sum())
+    gl_puro = int(len(r.x) - len(niveis))
     gl_falta = len(niveis) - 2
     if gl_puro == 0 or gl_falta < 1:
         return FaltaDeAjuste(False, niveis=len(niveis))
     ss_res = r.s ** 2 * r.gl
     ss_falta = max(0.0, ss_res - ss_puro)
-    zero = (1e-9 * float(np.max(np.abs(r.y)))) ** 2 * r.n       # na escala do sinal (A, nA, contagens...)
+    zero = (1e-12 * float(np.max(np.abs(r.y)))) ** 2 * r.n       # na escala do sinal (A, nA, contagens...)
     if ss_puro <= zero:
         F = float("inf") if ss_falta > zero else 0.0
         p = 0.0 if F else 1.0
@@ -195,6 +192,49 @@ def falta_de_ajuste(r: Reta) -> FaltaDeAjuste:
         F = (ss_falta / gl_falta) / (ss_puro / gl_puro)
         p = float(f_dist.sf(F, gl_falta, gl_puro))
     return FaltaDeAjuste(True, float(F), p, gl_falta, gl_puro, len(niveis))
+
+
+def teste_curvatura(r: Reta) -> Optional[float]:
+    """p do teste de ajuste de Mandel: o termo em x^2 melhora a reta? Nao precisa de replica (n >= 4)."""
+    if r.n < 4 or r.sem_ruido:
+        return None
+    u = (r.x - r.xm) / float(np.ptp(r.x))                              # centrado: bem condicionado em qualquer unidade
+    raiz = np.sqrt(r.w)
+    M = np.column_stack([np.ones_like(u), u, u ** 2]) * raiz[:, None]
+    coef = np.linalg.lstsq(M, r.y * raiz, rcond=None)[0]
+    ss_quad = float(((r.y * raiz - M @ coef) ** 2).sum())
+    ganho = r.s ** 2 * r.gl - ss_quad
+    if ss_quad <= (1e-12 * float(np.max(np.abs(r.y)))) ** 2 * r.n:
+        return 0.0
+    return float(f_dist.sf(max(ganho, 0.0) / (ss_quad / (r.n - 3)), 1, r.n - 3))
+
+
+def ponto_suspeito(r: Reta) -> Optional[Tuple[int, float]]:
+    """(indice, p) do maior residuo estudentizado externo, com p de Bonferroni (n >= 4)."""
+    if r.n < 4 or r.sem_ruido:
+        return None
+    h = r.w * (1 / r.w.sum() + (r.x - r.xm) ** 2 / r.sxx)
+    e = (r.y - (r.a + r.b * r.x)) * np.sqrt(r.w)
+    interno = e / (r.s * np.sqrt(np.clip(1 - h, 1e-12, None)))
+    resto = np.clip(r.n - 2 - interno ** 2, 1e-12, None)
+    externo = interno * np.sqrt((r.n - 3) / resto)
+    i = int(np.argmax(np.abs(externo)))
+    return i, float(min(1.0, r.n * 2 * t_dist.sf(abs(externo[i]), r.n - 3)))
+
+
+def _peso_amostra(r: Reta, x0: float) -> float:
+    """Peso da propria amostra, na concentracao estimada (limitado ao menor padrao: 1/x explode perto de zero)."""
+    k = PESOS[r.peso]
+    return max(x0, float(r.x.min())) ** (-k) * r.escala_w if k else 1.0
+
+
+def preparacoes_discordam(r: Reta, sinais: Sequence[float], alpha: float = 0.01) -> bool:
+    """As preparacoes da amostra variam mais do que o ruido da curva explica? (teste F, unilateral)"""
+    vs = np.asarray(list(sinais), dtype=float)
+    if len(vs) < 2 or r.sem_ruido:
+        return False
+    w0 = _peso_amostra(r, (float(vs.mean()) - r.a) / r.b)
+    return bool(float(vs.var(ddof=1)) * w0 > f_dist.ppf(1 - alpha, len(vs) - 1, r.gl) * r.s ** 2)
 
 
 def limites(r: Reta, brancos: Sequence[float] = ()) -> Limites:
@@ -231,13 +271,7 @@ def estimar_amostra(r: Reta, sinais: Sequence[float], diluicao: float = 1.0) -> 
         raise ErroCurva("nao_finito")
     y0 = float(vs.mean())
     x0 = (y0 - r.a) / r.b
-    k = PESOS[r.peso]
-    if k:
-        # peso da propria amostra, na concentracao estimada (limitado ao menor padrao: 1/x explode perto de zero)
-        xw = max(x0, float(r.x.min()))
-        w0 = xw ** (-k) * r.escala_w
-    else:
-        w0 = 1.0
+    w0 = _peso_amostra(r, x0)
     ep = r.s / abs(r.b) * float(np.sqrt(1 / (m * w0) + 1 / r.w.sum() + (y0 - r.ym) ** 2 / (r.b ** 2 * r.sxx)))
     h = r.t * ep
     return Estimativa(x0 * diluicao, ep * diluicao, (x0 - h) * diluicao, (x0 + h) * diluicao, m, r.gl)

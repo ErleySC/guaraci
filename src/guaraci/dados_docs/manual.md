@@ -2185,6 +2185,10 @@ ou não confiável (reta reprovada).
 Na adição de padrão o intervalo é **assimétrico** (o valor não fica no meio), porque o resultado é uma
 extrapolação. O programa avisa quando a estimativa passa de 5 vezes a maior adição, quando o resultado sai
 negativo além do erro (confira o branco) e quando os pontos caem exatamente na reta (não há ruído para estimar).
+
+Nas duas, avisa **curvatura** (teste de Mandel), **ponto que destoa** dos outros e, na curva externa,
+**preparações da amostra que discordam** (o resultado sai como não confiável). Nada é removido sozinho. Na adição
+de padrão faça 6 ou mais adições com réplica: uma curva leve já leva o resultado para longe do valor verdadeiro.
 Contas, conferência e limites em `docs/cientifico/metodo_curva.md` (só na cópia do repositório).
 
 ## 6 Fluxo típico na interface web
