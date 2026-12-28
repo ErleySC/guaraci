@@ -39,6 +39,7 @@ __all__ = ["NIVEIS", "Leitura", "PreInterpretacao", "interpretar_execucao", "for
            "resumo_pca", "gravar_resumo_pca"]
 
 NOME_ARQUIVO = "pre_interpretacao.md"
+_NOME_RESUMO_CURTO = "pre_interpretacao_resumo.md"
 NOME_RESUMO_PCA = "pca_resumo.json"
 
 #: nivel -> (simbolo, rotulo PT, rotulo EN). Ordem = do pior para o melhor (a manchete usa o pior).
@@ -1215,8 +1216,45 @@ def formatar_terminal(pi: PreInterpretacao, maximo: int = 8) -> str:
     return "\n".join(linhas)
 
 
+def _formatar_resumo(pi: PreInterpretacao) -> str:
+    """O arquivo de uma pagina: conclusao, ressalvas, o que passou e o que fazer."""
+    pt = pi.lang != "EN"
+    contagem = _manchete_propria(pi.leituras, pt)[1]
+    conclusao = pi.manchete.replace(f" ({contagem})", "") if contagem else pi.manchete
+    julgados = [x for x in pi.leituras if x.nivel != "info"]
+    ressalvas = _agrupar_iguais([x for x in julgados if x.nivel != "ok"])
+    passaram = _agrupar_iguais([x for x in julgados if x.nivel == "ok"])
+    linhas = [_t(pt, "# Resumo da pré-interpretação", "# Preliminary interpretation: summary"), "", f"**{conclusao}**", ""]
+    if ressalvas or pi.conversas:
+        linhas += [_t(pt, "## Antes de citar os números", "## Before citing the numbers"), ""]
+        for x, titulo, numero in ressalvas:
+            linhas += [f"### {NIVEIS[x.nivel][0]} {titulo}", ""]
+            if len(numero) > 25:
+                linhas += [numero, ""]
+            if x.porque and x.porque != x.titulo:
+                linhas += [x.porque, ""]
+        linhas += [f"- {c}" for c in pi.conversas] + ([""] if pi.conversas else [])
+    if passaram:
+        linhas += [_t(pt, "## Dentro do critério", "## Within the criterion"), "",
+                   _t(pt, "| Item | Valor |", "| Item | Value |"), "|---|---|"]
+        linhas += [f"| {NIVEIS['ok'][0]} {t.replace('|', '/')} | {n.replace('|', '/')} |" for _x, t, n in passaram] + [""]
+    passos = proximos_passos(pi)
+    if passos:
+        linhas += [_t(pt, "## O que fazer agora", "## What to do now"), ""] + [f"{n}. {p}" for n, p in enumerate(passos, 1)] + [""]
+    linhas += ["---", ""]
+    if pi.avisos:
+        linhas += [_t(pt, f"A rodada emitiu {len(pi.avisos)} aviso(s); estão no arquivo completo, com o que fazer.",
+                      f"The run emitted {len(pi.avisos)} warning(s); they are in the full file, with what to do."), ""]
+    linhas += [_t(pt, f"Interpretação completa, item por item: `{NOME_ARQUIVO}`, nesta pasta.",
+                  f"Full interpretation, item by item: `{NOME_ARQUIVO}`, in this folder."), "",
+               _t(pt, "É uma leitura preliminar feita por regras fixas: confira os gráficos antes de concluir.",
+                  "This is a preliminary reading made by fixed rules: check the plots before concluding.")]
+    return "\n".join(linhas) + "\n"
+
+
 def gravar_pre_interpretacao(pasta: str, lang: str = "PT") -> Tuple[str, PreInterpretacao]:
-    """Grava <rodada>/Relatorios/pre_interpretacao.md e devolve (caminho, objeto)."""
+    """Grava <rodada>/Relatorios/pre_interpretacao.md (completo) e pre_interpretacao_resumo.md (uma
+    pagina); devolve (caminho do completo, objeto)."""
     from guaraci.config import NOME_RELATORIOS
     pi = interpretar_execucao(pasta, lang)
     rel = _subpasta(pasta, NOME_RELATORIOS)
@@ -1224,4 +1262,6 @@ def gravar_pre_interpretacao(pasta: str, lang: str = "PT") -> Tuple[str, PreInte
     destino = os.path.join(rel, NOME_ARQUIVO)
     with open(destino, "w", encoding="utf-8") as fh:
         fh.write(formatar_markdown(pi))
+    with open(os.path.join(rel, _NOME_RESUMO_CURTO), "w", encoding="utf-8") as fh:
+        fh.write(_formatar_resumo(pi))
     return destino, pi

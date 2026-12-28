@@ -351,7 +351,9 @@ def _texto_pre_interpretacao(pre: Optional[Tuple[str, Any]], lang: str = "PT") -
         return ""
     from guaraci.pre_interpretacao import formatar_terminal
     en = str(lang).upper() == "EN"
-    return formatar_terminal(pre[1]) + "\n" + (f"Full interpretation, item by item: {pre[0]}" if en else f"Interpretação completa, item por item: {pre[0]}")
+    curto = os.path.join(os.path.dirname(pre[0]), "pre_interpretacao_resumo.md")
+    resumo = (f"Summary: {curto}" if en else f"Resumo: {curto}")
+    return formatar_terminal(pre[1]) + "\n" + resumo + "\n" + (f"Full interpretation, item by item: {pre[0]}" if en else f"Interpretação completa, item por item: {pre[0]}")
 
 
 def _mostrar_achados(achados: List[Any], lang: str = "PT", titulo: str = "", dados: Any = "-",

@@ -457,3 +457,18 @@ def test_resumo_da_tela_nao_aprova_rpd_que_o_teste_desmente(tmp_path, lang, titu
     antes, depois = tela.split(titulo)[1].split("\n\n", 1)
     assert "RPD" in antes and ressalva in antes                 # a ressalva fica no bloco das ressalvas
     assert "may indicate" not in tela and "pode indicar" not in tela   # o texto longo fica no arquivo
+
+
+@pytest.mark.parametrize("lang,titulo", [("PT", "# Resumo da pré-interpretação"), ("EN", "# Preliminary interpretation: summary")])
+def test_grava_resumo_de_uma_pagina_separado_do_completo(tmp_path, lang, titulo):
+    resumo = QUANT.format(rmsecv="0.400", rmsep="0.900", r2="0.97", loq="0.17")
+    pasta = _rodada(tmp_path, resumo, csv_merito=CSV.format(rpd_cv="10.0"))
+    completo, _res = pi.gravar_pre_interpretacao(pasta, lang)
+    curto = open(os.path.join(os.path.dirname(completo), "pre_interpretacao_resumo.md"), encoding="utf-8").read()
+    assert curto.startswith(titulo) and pi.NOME_ARQUIVO in curto and "RPD" in curto
+    assert len(curto.split()) < len(open(completo, encoding="utf-8").read().split()) / 2
+    assert "doi.org" not in curto          # criterio e fonte ficam no completo
+    if lang == "EN":
+        from guaraci.idioma_relatorio import vazamentos
+        limpo = curto.replace("PLS-DA", "").replace("pre_interpretacao.md", "")
+        assert vazamentos(limpo, "en") == [], vazamentos(limpo, "en")

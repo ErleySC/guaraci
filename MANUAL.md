@@ -506,7 +506,7 @@ conteúdo por categoria:
   onde estava). `false` mantém a árvore completa, útil para comparar pastas de execuções diferentes.
 - **`Tabelas/`** — dados tabulares em CSV (identificadores de amostra,
   metadados, teste de Martens, comparação de *pipelines*, benchmarks).
-- **`Relatorios/`** — `resumo_modelo.txt`, `model_card.md`, `ficha_vazamento.md` e `pre_interpretacao.md`
+- **`Relatorios/`** — `resumo_modelo.txt`, `model_card.md`, `ficha_vazamento.md`, `pre_interpretacao_resumo.md` e `pre_interpretacao.md`
   (leitura preliminar que liga os gráficos aos números, §5.4b).
 - **`Modelos/`** — modelo final exportado (`modelo_plsda.joblib`, mais `.portatil.json` e manifesto). O nome
   vem do classificador PLS-DA, que está em todo pacote (na quantificação ele escolhe a espécie); na quantificação o
@@ -1321,7 +1321,7 @@ Ao fim de cada rodada (terminal, `guaraci run` e web), o programa grava `Relator
 preliminar que diz, item por item, o que cada gráfico mostra em números e se aquilo está **próximo do indicado** (✓),
 **intermediário** (~, nem bom nem ruim), **fora do indicado** (✗) ou se **não dá para concluir** (?). O terminal mostra
 só um resumo, em blocos (conclusão; antes de citar os números; dentro do critério; o que fazer agora) e o caminho do
-arquivo com a interpretação completa; a tela Validação da web mostra o texto inteiro. Quando o erro no teste passa do
+arquivo com a interpretação completa; a tela Validação da web mostra o texto inteiro. Junto vai\n`pre_interpretacao_resumo.md`, de uma página (ressalvas, o que passou e o que fazer); critérios, fontes, avisos e\ntermos ficam só no completo. Quando o erro no teste passa do
 dobro do da validação cruzada, um RPD que não vem do teste deixa de sair como ✓ e leva essa ressalva. Para uma rodada antiga:
 `guaraci checar CONFIG --resultado PASTA_DA_RODADA --interpretar`.
 
