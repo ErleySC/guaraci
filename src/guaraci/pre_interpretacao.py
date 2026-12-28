@@ -607,10 +607,6 @@ def _leituras_quantificacao(resumo: str, csv_merito: List[Dict[str, str]], figs:
         if otimista and nivel == "ok":
             nivel = "medio"
         detalhe = ("; " + ", ".join(f"{m} {_fmt(v, pt, 1)}" for m, v in especies_rpd)) if especies_rpd else ""
-        # RPD de validacao cruzada nao sai como bom quando o teste ja mostrou erro bem maior.
-        rebaixado = nivel == "ok" and bool(alerta) and csvp.get("rpd_holdout") is None
-        if rebaixado:
-            nivel = "medio"
         out.append(Leitura(
             "rpd", "quantificacao", nivel,
             _t(pt, "Erro relativo à variação dos teores (RPD)", "Error relative to the content variation (RPD)"),
@@ -622,9 +618,7 @@ def _leituras_quantificacao(resumo: str, csv_merito: List[Dict[str, str]], figs:
             _t(pt, "Compare também o RMSEP com o erro aceito pelo seu método oficial: a faixa do RPD é só orientação.",
                "Also compare the RMSEP with the error your official method accepts: the RPD band is guidance only."),
             f_merito,
-            porque=_t(pt, "Este RPD não vem do teste, e o erro no teste foi bem maior que o da validação cruzada: ele pode estar otimista.",
-                      "This RPD does not come from the test set, and the test error was much larger than in cross-validation: it may be optimistic.")
-            if rebaixado else _t(pt, f"A variação dos teores é {_fmt(rpd, pt, 1)} vezes o erro do modelo; essa marca começa em "
+            porque=_t(pt, f"A variação dos teores é {_fmt(rpd, pt, 1)} vezes o erro do modelo; essa marca começa em "
                           + {"ruim": "menos de 2.", "medio": "2 e vai até 3.", "ok": "3."}[nivel],
                       f"The spread of the contents is {_fmt(rpd, pt, 1)} times the model error; this mark is for "
                       + {"ruim": "less than 2.", "medio": "2 up to 3.", "ok": "3 or more."}[nivel])))

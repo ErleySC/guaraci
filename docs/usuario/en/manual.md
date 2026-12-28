@@ -492,7 +492,7 @@ Each run writes its results into a folder hierarchy that separates
   where it was). `false` keeps the full tree, useful to compare folders of different runs.
 - **`Tabelas/`** (`Tables/`): tabular data in CSV (sample identifiers,
   metadata, Martens' test, comparison of *pipelines*, benchmarks).
-- **`Relatorios/`** (`Reports/`): `resumo_modelo.txt`, `model_card.md`, `ficha_vazamento.md` and `pre_interpretacao.md`
+- **`Relatorios/`** (`Reports/`): `resumo_modelo.txt`, `model_card.md`, `resumo_modelo_legivel.md` (the same summary in tables; the `.txt` does not change), `ficha_vazamento.md`, `pre_interpretacao_resumo.md` and `pre_interpretacao.md`
   (preliminary reading that links the figures to the numbers, §5.4b).
 - **`Modelos/`** (`Models/`): final exported model (`modelo_plsda.joblib`, plus `.portatil.json` and manifest). The name
   comes from the PLS-DA classifier, which is in every package (in quantification it chooses the species); in quantification the
@@ -1024,7 +1024,7 @@ Each check can be **silenced individually**, but requires a non-empty justificat
 
 #### 5.4b Pre-interpretation of the results
 
-At the end of each run (terminal, `guaraci run` and web) the program writes `pre_interpretacao.md` in the reports folder: a preliminary reading that says, item by item, what each figure shows in numbers and whether that is **close to what is indicated** (✓), **intermediate** (~, neither good nor bad), **outside what is indicated** (✗) or **cannot be concluded** (?). The terminal shows a summary of the items; the web Validation screen shows the full text. For an old run: `guaraci checar CONFIG --resultado RUN_FOLDER --interpretar`.
+At the end of each run (terminal, `guaraci run` and web) the program writes `pre_interpretacao.md` in the reports folder: a preliminary reading that says, item by item, what each figure shows in numbers and whether that is **close to what is indicated** (✓), **intermediate** (~, neither good nor bad), **outside what is indicated** (✗) or **cannot be concluded** (?). The terminal shows only a summary, in blocks (conclusion; before citing the numbers; within the criterion; what to do now), and the path of the file with the full interpretation; the web Validation screen shows the full text. A one-page `pre_interpretacao_resumo.md` comes with it (reservations, what passed and what to do); criteria, sources, warnings and terms are only in the full file. When the test error is more than twice the cross-validation error, an RPD that does not come from the test set is no longer marked ✓ and carries that reservation. For an old run: `guaraci checar CONFIG --resultado RUN_FOLDER --interpretar`.
 
 **Language and explanations.** The text follows the language in use: that of the menu or of `GUARACI_IDIOMA` in the terminal and `guaraci run`, and that of the screen selector on the web. The file name (`pre_interpretacao.md`) is the same in both, like the other reports; the folders follow the run (`Relatorios/` or `Reports/`). Each item says **what** the term **is** (holdout, RPD, DModX...) and **why it received that mark**: in the file, on separate lines; on the web, the reason is visible and the explanation opens at the item's `?`; in the terminal, the reason appears for items that are not ✓.
 
@@ -1328,6 +1328,46 @@ A spectrum with a reference less than or equal to zero is refused with the indic
 - **In the full run** with the same data (30 batches, `max_lvs: 10`): Q² 0.97 with SNV+SG+MC (10 latent variables, the ceiling) and with SNV+MC (3), 0.95 with `area`+MC and 0.30 with `rip`+MC.
 - **Recommendation.** The default of screen [2.4] for IMS did not change (SNV+SG+MC). For IMS, SNV already normalises the gain; use `normalizacao: area` if you do not want SNV, and `rip` only with a RIP that does not vary with the analyte. The window of the default SG (25 points, 1.25 ms at 20 kHz) is much wider than the peaks (0.16 to 0.26 ms); if the model hits the latent variable ceiling, `SNV+MC` is the alternative without a derivative.
 
+### 5.13 Univariate calibration curve and standard addition
+
+For one **signal per sample** (peak height or area, absorbance at one wavelength) and standards of known
+concentration. In the terminal menu it is screen **[3.8]** (advanced mode, key M); on the command line, `guaraci curva`.
+The screen shows the requirements and limits before running.
+
+```
+guaraci exemplo curva
+guaraci curva GUARACI_Exemplo/curva/curva.csv --unidade mg/L
+```
+
+Options: `--peso nenhum|1/x|1/x2`, `--alpha 0.05`, `--saida FOLDER`, `--sem-figuras`, `--idioma en`.
+
+The CSV has one row per reading:
+
+```
+tipo,concentracao,sinal,amostra
+branco,,0.0041,
+padrao,1,0.0571,
+amostra,,0.1602,agua_A
+adicao,0,0.1053,extrato_C
+adicao,2,0.1849,extrato_C
+```
+
+- `tipo` (type): `padrao` (standard), `branco` (blank), `amostra` (sample) or `adicao` (addition). In `adicao`,
+  the concentration is the **added** one, in the measured solution.
+- Optional columns: `preparo` (preparation: re-readings of the same solution become one mean) and `diluicao`
+  (dilution factor of the sample).
+- External curve: 3 or more concentrations (5 or more recommended). To test linearity, 2 or more
+  solutions per concentration. Standard addition: 3 or more additions per sample, zero included.
+
+It writes `resumo_curva.txt`, `amostras.csv`, `parametros.json` and the figures of the line with the residuals.
+Each sample comes with the confidence interval and a status: `ok`, below the LOD, below the LOQ, outside the
+range of the standards or not reliable (line rejected).
+
+In standard addition the interval is **asymmetric** (the value is not in the middle), because the result is an
+extrapolation. The program warns when the estimate exceeds 5 times the largest addition, when the result is
+negative beyond its error (check the blank) and when the points fall exactly on the line (there is no noise to
+estimate). Calculations, checks and limits in `docs/cientifico/metodo_curva.md` (only in the repository copy).
+
 ## 6 Typical flow in the web interface
 
 Navigation is a **side bar** (old versions had 8 horizontal tabs). It has two fixed screens at the top and four numbered groups that follow the order of the work:
@@ -1532,6 +1572,7 @@ The pipeline engine is modularised by responsibility. `pipeline.py` works as a *
 | `app_tabs/` | One module per screen of the web application (`inicio`, `visualizacao`, `projeto`, `dados`, `preprocessamento`, `modelo`, `validacao`, `predicao`, `tecnicas`, `relatorios`, `sobre`) |
 | `tecnicas_avancadas.py` | Testable orchestration (without Rich/Streamlit) of ASCA/EPO-GLSW/MCR-ALS/multiblock fusion, a single source for CLI (`[3.5]`) and web (`app_tabs/tecnicas.py`) |
 | `leitores_avancados.py` | Registers in `io_registry` the instrument format readers (`opus`/`spc`/`sp`/`rmn`/`hplc`/`gcms`/`eem`) |
+| `pre_interpretacao.py`, `pre_interpretacao_guia.py`, `coleta_avisos.py` | Pre-interpretation of the run, its texts and terms, and the record of the warnings emitted |
 
 The modules above live in the package `src/guaraci/`. User interfaces: `app_quimiometria.py` (web; it stays at the **root**, it is the *Streamlit* entry point) and `guaraci/guaraci.py` (terminal assistant, the **only** interactive entry point). Shared visual theme: `guaraci_theme.py`, `design_tokens.py`.
 

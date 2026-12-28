@@ -1401,6 +1401,8 @@ MENSAGENS: List[Tuple[str, str]] = [
      '{}: {} needs the optional package h5py, which is not installed. Install it with: {} (or pip install h5py). {}'),
     ('carrega os dados e aplica as regras de dados',
      'loads the data and applies the data rules'),
+    ('resumo organizado nao gravado: {}',
+     'organised summary not saved: {}'),
     ('pasta da execucao ou resumo_modelo.txt',
      'run folder or resumo_modelo.txt'),
     ('com --resultado PASTA: grava e imprime a pre-interpretacao da rodada (pre_interpretacao.md)',
