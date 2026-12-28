@@ -138,8 +138,7 @@ It takes about 10 minutes, needs internet only for this step and **requires no p
    ```powershell
    py -m venv .venv
    .venv\Scripts\Activate.ps1
-   pip install ".[web,reports]"
-   python -m guaraci doctor --instalar
+   pip install ".[reports]"
    python -m guaraci demo
    ```
 
@@ -154,8 +153,7 @@ If PowerShell complains that "running scripts is disabled", run `Set-ExecutionPo
    ```bash
    python3 -m venv .venv
    source .venv/bin/activate
-   pip install ".[web,reports]"
-   python -m guaraci doctor --instalar
+   pip install ".[reports]"
    python -m guaraci demo
    ```
 
@@ -169,8 +167,7 @@ sudo apt install python3 python3-venv unzip
 unzip guaraci-master.zip && cd guaraci-master      # the ZIP from Code → Download ZIP
 python3 -m venv .venv
 source .venv/bin/activate
-pip install ".[web,reports]"
-python -m guaraci doctor --instalar
+pip install ".[reports]"
 python -m guaraci demo
 ```
 
@@ -179,15 +176,17 @@ On other distributions, install the equivalent `python3-venv` package.
 On Ubuntu, Debian and Linux Mint a plain `pip install` outside the environment fails with
 `externally-managed-environment` (PEP 668): activate `.venv` first, as above, and never use `sudo pip` or
 `--break-system-packages`. To install it as an application instead, with no environment to activate:
-`sudo apt install pipx && pipx ensurepath`, then `pipx install ".[all]"` inside the folder. Either way,
+`sudo apt install pipx && pipx ensurepath`, then `pipx install ".[reports]"` inside the folder. Either way,
 `./iniciar_guaraci.sh` opens the menu (`./iniciar_guaraci.sh web` opens the browser app) without activating anything.
 
 ### After installing
 
+The default install leaves the web app out, which halves the size (about 380 MB on disk instead of 690 MB, measured on Linux). To add it: `pip install ".[web]"`.
+
 In each new terminal session, open the GUARACI folder, activate the environment again (`.venv\Scripts\Activate.ps1` on Windows, `source .venv/bin/activate` on Mac and Linux) and use:
 
 ```bash
-python -m guaraci web    # browser interface
+python -m guaraci web    # browser interface (needs ".[web]")
 python -m guaraci        # terminal menu
 ```
 
@@ -199,7 +198,7 @@ python -m guaraci        # terminal menu
 
 ### Optional extras and development
 
-The `python -m guaraci doctor --instalar` command above already installs what is missing (web app, report writers and the instrument readers available for your Python) after you confirm. Without an extra the program runs, but the matching format does not open: screen [2.4] marks it with `(extra: pip install ...)`, and `guaraci doctor` and `guaraci checar` list what is missing. Single readers: `opus`, `spc`, `rmn`, `hplc`; analyses: `multiway` (PARAFAC), `imagem`, `robusto` (DD-SIMCA PCV). `benchmark` (`xgboost` and `shap`, large) is left out: `pip install ".[benchmark]"` (on Mac, first: `brew install libomp`). `pip install ".[all]"` installs everything except `benchmark` and on 3.14 ends **without** the HPLC/GC reader, silently.
+Optionally, `python -m guaraci doctor --instalar` installs the report writers and every instrument reader available for your Python, after you confirm (not the web app; it makes the install larger). Without an extra the program runs, but the matching format does not open: screen [2.4] marks it with `(extra: pip install ...)`, and `guaraci doctor` and `guaraci checar` list what is missing. Single readers: `opus`, `spc`, `rmn`, `hplc`; analyses: `multiway` (PARAFAC), `imagem`, `robusto` (DD-SIMCA PCV). `benchmark` (`xgboost` and `shap`, large) is left out: `pip install ".[benchmark]"` (on Mac, first: `brew install libomp`). `pip install ".[all]"` installs everything except `benchmark` and on 3.14 ends **without** the HPLC/GC reader, silently.
 
 To develop (from a clone): `pip install -e ".[all]"`. The code lives in the `guaraci` package under `src/`.
 

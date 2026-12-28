@@ -166,11 +166,11 @@ def aviso_de_recurso(e: ExtraOpcional, lang: str = "PT") -> str:
     return f"Recurso opcional indisponivel: {e.afeta[0]} (extra: {texto_instalar(e, 'PT')})."
 
 
-#: Extras de conforto que quase todo usuario quer (navegador e relatorios): modulos a importar de cada um.
+#: Extra de conforto que quase todo usuario quer (relatorios): modulos a importar. A interface web fica de fora do plano
+#: padrao por peso (streamlit/pyarrow/plotly: ~90 MB a mais de download, ~310 MB em disco): `pip install ".[web]"`.
 #: Os de formato/recurso vem de `EXTRAS`; `benchmark` (xgboost, shap) fica de fora do plano padrao: e' grande e so'
 #: serve a comparacao com outros algoritmos.
 EXTRAS_DE_CONFORTO: Dict[str, Tuple[str, ...]] = {
-    "web": ("streamlit", "psutil", "plotly"),
     "reports": ("fpdf", "docx", "openpyxl", "pptx"),
 }
 
@@ -207,7 +207,7 @@ def requisitos_do_extra(extra: str) -> List[str]:
 def plano_instalacao(incluir_benchmark: bool = False) -> Dict[str, List[str]]:
     """O que falta instalar para o GUARACI funcionar por inteiro neste Python: {extra: [requisitos pip]}.
 
-    Entram `web` e `reports` (se algum modulo falta), todo extra de formato/recurso ausente e disponivel para este Python
+    Entram `reports` (se algum modulo falta), todo extra de formato/recurso ausente e disponivel para este Python
     (`rainbow-api` nao existe para o 3.14+) e, so' se pedido, `benchmark`. Extra sem requisito legivel nos metadados
     (GUARACI rodando da pasta de fontes) fica de fora: o chamador cai no comando `pip install ".[extra]"`."""
     plano: Dict[str, List[str]] = {}

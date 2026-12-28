@@ -49,8 +49,8 @@ projeto:
 pip install -e .
 ```
 
-Para a versão visual e os relatórios em PDF/Word/Excel, instale também os extras:
-`pip install -e .[web,reports]`.
+Para os relatórios em PDF/Word/Excel, instale também o extra (a interface web é opcional e pesa mais: `.[web,reports]`):
+`pip install -e .[reports]`.
 
 Alguns formatos e recursos dependem de pacotes opcionais que a instalação base não traz: `opus`
 (Bruker OPUS), `spc` (Thermo/Galactic SPC), `rmn` (pasta Bruker de RMN), `hplc` (pasta
@@ -67,8 +67,8 @@ metílicos de ácidos graxos (para poucas variáveis em escalas diferentes, troq
 autoscaling em `[2.3]`). O LC-MS lê só a tabela amostra × pico exportada do software do equipamento
 (o arquivo bruto não é lido; autoscaling após log). A FRX usa o mesmo leitor `multielementar` do ICP.
 Nenhuma das três tem validação com dado real de equipamento; a evidência de cada técnica fica em `guaraci confianca`.
-Se preferir que o GUARACI instale só o que falta (navegador, relatórios e os leitores disponíveis para o seu Python,
-sem o `xgboost` e o `shap`), rode `guaraci doctor --instalar`: ele mostra a lista, pede confirmação (`--sim` não pergunta)
+Se preferir que o GUARACI instale só o que falta (relatórios e os leitores disponíveis para o seu Python,
+sem a interface web, o `xgboost` e o `shap`), rode `guaraci doctor --instalar`: ele mostra a lista, pede confirmação (`--sim` não pergunta)
 e usa o `pip` do mesmo Python do GUARACI.
 
 **2. Confira o ambiente.** Este comando diz se falta alguma dependência (e grava um arquivo

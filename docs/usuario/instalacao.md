@@ -15,7 +15,9 @@ Medido em 2026-12-28 numa máquina Linux de nuvem (Python 3.13), com dados sint�
 | O quê | Medida |
 |---|---|
 | Disco, só o núcleo (`pip install .`) | cerca de 360 MB |
-| Disco, `pip install ".[all]"` | cerca de 800 MB |
+| Disco, `pip install ".[reports]"` (instalação padrão) | cerca de 380 MB (download de 105 MB) |
+| Disco, `pip install ".[web,reports]"` | cerca de 690 MB (download de 190 MB) |
+| Disco, `pip install ".[all]"` | cerca de 800 MB (download de 220 MB) |
 | Abrir o programa (`guaraci --version`) | 0,2 s |
 | Análise de exemplo (60 espectros), figuras a 600 dpi | 18 s, pico de 630 MB (um núcleo basta) |
 | A mesma, com `dpi: 300` | 18 s, pico de 280 MB (rodou limitada a 384 MB) |
@@ -36,8 +38,7 @@ Medido em 2026-12-28 numa máquina Linux de nuvem (Python 3.13), com dados sint�
    ```powershell
    py -m venv .venv
    .venv\Scripts\Activate.ps1
-   pip install ".[web,reports]"
-   python -m guaraci doctor --instalar
+   pip install ".[reports]"
    python -m guaraci demo
    ```
 
@@ -65,8 +66,7 @@ Isso vale apenas até fechar a janela. Outra saída é não ativar nada e chamar
    ```bash
    python3 -m venv .venv
    source .venv/bin/activate
-   pip install ".[web,reports]"
-   python -m guaraci doctor --instalar
+   pip install ".[reports]"
    python -m guaraci demo
    ```
 
@@ -84,14 +84,13 @@ sudo apt install python3.12 python3.12-venv
 cd guaraci                      # a pasta descompactada ou clonada
 python3.12 -m venv .venv
 source .venv/bin/activate
-pip install ".[web,reports]"
-python -m guaraci doctor --instalar
+pip install ".[reports]"
 python -m guaraci demo
 ```
 
 Outras distribuições: use o pacote equivalente do seu gerenciador (o nome varia). As figuras são gravadas em arquivo sem abrir janela, então o **Tk não é necessário** para rodar o GUARACI; só instale `python3-tk` se os seus próprios scripts quiserem janelas do matplotlib.
 
-No `zsh` (padrão em alguns sistemas), mantenha as **aspas** em `".[web,reports]"`: sem elas o shell interpreta os colchetes e o `pip` falha.
+No `zsh` (padrão em alguns sistemas), mantenha as **aspas** em `".[reports]"`: sem elas o shell interpreta os colchetes e o `pip` falha.
 
 ### `error: externally-managed-environment` (PEP 668)
 
@@ -104,7 +103,7 @@ No Ubuntu 23.04 em diante, no Debian 12 em diante e no Linux Mint 22 em diante, 
    sudo apt install pipx
    pipx ensurepath                 # feche e abra o terminal depois
    cd guaraci                      # a pasta descompactada ou clonada
-   pipx install ".[all]"
+   pipx install ".[reports]"
    guaraci demo
    ```
 
@@ -133,7 +132,7 @@ O WSL com Ubuntu segue exatamente os passos do Linux acima, dentro do terminal d
 | `pip install ".[opus]"`, `".[spc]"`, `".[rmn]"`, `".[hplc]"` | Só o leitor de um formato: Bruker OPUS, Thermo/Galactic SPC, pasta Bruker de RMN, pasta Agilent/Waters de HPLC/GC. |
 | `pip install ".[multiway]"`, `".[imagem]"` | PARAFAC (fluorescência 3D e HSI) e textura de imagem. |
 
-**Não sabe o que falta? Deixe o GUARACI instalar.** `guaraci doctor --instalar` confere o ambiente, mostra o que falta (navegador, relatórios e os leitores de OPUS, SPC, RMN e HPLC/GC, PARAFAC, textura de imagem e PCV disponíveis para o seu Python), pergunta se pode instalar e roda o `pip` do mesmo Python que executa o GUARACI. Com `--sim` ele não pergunta. As versões vêm do próprio pacote instalado, então funciona também a partir de um clone. Fica de fora o extra `benchmark` (`xgboost` e `shap`, grandes, só para comparar com outros algoritmos): `pip install ".[benchmark]"`. Se o `pip` falhar (sem conexão, por exemplo), o comando sai com erro e `guaraci doctor` mostra o que continua faltando. O `rainbow-api` (HPLC/GC) não tem versão para o Python 3.14 em diante; o `doctor` avisa e sugere exportar os dados para CSV.
+**Não sabe o que falta? Deixe o GUARACI instalar.** `guaraci doctor --instalar` confere o ambiente, mostra o que falta (relatórios e os leitores de OPUS, SPC, RMN e HPLC/GC, PARAFAC, textura de imagem e PCV disponíveis para o seu Python), pergunta se pode instalar e roda o `pip` do mesmo Python que executa o GUARACI. Com `--sim` ele não pergunta. As versões vêm do próprio pacote instalado, então funciona também a partir de um clone. A interface web não entra (instale com `pip install ".[web]"`). Fica de fora o extra `benchmark` (`xgboost` e `shap`, grandes, só para comparar com outros algoritmos): `pip install ".[benchmark]"`. Se o `pip` falhar (sem conexão, por exemplo), o comando sai com erro e `guaraci doctor` mostra o que continua faltando. O `rainbow-api` (HPLC/GC) não tem versão para o Python 3.14 em diante; o `doctor` avisa e sugere exportar os dados para CSV.
 
 Sem um desses extras o programa roda, mas o formato correspondente não abre: a tela `[2.4]` marca o formato com `(extra: pip install ...)` e avisa quando você o escolhe, e `guaraci doctor` e `guaraci checar` listam o que falta e quais técnicas isso afeta.
 

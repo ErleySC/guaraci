@@ -24,10 +24,10 @@ cat >&2 <<'MSG'
  Crie com os comandos abaixo, nesta pasta (leva alguns minutos):
    sudo apt install python3-venv
    python3 -m venv .venv
-   .venv/bin/pip install ".[web,reports]"
+   .venv/bin/pip install ".[reports]"
  Ou instale como aplicativo, sem ambiente para ativar:
    sudo apt install pipx && pipx ensurepath
-   pipx install ".[all]"
+   pipx install ".[reports]"
 
 MSG
 exit 1

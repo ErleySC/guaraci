@@ -17,6 +17,8 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
   usam a paleta glasbey já calculada do `colorcet`; as cores dessas figuras podem mudar. Quem já tem o `glasbey`
   instalado continua com ele.
 - Requisitos mínimos medidos no guia de instalação.
+- A interface web sai da instalação padrão e do `guaraci doctor --instalar`: instale com `pip install ".[web]"`. Em disco,
+  de cerca de 690 MB para 380 MB (Linux); download, de 193 MB para 105 MB.
 
 ## v1.0.1 — 2026-12-26
 
