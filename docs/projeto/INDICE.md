@@ -9,6 +9,10 @@ Todo documento versionado aparece uma vez, no destino a que pertence (menos os `
 | documento | o que é |
 |---|---|
 | [`CHANGELOG.md`](../../CHANGELOG.md) | Histórico de mudanças por versão. |
+| [`CHANGELOG.md`](../../CHANGELOG.md) | Histórico de mudanças por versão. |
+| [`CHANGELOG.md`](../../CHANGELOG.md) | Histórico de mudanças por versão. |
+| [`MANUAL.md`](../../MANUAL.md) | Manual de uso: telas, comandos, técnicas, opções e limitações de cada uma. |
+| [`MANUAL.md`](../../MANUAL.md) | Manual de uso: telas, comandos, técnicas, opções e limitações de cada uma. |
 | [`MANUAL.md`](../../MANUAL.md) | Manual de uso: telas, comandos, técnicas, opções e limitações de cada uma. |
 | [`README.md`](../../README.md) | Visão geral em inglês: o que é, instalação, primeiros passos e limitações. |
 | [`README.pt-BR.md`](../../README.pt-BR.md) | Versão completa em português do README. |
