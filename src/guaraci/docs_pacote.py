@@ -107,7 +107,7 @@ def resumo(topico: str, idioma: str = "PT") -> str:
 
 def secao_do_manual(numero: str, idioma: str = "PT") -> Optional[str]:
     """Texto da secao `numero` (ex.: "5.8", "9") do manual, do titulo ate o proximo titulo de nivel igual ou maior. None se nao existe."""
-    linhas = ler("manual", idioma).splitlines()
+    linhas = (ler("manual", idioma) if str(idioma).upper() == "EN" else ler("manual")).splitlines()
     for i, ln in enumerate(linhas):
         m = _TITULO.match(ln)
         if m and m.group(2) == numero:
