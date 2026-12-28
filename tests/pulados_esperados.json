@@ -47,6 +47,10 @@
         "leitor .D sem rainbow-api no Python 3.14 (pacote sem versao para 3.14)": {
           "padrao": "^could not import 'rainbow'",
           "max": 6
+        },
+        "extra [mcp] nao instalado: mcp": {
+          "padrao": "^could not import 'mcp'",
+          "max": 1
         }
       }
     },
@@ -91,6 +95,10 @@
         },
         "sem python3.11 separado para compilar de verdade (job 3.11 ou runner sem ele)": {
           "padrao": "^sem interpretador 3\\.11 separado$",
+          "max": 1
+        },
+        "extra [mcp] nao instalado: mcp": {
+          "padrao": "^could not import 'mcp'",
           "max": 1
         }
       }
@@ -169,6 +177,10 @@
         "extra [hdf5] nao instalado: h5py": {
           "padrao": "^h5py \\(extra \\[hdf5\\]\\) nao instalado$",
           "max": 8
+        },
+        "extra [mcp] nao instalado: mcp": {
+          "padrao": "^could not import 'mcp'",
+          "max": 1
         }
       }
     },
