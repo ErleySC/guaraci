@@ -121,7 +121,8 @@ here it is the default, not an option you have to know to turn on.
 - **Multi-way and chromatography tools:** PARAFAC for excitation-emission matrices, MCR-ALS, retention alignment (COW).
 - **Multiblock fusion** (proof of concept, with a guard against misaligned blocks), **element-profile analysis** (censoring, internal standard, QC).
 - **Images and hyperspectral cubes:** per-photo colour statistics, and per-pixel HSI classification with object aggregation. Both state which grouping guarantee the data supports.
-- **Instrument readers** (OPUS, SPC, PerkinElmer `.sp`, Thermo OMNIC `.spa`, Bruker NMR processed spectra, Agilent/Waters chromatograms, ANDI-MS, excitation-emission files) convert one instrument file to the same `(X, Y)` pair the pipeline consumes. The public test suite uses files written by the project itself (for OPUS and Agilent/Waters the decoding library is replaced by a stand-in); real instrument files were read for a few formats only. See [What has been run on real data](#what-has-been-run-on-real-data).
+- **Instrument readers** (OPUS, SPC, PerkinElmer `.sp`, Thermo OMNIC `.spa`, Bruker NMR processed spectra, Agilent/Waters chromatograms, ANDI-MS, excitation-emission files) convert one instrument file to the same `(X, Y)` pair the pipeline consumes. The public test suite uses only files generated from the format specification; real instrument files were read for a few formats only. See [What has been run on real data](#what-has-been-run-on-real-data).
+- **JCAMP-DX export** (`guaraci jcamp`): a folder of OPUS, SPC, `.sp` or `.spa` files becomes JCAMP-DX 4.24 files, lossless, for data repositories.
 - **Portable model export** (JSON, no pickle) for the supported presets.
 
 ## Install
