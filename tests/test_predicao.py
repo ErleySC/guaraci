@@ -458,6 +458,8 @@ def test_predizer_amostras_usa_distancia_combinada_e_declara_o_criterio(
     regra foi aplicada -- um pacote antigo cai na regra por eixo, mas nunca
     em silencio."""
     pkg, X_novos, wn = modelo_e_dados
+    # os espectros "novos" da fixture sao ruido, que a conferencia do sinal bruto recusa antes (test_faixa_bruta)
+    pkg = {k: v for k, v in pkg.items() if k != "faixa_bruta"}
     df = pr.predict_samples(pkg, X_novos, wn)
     assert "criterio" in df.columns
     assert "combinada" in str(df["criterio"].iloc[0])

@@ -14,7 +14,7 @@ de OPUS abaixo cobrem duas coisas SEPARADAS:
      `OPUSFile`: atributos `is_opus`/`data_keys` + um atributo por chave
      de `data_keys`) -- NAO um binario OPUS de verdade.
 
-Os testes de `parse_spc`/`parse_sp`/`parse_rmn_bruker`/`parse_cromatograma_hplc` (mais abaixo) rodam contra arquivos SINTETICOS gerados
+Os testes de `parse_spc`/`parse_sp`/`parse_spa`/`parse_rmn_bruker`/`parse_cromatograma_hplc` (mais abaixo) rodam contra arquivos SINTETICOS gerados
 por `tests/_formatos_binarios.py` (verdade conhecida, nenhum arquivo de terceiros versionado). A conformidade com arquivos REAIS de
 fabricante e' validacao do mantenedor: `validacao/tests/test_formatos_reais_locais.py`.
 """
@@ -32,6 +32,7 @@ from guaraci.importadores_proprietarios import (
     parse_opus,
     parse_rmn_bruker,
     parse_sp,
+    parse_spa,
     parse_spc,
 )
 
@@ -245,7 +246,7 @@ def test_parse_cromatograma_hplc_diretorio_invalido_levanta_valueerror(tmp_path)
 # Arquivos sinteticos de verdade conhecida (nenhum arquivo de terceiros)
 # ---------------------------------------------------------------------------
 from tests._formatos_binarios import (  # noqa: E402
-    escrever_rmn_bruker, escrever_sp, escrever_spc, instalar_rainbow_falso)
+    escrever_rmn_bruker, escrever_sp, escrever_spa, escrever_spc, instalar_rainbow_falso)
 
 
 def test_parse_spc_sintetico_subarquivo_unico(tmp_path):
@@ -313,6 +314,60 @@ def test_parse_sp_sintetico_malformado_sempre_levanta_valueerror_nunca_typeerror
             parse_sp(str(alvo))
         except ValueError:
             pass
+
+
+# --- Thermo OMNIC .spa ------------------------------------------------------
+
+def test_parse_spa_sintetico_ida_e_volta(tmp_path):
+    y = np.linspace(0.05, 1.2, 41).astype(np.float32)
+    X, Y = parse_spa(escrever_spa(tmp_path / "a.spa", 3999.7, 649.9, y))
+    assert X.shape == Y.shape == (41,)
+    np.testing.assert_allclose([X[0], X[-1]], [3999.7, 649.9], atol=1e-3)     # ordem gravada (decrescente)
+    np.testing.assert_array_equal(Y, y.astype(float))                         # float32 do arquivo, sem arredondar
+
+
+def test_parse_spa_recusa_interferograma(tmp_path):
+    caminho = escrever_spa(tmp_path / "i.spa", 0.0, 40.0, np.zeros(41), unidade_x=2, unidade_y=22)
+    with pytest.raises(ValueError, match="interferograma"):
+        parse_spa(caminho)
+
+
+@pytest.mark.parametrize("assinatura, trecho", [(b"Spectral Exte File", "srs"), (b"Outro Formato Qual", "assinatura")])
+def test_parse_spa_recusa_serie_e_arquivo_estranho(tmp_path, assinatura, trecho):
+    caminho = escrever_spa(tmp_path / "x.spa", 4000.0, 650.0, np.ones(8), assinatura=assinatura)
+    with pytest.raises(ValueError, match=trecho):
+        parse_spa(caminho)
+
+
+def test_parse_spa_recusa_numero_de_pontos_diferente_em_vez_de_inventar_eixo(tmp_path):
+    """O porte de origem caia num eixo 0..n-1 quando os pontos nao batiam; aqui isso e' erro."""
+    caminho = escrever_spa(tmp_path / "n.spa", 4000.0, 650.0, np.ones(16), n_pontos_cabecalho=2**31 - 1)
+    with pytest.raises(ValueError, match="numero de pontos"):
+        parse_spa(caminho)
+
+
+def test_parse_spa_truncado_levanta_valueerror(tmp_path):
+    bruto = Path(escrever_spa(tmp_path / "a.spa", 4000.0, 650.0, np.ones(64)))
+    for corte in (20, 300, 330, 400, len(bruto.read_bytes()) - 4):
+        alvo = tmp_path / f"t{corte}.spa"
+        alvo.write_bytes(bruto.read_bytes()[:corte])
+        with pytest.raises(ValueError):
+            parse_spa(str(alvo))
+
+
+def test_parse_spa_malformado_so_levanta_valueerror(tmp_path):
+    """Corrompe cada byte do topo, da tabela e do cabecalho: o contrato e' ValueError (ou sucesso), nunca outra excecao."""
+    dados = Path(escrever_spa(tmp_path / "a.spa", 4000.0, 650.0, np.linspace(0, 1, 32))).read_bytes()
+    alvo = tmp_path / "fuzz.spa"
+    for pos in list(range(18, 30)) + list(range(288, min(len(dados), 520))):
+        b = bytearray(dados)
+        b[pos] = (b[pos] + 129) % 256
+        alvo.write_bytes(bytes(b))
+        try:
+            X, Y = parse_spa(str(alvo))
+        except ValueError:
+            continue
+        assert X.shape == Y.shape and X.size > 0
 
 
 def test_parse_rmn_bruker_sintetico_eixo_ppm_decrescente(tmp_path):

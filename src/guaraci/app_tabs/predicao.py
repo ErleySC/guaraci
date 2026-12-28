@@ -3,6 +3,8 @@ salvo a amostras novas. Extraído de app_quimiometria.py (item 18).
 """
 from __future__ import annotations
 
+from guaraci import planilha_segura as _ps
+
 import os
 from typing import Callable, Dict, List
 
@@ -280,7 +282,7 @@ def render(upload_bloqueado: bool, tok: Callable[[], Dict[str, str]],
             st.dataframe(df_show, use_container_width=True)
 
         # Download CSV
-        csv_bytes = df_show.to_csv(index=False, sep=";", decimal=",").encode("utf-8")
+        csv_bytes = _ps.tabela(df_show).to_csv(index=False, sep=";", decimal=",").encode("utf-8")
         st.download_button(
             T("⬇️ Download results (.csv)"),
             data=csv_bytes,

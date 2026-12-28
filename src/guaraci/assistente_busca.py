@@ -1,6 +1,6 @@
 """assistente_busca.py -- busca BM25 com sinonimos sobre o catalogo (offline, deterministica, so' stdlib).
 
-BM25 (Robertson & Zaragoza 2009, Found. Trends Inf. Retr. 4(1-2):1-174;
+BM25 (Robertson & Zaragoza 2009, Found. Trends Inf. Retr. 3(4):333-389;
 DOI 10.1561/1500000019) ranqueia os documentos do catalogo por uma consulta em linguagem
 livre. Duas diferencas em relacao ao ranqueador por palavra-chave de `assistente.buscar`:
 

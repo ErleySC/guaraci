@@ -91,6 +91,19 @@ def _escrever(pasta: str, nome: str, texto: str) -> str:
     return caminho
 
 
+def _grupos_um_por_arquivo(pasta: str, dados: str) -> str:
+    """Os dados sinteticos nao tem replicas: cada arquivo e' a sua propria amostra (exigido nos modos por arquivo)."""
+    nomes = []
+    for raiz, _d, arquivos in os.walk(dados):
+        classe = os.path.basename(raiz)
+        for f in sorted(arquivos):     # o arquivo de grupos usa o nome sem a pasta: tem de ser unico entre classes
+            novo = f if f.startswith(classe + "_") else f"{classe}_{f}"
+            os.replace(os.path.join(raiz, f), os.path.join(raiz, novo))
+            nomes.append(os.path.splitext(novo)[0])
+    nomes.sort()
+    return _escrever(pasta, "grupos.csv", "arquivo,amostra\n" + "".join(f"{n},{n}\n" for n in nomes))
+
+
 def _config(**kv: Any) -> str:
     linhas = []
     for k, v in kv.items():
@@ -345,10 +358,12 @@ def gerar(cenario: str, pasta: str) -> Dict[str, Any]:
         # mc = o preset da tecnica 'eem' em [2.4]; o padrao MSC+SG+MC derivaria o vetor achatado atravessando as linhas de emissao
         cfg = dict(modo_entrada="eem", pasta_dados=os.path.join(pasta, "eem"), nivel="N1", objetivo="classificacao",
                    pre_processamento="mc", **base)
+        cfg["arquivo_grupos"] = _grupos_um_por_arquivo(pasta, str(cfg["pasta_dados"]))
     elif cenario == "cromatograma_gcms":
         from guaraci.formatos_sinteticos import gerar_cromatogramas_tic
         gerar_cromatogramas_tic(os.path.join(pasta, "cromatogramas"))
         cfg = dict(modo_entrada="gcms", pasta_dados=os.path.join(pasta, "cromatogramas"), nivel="N1", objetivo="classificacao", pre_processamento="mc", **base)
+        cfg["arquivo_grupos"] = _grupos_um_por_arquivo(pasta, str(cfg["pasta_dados"]))
     elif cenario == "hsi":
         _cubos_hsi(os.path.join(pasta, "cubos"))
         # snv_mc e faixa aberta = o que a tela [2.4] grava para HSI (sem eles o fluxo avisa que a faixa padrao
@@ -360,8 +375,8 @@ def gerar(cenario: str, pasta: str) -> Dict[str, Any]:
         cfg = None
     arquivos = {"comparar": ["tabela.csv"], "vip": ["tabela.csv"], "monitorar": ["referencia.csv", "novos.csv"],
                 "transferir": ["mestre.csv", "escravo.csv", "novos_escravo.csv"], "pares": ["dados"],
-                "hsi": ["cubos"], "imagem": ["fotos"], "fluorescencia_eem": ["eem"],
-                "cromatograma_gcms": ["cromatogramas"]}.get(cenario, ["dados.csv"])
+                "hsi": ["cubos"], "imagem": ["fotos"], "fluorescencia_eem": ["eem", "grupos.csv"],
+                "cromatograma_gcms": ["cromatogramas", "grupos.csv"]}.get(cenario, ["dados.csv"])
     if cfg is not None:
         _escrever(pasta, "config.yaml", "# Gerado por `guaraci exemplo " + cenario + "` (dados sinteticos).\n" + _config(**cfg))
         arquivos.append("config.yaml")

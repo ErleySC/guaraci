@@ -87,4 +87,4 @@ def test_declaracao_tem_categoria_motivo_e_teto():
     # 3 -> 5: robpca, pcv_regressao; 5 -> 11: seis metodos da v1.1 (conformal_adaptativo, comparar_preproc_aninhado,
     # pls_local, opls_regressao, metodos_opcionais, sopls), conferidos contra referencia e ainda sem tela
     assert sum(1 for c, _ in MODULOS_FORA_DO_CLI.values() if c == "biblioteca nao exposta") <= 11
-    assert len(MODULOS_FORA_DO_CLI) <= 28
+    assert len(MODULOS_FORA_DO_CLI) <= 32   # 22 -> 26: cartao e Explorar da web; 26 -> 32: os seis metodos da v1.1

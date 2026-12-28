@@ -28,6 +28,7 @@ SECOES: List[Tuple[str, Tuple[str, ...]]] = [
 ]
 
 DESCRICOES: Dict[str, str] = {
+    "docs/qualidade/cenarios_imperfeitos.md": "Dados sinteticos com defeitos conhecidos: o que cobrem, como rodar e o que so dado real comprova",
     "README.md": "Visão geral em inglês: o que é, instalação, primeiros passos e limitações.",
     "README.pt-BR.md": "Versão completa em português do README.",
     "MANUAL.md": "Manual de uso: telas, comandos, técnicas, opções e limitações de cada uma.",
@@ -47,6 +48,7 @@ DESCRICOES: Dict[str, str] = {
     "docs/usuario/roteiro_teste_usabilidade.md": "Roteiro de tarefas para um teste de usabilidade.",
     "docs/usuario/template_feedback_teste.md": "Modelo de formulário para registrar o resultado de um teste.",
     "docs/cientifico/glossario_referencias_no_codigo.md": "Glossário único dos rótulos que aparecem em comentários e docstrings (Passo, Bloco, achados).",
+    "docs/cientifico/metodo_lod.md": "LOD e LOQ: formula usada, calibracao exigida, cenarios e limitacoes",
     "docs/cientifico/limitacoes.md": "O que o projeto não garante, com a evidência de cada limitação.",
     "docs/cientifico/metodo_comparar_preproc_aninhado.md": "Comparação de pré-processamentos com CV aninhada e agrupada (biblioteca): método e conferência.",
     "docs/cientifico/metodo_conformal_adaptativo.md": "Conformal adaptativo agrupado (escore normalizado, Mondrian, CV+): método, conferência e limites.",
@@ -59,6 +61,7 @@ DESCRICOES: Dict[str, str] = {
     "docs/cientifico/referencias_verificadas.yaml": "Tabela única de referências: fonte, DOI, data de conferência e onde é citada.",
     "docs/cientifico/validacao_numerica.md": "Conferência dos métodos contra as fórmulas que os definem, com tolerâncias.",
     "docs/contribuir/arquitetura.md": "Mapa dos módulos do pacote e de como se encaixam.",
+    "docs/contribuir/publicar_release.md": "Como sai uma versão: etiqueta, Release com DOI, TestPyPI/PyPI (guaraci-lab) e Software Heritage.",
     "docs/contribuir/compatibilidade_da_api.md": "Contrato da API pública e política de compatibilidade entre versões.",
     "docs/api/chemometric_stats.md": "Referência da API: estatística quimiométrica.",
     "docs/api/classificadores.md": "Referência da API: classificadores.",
@@ -67,12 +70,6 @@ DESCRICOES: Dict[str, str] = {
     "docs/api/selecao_variaveis.md": "Referência da API: seleção de variáveis.",
     "docs/api/validacao_estatistica.md": "Referência da API: validação estatística.",
     "docs/projeto/INDICE.md": "Este índice (gerado).",
-    "docs/projeto/FASE_DESIGN.md": "Fase de design depois do núcleo congelado: o que entra, o que não entra e como verificar.",
-    "docs/projeto/ROADMAP.md": "Roteiro por fase, da v1.0.0 à v1.1+: o que entra, o que não entra, critério de pronto e dependência.",
-    "docs/projeto/estudo_novas_tecnicas.md": "Estudo de viabilidade de seis técnicas candidatas (UV-Vis, ICP-OES, MIP-OES, FAAS, GFAAS, DMA), sem código.",
-    "docs/projeto/escopo_fusao_multibloco_e_mspc.md": "Escopo da fusão multibloco e do controle estatístico multivariado de processo.",
-    "docs/projeto/identidade_visual.md": "Identidade visual e padrões de interface (terminal e web).",
-    "docs/projeto/roteiro_v1_1.md": "Roteiro de técnicas e capacidades previstas para a v1.1 e depois.",
     "docs/projeto/MAPA_DE_MIGRACAO.md": "De onde cada documento veio: caminho antigo, caminho novo.",
     "docs/POLITICA_DE_DOCUMENTACAO.md": "O que vive onde, o que nunca entra em arquivo versionado e como isso é verificado.",
     "docs/qualidade/mapa_tecnica_tarefa.md": "Mapa técnica × tarefa × comando × exemplo sintético × teste (gerado do catálogo).",
@@ -104,6 +101,8 @@ for _arq in sorted(Path(__file__).resolve().parents[1].joinpath("docs", "qualida
 
 DESCRICOES["docs/qualidade/rodada_local_formatos_reais.json"] = "Registro (sem arquivos) da rodada local dos leitores contra arquivos reais de fabricante: contagens e hash."
 DESCRICOES["docs/qualidade/leitores_publicos.json"] = "Leitores de .mat e GC-FID conferidos com arquivos reais públicos (MATLAB, Agilent): contagens e SHA-256, sem os arquivos."
+DESCRICOES["docs/qualidade/leitores_publicos_spa.json"] = "Leitor Thermo OMNIC .spa conferido com 85 arquivos reais de dois projetos abertos e com um leitor independente: contagens e SHA-256, sem os arquivos."
+DESCRICOES["docs/qualidade/leitores_publicos_jcamp.json"] = "Leitor JCAMP-DX conferido com 142 arquivos públicos, contra o cabeçalho de cada um e o pacote jcamp: resultado por arquivo, sem os arquivos."
 DESCRICOES["docs/qualidade/escala.json"] = "Tempo e memória de pico do pipeline com cada vez mais espectros (scripts/medir_escala.py), com a máquina da medida."
 DESCRICOES["docs/qualidade/cobertura/mutacao_cobertura_excecoes.json"] = "Teste de mutação da guarda de exclusões de cobertura (`scripts/cobertura_excecoes.py`), primeira rodada."
 DESCRICOES["docs/qualidade/cobertura/mutacao_cobertura_excecoes_2.json"] = "Teste de mutação da guarda de exclusões de cobertura, nova rodada só dos sobreviventes."

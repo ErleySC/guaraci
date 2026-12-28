@@ -125,8 +125,11 @@ _NOMES_FEATURES_TEXTURA: Tuple[str, ...] = (
 
 def load_image_file(caminho: str) -> np.ndarray:
     """Le uma imagem do disco como array RGB uint8 (H, W, 3), via Pillow."""
-    from PIL import Image
-    with Image.open(caminho) as im:
+    from PIL import Image, ImageOps
+    with Image.open(caminho) as original:
+        # A foto de celular guarda os pixels deitados e a orientacao no EXIF; sem aplicar, o recorte relativo
+        # caia em outra regiao da que o usuario ve. `exif_transpose` devolve a propria imagem quando nao ha' o que girar.
+        im = ImageOps.exif_transpose(original)
         if im.mode in ("I;16", "I;16B", "I;16L", "I;16N", "I", "F"):
             # Tons de cinza 16 bit/inteiro/float (scanner, camera cientifica):
             # `convert("RGB")` satura tudo em 255 (foto toda branca, features

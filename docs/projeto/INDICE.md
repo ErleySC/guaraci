@@ -34,6 +34,7 @@ Todo documento versionado aparece uma vez, no destino a que pertence (menos os `
 | [`docs/cientifico/limitacoes.md`](../cientifico/limitacoes.md) | O que o projeto não garante, com a evidência de cada limitação. |
 | [`docs/cientifico/metodo_comparar_preproc_aninhado.md`](../cientifico/metodo_comparar_preproc_aninhado.md) | Comparação de pré-processamentos com CV aninhada e agrupada (biblioteca): método e conferência. |
 | [`docs/cientifico/metodo_conformal_adaptativo.md`](../cientifico/metodo_conformal_adaptativo.md) | Conformal adaptativo agrupado (escore normalizado, Mondrian, CV+): método, conferência e limites. |
+| [`docs/cientifico/metodo_lod.md`](../cientifico/metodo_lod.md) | LOD e LOQ: formula usada, calibracao exigida, cenarios e limitacoes |
 | [`docs/cientifico/metodo_opls_regressao.md`](../cientifico/metodo_opls_regressao.md) | OPLS para regressão, RPD/RPIQ e número de VL por parcimônia: método e conferência. |
 | [`docs/cientifico/metodo_pls_local.md`](../cientifico/metodo_pls_local.md) | PLS local kNN-LWPLSR (biblioteca): método, conferência contra o rchemo e limites. |
 | [`docs/cientifico/metodo_sopls.md`](../cientifico/metodo_sopls.md) | SO-PLS multibloco (biblioteca): método, conferência contra o multiblock e limites. |
@@ -61,20 +62,15 @@ Todo documento versionado aparece uma vez, no destino a que pertence (menos os `
 | [`docs/api/validacao_estatistica.md`](../api/validacao_estatistica.md) | Referência da API: validação estatística. |
 | [`docs/contribuir/arquitetura.md`](../contribuir/arquitetura.md) | Mapa dos módulos do pacote e de como se encaixam. |
 | [`docs/contribuir/compatibilidade_da_api.md`](../contribuir/compatibilidade_da_api.md) | Contrato da API pública e política de compatibilidade entre versões. |
+| [`docs/contribuir/publicar_release.md`](../contribuir/publicar_release.md) | Como sai uma versão: etiqueta, Release com DOI, TestPyPI/PyPI (guaraci-lab) e Software Heritage. |
 
 ## Projeto
 
 | documento | o que é |
 |---|---|
 | [`docs/POLITICA_DE_DOCUMENTACAO.md`](../POLITICA_DE_DOCUMENTACAO.md) | O que vive onde, o que nunca entra em arquivo versionado e como isso é verificado. |
-| [`docs/projeto/FASE_DESIGN.md`](../projeto/FASE_DESIGN.md) | Fase de design depois do núcleo congelado: o que entra, o que não entra e como verificar. |
 | [`docs/projeto/INDICE.md`](../projeto/INDICE.md) | Este índice (gerado). |
 | [`docs/projeto/MAPA_DE_MIGRACAO.md`](../projeto/MAPA_DE_MIGRACAO.md) | De onde cada documento veio: caminho antigo, caminho novo. |
-| [`docs/projeto/ROADMAP.md`](../projeto/ROADMAP.md) | Roteiro por fase, da v1.0.0 à v1.1+: o que entra, o que não entra, critério de pronto e dependência. |
-| [`docs/projeto/escopo_fusao_multibloco_e_mspc.md`](../projeto/escopo_fusao_multibloco_e_mspc.md) | Escopo da fusão multibloco e do controle estatístico multivariado de processo. |
-| [`docs/projeto/estudo_novas_tecnicas.md`](../projeto/estudo_novas_tecnicas.md) | Estudo de viabilidade de seis técnicas candidatas (UV-Vis, ICP-OES, MIP-OES, FAAS, GFAAS, DMA), sem código. |
-| [`docs/projeto/identidade_visual.md`](../projeto/identidade_visual.md) | Identidade visual e padrões de interface (terminal e web). |
-| [`docs/projeto/roteiro_v1_1.md`](../projeto/roteiro_v1_1.md) | Roteiro de técnicas e capacidades previstas para a v1.1 e depois. |
 
 ## Qualidade (gerado por script)
 
@@ -94,6 +90,7 @@ Todo documento versionado aparece uma vez, no destino a que pertence (menos os `
 | [`docs/qualidade/anova/recomendacao_simulacao.json`](../qualidade/anova/recomendacao_simulacao.json) | Dados da simulação da recomendação do ANOVA. |
 | [`docs/qualidade/anova/recomendacao_simulacao.md`](../qualidade/anova/recomendacao_simulacao.md) | Simulação da recomendação automática de método do ANOVA. |
 | [`docs/qualidade/anova_blindagem.md`](../qualidade/anova_blindagem.md) | Relatório de blindagem do ANOVA: oráculos independentes, mutação e cobertura. |
+| [`docs/qualidade/cenarios_imperfeitos.md`](../qualidade/cenarios_imperfeitos.md) | Dados sinteticos com defeitos conhecidos: o que cobrem, como rodar e o que so dado real comprova |
 | [`docs/qualidade/cobertura/mutacao_cobertura_excecoes.json`](../qualidade/cobertura/mutacao_cobertura_excecoes.json) | Teste de mutação da guarda de exclusões de cobertura (`scripts/cobertura_excecoes.py`), primeira rodada. |
 | [`docs/qualidade/cobertura/mutacao_cobertura_excecoes_2.json`](../qualidade/cobertura/mutacao_cobertura_excecoes_2.json) | Teste de mutação da guarda de exclusões de cobertura, nova rodada só dos sobreviventes. |
 | [`docs/qualidade/cobertura_lacunas.md`](../qualidade/cobertura_lacunas.md) | Linhas e ramos que a suíte não cobre, por camada, com a categoria de cada lacuna e as exclusões registradas (gerado da cobertura medida). |
@@ -101,6 +98,8 @@ Todo documento versionado aparece uma vez, no destino a que pertence (menos os `
 | [`docs/qualidade/escala.json`](../qualidade/escala.json) | Tempo e memória de pico do pipeline com cada vez mais espectros (scripts/medir_escala.py), com a máquina da medida. |
 | [`docs/qualidade/estado_do_projeto.md`](../qualidade/estado_do_projeto.md) | Estado do projeto medido por script: documentos por destino, auditores, links e referências. |
 | [`docs/qualidade/leitores_publicos.json`](../qualidade/leitores_publicos.json) | Leitores de .mat e GC-FID conferidos com arquivos reais públicos (MATLAB, Agilent): contagens e SHA-256, sem os arquivos. |
+| [`docs/qualidade/leitores_publicos_jcamp.json`](../qualidade/leitores_publicos_jcamp.json) | Leitor JCAMP-DX conferido com 142 arquivos públicos, contra o cabeçalho de cada um e o pacote jcamp: resultado por arquivo, sem os arquivos. |
+| [`docs/qualidade/leitores_publicos_spa.json`](../qualidade/leitores_publicos_spa.json) | Leitor Thermo OMNIC .spa conferido com 85 arquivos reais de dois projetos abertos e com um leitor independente: contagens e SHA-256, sem os arquivos. |
 | [`docs/qualidade/mapa_tecnica_tarefa.md`](../qualidade/mapa_tecnica_tarefa.md) | Mapa técnica × tarefa × comando × exemplo sintético × teste (gerado do catálogo). |
 | [`docs/qualidade/matriz_cenarios.md`](../qualidade/matriz_cenarios.md) | Matriz de cenários sintéticos rodados pela CLI, com resultado e tempo. |
 | [`docs/qualidade/mutacao/anova_grupos__426-429.json`](../qualidade/mutacao/anova_grupos__426-429.json) | Resultado do teste de mutação de `anova_grupos.py`, linhas 426-429 (para `mutacao_linhas_alteradas.md`). |

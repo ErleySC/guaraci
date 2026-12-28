@@ -10,15 +10,12 @@ A documentação foi reorganizada em `docs/{usuario,cientifico,contribuir,projet
 | `docs/ARQUITETURA.md` | `docs/contribuir/arquitetura.md` |
 | `docs/CHANGELOG.md` | `CHANGELOG.md` |
 | `docs/COMPATIBILITY.md` | `docs/contribuir/compatibilidade_da_api.md` |
-| `docs/DESIGN.md` | `docs/projeto/identidade_visual.md` |
-| `docs/ESCOPO_FUSAO_MULTIBLOCO_E_MSPC.md` | `docs/projeto/escopo_fusao_multibloco_e_mspc.md` |
 | `docs/EXPECTATIVAS_TESTADOR_EXTERNO.md` | `docs/usuario/guia_do_testador_externo.md` |
 | `docs/EXPECTATIVAS_TESTE_USABILIDADE.md` | `docs/usuario/expectativas_teste_usabilidade.md` |
 | `docs/GLOSSARIO_REFERENCIAS_NO_CODIGO.md` | `docs/cientifico/glossario_referencias_no_codigo.md` |
 | `docs/INDICE_PROJETO.md` | `docs/projeto/INDICE.md` |
 | `docs/LIMITACOES.md` | `docs/cientifico/limitacoes.md` |
 | `docs/MANUAL.md` | `MANUAL.md` |
-| `docs/RADAR_TECNICAS_2026-10-06.md` | `docs/projeto/roteiro_v1_1.md` |
 | `docs/ROTEIRO_TESTE_USABILIDADE.md` | `docs/usuario/roteiro_teste_usabilidade.md` |
 | `docs/TEMPLATE_FEEDBACK_TESTE.md` | `docs/usuario/template_feedback_teste.md` |
 | `docs/VALIDACAO_PUBLICA.md` | `docs/cientifico/validacao_dados_publicos.md` |

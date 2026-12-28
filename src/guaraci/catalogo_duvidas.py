@@ -367,6 +367,17 @@ DUVIDAS: Dict[str, Dict[str, Any]] = {
         fazer=("Comece perto da largura das bandas em pontos e compare duas ou tres janelas com a mesma validacao por grupo; fique com a menor de desempenho parecido.",
                "Start near the band width in points and compare two or three windows with the same group validation; keep the smallest with similar performance."),
         onde=(("tela", "preproc"), ("grafico", "preprocessamento"))),
+    "usar_csv": dict(
+        nome=("Como usar o meu CSV", "How to use my CSV file"),
+        gatilhos=("csv|tabela|planilha|excel|table|spreadsheet como|usar|uso|use|using|importar|import|carregar|rodar|run|how|meu|minha|my",),
+        exemplos=(("Como uso o meu arquivo CSV?", "Como importo minha planilha de espectros?"), ("How do I use my CSV file?",)),
+        significa=("Um CSV entra com `modo_entrada: csv`: uma linha por leitura, colunas com cabecalho numerico sao o espectro e as com nome sao variaveis; uma coluna diz a classe e outra a amostra fisica.",
+                   "A CSV goes in with `modo_entrada: csv`: one row per reading, columns with a numeric header are the spectrum and named ones are variables; one column gives the class and another the physical sample."),
+        por_que=("Sem a coluna da amostra fisica (`coluna_grupo`), replicas da mesma amostra cairiam no treino e no teste; por isso classificar ou quantificar um CSV sem ela e' recusado no pre-voo.",
+                 "Without the physical-sample column (`coluna_grupo`), replicates of the same sample would fall in training and test; that is why classifying or quantifying a CSV without it is refused by the pre-flight."),
+        fazer=("Gere `guaraci exemplo classificar PASTA` e copie o formato do CSV de la; no config.yaml ponha `modo_entrada: csv`, `arquivo_csv`, `coluna_classe` e `coluna_grupo`, rode `guaraci checar` e depois `guaraci run`.",
+               "Generate `guaraci exemplo classificar FOLDER` and copy the CSV format from there; in config.yaml set `modo_entrada: csv`, `arquivo_csv`, `coluna_classe` and `coluna_grupo`, run `guaraci checar` and then `guaraci run`."),
+        onde=(("comando", "exemplo"), ("tela", "dados"), ("comando", "run"))),
     "arquivo_nao_abre": dict(
         nome=("Arquivo ou pasta nao carrega", "File or folder does not load"),
         gatilhos=("arquivo|arquivos|file|files|espectro|espectros nao|not abre|abrir|carreg|ler|le|open|load|read", ".dx|dx|spc|opus|csv nao|not abre|abrir|carreg|ler|le|open|load|read"),
