@@ -327,7 +327,7 @@ class DDSimca:
                     "n_components + %d) — model skipped.",
                     cls, nc, _MIN_Q_RESIDUAL_DF)
                 continue
-            pca = PCA(n_components=n_comp)
+            pca = PCA(n_components=n_comp, random_state=0)
             T = pca.fit_transform(Xc)
             var_t = T.var(axis=0, ddof=1)
             var_t[var_t == 0] = 1.0
