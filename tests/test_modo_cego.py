@@ -78,7 +78,7 @@ def _dados_com_teor(pq, semente=3, n_per_class=14):
             teor = 10.0 * i / n_per_class
             base = 0.4 + 0.15 * k + 0.03 * np.sin(eixo / (900.0 + 300.0 * k))
             X.append(base + 0.006 * teor + rng.normal(0, 0.001, eixo.size))
-            y.append(cls); conc.append(teor); mae.append(f"{cls}{i:02d}")
+            y.append(cls); conc.append(teor); mae.append(f"{cls}{i:02d}-A1.{i:02d}")
     return (eixo, np.array(X), np.array(y), np.array(conc, dtype=float),
             np.array(mae))
 

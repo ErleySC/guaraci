@@ -330,7 +330,12 @@ def itens(cfg: Any = None, dados: Optional[ResumoDados] = None, resultado: Optio
     # 2. replicas
     if dados is not None:
         k = dados.leituras_por_unidade_max
-        if k <= 1:
+        if not dados.tem_chave_unidade:
+            e, d = DECLARAR, ("sem chave de amostra fisica (coluna_grupo, arquivo_grupos ou ##TITLE=): o programa nao "
+                              "sabe se ha' replicas. Informe quantas leituras ha' por amostra.",
+                              "no physical-sample key (coluna_grupo, arquivo_grupos or ##TITLE=): the program cannot "
+                              "tell whether there are replicates. State how many readings each sample has.")
+        elif k <= 1:
             e, d = OK, ("uma leitura por unidade.", "one reading per unit.")
         elif agrupa:
             e, d = OK, (f"ate {k} leituras por unidade, mantidas juntas pela validacao por grupo.",

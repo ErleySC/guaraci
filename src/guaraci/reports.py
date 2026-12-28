@@ -9,6 +9,8 @@ A UI (app_quimiometria.py) apenas as chama e envolve o resultado em
 """
 from __future__ import annotations
 
+from guaraci import planilha_segura as _ps
+
 import glob
 import io
 import logging
@@ -1104,7 +1106,7 @@ def _xlsx_hsi(pasta: str) -> io.BytesIO:
             w3.cell(i, 1, linha).font = Font(name="Courier New", size=9)
     w3.column_dimensions["A"].width = 100
     buf = io.BytesIO()
-    wb.save(buf)
+    _ps.blindar_xlsx(wb).save(buf)
     buf.seek(0)
     return buf
 
@@ -1219,7 +1221,7 @@ def _xlsx_pca(pasta: str) -> io.BytesIO:
         for linha_df in df.itertuples(index=False):
             w2.append([v.item() if hasattr(v, "item") else v for v in linha_df])
     buf = io.BytesIO()
-    wb.save(buf)
+    _ps.blindar_xlsx(wb).save(buf)
     buf.seek(0)
     return buf
 
@@ -2012,7 +2014,7 @@ def generate_excel_report(pasta: str) -> io.BytesIO:
                                            "Error reading monte_carlo_cv.csv"))
 
     buf = io.BytesIO()
-    wb.save(buf)
+    _ps.blindar_xlsx(wb).save(buf)
     buf.seek(0)
     return buf
 

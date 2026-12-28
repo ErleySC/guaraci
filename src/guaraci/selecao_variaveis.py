@@ -10,6 +10,8 @@ etapa4_selecao_variaveis).
 """
 from __future__ import annotations
 
+from guaraci import planilha_segura as _ps
+
 import os
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
@@ -1143,7 +1145,7 @@ def etapa4_selecao_variaveis(X_proc, Y_bin, y_int, wavenumbers,
         mae_id=mae_id, passar_grupos=True)
     tabela.append({"metodo": "iPLS (melhor intervalo)", **m_ipls})
     fig_etapa4_ipls(ipls_res, wavenumbers, base_bal, cfg, pasta)
-    pd.DataFrame(ipls_res).to_csv(
+    _ps.tabela(pd.DataFrame(ipls_res)).to_csv(
         os.path.join(pasta_dados, "etapa4_ipls_intervalos.csv"),
         sep=";", decimal=",", index=False)
     print(f"  iPLS: bal.acc={m_ipls['balanced_accuracy']:.3f} "
@@ -1162,7 +1164,7 @@ def etapa4_selecao_variaveis(X_proc, Y_bin, y_int, wavenumbers,
         lambda Xtr, Ytr, nlv: _mask_melhor_intervalo_vip(
             Xtr, Ytr, nlv, cfg.ipls_n_intervalos))
     tabela.append({"metodo": "interval-VIP (melhor intervalo)", **m_ivip})
-    pd.DataFrame(ivip_res).to_csv(
+    _ps.tabela(pd.DataFrame(ivip_res)).to_csv(
         os.path.join(pasta_dados, "etapa4_interval_vip.csv"),
         sep=";", decimal=",", index=False)
     print(f"  interval-VIP: bal.acc={m_ivip['balanced_accuracy']:.3f} "
@@ -1210,7 +1212,7 @@ def etapa4_selecao_variaveis(X_proc, Y_bin, y_int, wavenumbers,
             X_proc, Y_bin, y_int, cv_indices, n_lv,
             cfg.spa_n_vars_max, cfg.spa_n_starts, cfg.seed)
         if spa_res:
-            pd.DataFrame(spa_res).to_csv(
+            _ps.tabela(pd.DataFrame(spa_res)).to_csv(
                 os.path.join(pasta_dados, "etapa4_spa_cadeias.csv"),
                 sep=";", decimal=",", index=False)
         m_spa = _avaliar_busca_nested_cv(
@@ -1236,7 +1238,7 @@ def etapa4_selecao_variaveis(X_proc, Y_bin, y_int, wavenumbers,
             cfg.ag_tam_populacao, cfg.ag_n_geracoes, cfg.ag_prob_mutacao,
             cfg.ag_frac_inicial, cfg.seed)
         if historico_ag:
-            pd.DataFrame(historico_ag).to_csv(
+            _ps.tabela(pd.DataFrame(historico_ag)).to_csv(
                 os.path.join(pasta_dados, "etapa4_ag_historico.csv"),
                 sep=";", decimal=",", index=False)
             fig_etapa4_ag_convergencia(historico_ag, cfg, pasta)
@@ -1262,7 +1264,7 @@ def etapa4_selecao_variaveis(X_proc, Y_bin, y_int, wavenumbers,
             X_proc, Y_bin, y_int, cv_indices, n_lv,
             cfg.cars_n_iteracoes, cfg.cars_frac_amostragem, cfg.seed)
         # (o CARS sempre faz >= 1 iteracao: o historico nunca e' vazio)
-        pd.DataFrame(historico_cars).to_csv(
+        _ps.tabela(pd.DataFrame(historico_cars)).to_csv(
             os.path.join(pasta_dados, "etapa4_cars_iteracoes.csv"),
             sep=";", decimal=",", index=False)
         m_cars = _avaliar_busca_nested_cv(
@@ -1294,7 +1296,7 @@ def etapa4_selecao_variaveis(X_proc, Y_bin, y_int, wavenumbers,
                   f"faixa {m_uve['n_vars_min']}-{m_uve['n_vars_max']})")
 
     # Tabela + figura comparativa
-    pd.DataFrame(tabela).to_csv(
+    _ps.tabela(pd.DataFrame(tabela)).to_csv(
         os.path.join(pasta_dados, "etapa4_selecao_variaveis.csv"),
         sep=";", decimal=",", index=False)
     fig_etapa4_comparacao(tabela, cfg, pasta)

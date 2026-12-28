@@ -17,11 +17,71 @@ Nenhum número do modelo muda.
 - **Fim da rodada no terminal**: os mesmos quatro atalhos, já apontados para a rodada; Enter segue como antes.
 - Regras fixas, sem IA e sem rede.
 
-## v1.0.1 — 2026-12-26
+## v1.0.1 — 2026-12-28
 
 Primeira versão com etiqueta nunca movida e a primeira pensada para Release com DOI e para o PyPI (`guaraci-lab`).
 Muda número, como descrito abaixo, no LOD e no LOQ, nos conjuntos escolhidos por **DUPLEX** e nas execuções com CSV **sem**
 `coluna_grupo`, que agora são recusadas no pré-voo. O Python mínimo continua 3.11.
+
+### Figura 15 da transferência usava outro alpha (2026-12-28)
+
+- Sem `--alpha`, o `guaraci transferir` escolhia o alpha por validação para converter os espectros e escrever o
+  resumo, mas a figura 15 era desenhada com alpha 1,0 e mostrava outro erro. Os espectros convertidos e o resumo
+  estavam certos. Agora a figura usa o mesmo alpha; refaça figuras geradas sem `--alpha`.
+
+### PCA com semente fixa (2026-12-27)
+
+- Em matrizes grandes o scikit-learn usa um solver com sorteio, e a PCA rodava sem semente: duas rodadas iguais
+  gravavam modelos com limites de domínio um pouco diferentes (Nh, variâncias dos escores). Agora toda PCA fixa a
+  semente (`seed` da configuração no pipeline). Existe desde a 1.0.0; modelos já salvos continuam válidos, mas só
+  os retreinados são reproduzíveis.
+
+### Resíduo Q sem espaço de resíduo (2026-12-27)
+
+- Com tantas componentes quanto variáveis (poucas variáveis, como no perfil multielementar) o Q é zero por
+  construção, mas saía como erro de arredondamento e pesava na decisão dentro/fora do domínio e nos alertas de Q.
+  Agora vale zero e o domínio decide só pelo T². Existe desde a 1.0.0; **retreine** os modelos nessa situação.
+
+### Código de amostra deixa de ser lido como adulterante (2026-12-27)
+
+- Código de grupo como `A000`, `S001` ou `lote-A12` (CSV ou arquivo de grupos) era lido como código de adulterante. O
+  modelo ganhava uma identificação falsa, que podia sair como **validada** e dar "adulterante A" e teor a amostra pura.
+  Existe desde a 1.0.0. Arquivos `.dx` com `##TITLE` no padrão não são afetados. **Retreine** os modelos treinados com
+  códigos assim. Sem perfil que declare os códigos, o adulterante só é reconhecido em `prefixo-A1.05` (duas casas).
+
+### Nome de classe ou de amostra não vira fórmula na planilha (2026-12-27)
+
+- Um nome como `=1+1` era gravado cru nos CSV e XLSX e a planilha o executava. Agora sai com um apóstrofo na
+  frente (CSV) ou como texto (XLSX). Números e nomes comuns, inclusive os que começam com `-` ou `+`, não mudam.
+
+### Leitura de arquivos: números errados sem aviso (2026-12-27)
+
+- Documentação: as afirmações sobre leitores, macOS, HSI e seleção de variáveis passaram a dizer só o que foi conferido (e o que não foi: EEM).
+
+Presentes também na 1.0.0.
+
+- Texto de duas colunas (`.txt`, `.csv`, `.spectrum` no modo `dx`) separado por vírgula com eixo inteiro:
+  `4000,0.512` era lido como 512, não 0,512. Linha com vírgula ambígua ou separador de milhar agora é recusada.
+- `.dx` com vírgula decimal (`1000 0,1 0,2`) era lido como `0, 1, 0, 2`.
+- `.dx`: o marcador `?` (dado inválido) era ignorado e os pontos seguintes da linha andavam uma posição.
+- `.dx` comprimido (forma DIF) com rótulo de abscissa arredondado: pontos deslocados em uma posição (no arquivo de teste
+  oficial `SPECFILE.DX`, 732 de 1801).
+- Pasta `.dx` misturando unidades declaradas (cm⁻¹ com nm, absorbância com transmitância) agora é recusada.
+- `.spc` com vários espectros no arquivo: continua lendo só o 1º, agora com aviso.
+- Foto com orientação no EXIF era lida deitada, e o recorte relativo pegava outra região.
+- HPLC de fabricante com vários canais passa a dizer qual arquivo e canal leu; EEM passa a avisar linhas descartadas.
+- A ficha anti-vazamento dizia "uma leitura por unidade" quando não havia chave de amostra física.
+- Ajuda dos modos `rmn`, `hplc` e `gcms` deixava de dizer que JCAMP é o modo `dx` e tabela é o modo `csv`.
+
+### Sinal bruto conferido na predição e no treino (2026-12-27)
+
+- Um modelo salvo aceitava como válido o espectro com sinal invertido, 100 ou 1000 vezes maior, 100 vezes menor ou
+  deslocado em +5, porque o pré-processamento remove escala e deslocamento antes do domínio de aplicabilidade. O pacote
+  do modelo passa a guardar a faixa do sinal bruto do treino; o espectro fora dela sai com `aceito = False`, sem teor e
+  com o motivo na coluna `sinal_fora_do_treino`. **Modelos salvos antes precisam ser retreinados** para ter a conferência.
+- É uma heurística do GUARACI para erro grosseiro: não detecta desvio pequeno (por exemplo, caminho óptico 25 % maior).
+- Espectro zerado ou constante no treino passa a ser achado crítico da auditoria de delineamento (o veredito diz para
+  não citar a rodada); ponto muito fora de todos os outros espectros vira aviso, com a posição da amostra.
 
 ### Rodada sem o resultado principal não sai mais como "utilizável" (2026-12-27)
 

@@ -167,6 +167,7 @@ suite de testes do `rainbow-api` -- ver
 from __future__ import annotations
 
 import struct
+import os
 from typing import Tuple
 
 import numpy as np
@@ -280,6 +281,10 @@ def parse_spc(filepath: str) -> Tuple[np.ndarray, np.ndarray]:
         subarquivo = spc_file[0]
     except (IndexError, KeyError) as e:
         raise ValueError(f"{filepath}: arquivo SPC sem nenhum subarquivo de dados") from e
+
+    if getattr(spc_file, "is_multifile", False) and len(spc_file) > 1:
+        print(f"[CAUTION] {os.path.basename(filepath)}: {len(spc_file)} espectros no mesmo arquivo; so' o 1o e' lido. "
+              f"Exporte um espectro por arquivo se os outros forem amostras.")
 
     X = np.asarray(subarquivo.x, dtype=float)
     Y = np.asarray(subarquivo.y, dtype=float)
@@ -663,6 +668,12 @@ def parse_cromatograma_hplc(pasta: str, detector: str = "UV") -> Tuple[np.ndarra
     arquivo = arquivos[0]
     X = np.asarray(arquivo.xlabels, dtype=float)
     Y = np.asarray(arquivo.data[:, 0], dtype=float)
+    ylabels = getattr(arquivo, "ylabels", None)
+    rotulos = [] if ylabels is None else list(ylabels)
+    if len(arquivos) > 1 or len(rotulos) > 1:
+        print(f"[INFO] {os.path.basename(os.path.normpath(pasta))}: lido {getattr(arquivo, 'name', detector)}, canal "
+              f"{rotulos[0] if rotulos else 1} (de {len(rotulos) or 1} canais em {len(arquivos)} arquivo(s) {detector}). "
+              f"Para outro, use cromatografia_canal.")
     if X.shape != Y.shape or X.size == 0:
         raise ValueError(
             f"{pasta}: eixo/intensidade inconsistentes "

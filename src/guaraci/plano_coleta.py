@@ -35,6 +35,8 @@ entre sessoes e em que ordem le-las.
 """
 from __future__ import annotations
 
+from guaraci import planilha_segura as _ps
+
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
@@ -336,7 +338,7 @@ def export_excel(plano: CollectionPlan, caminho: str) -> str:
     ws_alertas.column_dimensions["A"].width = 100
     ws.column_dimensions["C"].width = 20
 
-    wb.save(caminho)
+    _ps.blindar_xlsx(wb).save(caminho)
     return caminho
 
 
