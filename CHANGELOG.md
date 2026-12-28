@@ -7,6 +7,29 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 `guaraci.__version__` (hoje `1.0.1`). A política de compatibilidade está em
 `docs/contribuir/compatibilidade_da_api.md`.
 
+## Não lançado — pré-interpretação mais informativa (2026-12-28)
+
+Nenhum número do modelo muda.
+
+- Cada item passa a dizer o que o resultado significa, o que pode indicar, o que não permite concluir e o que fazer.
+- O relatório abre com "o que fazer agora" e termina com os termos usados na rodada.
+- Os avisos da rodada ficam guardados (`Relatorios/avisos_execucao.json`) e aparecem no relatório.
+- Nova tela **Ajuda > T (Termos dos resultados)** no terminal.
+- O resumo do modelo ganha uma versão organizada em tabelas (`resumo_modelo_legivel.md`); o `resumo_modelo.txt` não muda.
+- A pré-interpretação sai também em uma página (`pre_interpretacao_resumo.md`), separada da completa.
+- O fim da rodada no terminal mostra um resumo curto em blocos e onde está a interpretação completa.
+- Um RPD que não vem do teste não sai mais como aprovado quando o erro no teste passa do dobro do da validação cruzada.
+
+### Formato dos documentos gerados (2026-12-28)
+
+- PDF: as figuras seguem o texto, sem pagina quase vazia e sem distorcer.
+- PowerPoint: figuras na proporcao original; figura larga fica sozinha no slide.
+- Excel: 4 casas (notacao cientifica para valores muito pequenos, sem alterar o valor gravado), cabecalho
+  fixo, largura das colunas e ajuste de impressao a uma pagina de largura.
+- Acentos em portugues na ficha anti-vazamento, no model_card, no relatorio HSI, no rotulo de
+  pre-processamento e no README dos graficos.
+- `Graficos/README.txt` lista so os grupos de figuras que existem na pasta.
+
 ## v1.0.1 — 2026-12-28
 
 Primeira versão com etiqueta nunca movida e a primeira pensada para Release com DOI e para o PyPI (`guaraci-lab`).

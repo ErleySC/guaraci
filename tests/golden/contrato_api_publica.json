@@ -2938,6 +2938,24 @@
         "forma": "funcao"
       }
     },
+    "coleta_avisos": {
+      "NOME_ARQUIVO": {
+        "forma": "constante",
+        "tipo": "str"
+      },
+      "coletar": {
+        "assinatura": "() -> Iterator[list[str]]",
+        "forma": "funcao"
+      },
+      "gravar": {
+        "assinatura": "(pasta: str, avisos: list[str]) -> None",
+        "forma": "funcao"
+      },
+      "ler": {
+        "assinatura": "(pasta_relatorios: str) -> list[str]",
+        "forma": "funcao"
+      }
+    },
     "confianca": {
       "buscar_entrada": {
         "assinatura": "(termo: str) -> Union[None, tuple[str, str]]",
@@ -8234,6 +8252,21 @@
             "nome": "porque",
             "tem_default": true,
             "tipo": "str"
+          },
+          {
+            "nome": "pode_indicar",
+            "tem_default": true,
+            "tipo": "str"
+          },
+          {
+            "nome": "nao_permite",
+            "tem_default": true,
+            "tipo": "str"
+          },
+          {
+            "nome": "fazer",
+            "tem_default": true,
+            "tipo": "str"
           }
         ],
         "forma": "dataclass"
@@ -8291,6 +8324,11 @@
             "nome": "lang",
             "tem_default": true,
             "tipo": "str"
+          },
+          {
+            "nome": "avisos",
+            "tem_default": true,
+            "tipo": "List[Aviso]"
           }
         ],
         "forma": "dataclass"
@@ -8315,8 +8353,50 @@
         "assinatura": "(pasta: str, lang: str = 'PT') -> guaraci.PreInterpretacao",
         "forma": "funcao"
       },
+      "proximos_passos": {
+        "assinatura": "(pi: guaraci.PreInterpretacao, maximo: int = 5) -> list[str]",
+        "forma": "funcao"
+      },
       "resumo_pca": {
         "assinatura": "(scores: Any, var_pct: Any, rotulos: Any) -> dict[str, Any]",
+        "forma": "funcao"
+      }
+    },
+    "pre_interpretacao_guia": {
+      "AVISOS": {
+        "forma": "constante",
+        "tipo": "list"
+      },
+      "AVISOS_AUDITORIA": {
+        "forma": "constante",
+        "tipo": "dict"
+      },
+      "GUIA": {
+        "forma": "constante",
+        "tipo": "dict"
+      },
+      "TERMOS": {
+        "forma": "constante",
+        "tipo": "list"
+      },
+      "Termo": {
+        "bases": [
+          "tuple"
+        ],
+        "forma": "classe",
+        "init": null,
+        "metodos_publicos": []
+      },
+      "orientar": {
+        "assinatura": "(ident: str, nivel: str, pt: bool) -> tuple[str, str, str]",
+        "forma": "funcao"
+      },
+      "orientar_aviso": {
+        "assinatura": "(mensagem: str, pt: bool) -> tuple[str, str]",
+        "forma": "funcao"
+      },
+      "termos_dos_itens": {
+        "assinatura": "(ids: list[str]) -> list[guaraci.Termo]",
         "forma": "funcao"
       }
     },
