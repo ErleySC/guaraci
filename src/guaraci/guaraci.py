@@ -9171,7 +9171,7 @@ def _comando_doctor() -> None:
 
 def _doctor_instalar(sim: bool = False) -> None:
     """`guaraci doctor --instalar`: instala, com o pip DESTE Python, o que falta para o GUARACI funcionar por inteiro
-    (navegador, relatorios e os leitores/recursos opcionais disponiveis para esta versao do Python). Mostra o que vai
+    (relatorios e os leitores/recursos opcionais disponiveis para esta versao do Python; a interface web nao). Mostra o que vai
     instalar e pede confirmacao; `--sim` pula a pergunta. Sai com 1 se o pip falhar. `benchmark` (xgboost, shap) nao entra:
     e' grande e so' serve a comparacao com outros algoritmos."""
     import subprocess
