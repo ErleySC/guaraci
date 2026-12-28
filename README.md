@@ -76,7 +76,7 @@ whole study (design audit, grouped validation, holdout, report) without writing 
 - Track drift of a process or instrument
 - Analyse photos or hyperspectral cubes
 
-**Ready synthetic scenarios** (`guaraci exemplo <scenario>`): `explorar`, `classificar`, `quantificar`, `multielementar`, `comparar`, `imagem`, `hsi`, `transferir`, `monitorar`, `pares`, `fluorescencia_eem`, `cromatograma_gcms`, `vip`.
+**Ready synthetic scenarios** (`guaraci exemplo <scenario>`): `explorar`, `classificar`, `quantificar`, `multielementar`, `comparar`, `imagem`, `hsi`, `transferir`, `monitorar`, `pares`, `curva`, `fluorescencia_eem`, `cromatograma_gcms`, `vip`.
 <!-- guaraci:tecnicas:fim -->
 
 A technique on this list has an entry in the technique catalogue (`tecnica_analitica: raman` in `config.yaml`, or
@@ -115,6 +115,7 @@ here it is the default, not an option you have to know to turn on.
 - **Blind mode (default):** an unknown sample is classified, then quantified *from the predicted class* — never the true one — with conformal-calibrated open-set identification that reports a coverage guarantee instead of a bare label.
 - **Conformal prediction sets** for classification and regression; `NOT VALIDATED` instead of a fabricated set when the holdout lacks independent groups.
 - **Calibration transfer** (DS, PDS) and **calibration-set selection** (Kennard-Stone, Duplex, SPXY).
+- **Univariate calibration** (`guaraci curva`): external standards or standard addition, confidence interval per sample, LOD, LOQ and lack-of-fit test.
 - **Process monitoring** (`guaraci monitorar`): PCA with T²/Q control limits and a drift sentinel across batches.
 - **Experimental planning:** sample-size guidance, collection-session plan with randomized reading order, and a design audit that flags class/session confounding.
 - **Multi-way and chromatography tools:** PARAFAC for excitation-emission matrices, MCR-ALS, retention alignment (COW).
@@ -216,7 +217,7 @@ guaraci assistente "your question"   # offline answer from the catalogue; `guara
 guaraci --version # version and the commit it came from
 ```
 
-Also: `anova`, `vip`, `monitorar`, `pares`, `transferir`, `relatorio` — each is described by `guaraci --help`.
+Also: `anova`, `vip`, `monitorar`, `curva`, `pares`, `transferir`, `relatorio` — each is described by `guaraci --help`.
 
 ## Use (3 ways, no code editing)
 
