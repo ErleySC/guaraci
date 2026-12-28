@@ -12,8 +12,6 @@ Todo documento versionado aparece uma vez, no destino a que pertence (menos os `
 | [`CHANGELOG.md`](../../CHANGELOG.md) | Histórico de mudanças por versão. |
 | [`CHANGELOG.md`](../../CHANGELOG.md) | Histórico de mudanças por versão. |
 | [`MANUAL.md`](../../MANUAL.md) | Manual de uso: telas, comandos, técnicas, opções e limitações de cada uma. |
-| [`MANUAL.md`](../../MANUAL.md) | Manual de uso: telas, comandos, técnicas, opções e limitações de cada uma. |
-| [`MANUAL.md`](../../MANUAL.md) | Manual de uso: telas, comandos, técnicas, opções e limitações de cada uma. |
 | [`README.md`](../../README.md) | Visão geral em inglês: o que é, instalação, primeiros passos e limitações. |
 | [`README.pt-BR.md`](../../README.pt-BR.md) | Versão completa em português do README. |
 | [`docs/index.md`](../index.md) | Página inicial do site de documentação. |
@@ -36,9 +34,19 @@ Todo documento versionado aparece uma vez, no destino a que pertence (menos os `
 |---|---|
 | [`docs/cientifico/glossario_referencias_no_codigo.md`](../cientifico/glossario_referencias_no_codigo.md) | Glossário único dos rótulos que aparecem em comentários e docstrings (Passo, Bloco, achados). |
 | [`docs/cientifico/limitacoes.md`](../cientifico/limitacoes.md) | O que o projeto não garante, com a evidência de cada limitação. |
+| [`docs/cientifico/limitacoes.md`](../cientifico/limitacoes.md) | O que o projeto não garante, com a evidência de cada limitação. |
+| [`docs/cientifico/limitacoes.md`](../cientifico/limitacoes.md) | O que o projeto não garante, com a evidência de cada limitação. |
+| [`docs/cientifico/metodo_comparar_preproc_aninhado.md`](../cientifico/metodo_comparar_preproc_aninhado.md) | Comparação de pré-processamentos com CV aninhada e agrupada (biblioteca): método e conferência. |
+| [`docs/cientifico/metodo_conformal_adaptativo.md`](../cientifico/metodo_conformal_adaptativo.md) | Conformal adaptativo agrupado (escore normalizado, Mondrian, CV+): método, conferência e limites. |
 | [`docs/cientifico/metodo_curva.md`](../cientifico/metodo_curva.md) | Curva de calibração univariada e adição de padrão: contas, recusas, conferência e limites. |
 | [`docs/cientifico/metodo_lod.md`](../cientifico/metodo_lod.md) | LOD e LOQ: formula usada, calibracao exigida, cenarios e limitacoes |
+| [`docs/cientifico/metodo_opls_regressao.md`](../cientifico/metodo_opls_regressao.md) | OPLS para regressão, RPD/RPIQ e número de VL por parcimônia: método e conferência. |
+| [`docs/cientifico/metodo_pls_local.md`](../cientifico/metodo_pls_local.md) | PLS local kNN-LWPLSR (biblioteca): método, conferência contra o rchemo e limites. |
+| [`docs/cientifico/metodo_sopls.md`](../cientifico/metodo_sopls.md) | SO-PLS multibloco (biblioteca): método, conferência contra o multiblock e limites. |
+| [`docs/cientifico/metodos_opcionais.md`](../cientifico/metodos_opcionais.md) | Envoltórios opcionais de pybaselines, ikpls e diPLSlib: o que fazem e como foram conferidos. |
 | [`docs/cientifico/numeros_publicos.yaml`](../cientifico/numeros_publicos.yaml) | Contagens próprias do repositório citadas nos READMEs (sem número de conjunto de dados). |
+| [`docs/cientifico/referencias.md`](../cientifico/referencias.md) | Tabela única de referências (fonte, DOI, data de conferência, onde é citada), gerada do registro. |
+| [`docs/cientifico/referencias.md`](../cientifico/referencias.md) | Tabela única de referências (fonte, DOI, data de conferência, onde é citada), gerada do registro. |
 | [`docs/cientifico/referencias.md`](../cientifico/referencias.md) | Tabela única de referências (fonte, DOI, data de conferência, onde é citada), gerada do registro. |
 | [`docs/cientifico/referencias_verificadas.yaml`](../cientifico/referencias_verificadas.yaml) | Tabela única de referências: fonte, DOI, data de conferência e onde é citada. |
 | [`docs/cientifico/validacao_numerica.md`](../cientifico/validacao_numerica.md) | Conferência dos métodos contra as fórmulas que os definem, com tolerâncias. |
@@ -61,8 +69,6 @@ Todo documento versionado aparece uma vez, no destino a que pertence (menos os `
 | [`docs/api/validacao_estatistica.md`](../api/validacao_estatistica.md) | Referência da API: validação estatística. |
 | [`docs/contribuir/arquitetura.md`](../contribuir/arquitetura.md) | Mapa dos módulos do pacote e de como se encaixam. |
 | [`docs/contribuir/compatibilidade_da_api.md`](../contribuir/compatibilidade_da_api.md) | Contrato da API pública e política de compatibilidade entre versões. |
-| [`docs/contribuir/compatibilidade_da_api.md`](../contribuir/compatibilidade_da_api.md) | Contrato da API pública e política de compatibilidade entre versões. |
-| [`docs/contribuir/compatibilidade_da_api.md`](../contribuir/compatibilidade_da_api.md) | Contrato da API pública e política de compatibilidade entre versões. |
 | [`docs/contribuir/publicar_release.md`](../contribuir/publicar_release.md) | Como sai uma versão: etiqueta, Release com DOI, TestPyPI/PyPI (guaraci-lab) e Software Heritage. |
 
 ## Projeto
@@ -70,6 +76,8 @@ Todo documento versionado aparece uma vez, no destino a que pertence (menos os `
 | documento | o que é |
 |---|---|
 | [`docs/POLITICA_DE_DOCUMENTACAO.md`](../POLITICA_DE_DOCUMENTACAO.md) | O que vive onde, o que nunca entra em arquivo versionado e como isso é verificado. |
+| [`docs/projeto/INDICE.md`](../projeto/INDICE.md) | Este índice (gerado). |
+| [`docs/projeto/INDICE.md`](../projeto/INDICE.md) | Este índice (gerado). |
 | [`docs/projeto/INDICE.md`](../projeto/INDICE.md) | Este índice (gerado). |
 | [`docs/projeto/MAPA_DE_MIGRACAO.md`](../projeto/MAPA_DE_MIGRACAO.md) | De onde cada documento veio: caminho antigo, caminho novo. |
 
