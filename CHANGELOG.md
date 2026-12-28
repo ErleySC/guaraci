@@ -16,14 +16,21 @@ Nenhum número do modelo muda.
 - Os avisos da rodada ficam guardados (`Relatorios/avisos_execucao.json`) e aparecem no relatório.
 - Nova tela **Ajuda > T (Termos dos resultados)** no terminal.
 - O resumo do modelo ganha uma versão organizada em tabelas (`resumo_modelo_legivel.md`); o `resumo_modelo.txt` não muda.
-- A pré-interpretação sai também em uma página (`pre_interpretacao_resumo.md`), separada da completa.\n- O fim da rodada no terminal mostra um resumo curto em blocos e onde está a interpretação completa.
+- A pré-interpretação sai também em uma página (`pre_interpretacao_resumo.md`), separada da completa.
+- O fim da rodada no terminal mostra um resumo curto em blocos e onde está a interpretação completa.
 - Um RPD que não vem do teste não sai mais como aprovado quando o erro no teste passa do dobro do da validação cruzada.
 
-## v1.0.1 — 2026-12-26
+## v1.0.1 — 2026-12-28
 
 Primeira versão com etiqueta nunca movida e a primeira pensada para Release com DOI e para o PyPI (`guaraci-lab`).
 Muda número, como descrito abaixo, no LOD e no LOQ, nos conjuntos escolhidos por **DUPLEX** e nas execuções com CSV **sem**
 `coluna_grupo`, que agora são recusadas no pré-voo. O Python mínimo continua 3.11.
+
+### Figura 15 da transferência usava outro alpha (2026-12-28)
+
+- Sem `--alpha`, o `guaraci transferir` escolhia o alpha por validação para converter os espectros e escrever o
+  resumo, mas a figura 15 era desenhada com alpha 1,0 e mostrava outro erro. Os espectros convertidos e o resumo
+  estavam certos. Agora a figura usa o mesmo alpha; refaça figuras geradas sem `--alpha`.
 
 ### PCA com semente fixa (2026-12-27)
 
