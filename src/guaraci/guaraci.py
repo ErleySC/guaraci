@@ -9136,11 +9136,19 @@ def _rodar_pipeline_execucao(cfg: Config, lang: str, _dados_pv: Any) -> None:
         # Assistente depois de rodar: ficha anti-vazamento ao lado do
         # resumo_modelo.txt e os achados de resultado (falha so' avisa).
         _pos = _assistente_pos_execucao(cfg, _dados_pv, lang)
-        if _pos:
-            _mostrar_achados(_pos[1], lang, titulo=("Leitura do resultado (regras do assistente)" if lang == "PT"
-                                                    else "Result check (assistant rules)"))
-            console.print(f"  [{PM}]{'Ficha anti-vazamento' if lang == 'PT' else 'Leakage sheet'}: {escape(_pos[0])}[/{PM}]")
         _pre = _pre_interpretacao_pos_execucao(cfg, lang)
+        if _pos:
+            _titulo = "Leitura do resultado (regras do assistente)" if lang == "PT" else "Result check (assistant rules)"
+            if _pre and not _pos[1]:
+                # sem isto, "nenhum problema" aparecia logo acima de "utilizavel com ressalvas"
+                console.print(f"  [{PA}]{_titulo}[/{PA}]")
+                console.print(f"  [{PW}]" + ("Os alertas automáticos não dispararam. Isso não aprova o resultado: veja a pré-interpretação abaixo."
+                                             if lang == "PT" else
+                                             "No automatic alert was raised. That does not approve the result: see the preliminary interpretation below.")
+                              + f"[/{PW}]")
+            else:
+                _mostrar_achados(_pos[1], lang, titulo=_titulo)
+            console.print(f"  [{PM}]{'Ficha anti-vazamento' if lang == 'PT' else 'Leakage sheet'}: {escape(_pos[0])}[/{PM}]")
         if _pre:
             console.print()
             for _ln in _texto_pre_interpretacao(_pre, lang).splitlines():

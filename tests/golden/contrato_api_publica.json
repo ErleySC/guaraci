@@ -4342,7 +4342,7 @@
         "forma": "funcao"
       },
       "secao_do_manual": {
-        "assinatura": "(numero: str) -> Union[None, str]",
+        "assinatura": "(numero: str, idioma: str = 'PT') -> Union[None, str]",
         "forma": "funcao"
       }
     },

@@ -67,6 +67,9 @@ Nenhum número calculado muda.
   Crossref for acessivel.
 
 ### Textos de telas apontados em uso (2026-12-28)
+- Fim da rodada: a pre-interpretacao diz quantos itens ficaram so no arquivo (antes cortava no oitavo sem avisar);
+  "nenhum problema" das regras do assistente nao aparece mais como aprovacao logo antes das ressalvas; RPD que
+  nao vem do teste deixa de ser marcado como bom quando o erro no teste passa do dobro da validacao cruzada.
 
 - O pre-voo nao avisa mais sobre opcoes `icp_*` que ninguem escolheu: um campo opcional vazio era lido como alterado depois de salvar e carregar a configuracao.
 - Um erro que o proprio programa explica (por exemplo eixo repetido no CSV) nao termina mais em "Erro sem codigo conhecido".

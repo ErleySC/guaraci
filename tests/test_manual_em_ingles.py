@@ -52,3 +52,24 @@ def test_erro_do_proprio_programa_nao_vira_erro_desconhecido():
     from guaraci.csv_robusto import CsvCabecalhoRepetidoError
     assert diagnosticar_excecao(CsvCabecalhoRepetidoError("cabecalho repetido")).endswith("cabecalho repetido")
     assert "sem codigo conhecido" in diagnosticar_excecao(RuntimeError("algo estranho"))
+
+
+def test_pre_interpretacao_no_terminal_diz_quantos_itens_ficaram_de_fora():
+    from guaraci import pre_interpretacao as pi
+
+    itens = [pi.Leitura(f"x{i}", "quantificacao", "ok", f"item {i}", "", "", "", "", []) for i in range(10)]
+    obj = pi.PreInterpretacao("pasta", "quantificacao", "manchete", "ok", itens, [], [])
+    assert "+ 2 item(ns) a mais" in pi.formatar_terminal(obj)
+    assert "a mais" not in pi.formatar_terminal(obj, maximo=10)
+
+
+def test_rpd_da_validacao_cruzada_nao_sai_bom_quando_o_teste_erra_muito_mais(monkeypatch):
+    from guaraci import pre_interpretacao as pi
+    from guaraci import resultados_io, resumo_parse
+
+    monkeypatch.setattr(resumo_parse, "parse_regressao", lambda _r: {
+        "pooled": {"rmsecv": 0.4}, "holdout": {"rmsep": 0.9, "r2": 0.97, "n": 12}})
+    monkeypatch.setattr(resultados_io, "alerta_holdout_regressao", lambda *a: "alerta")
+    csv = [{"modelo": "especie_A", "rpd_cv": "10.0"}]
+    rpd = next(x for x in pi._leituras_quantificacao("", csv, [], True) if x.id == "rpd")
+    assert rpd.nivel == "medio" and "otimista" in rpd.porque
