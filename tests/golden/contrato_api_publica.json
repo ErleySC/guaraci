@@ -4119,6 +4119,10 @@
         "assinatura": "(img: numpy.ndarray, caixa: tuple[float, float, float, float]) -> tuple[numpy.ndarray, dict[str, object]]",
         "forma": "funcao"
       },
+      "nota_de_captura": {
+        "assinatura": "(ingles: bool = False, com_cartao: bool = False) -> str",
+        "forma": "funcao"
+      },
       "parametros_imagem_de_config": {
         "assinatura": "(cfg) -> dict[str, object]",
         "forma": "funcao"
@@ -4128,7 +4132,7 @@
         "forma": "funcao"
       },
       "segmentar_objeto": {
-        "assinatura": "(img: numpy.ndarray, metodo: str) -> tuple[Union[None, numpy.ndarray], dict[str, object]]",
+        "assinatura": "(img: numpy.ndarray, metodo: str, excluir: Union[None, numpy.ndarray] = None) -> tuple[Union[None, numpy.ndarray], dict[str, object]]",
         "forma": "funcao"
       }
     },
@@ -9770,6 +9774,11 @@
             "nome": "visivel",
             "tem_default": true,
             "tipo": "Optional[Callable[[Mapping[str, Any]], bool]]"
+          },
+          {
+            "nome": "aceita_pasta",
+            "tem_default": true,
+            "tipo": "bool"
           }
         ],
         "forma": "dataclass"

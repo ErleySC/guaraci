@@ -524,6 +524,69 @@ def load_prediction_csv(caminho_ou_buffer) -> Tuple[np.ndarray, np.ndarray, pd.D
     return X, wn, meta_df
 
 
+_EXTENSOES_FOTO = (".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff")
+
+
+def load_prediction_photos(pkg: Dict, caminho: str, *, ingles: bool = False
+                           ) -> Tuple[np.ndarray, np.ndarray, pd.DataFrame]:
+    """Fotos novas (um arquivo ou uma pasta, com subpastas) para um modelo do modo imagem.
+
+    Aplica o MESMO recorte, cartao de referencia e segmentacao gravados no modelo e devolve
+    (X, eixo, metadados), como `load_prediction_csv`. Foto ilegivel interrompe com o nome dela
+    (nunca e' pulada em silencio); problema de cartao ou segmentacao vai na coluna de aviso."""
+    from guaraci.dados_imagem import _NOMES_FEATURES_COR, _NOMES_FEATURES_TEXTURA, extrair_features_foto, load_image_file
+    from guaraci.dados_imagem import fotos_em_formato_nao_lido
+
+    def t(pt: str, en: str) -> str:
+        return en if ingles else pt
+
+    params = pkg.get("imagem")
+    if not params:
+        raise ValueError(t("Este modelo nao foi treinado com fotos: informe um CSV de espectros.",
+                           "This model was not trained on photos: give a spectra CSV."))
+    if os.path.isdir(caminho):
+        arquivos = sorted(os.path.join(d, a) for d, _s, nomes in os.walk(caminho) for a in nomes
+                          if a.lower().endswith(_EXTENSOES_FOTO))
+        fora = fotos_em_formato_nao_lido(caminho)
+        if fora:
+            raise ValueError(t(f"{len(fora)} foto(s) em formato nao lido (ex.: {fora[0]}): converta para JPG ou PNG.",
+                               f"{len(fora)} photo(s) in an unsupported format (e.g. {fora[0]}): convert to JPG or PNG."))
+    else:
+        arquivos = [caminho] if os.path.isfile(caminho) else []
+    if not arquivos:
+        raise ValueError(t(f"Nenhuma foto ({', '.join(_EXTENSOES_FOTO)}) em '{caminho}'.",
+                           f"No photo ({', '.join(_EXTENSOES_FOTO)}) in '{caminho}'."))
+    nomes_features = list(_NOMES_FEATURES_COR)
+    if params.get("incluir_textura"):
+        nomes_features += list(_NOMES_FEATURES_TEXTURA)
+    linhas, avisos = [], []
+    for arq in arquivos:
+        try:
+            feats, info = extrair_features_foto(load_image_file(arq), **params)
+            linhas.append([feats[n] for n in nomes_features])
+        except KeyError as e:
+            raise ValueError(t("O modelo usa textura: instale scikit-image.",
+                               "The model uses texture: install scikit-image.")) from e
+        except (OSError, ValueError) as e:
+            raise ValueError(f"{os.path.basename(arq)}: {e}") from e
+        av = []
+        if "motivo" in info.get("segmentacao", {}):
+            av.append(t("objeto nao separado do fundo: foto inteira usada",
+                        "object not separated from background: whole photo used"))
+        ref = info.get("referencia", {})
+        if ref.get("saturado"):
+            av.append(t("cartao estourado: luz nao corrigida", "reference card clipped: light not corrected"))
+        if ref.get("cv", 0.0) > 0.15:
+            av.append(t("cartao nao uniforme (sombra, reflexo ou fora do lugar)",
+                        "reference card not uniform (shadow, glare or out of place)"))
+        avisos.append("; ".join(av))
+    X = np.array(linhas, dtype=float)
+    meta = pd.DataFrame({t("arquivo", "file"): [os.path.relpath(a, caminho) if os.path.isdir(caminho)
+                                                else os.path.basename(a) for a in arquivos],
+                         t("aviso_foto", "photo_warning"): avisos})
+    return X, np.arange(X.shape[1], dtype=float), meta
+
+
 def anexar_metadados(meta_df: pd.DataFrame, df_res: pd.DataFrame) -> pd.DataFrame:
     """Coloca as colunas nao espectrais do CSV do usuario (ex.: `amostra`) na
     frente do resultado. Coluna do usuario com o MESMO nome de uma coluna do

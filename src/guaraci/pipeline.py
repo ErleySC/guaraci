@@ -5211,6 +5211,10 @@ def _executar_impl(cfg: Config):
             "com dataset real. A validacao so' e' agrupada por amostra fisica "
             "com subpasta por amostra ou amostras.csv (ver 'Grouping "
             "guarantee' abaixo); sem isso os relatorios sairao carimbados.")
+        from guaraci.dados_imagem import nota_de_captura
+        from guaraci.idioma_relatorio import idioma
+        log.warning("[IMAGEM] " + nota_de_captura(idioma(None) == "en",
+                                                    bool(getattr(cfg, "image_reference", ()))))
 
     # --- 0. Hardware probe + auto-ajuste preventivo -------------------------
     _hw = hardware_probe()
