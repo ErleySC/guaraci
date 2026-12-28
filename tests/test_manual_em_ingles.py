@@ -34,3 +34,21 @@ def test_comandos_dos_blocos_sao_os_mesmos():
 def test_interface_em_ingles_recebe_o_manual_em_ingles():
     assert dp.ler("manual", "EN").startswith("# GUARACI MANUAL")
     assert dp.secao_do_manual("5.8", "EN").startswith("### 5.8 Multi-element")
+
+
+def test_campo_opcional_vazio_relido_nao_conta_como_escolhido(tmp_path):
+    from guaraci import config_io, contexto
+    from guaraci.config import Config
+    cfg = Config()
+    cfg.mode = "csv"
+    config_io.save_config(cfg, str(tmp_path / "c.yaml"))
+    lido = config_io.load_config(str(tmp_path / "c.yaml"))
+    lido = lido[0] if isinstance(lido, tuple) else lido
+    assert [e["chave"] for e in contexto.sem_efeito(lido)] == []
+
+
+def test_erro_do_proprio_programa_nao_vira_erro_desconhecido():
+    from guaraci.assistente_erros import diagnosticar_excecao
+    from guaraci.csv_robusto import CsvCabecalhoRepetidoError
+    assert diagnosticar_excecao(CsvCabecalhoRepetidoError("cabecalho repetido")).endswith("cabecalho repetido")
+    assert "sem codigo conhecido" in diagnosticar_excecao(RuntimeError("algo estranho"))

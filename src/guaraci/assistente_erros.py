@@ -200,6 +200,9 @@ def diagnosticar_excecao(exc_ou_texto: Any, lang: str = "PT") -> str:
     orig = _texto(exc_ou_texto)
     cods = codigos(exc_ou_texto)
     if not cods:
+        # erro que o proprio GUARACI escreveu ja' diz a causa e o que fazer: chama-lo de desconhecido confunde
+        if isinstance(exc_ou_texto, BaseException) and type(exc_ou_texto).__module__.startswith("guaraci."):
+            return orig
         return orig + ("\n\nErro sem codigo conhecido. Copie a mensagem acima em `guaraci assistente` ou num relato de erro."
                        if L == 0 else
                        "\n\nError with no known code. Paste the message above into `guaraci assistente` or a bug report.")

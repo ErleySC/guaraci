@@ -58,6 +58,12 @@ Nenhum número calculado muda.
 - Painel de execução: etapas em português na sessão em português e sem "10/3 planejadas".
 - Manual: a tabela de telas usava as teclas antigas (letras).
 
+### Textos de telas apontados em uso (2026-12-28)
+
+- O pre-voo nao avisa mais sobre opcoes `icp_*` que ninguem escolheu: um campo opcional vazio era lido como alterado depois de salvar e carregar a configuracao.
+- Um erro que o proprio programa explica (por exemplo eixo repetido no CSV) nao termina mais em "Erro sem codigo conhecido".
+- O manual completo tem versao em ingles, usada quando a interface esta em ingles (`guaraci manual`).
+
 ### Telas explicam cada campo ao editar (2026-12-28)
 
 Nenhum número calculado muda. Fora da 1.0.1.
