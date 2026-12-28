@@ -8493,6 +8493,10 @@
         "assinatura": "(caminho: str) -> str",
         "forma": "funcao"
       },
+      "carregar_pasta_predicao": {
+        "assinatura": "(pasta: str) -> tuple[list[tuple[numpy.ndarray, numpy.ndarray, pandas.DataFrame]], list[tuple[str, str]]]",
+        "forma": "funcao"
+      },
       "detect_purity": {
         "assinatura": "(pkg: dict[str, Any], especie: Union[None, str], X_proc_amostra: numpy.ndarray) -> guaraci.PurityResult",
         "forma": "funcao"
@@ -8517,8 +8521,16 @@
         "assinatura": "(pkg: dict, X_new_raw: numpy.ndarray, wn_new: Union[None, numpy.ndarray]) -> pandas.DataFrame",
         "forma": "funcao"
       },
+      "quantificar_por_classe": {
+        "assinatura": "(pkg: dict[str, Any], X_new_raw: numpy.ndarray, wn_new: numpy.ndarray, df: pandas.DataFrame) -> pandas.DataFrame",
+        "forma": "funcao"
+      },
       "quantify_sample": {
         "assinatura": "(pkg: dict[str, Any], X_interp_amostra: numpy.ndarray, identificacao: guaraci.IdentificationResult) -> guaraci.QuantificationResult",
+        "forma": "funcao"
+      },
+      "resumir_erro_herdado": {
+        "assinatura": "(df: pandas.DataFrame, classe_referencia = None, teor_referencia = None) -> Union[None, dict[str, Any]]",
         "forma": "funcao"
       },
       "save_manifest": {

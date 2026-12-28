@@ -83,6 +83,7 @@ from guaraci.app_logic import (
     figures_completed as _figures_completed,
     log_warnings as _avisos_do_log,
     log_progress as _progresso_do_log,
+    _etapa_em_portugues,
     fmt_time as _fmt_time,
 )
 
@@ -687,7 +688,7 @@ from guaraci.cli_logic import (  # noqa: E402
 )
 
 # Estado global da tecnica selecionada (persiste entre menus)
-_TECNICA_SELECIONADA: Dict[str, str] = {"key": "ft-nir", "nome": "FT-NIR"}
+_TECNICA_SELECIONADA: Dict[str, str] = {"key": "ft-nir", "nome": ""}   # nome vazio = nada escolhido nesta sessao
 
 # ---------------------------------------------------------------------------
 # Internacionalizacao — sem repeticao entre idiomas
@@ -2456,6 +2457,11 @@ def _assistente_uma_escolha(contexto: str, cfg: Optional[Config], tela: str) -> 
     return True
 
 
+#: Rotulo do cabecalho quando o modo de entrada ja' diz a tecnica e nenhuma foi declarada em [2.4].
+_NOME_POR_MODO = {"eem": "FLUORESCENCIA 3D", "gcms": "GC-MS", "hplc": "HPLC", "rmn": "RMN",
+                  "multielementar": "ICP / XRF", "opus": "FT-IR (OPUS)"}
+
+
 def _rotulo_tecnica_efetivo(cfg: Optional[Config]) -> str:
     """Nome de 'tecnica' a exibir nos cabecalhos, ajustado ao `cfg.mode`
     real -- achado do Passo 103 (INSTRUCAO_HSI_ROBUSTEZ_E_VALIDACAO.md):
@@ -2472,7 +2478,15 @@ def _rotulo_tecnica_efetivo(cfg: Optional[Config]) -> str:
         return "HSI"
     if modo == "imagem":
         return "Colorimetria digital" if _lang() == "PT" else "Digital colorimetry"
-    nome = _TECNICA_SELECIONADA.get("nome", "FT-NIR")
+    declarada = str(getattr(cfg, "technique", "") or "") if cfg is not None else ""
+    nome = declarada.upper() if declarada in _TECNICAS else str(_TECNICA_SELECIONADA.get("nome", ""))
+    if not nome:
+        if modo in _NOME_POR_MODO:
+            nome = _NOME_POR_MODO[modo]
+        elif modo in (None, "dx"):
+            nome = "FT-NIR"
+        else:   # tabela ou dados sinteticos sem tecnica declarada: dizer que nao foi declarada
+            return "nao informada (tela 2.4)" if _lang() == "PT" else "not declared (screen 2.4)"
     if _lang() == "EN":
         nome = {"IMAGEM": "IMAGE", "GENERICO": "GENERIC", "FLUORESCENCIA": "FLUORESCENCE"}.get(nome, nome)
     return nome
@@ -2508,6 +2522,17 @@ def _print_header(cfg: Optional[Config] = None) -> None:
 # ---------------------------------------------------------------------------
 # BARRA DE STATUS — compacta, 2 linhas
 # ---------------------------------------------------------------------------
+#: Modos cuja fonte de dados e' um arquivo (campo arquivo_csv), nao uma pasta.
+_MODOS_POR_ARQUIVO = ("csv", "multielementar")
+
+
+def _pasta_com_arquivos(pasta: str) -> bool:
+    try:
+        return os.path.isdir(pasta) and any(os.scandir(pasta))
+    except OSError:
+        return False
+
+
 def _fonte_de_dados_ok(cfg: Config) -> bool:
     """A fonte de dados do modo atual esta configurada? (R5-08: o rodape dizia
     'Configurar dados' com modo csv/sintetico validos, porque so' olhava a pasta
@@ -2515,9 +2540,13 @@ def _fonte_de_dados_ok(cfg: Config) -> bool:
     modo = str(getattr(cfg, "mode", "dx"))
     if modo == "sintetico":
         return True
-    if modo == "csv":
+    if modo in _MODOS_POR_ARQUIVO:
         csv = str(getattr(cfg, "csv_file", "") or "")
         return bool(csv) and os.path.isfile(csv)
+    if modo == "hsi":
+        return os.path.isdir(str(getattr(cfg, "hsi_dataset_folder", "") or ""))
+    if modo != "dx":   # imagem, eem, gcms...: a pasta existe e nao esta vazia (o [R] confere o formato)
+        return _pasta_com_arquivos(str(_cfgv(cfg, "pasta_dados", "dados") or ""))
     pasta = _cfgv(cfg, "pasta_dados", "dados")
     return bool(pasta) and os.path.isdir(str(pasta)) and _count_dx(pasta) > 0
 
@@ -2533,7 +2562,16 @@ def _print_status(cfg: Config) -> None:
     is_pt = lang == "PT"
     if _modo == "sintetico":
         dados_str = f"[g]{'dados sinteticos' if is_pt else 'synthetic data'}[/g]"
-    elif _modo == "csv":
+    elif _modo == "hsi" or (_modo not in _MODOS_POR_ARQUIVO and _modo != "dx"):
+        _fonte = str(getattr(cfg, "hsi_dataset_folder", "") or "") if _modo == "hsi" else str(pasta or "")
+        if _fonte_de_dados_ok(cfg):
+            _nome = os.path.basename(os.path.normpath(_fonte))
+            dados_str = f"[g]{'pasta' if is_pt else 'folder'}: {escape(_nome)}[/g]"
+        elif _fonte.strip() in ("", "dados"):
+            dados_str = f"[{PM}]{'pasta ainda nao escolhida' if is_pt else 'folder not chosen yet'}[/{PM}]"
+        else:
+            dados_str = f"[err]{'pasta vazia ou nao encontrada' if is_pt else 'folder empty or not found'}[/err]"
+    elif _modo in _MODOS_POR_ARQUIVO:
         # M-17c: com modo csv valido nao ha' "Pasta invalida" -- a fonte e' o arquivo.
         if _csv and os.path.isfile(_csv):
             dados_str = f"[g]CSV: {escape(os.path.basename(_csv))}[/g]"
@@ -2574,7 +2612,9 @@ def _print_status(cfg: Config) -> None:
 def _campo_da_fonte(cfg: Optional[Config]) -> str:
     """Campo que aponta os dados no modo atual: o arquivo (csv, multielementar) ou a pasta (os demais)."""
     modo = str(getattr(cfg, "mode", "") or "")
-    return "arquivo_csv" if modo in ("csv", "multielementar") else "pasta_dados"
+    if modo == "hsi":
+        return "hsi_pasta_dataset"
+    return "arquivo_csv" if modo in _MODOS_POR_ARQUIVO else "pasta_dados"
 
 
 def _tela_do_campo_da_fonte(cfg: Optional[Config]) -> Tuple[str, str]:
@@ -5024,6 +5064,63 @@ def _menu_hardware(cfg: Optional[Config] = None) -> None:
 # ---------------------------------------------------------------------------
 # PREDICAO EM LOTE — aplica modelo salvo (.joblib) a espectros novos (CSV)
 # ---------------------------------------------------------------------------
+def _texto_teor_por_classe(pkg: dict, df_res, erro_herdado: Optional[dict], is_pt: bool) -> str:
+    """Resumo na tela do teor obtido pela classe prevista (modelo sem identificacao) e da conferencia com a referencia."""
+    linhas: list = []
+    if "teor_classe_usada" in df_res.columns:
+        n = len(df_res)
+        n_teor = int(df_res["teor_estimado"].notna().sum())
+        n_alerta = int((df_res["teor_alerta"] != "").sum())
+        classes = [str(c) for c in pkg["label_binarizer"].classes_]
+        linhas.append(f"[bold]{'Teor das amostras novas' if is_pt else 'Content of the new samples'}[/bold]: "
+                      + (f"{n_teor} com teor, {n - n_teor} sem (motivo na coluna quantificacao_motivo_bloqueio)" if is_pt
+                         else f"{n_teor} with content, {n - n_teor} without (reason in quantificacao_motivo_bloqueio)"))
+        if len(classes) == 1:
+            linhas.append(f"[{PR}]" + (
+                f"Este modelo tem uma classe só: TODA amostra é tratada como '{escape(classes[0])}'. "
+                "Nada aqui confere se ela é mesmo dessa classe." if is_pt else
+                f"This model has a single class: EVERY sample is treated as '{escape(classes[0])}'. "
+                "Nothing here checks that it really is that class.") + f"[/{PR}]")
+        else:
+            linhas.append(f"[{PR}]" + (
+                "O teor saiu do modelo da classe PREVISTA. Se a classe estiver errada, o teor também está, e o erro "
+                "de validação (rmsep_da_classe) não inclui isso. Compare com teor_se_outra_classe." if is_pt else
+                "The content comes from the model of the PREDICTED class. If the class is wrong, so is the content, and "
+                "the validation error (rmsep_da_classe) does not include that. Compare with teor_se_outra_classe.")
+                + f"[/{PR}]")
+        risco = pkg.get("erro_de_classe_no_treino") or {}
+        total = sum(e["n"] for e in risco.values())
+        if len(classes) > 1 and total:
+            errados = sum(e["n_errada"] for e in risco.values())
+            linhas.append(f"Na validação cruzada do treino a classe saiu errada em {errados} de {total} espectros "
+                          "(por classe: coluna classe_errada_no_treino)." if is_pt else
+                          f"In the training cross-validation the class came out wrong in {errados} of {total} spectra "
+                          "(per class: column classe_errada_no_treino).")
+        elif len(classes) > 1:
+            linhas.append("Este modelo não guarda a taxa de erro de classe (treine de novo para tê-la)." if is_pt else
+                          "This model does not store the class error rate (retrain to get it).")
+        if n_alerta:
+            linhas.append(f"[{PR}]{n_alerta} " + ("amostra(s) com alerta: veja a coluna teor_alerta." if is_pt
+                                                  else "sample(s) flagged: see the teor_alerta column.") + f"[/{PR}]")
+    if erro_herdado:
+        e = erro_herdado
+
+        def _v(chave: str) -> str:
+            return f"{e['rmse' + chave]:.3g} (n={e['n_teor' + chave]})" if e.get("rmse" + chave) is not None else (
+                "sem amostra" if is_pt else "no sample")
+
+        linhas.append(f"[bold]{'Conferência com a resposta certa dos arquivos' if is_pt else 'Check against the true answer in the files'}[/bold]:")
+        if e["n_classe"]:
+            linhas.append(f"{'Classe errada em' if is_pt else 'Wrong class in'} {e['n_classe_errada']} "
+                          f"{'de' if is_pt else 'of'} {e['n_classe']}")
+        if e["n_teor"]:
+            linhas.append(("Erro do teor (RMSE): " if is_pt else "Content error (RMSE): ") + _v(""))
+            if e["n_classe"]:
+                linhas.append(("  com a classe certa: " if is_pt else "  with the right class: ") + _v("_classe_certa"))
+                linhas.append(("  com a classe errada: " if is_pt else "  with the wrong class: ") + _v("_classe_errada"))
+    return "".join("\n  " + x for x in linhas)
+
+
 def _menu_prediction(cfg: Optional[Config] = None) -> None:
     """Predicao em lote via terminal: aplica um modelo .joblib salvo a um
     CSV de espectros novos (colunas=numero de onda, sem coluna de classe).
@@ -5040,15 +5137,17 @@ def _menu_prediction(cfg: Optional[Config] = None) -> None:
         tf.Campo("modelo", ("Modelo salvo (.joblib)", "Saved model (.joblib)"), "arquivo", exemplo="meu_modelo.joblib",
                  obrigatorio=True,
                  ajuda=("O modelo exportado por uma rodada do Guaraci.", "The model exported by a Guaraci run.")),
-        tf.Campo("csv", ("CSV dos espectros novos (ou foto/pasta de fotos)", "New spectra CSV (or photo/photo folder)"),
-                 "arquivo", exemplo="amostras_novas.csv", obrigatorio=True, aceita_pasta=True,
-                 ajuda=("Colunas = numeros de onda, uma amostra por linha, sem coluna de classe. Modelo de fotos: "
-                        "informe uma foto ou uma pasta.",
-                        "Columns = wavenumbers, one sample per row, no class column. Photo model: give a photo or "
-                        "a folder.")),
+        tf.Campo("csv", ("CSV, pasta .dx ou foto/pasta de fotos novas", "New CSV, .dx folder or photo/photo folder"),
+                 "arquivo_ou_pasta", exemplo="amostras_novas.csv", obrigatorio=True,
+                 ajuda=("CSV: colunas = numeros de onda, uma amostra por linha. Pasta: um arquivo .dx por amostra. "
+                        "Modelo de fotos: uma foto ou uma pasta. Se houver a resposta certa (colunas de classe e teor, "
+                        "ou ##TITLE no .dx), o erro e' conferido.",
+                        "CSV: columns = wavenumbers, one sample per row. Folder: one .dx file per sample. "
+                        "Photo model: a photo or a folder. If the true answer is there (class and content columns, "
+                        "or ##TITLE in the .dx), the error is checked.")),
         tf.Campo("saida", ("CSV dos resultados", "Results CSV"), "texto", exemplo="amostras_novas_predicao.csv",
-                 ajuda=("Vazio: grava ao lado do CSV de entrada, com o sufixo _predicao.",
-                        "Empty: written next to the input CSV with the _predicao suffix.")),
+                 ajuda=("Vazio: grava ao lado do CSV ou da pasta de entrada, com o sufixo _predicao.",
+                        "Empty: written next to the input CSV or folder with the _predicao suffix.")),
     ]
     acoes = [("Aplicar o modelo", "Apply the model",
               "Carrega o modelo (pede confirmacao: .joblib executa codigo), preve e grava o CSV.",
@@ -5058,8 +5157,10 @@ def _menu_prediction(cfg: Optional[Config] = None) -> None:
         return
     cam_modelo = str(res[1]["modelo"]).strip()
     cam_csv = str(res[1]["csv"]).strip()
+    e_pasta = os.path.isdir(cam_csv)
+    _base = Path(cam_csv).resolve()
     cam_saida = str(res[1].get("saida") or "").strip() or str(
-        Path(cam_csv).with_name(Path(cam_csv).stem + "_predicao.csv"))
+        _base.with_name((_base.name if e_pasta else _base.stem) + "_predicao.csv"))
 
     # Aviso de seguranca (P5): .joblib e' pickle -- executa codigo arbitrario
     # NO CARREGAMENTO, antes de qualquer validacao ser possivel. Confirmacao
@@ -5092,24 +5193,41 @@ def _menu_prediction(cfg: Optional[Config] = None) -> None:
         pkg = _carregar_modelo_cli(cam_modelo, is_pt)
         with console.status(f"[{PA}]{status_msg}[/{PA}]"):
             _pred.validate_model_package(pkg)
+            ignorados: list = []
             if pkg.get("imagem") and not cam_csv.lower().endswith((".csv", ".txt", ".tsv", ".xlsx", ".xls")):
-                X_new, wn_new, meta_df = _pred.load_prediction_photos(pkg, cam_csv, ingles=not is_pt)
+                lotes = [_pred.load_prediction_photos(pkg, cam_csv, ingles=not is_pt)]
                 from guaraci.dados_imagem import nota_de_captura
                 console.print(f"  [{PA}]{escape(nota_de_captura(not is_pt, bool(pkg['imagem'].get('referencia'))))}[/{PA}]")
+            elif e_pasta:
+                lotes, ignorados = _pred.carregar_pasta_predicao(cam_csv)
             else:
-                X_new, wn_new, meta_df = _pred.load_prediction_csv(cam_csv)
-            # Bloco 9b (D6): estende a predicao existente com o fluxo
-            # completo Detectar -> Identificar -> Quantificar quando o
-            # pacote traz o ensemble de identificacao (modelos exportados
-            # antes do Bloco 9b nao tem essa chave -- cai no caminho
-            # anterior, sem quebrar).
-            if pkg.get("identification_ensemble"):
-                df_res, resultados_cego = _pred.predict_blind(pkg, X_new, wn_new)
-                _pred.anexar_colunas_fluxo_cego(df_res, resultados_cego)
-            else:
-                df_res = _pred.predict_samples(pkg, X_new, wn_new)
-            if len(meta_df.columns) > 0 and len(meta_df) == len(df_res):
-                df_res = _pred.anexar_metadados(meta_df, df_res)
+                lotes = [_pred.load_prediction_csv(cam_csv)]
+            # Bloco 9b (D6): com ensemble de identificacao, fluxo completo
+            # Detectar -> Identificar -> Quantificar. Sem ele, o teor sai do
+            # modelo da classe prevista, com o erro dela exposto.
+            partes, resultados_cego, refs_classe, refs_teor = [], [], [], []
+            for X_new, wn_new, meta_df in lotes:
+                if pkg.get("identification_ensemble"):
+                    df_lote, cego = _pred.predict_blind(pkg, X_new, wn_new)
+                    _pred.anexar_colunas_fluxo_cego(df_lote, cego)
+                    resultados_cego += cego
+                else:
+                    df_lote = _pred.predict_samples(pkg, X_new, wn_new)
+                    df_lote = _pred.quantificar_por_classe(pkg, X_new, wn_new, df_lote)
+                n_lote = len(df_lote)
+                col_classe, col_teor = (("classe_referencia", "teor_referencia") if e_pasta
+                                        else (cfg.class_column, cfg.conc_column))
+                for lista, col in ((refs_classe, col_classe), (refs_teor, col_teor)):
+                    lista += (list(meta_df[col]) if col in meta_df.columns and len(meta_df) == n_lote
+                              else [None] * n_lote)
+                if len(meta_df.columns) > 0 and len(meta_df) == n_lote:
+                    df_lote = _pred.anexar_metadados(meta_df, df_lote)
+                partes.append(df_lote)
+            import pandas as _pd
+            df_res = _pd.concat(partes, ignore_index=True)
+            if len(partes) > 1:  # "amostra" (S001...) se repete entre lotes de eixos diferentes
+                df_res["amostra"] = [f"S{i + 1:03d}" for i in range(len(df_res))]
+            erro_herdado = _pred.resumir_erro_herdado(df_res, refs_classe, refs_teor)
             _ps.tabela(df_res).to_csv(cam_saida, index=False, sep=";", decimal=",")
     except Exception as e:  # noqa: BLE001 -- multi-etapa (joblib.load +
         # validacao do pacote + parsing CSV + predicao + escrita); erro
@@ -5244,6 +5362,11 @@ def _menu_prediction(cfg: Optional[Config] = None) -> None:
             )
         resumo_txt += "\n" + conj_txt
 
+    resumo_txt += _texto_teor_por_classe(pkg, df_res, erro_herdado, is_pt)
+    if ignorados:
+        resumo_txt += (f"\n  [{PR}]{len(ignorados)} " + ("arquivo(s) NAO lido(s)" if is_pt else "file(s) NOT read")
+                       + f": {escape('; '.join(f'{n} ({m})' for n, m in ignorados[:5]))}[/{PR}]")
+
     # Bloco 9b: fluxo cego completo (Detectar -> Identificar -> Quantificar)
     # -- so' presente quando o pacote .joblib traz o ensemble de
     # identificacao. Sem este bloco a saida seria so' uma tabela de colunas
@@ -5365,6 +5488,8 @@ def _menu_prediction(cfg: Optional[Config] = None) -> None:
         title=f"[bold {PG}]{'Resultado' if is_pt else 'Result'}[/bold {PG}]",
         border_style=PG, box=rbox.ROUNDED, padding=(1, 2),
     ))
+    # Sem o ensemble de identificacao o fluxo cego nao roda, e o PLS-R por especie guardado no modelo
+    # nao e' aplicado: dizer isso aqui, para ninguem procurar no CSV um teor que nao esta' la'.
     console.print(f"  [{PM}]{'Salvo em' if is_pt else 'Saved to'}:[/{PM}] "
                   f"{escape(cam_saida)}")
     _pause()
@@ -7429,6 +7554,15 @@ def _item_da_tela(tid: str) -> Dict[str, Tuple[str, str]]:
     return out
 
 
+def _aviso_modo_imagem(cfg: Config, objetivo: str, en: bool) -> str:
+    """O perfil de imagem troca o modo de entrada e os outros nao o trocam de volta (os dados podem mesmo
+    ser fotos): quem sai dele para espectros precisa saber que o modo continua 'imagem'."""
+    if str(getattr(cfg, "mode", "")) != "imagem" or objetivo == "imagem":
+        return ""
+    return ("The input mode is still 'imagem' (photos). If your data are spectra, change it in [2.4]." if en else
+            "O modo de entrada continua 'imagem' (fotos). Se os seus dados sao espectros, mude em [2.4].")
+
+
 def _caso_perfil(cfg: Config, chave: str, objetivo: Optional[str] = None) -> str:
     """"No seu caso" de um item da tela de perfis: o que muda na configuracao atual se voce escolher
     o item, o que fica sem efeito e o que o assistente diz da configuracao resultante."""
@@ -7443,8 +7577,8 @@ def _caso_perfil(cfg: Config, chave: str, objetivo: Optional[str] = None) -> str
         return (f"{n} configuracao(oes) gravada(s)." if not en else f"{n} saved configuration(s).")
     if chave not in _cat.PERFIS_OBJETIVO and chave not in _cat.PERFIS_RIGOR:
         return ""
-    if _cat.PERFIS_OBJETIVO.get(chave, {}).get("comando"):
-        return "a sua configuracao nao muda." if not en else "your configuration does not change."
+    if _cat.PERFIS_OBJETIVO.get(chave, {}).get("tela"):
+        return "a sua configuracao nao muda ao abrir a tela." if not en else "opening the screen does not change your configuration."
     previa = copy.deepcopy(cfg)
     if chave in _cat.PERFIS_RIGOR:
         if not objetivo:
@@ -7465,6 +7599,9 @@ def _caso_perfil(cfg: Config, chave: str, objetivo: Optional[str] = None) -> str
                      "exploratorio": ("exploratorio", "exploratory")}
         o = nomes_obj.get(ctx.objetivo, (ctx.objetivo, ctx.objetivo))[1 if en else 0]
         partes.append((f"Objetivo efetivo: {o}." if not en else f"Effective goal: {o}."))
+        aviso_modo = _aviso_modo_imagem(previa, chave, en)
+        if aviso_modo:
+            partes.append(aviso_modo)
         if ctx.objetivo == "quantificacao":
             if ctx.modo_entrada == "csv" and not ctx.tem_concentracao:
                 partes.append(("No modo CSV falta `coluna_concentracao` (a coluna do teor), em [2.3] Dados; sem ela a "
@@ -7542,11 +7679,8 @@ def _menu_profiles(cfg: Config) -> None:
             return
         obj_escolhido[0] = obj
         po = _cat.PERFIS_OBJETIVO[obj]
-        if po.get("comando"):                      # transferir: e' um comando, nao uma configuracao
-            console.print(Panel(f"{escape(po['faz'][L])}\n\n  {escape(po['comando'])}\n  "
-                                f"{'(exemplo: guaraci exemplo transferir --rodar)' if is_pt else '(example: guaraci exemplo transferir --rodar)'}",
-                                border_style=PA, box=rbox.ROUNDED, padding=(1, 2), width=_W()))
-            _pause()
+        if po.get("tela"):                         # objetivo com tela propria: abrir, nao configurar
+            _abrir_tela(po["tela"], cfg)
             continue
         rig = _escolher(2, "quanto rigor" if is_pt else "how much rigour",
                         [(k, _cat.PERFIS_RIGOR[k]["nome"][L], _cat.PERFIS_RIGOR[k]["faz"][L]) for k in rig_ids])
@@ -7563,6 +7697,9 @@ def _menu_profiles(cfg: Config) -> None:
                       f"{'Com seus dados o tempo cresce com o numero de amostras e de variaveis.' if is_pt else 'With your data the time grows with the number of samples and variables.'}[/{PM}]")
     for k, antes, depois in mud:
         console.print(f"    {escape(_nome_campo(k))}: {escape(_fmt_yaml(antes))} -> [{PA}]{escape(_fmt_yaml(depois))}[/{PA}]")
+    aviso_modo = _aviso_modo_imagem(previa, obj, not is_pt)
+    if aviso_modo:
+        console.print(f"  [{PR}]! {escape(aviso_modo)}[/{PR}]")
     if not mud:
         console.print(f"  [{PM}]{'Nada muda: a configuracao atual ja e esta.' if is_pt else 'Nothing changes: the current configuration is already this one.'}[/{PM}]")
     if _input(f"  {'Aplicar? [S/n]' if is_pt else 'Apply? [Y/n]'} ").strip().lower() in ("n", "nao", "no"):
@@ -8311,7 +8448,7 @@ def _print_resumo(cfg: Config) -> None:
             t.add_row(lbl, Text.from_markup(texto) if "[" in texto
                             else Text(texto, style=PS))
 
-    row(_t("res_tecnica"),  _TECNICA_SELECIONADA.get("nome", "FT-NIR"))
+    row(_t("res_tecnica"),  _rotulo_tecnica_efetivo(cfg))
     row(_t("res_preproc"),  _cfgv(cfg, "pre_processamento", "—"))
     _fex = _cfgv(cfg, "faixas_excluir", ()) or ()
     if _fex:
@@ -8384,6 +8521,8 @@ def _montar_painel_execucao(texto_log: str, elapsed: float,
     modulo para ser testavel isoladamente (ver test_guaraci_cli.py) sem
     precisar rodar o pipeline de verdade nem simular entrada interativa."""
     frac, label = _progresso_do_log(texto_log, len(plano_figuras) or None)
+    if _lang() == "PT":
+        label = _etapa_em_portugues(label)
     figs = _figures_completed(texto_log)
     avisos = _avisos_do_log(texto_log)
     if _lang() == "EN":
@@ -8419,7 +8558,9 @@ def _montar_painel_execucao(texto_log: str, elapsed: float,
         Text(f"{_t('exec_eta')}: {eta_txt}   |   "
              f"{_fmt_time(elapsed)}", style=PW),
         Rule(style=PD),
-        Text(f"{_t('exec_figuras')} ({len(figs)}/{len(plano_figuras)} "
+        # o plano e' uma previsao: quando saem mais figuras que ele, "10/3 planejadas" confunde.
+        Text(f"{_t('exec_figuras')} ({len(figs)}):" if len(figs) > len(plano_figuras) else
+             f"{_t('exec_figuras')} ({len(figs)}/{len(plano_figuras)} "
              f"{'planejadas' if _lang() == 'PT' else 'planned'}):", style=f"bold {PM}"),
         # overflow="ellipsis" + no_wrap corta na largura; as figuras mais
         # recentes ficam visiveis e a linha nunca cresce em altura.

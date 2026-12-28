@@ -130,6 +130,32 @@ _ETAPA_SUBSTEP: Dict[str, Tuple[int, str]] = {
 }
 
 
+#: Rotulos das etapas em portugues (os de cima sao os ingleses, usados tambem como chave).
+_ETAPA_PT: Dict[str, str] = {
+    "Starting...": "Iniciando...",
+    "Validating input": "Conferindo os dados",
+    "Spectral preprocessing": "Pre-processamento",
+    "Latent variable (LV) selection": "Escolha do numero de componentes",
+    "Exploratory PCA": "PCA exploratoria",
+    "Validation tests (permutation / Wold / CV-ANOVA)": "Testes de validacao (permutacao / Wold / CV-ANOVA)",
+    "Final metrics + bootstrap CI": "Metricas finais e intervalos bootstrap",
+    "Figures, DD-SIMCA, OPLS-DA, holdout": "Figuras, DD-SIMCA, OPLS-DA, teste",
+    "Regression / finalization and model saved": "Regressao e gravacao do modelo",
+    "Nested CV for LV selection (honest metric)...": "Validacao cruzada aninhada para escolher componentes...",
+    "Comparing preprocessing pipelines...": "Comparando pre-processamentos...",
+    "Holdout evaluation...": "Avaliacao no conjunto de teste...",
+    "Auto-Benchmark (SVM / RF / XGBoost vs PLS-DA)...": "Comparacao com outros modelos (SVM / RF / XGBoost)...",
+    "Monte Carlo CV (95% CI by percentile)...": "Monte Carlo (intervalo de 95% por percentil)...",
+    "Applicability domain of the saved model...": "Dominio de aplicabilidade do modelo salvo...",
+}
+
+
+def _etapa_em_portugues(rotulo: str) -> str:
+    """Rotulo de `log_progress` em portugues (o menu do terminal usa numa sessao em portugues)."""
+    base, sep, resto = rotulo.partition(" (fold ")
+    return next((pt + sep + resto for en, pt in _ETAPA_PT.items() if base.rstrip(".") == en.rstrip(".")), rotulo)
+
+
 def log_progress(txt: str,
                       total_figuras_planejadas: Optional[int] = None
                       ) -> Tuple[float, str]:
