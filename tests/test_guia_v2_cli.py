@@ -446,7 +446,7 @@ def test_manual_na_ajuda_e_diagnostico_no_hardware(monkeypatch):
     monkeypatch.setattr(g, "_pause", lambda *a, **k: None)
     from guaraci import docs_pacote as dp
     topico = next(iter(dp.TOPICOS))
-    _entradas(monkeypatch, "0", topico, "", "v")
+    _entradas(monkeypatch, "0", topico, "1", "", "v")
     saida = _capturar(lambda: g._menu_help(g.Config()), 100)
     assert dp.ler(topico).strip().splitlines()[0].lstrip("# ")[:15] in saida
     chamou = []
