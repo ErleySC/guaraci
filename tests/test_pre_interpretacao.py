@@ -330,7 +330,8 @@ def test_todo_item_explica_o_termo_e_a_marca(tmp_path, monkeypatch, lang):
             assert pi.explicar(x.id, lang == "PT"), x.id
             assert x.porque or x.secao == "exploracao" and x.nivel == "info", x.id
         md = pi.formatar_markdown(res)
-        assert ("O que é isso?" if lang == "PT" else "What is this?") in md
+        assert ("Termos usados nesta rodada" if lang == "PT" else "Terms used in this run") in md
+        assert ("O que não permite concluir" if lang == "PT" else "What it does not allow you to conclude") in md
         assert ("O que significam as marcas" if lang == "PT" else "What the marks mean") in md
 
 
@@ -388,3 +389,58 @@ def test_quantificacao_que_nao_rodou_nao_sai_como_utilizavel(tmp_path, lang, esp
     assert _item(res, "etapa_falhou").nivel == "ruim"
     cartao = montar_cartao(_classif(), [], lang, ler_falhas_etapa(pasta))
     assert cartao["veredito"] == "nao_citar" and proibido not in cartao["veredito_txt"]
+
+
+# ------------------------------------------------------------------ avisos da rodada
+def test_coleta_guarda_aviso_de_log_e_warning_e_solta_ao_sair():
+    import logging
+    import warnings
+
+    from guaraci import coleta_avisos
+    log = logging.getLogger("guaraci.teste_coleta")
+    logging.getLogger("guaraci").setLevel("INFO")
+    with coleta_avisos.coletar() as avisos:
+        log.warning("  [AVISO] primeiro")
+        log.info("  [ALERTA] segundo")
+        log.info("linha comum")
+        with warnings.catch_warnings():
+            warnings.simplefilter("always")
+            warnings.warn("terceiro", UserWarning)
+    log.warning("depois")
+    assert avisos == ["[AVISO] primeiro", "[ALERTA] segundo", "terceiro"]
+
+
+@pytest.mark.parametrize("lang,rotulo,fazer", [("PT", "Avisos que o programa emitiu", "Colete mais amostras"),
+                                              ("EN", "Warnings the program raised", "Collect more independent")])
+def test_avisos_gravados_saem_no_relatorio_com_orientacao_so_quando_ha_base(tmp_path, lang, rotulo, fazer):
+    from guaraci import coleta_avisos
+    pasta = _rodada(tmp_path, _classif())
+    coleta_avisos.gravar(pasta, ["[AVISO] alpha=0.05 NAO e' alcancavel com 6 amostra(s)", "[AVISO] mensagem sem orientacao",
+                                 "[AVISO] mensagem sem orientacao"])
+    res = pi.interpretar_execucao(pasta, lang)
+    meus = [a for a in res.avisos if "alpha=0.05" in a.mensagem or "sem orienta" in a.mensagem]
+    assert len(meus) == 2 and meus[0].fazer.startswith(fazer)
+    assert not meus[1].fazer and not meus[1].pode_indicar
+    md = pi.formatar_markdown(res)
+    assert rotulo in md and "alpha=0.05" in md
+
+
+def test_todo_termo_tem_os_tres_textos_nos_dois_idiomas():
+    from guaraci.pre_interpretacao_guia import TERMOS
+    for t in TERMOS:
+        for par in (t.nome, t.o_que_e, t.como_ler, t.nao_diz):
+            assert par[0] and par[1], t.chave
+
+
+@pytest.mark.parametrize("lang,titulo", [("PT", "Termos dos resultados"), ("EN", "Result terms")])
+def test_tela_de_termos_do_menu_abre_um_termo_e_volta(monkeypatch, lang, titulo):
+    from guaraci import guaraci as g
+    teclas = iter(["2", "v"])
+    monkeypatch.setattr(g, "_lang", lambda: lang)
+    monkeypatch.setattr(g, "_input", lambda *a, **k: next(teclas))
+    monkeypatch.setattr(g, "_pause", lambda *a, **k: None)
+    monkeypatch.setattr(g, "_cls", lambda: None)
+    with g.console.capture() as cap:
+        g._menu_termos()
+    texto = cap.get()
+    assert titulo in texto and "holdout" in texto.lower()

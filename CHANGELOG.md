@@ -7,6 +7,15 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 `guaraci.__version__` (hoje `1.0.1`). A política de compatibilidade está em
 `docs/contribuir/compatibilidade_da_api.md`.
 
+## Não lançado — pré-interpretação mais informativa (2026-12-28)
+
+Nenhum número do modelo muda.
+
+- Cada item passa a dizer o que o resultado significa, o que pode indicar, o que não permite concluir e o que fazer.
+- O relatório abre com "o que fazer agora" e termina com os termos usados na rodada.
+- Os avisos da rodada ficam guardados (`Relatorios/avisos_execucao.json`) e aparecem no relatório.
+- Nova tela **Ajuda > T (Termos dos resultados)** no terminal.
+
 ## v1.0.1 — 2026-12-26
 
 Primeira versão com etiqueta nunca movida e a primeira pensada para Release com DOI e para o PyPI (`guaraci-lab`).
