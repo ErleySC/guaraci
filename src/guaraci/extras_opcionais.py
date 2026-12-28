@@ -66,10 +66,8 @@ EXTRAS: Tuple[ExtraOpcional, ...] = (
                   ("arquivos MATLAB .mat v7.3 e HDF5 (.h5)", "MATLAB .mat v7.3 and HDF5 (.h5) files")),
     ExtraOpcional("prcv", "prcv", "robusto", (), (),
                   ("diagnostico PCV do DD-SIMCA", "DD-SIMCA PCV diagnostic"), flag_cfg="ddsimca_pcv"),
-    ExtraOpcional("glasbey", "glasbey", "cores", (), (),
-                  ("cores distintas para muitas classes nos graficos", "distinct colours for many classes in figures")),
     ExtraOpcional("colorcet", "colorcet", "cores", (), (),
-                  ("paletas perceptualmente uniformes nos graficos", "perceptually uniform palettes in figures")),
+                  ("cores distintas para muitas classes nos graficos", "distinct colours for many classes in figures")),
 )
 
 

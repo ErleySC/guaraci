@@ -127,6 +127,8 @@ opção que você precisa saber ligar.
 
 ## Instalação
 
+**Requisitos:** 4 GB de RAM, 2 núcleos e 2 GB de disco livre bastam para conjuntos típicos ([números medidos](docs/usuario/instalacao.md#requisitos-mínimos)).
+
 Leva cerca de 10 minutos, precisa de internet só nesta etapa e **não exige saber programar**. Escolha o seu sistema e siga na ordem. Em qualquer um deles, cole **uma linha por vez** e espere terminar antes da próxima.
 
 ### Windows

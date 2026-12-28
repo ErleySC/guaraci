@@ -8,11 +8,24 @@ Este guia cobre Windows, macOS, Linux e WSL. **A versão curta, de 5 passos por 
 
 ## Requisitos mínimos
 
-- **Memória e processador:** 4 GB de RAM e 2 núcleos bastam para o cenário típico (dezenas de amostras e centenas de variáveis); isso foi medido pelo autor em dados sintéticos, numa máquina limitada a esses recursos. O cenário típico usa bem menos que 4 GB de memória.
-- **Arquivos grandes:** a leitura de uma tabela CSV de centenas de MB consome muita memória só para abrir o arquivo, antes de qualquer análise. Com 4 GB de RAM, prefira tabelas menores ou uma máquina com mais memória.
-- **Tempo de instalação:** alguns minutos com boa conexão (o `pip` baixa numpy, scipy, scikit-learn, matplotlib e outras bibliotecas). O extra `.[all]` baixa bem mais que o núcleo.
-- **Espaço em disco:** o núcleo ocupa bem menos que `.[all]`; reserve folga para as bibliotecas e para os resultados de cada análise (cada execução grava de poucos MB, com gráficos e tabelas). Confira o tamanho no seu ambiente com o gerenciador de arquivos ou `du -sh .venv`.
-- **Conexão:** só para instalar. Depois disso o programa funciona offline.
+**Recomendado:** 4 GB de RAM e 2 núcleos, 2 GB de disco livre, Python 3.11 ou mais novo. Internet só para instalar.
+
+Medido em 2026-12-28 numa máquina Linux de nuvem (Python 3.13), com dados sintéticos e memória e núcleos limitados. **Não foi testado em computador fraco de verdade, nem no Windows ou no macOS.** A memória abaixo é a do programa; o sistema operacional e o navegador somam a parte deles.
+
+| O quê | Medida |
+|---|---|
+| Disco, só o núcleo (`pip install .`) | cerca de 360 MB |
+| Disco, `pip install ".[all]"` | cerca de 800 MB |
+| Abrir o programa (`guaraci --version`) | 0,2 s |
+| Análise de exemplo (60 espectros), figuras a 600 dpi | 18 s, pico de 630 MB (um núcleo basta) |
+| A mesma, com `dpi: 300` | 18 s, pico de 280 MB (rodou limitada a 384 MB) |
+| 300 espectros × 1500 variáveis, 300 dpi | 45 s, pico de 310 MB (2 núcleos) |
+| 1000 espectros × 1500 variáveis, 300 dpi | 3 min, pico de 630 MB (2 núcleos) |
+| Interface web aberta, antes de analisar | cerca de 350 MB, fora o navegador |
+
+- **Pouca memória:** o que mais pesa é a resolução das figuras. Com menos de 6 GB livres o programa já baixa para 300 dpi sozinho; você também pode pôr `dpi: 300` no `config.yaml`. Os números não mudam.
+- **Processos paralelos** (`n_jobs_permutacao`): com 4 processos o exemplo caiu de 19 s para 15 s, mas a memória quase dobrou. Deixe em 1 numa máquina fraca.
+- **Arquivos grandes:** ler um CSV de centenas de MB consome muita memória antes de qualquer análise.
 
 ## Windows
 

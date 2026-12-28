@@ -7,6 +7,17 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 `guaraci.__version__` (hoje `1.0.1`). A política de compatibilidade está em
 `docs/contribuir/compatibilidade_da_api.md`.
 
+## Não publicado
+
+### Mais leve e mais rápido (2026-12-28)
+
+- A calibração do domínio de aplicabilidade calcula só os autovalores que usa. Mesmos números (diferença relativa da
+  ordem de 1e-14); com 1000 espectros × 1500 variáveis a execução caiu de 4 min 47 s para 2 min 59 s.
+- `.[all]` deixa de instalar o `glasbey` (e com ele `numba` e `llvmlite`, ~190 MB). Figuras com mais de 20 classes
+  usam a paleta glasbey já calculada do `colorcet`; as cores dessas figuras podem mudar. Quem já tem o `glasbey`
+  instalado continua com ele.
+- Requisitos mínimos medidos no guia de instalação.
+
 ## v1.0.1 — 2026-12-26
 
 Primeira versão com etiqueta nunca movida e a primeira pensada para Release com DOI e para o PyPI (`guaraci-lab`).

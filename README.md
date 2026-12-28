@@ -125,6 +125,8 @@ here it is the default, not an option you have to know to turn on.
 
 ## Install
 
+**Requirements:** 4 GB of RAM, 2 cores and 2 GB of free disk are enough for typical data sets ([measured figures](docs/usuario/instalacao.md#requisitos-mínimos), in Portuguese).
+
 It takes about 10 minutes, needs internet only for this step and **requires no programming**. Pick your system and follow the steps in order. On any of them, paste **one line at a time** and wait for it to finish before the next.
 
 ### Windows
