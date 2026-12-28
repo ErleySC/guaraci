@@ -35,7 +35,7 @@ The demo runs on a hosting company's infrastructure, which is not the project. I
 
 ## 6. What you should and should not send
 
-- **Do not send personal data** (people's names, documents, health or contact data) **or secret, confidential or contract-bound data**. Use synthetic or already public data.
+- **Do not send personal data** (people's names, documents, health or contact data) **or secret, confidential or contract-bound data**. Use synthetic data or data already openly published.
 - Upload limits: up to 50 MB per file; tables of up to 100,000 rows, 50,000 columns and 20 million cells.
 - For data that cannot leave your computer, install the program and run it locally (`docs/usuario/instalacao.md`).
 
