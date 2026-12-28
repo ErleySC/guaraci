@@ -1677,6 +1677,6 @@ def traduzir(texto: str) -> str:
         return inteira
     if "\n" in texto:
         return "\n".join(traduzir(x) for x in texto.split("\n"))
-    prefixo = _PREFIXO.match(texto).group(1)     # type: ignore[union-attr]
+    prefixo = _PREFIXO.match(texto).group(1)
     resto = _frase(texto[len(prefixo):]) if prefixo else None
     return texto if resto is None else prefixo + resto

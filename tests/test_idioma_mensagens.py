@@ -95,3 +95,24 @@ def test_erro_do_painel_sai_em_ingles():
     from guaraci.assistente_erros import diagnosticar_excecao
     assert diagnosticar_excecao(ValueError("n precisa ser > 0"), "EN").startswith("ValueError: n must be > 0")
     assert diagnosticar_excecao(ValueError("n precisa ser > 0"), "PT").startswith("ValueError: n precisa ser > 0")
+
+
+def test_menu_traduz_print_e_log_dos_leitores_so_em_ingles(monkeypatch, capsys):
+    import logging
+
+    from guaraci import idioma_console as ic
+
+    frase = "  [AVISO] 2 arquivo(s) ignorado(s)"
+    registro = logging.getLogger("guaraci.dados_io")
+    antes = print
+    monkeypatch.setenv("GUARACI_IDIOMA", "en")
+    with ic.menu_no_idioma():
+        print(frase)
+        r = registro.makeRecord(registro.name, logging.WARNING, "x", 1, "Arquivo nao encontrado: %s", ("y",), None)
+        monkeypatch.setenv("GUARACI_IDIOMA", "pt")
+        print(frase)
+    saida = capsys.readouterr().out.splitlines()
+    assert saida[0] == ic.traduzir_linha(frase, "en") != frase
+    assert saida[1] == frase
+    assert r.getMessage() == ic.traduzir_linha("Arquivo nao encontrado: y", "en")
+    assert __builtins__["print"] is antes

@@ -10209,12 +10209,14 @@ def _lang_cli() -> str:
 def main(argv: Optional[List[str]] = None) -> None:
     """Ponto de entrada GUARACI. Comandos de linha (run, demo, exemplo, anova...) passam a saida pelo tradutor
     do console (idioma_console): numa sessao em ingles o log do nucleo, gravado em portugues, sai em ingles.
-    As telas interativas (sem argumentos) tem os proprios textos nos dois idiomas e ficam de fora."""
+    As telas interativas (sem argumentos) tem os proprios textos nos dois idiomas; nelas so' as mensagens dos
+    leitores de dados sao traduzidas (`menu_no_idioma`)."""
     _args = list(sys.argv[1:]) if argv is None else list(argv)
-    if not _args:
-        _main(argv)
-        return
     from guaraci import idioma_console as _ic_main
+    if not _args:
+        with _ic_main.menu_no_idioma():
+            _main(argv)
+        return
     _sincronizar_idioma()
     desfazer = _ic_main.ativar()
     try:

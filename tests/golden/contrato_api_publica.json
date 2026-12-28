@@ -7433,6 +7433,10 @@
         "assinatura": "(descricao: str, lang: Union[None, str] = None) -> str",
         "forma": "funcao"
       },
+      "menu_no_idioma": {
+        "assinatura": "() -> Iterator[None]",
+        "forma": "funcao"
+      },
       "saida_traduzida": {
         "bases": [],
         "forma": "classe",
