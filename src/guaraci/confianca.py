@@ -13,7 +13,7 @@ from typing import List, Optional, Tuple
 from guaraci import catalogo as cat
 from guaraci.catalogo_validacao import ROTULO_ESTADO, SIMBOLO_ESTADO
 
-__all__ = ["entradas", "pagina", "lista", "buscar_entrada"]
+__all__ = ["entradas", "pagina", "lista", "buscar_entrada", "resumo_por_nivel", "selo"]
 
 _TIPO_EVID = {"simulacao": ("simulacao", "simulation"), "testes": ("testes automatizados", "automated tests")}
 
@@ -24,6 +24,31 @@ def _L(lang: str) -> int:
 
 def _selo_txt(estado: str, lang: str, ascii_only: bool) -> str:
     return f"{SIMBOLO_ESTADO[estado][1 if ascii_only else 0]} {ROTULO_ESTADO[estado][_L(lang)]}"
+
+
+# o que cada nivel quer dizer para quem usa (PT, EN)
+_SIGNIFICA = {
+    "validado": ("conferido com dado real que acompanha o programa.", "checked with real data that ships with the program."),
+    "em_validacao": ("o calculo foi conferido em testes ou simulacao com resposta conhecida; nao com dado real.",
+                     "the calculation was checked in tests or simulation with a known answer; not with real data."),
+    "limitado": ("usavel, com um limite declarado (poucas amostras ou sinal fraco).",
+                 "usable, with a declared limit (few samples or weak signal)."),
+    "sem_validacao_publica": ("so' parte foi conferida; o limite principal nao da' para testar aqui.",
+                              "only part was checked; the main limit cannot be tested here."),
+}
+
+
+def selo(estado: str, lang: str = "PT", ascii_only: bool = False) -> str:
+    return _selo_txt(estado, lang, ascii_only)
+
+
+def resumo_por_nivel(itens: List[Tuple[str, str, str, str]], lang: str = "PT",
+                     ascii_only: bool = False) -> List[Tuple[str, str, int, str]]:
+    """(estado, rotulo com simbolo, quantos itens, o que quer dizer). Todo nivel aparece, mesmo com zero:
+    "validado: 0" e' informacao que nao se esconde."""
+    estados = list(_SIGNIFICA) + sorted({it[3] for it in itens} - set(_SIGNIFICA))
+    return [(e, _selo_txt(e, lang, ascii_only), sum(it[3] == e for it in itens),
+             _SIGNIFICA.get(e, ("informativo.", "informative."))[_L(lang)]) for e in estados]
 
 
 def entradas(tid: Optional[str] = None, *, opcoes: bool = True, lang: str = "PT") -> List[Tuple[str, str, str, str]]:

@@ -74,3 +74,17 @@ def test_documento_abre_em_resumo_curto_nos_dois_idiomas(topico):
     assert pt != en and max(len(pt.splitlines()), len(en.splitlines())) <= 7
     if topico != "manual":
         assert dp.ler(topico, "EN") != dp.ler(topico, "PT") and dp.caminho(topico, "EN").endswith(".en.md")
+
+
+@pytest.mark.parametrize("idioma", ["PT", "EN"])
+def test_confianca_abre_no_resumo_por_nivel_e_nao_esconde_o_nao_validado(monkeypatch, capsys, idioma):
+    from guaraci import confianca as conf
+    monkeypatch.setattr(g, "_lang", lambda: idioma)
+    itens = conf.entradas(None, opcoes=False, lang=idioma)
+    niveis = conf.resumo_por_nivel(itens, idioma)
+    assert sum(n[2] for n in niveis) == len(itens) and niveis[0][0] == "validado"
+    _responder(monkeypatch, "")
+    g._abrir_confianca("sobre", Config())
+    saida = capsys.readouterr().out
+    assert ("Quer dizer" if idioma == "PT" else "Means") in saida
+    assert itens[0][2] not in saida          # nenhum item listado antes de escolher o nivel

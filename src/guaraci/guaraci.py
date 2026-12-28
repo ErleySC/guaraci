@@ -2240,36 +2240,77 @@ def _unicode_ok() -> bool:
 
 
 def _abrir_confianca(tid: Optional[str] = None, cfg: Optional[Config] = None) -> None:
-    """Assistente de Confianca (tecla [c] em qualquer tela): selo, evidencia,
-    limites e como reproduzir. Texto gerado do registro (guaraci.confianca)."""
+    """Assistente de Confianca (tecla [c] em qualquer tela): primeiro quantos itens ha' em cada nivel e o
+    que o nivel quer dizer, depois os itens do nivel e so' entao a pagina (selo, evidencia, limites e como
+    reproduzir). Texto gerado do registro (guaraci.confianca)."""
     from guaraci import confianca as _conf
     ascii_only = not _unicode_ok()
     itens = _conf.entradas(tid, lang=_lang())
     escopo = tid
     if not itens:           # tela sem selo proprio: mostra as tecnicas (o quadro todo)
         itens, escopo = _conf.entradas(None, opcoes=False, lang=_lang()), None
+    nivel: Optional[str] = None       # None = resumo; "*" = todos; senao o estado escolhido
     while True:
-        titulo = "Assistente de confianca" if _lang() == "PT" else "Trust assistant"
-        console.print(Panel(escape(_conf.lista(escopo, _lang(), ascii_only, opcoes=escopo is not None)),
-                            title=f"[bold {PA}]{titulo}[/bold {PA}]", border_style=PA, box=rbox.ROUNDED, padding=(0, 1)))
-        with _ajuda_local(titulo, "Mostra o selo de cada tecnica ou opcao: a evidencia de validacao, os limites e como reproduzir. "
-                          "Digite o numero ou o nome de um item para abrir a pagina dele." if _lang() == "PT" else
-                          "Shows the badge of each technique or option: the validation evidence, the limits and how to reproduce it. "
-                          "Type an item's number or name to open its page.",
-                          [(str(i), str(it[2]), _cat.confianca(it[0], it[1], _lang()).get("rotulo_estado", ""))
-                           for i, it in enumerate(itens, 1)]):
-            raw = _input("  Numero ou nome (Enter volta): " if _lang() == "PT" else "  Number or name (Enter goes back): ")
+        lang = _lang()
+        pt = lang == "PT"
+        itens = _conf.entradas(escopo, lang=lang, opcoes=escopo is not None)
+        titulo = "Assistente de confianca" if pt else "Trust assistant"
+        niveis = _conf.resumo_por_nivel(itens, lang, ascii_only)
+        com_itens = [n for n in niveis if n[2]]
+        if nivel is None:
+            t = Table(show_header=True, header_style=PM, box=rbox.SIMPLE, padding=(0, 1))
+            t.add_column("N", style=PA, width=4, no_wrap=True)
+            t.add_column("Nivel" if pt else "Level", min_width=20, overflow="fold")
+            t.add_column("Itens" if pt else "Items", justify="right", width=6)
+            t.add_column("Quer dizer" if pt else "Means", style=PM, overflow="fold")
+            for n in niveis:
+                num = str(com_itens.index(n) + 1) if n[2] else "-"
+                t.add_row(num, Text(n[1]), str(n[2]), Text(n[3]))
+            console.print(Panel(t, title=f"[bold {PA}]{titulo}[/bold {PA}]", border_style=PA, box=rbox.ROUNDED,
+                                padding=(0, 1)))
+            prompt = ("  Numero do nivel, nome de um item, T = todos (Enter volta): " if pt else
+                      "  Level number, item name, T = all (Enter goes back): ")
+            visiveis: List[Any] = []
+        else:
+            visiveis = [it for it in itens if nivel == "*" or it[3] == nivel]
+            linhas = [f"[{i}] {it[2]}" + (f"  {_conf.selo(it[3], lang, ascii_only)}" if nivel == "*" else "")
+                      for i, it in enumerate(visiveis, 1)]
+            nome_nivel = titulo if nivel == "*" else f"{titulo}: {_conf.selo(nivel, lang, ascii_only)}"
+            console.print(Panel(escape("\n".join(linhas)), title=f"[bold {PA}]{escape(nome_nivel)}[/bold {PA}]",
+                                border_style=PA, box=rbox.ROUNDED, padding=(0, 1)))
+            prompt = "  Numero ou nome (Enter volta): " if pt else "  Number or name (Enter goes back): "
+        opcoes_ajuda = ([(str(i), str(n[1]), str(n[3])) for i, n in enumerate(com_itens, 1)] if nivel is None else
+                        [(str(i), str(it[2]), _cat.confianca(it[0], it[1], lang).get("rotulo_estado", ""))
+                         for i, it in enumerate(visiveis, 1)])
+        with _ajuda_local(titulo, "Mostra quanto cada tecnica ou opcao foi conferida: escolha um nivel e depois um item para ver a "
+                          "evidencia, os limites e como reproduzir." if pt else
+                          "Shows how far each technique or option was checked: pick a level, then an item, to see the "
+                          "evidence, the limits and how to reproduce it.", opcoes_ajuda):
+            raw = _input(prompt)
         if not raw:
-            return
-        if raw.isdigit() and 1 <= int(raw) <= len(itens):
-            tipo, ident = itens[int(raw) - 1][:2]
+            if nivel is None:
+                return
+            nivel = None
+            continue
+        if nivel is None and raw.strip().lower() == "t":
+            nivel = "*"
+            continue
+        if raw.isdigit():
+            lista_ = com_itens if nivel is None else visiveis
+            if not 1 <= int(raw) <= len(lista_):
+                console.print(f"  [{PM}]{_t('invalido')}[/{PM}]")
+                continue
+            if nivel is None:
+                nivel = com_itens[int(raw) - 1][0]
+                continue
+            tipo, ident = visiveis[int(raw) - 1][:2]
         else:
             achado = _conf.buscar_entrada(raw)
             if not achado:
                 console.print(f"  [{PM}]{_t('invalido')}[/{PM}]")
                 continue
             tipo, ident = achado
-        console.print(Panel(escape(_conf.pagina(tipo, ident, _lang(), ascii_only)),
+        console.print(Panel(escape(_conf.pagina(tipo, ident, lang, ascii_only)),
                             title=f"[bold {PA}]{ident}[/bold {PA}]", border_style=PF, box=rbox.ROUNDED,
                             padding=(1, 2), width=_W()))
         _pause()
@@ -3410,6 +3451,11 @@ def _mostrar_ajuda(key: str, itens: Optional[List[Tuple[str, str, str]]] = None,
     if _agora:
         from guaraci.catalogo_ajuda_itens import ROTULOS as _ROT_ITEM
         linhas.append((_ROT_ITEM["caso"][L], _agora, PA))
+    if not itens and opcoes:        # campo de escolha: TODAS as opcoes explicadas, nao so' os exemplos
+        todos = [(str(i), _rotulo_opcao(key, o), _cat_valores.texto_valor(key, o, lang) or "")
+                 for i, o in enumerate(opcoes, 1)]
+        if all(t[2] for t in todos):
+            itens = todos
     definicoes = _expl.palavras(" ".join(str(v) for _r, v, _e in linhas), lang, maximo=6)
     linhas += [("" if i else ("Words:" if L else "Palavras:"), f"{p}: {d}", PM) for i, (p, d) in enumerate(definicoes)]
     console.print(_painel_ajuda(nome, linhas, exemplos=None if itens else (h_lang.get("exemplos") or None),
