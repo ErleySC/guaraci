@@ -242,6 +242,12 @@ def check_classe_unica(rotulos: np.ndarray, cfg: "Any") -> AuditFinding:
             "classe_unica", "ok",
             "Uma unica classe (quantificacao de um so' material): as metricas "
             "de classificacao nao se aplicam; valem as de regressao.")
+    if (str(getattr(cfg, "level", "N1")) == "N2" and getattr(cfg, "run_ddsimca", False)
+            and str(getattr(cfg, "ddsimca_train_on", "")).lower() == "puros"):
+        return AuditFinding(
+            "classe_unica", "aviso",
+            "Uma unica classe (autenticacao de uma especie): o resultado e' o DD-SIMCA; as metricas de "
+            "classificacao (accuracy, kappa, F1, permutacao) nao se aplicam e nao devem ser citadas.")
     return AuditFinding(
         "classe_unica", "critico",
         "Apenas UMA classe presente: accuracy, balanced accuracy, kappa e F1 "

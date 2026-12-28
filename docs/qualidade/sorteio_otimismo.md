@@ -28,9 +28,14 @@ Como ler: o dado é sintético, então as taxas medem o programa nesta populaç�
 média do holdout é pequena (-0,025 em classificação; razão mediana de 1,04 em quantificação): o problema não é um
 viés fixo, é a dispersão com poucas amostras, que o número sozinho não mostra.
 
+## Corrigido depois desta medida
+
+A trava do holdout passou a contar amostras físicas; a autenticação de uma única espécie não termina mais como
+incompleta; o DD-SIMCA conta amostras. A tabela acima é de antes dessas correções.
+Repetido depois: 0 de 114 quantificações saem como publicáveis (nenhuma tinha 10 amostras no teste, porque o
+sorteio vai até 40 amostras) e 0 de 120 rodadas de DD-SIMCA terminam incompletas.
+
 ## Limitações abertas
 
-- A trava de 10 no holdout conta espectros. Com 3 réplicas, 18 espectros são 6 amostras.
 - A classificação não tem trava de holdout pequeno.
-- DD-SIMCA com uma única classe termina como rodada incompleta por causa das métricas do PLS-DA, que não se aplicam.
-- A linha do DD-SIMCA conta espectros em "puros" e "adulteradas", e a pré-interpretação não avalia o DD-SIMCA.
+- Sensibilidade e especificidade do DD-SIMCA saem sem intervalo, e com poucas amostras variam muito.

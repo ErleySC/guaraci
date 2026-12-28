@@ -521,6 +521,8 @@ def _leituras_quantificacao(resumo: str, csv_merito: List[Dict[str, str]], figs:
     alerta = alerta_holdout_regressao(dict(hold) if hold else None, pooled.get("rmsecv"), "pt" if pt else "en")
     if hold and hold.get("rmsep") is not None:
         r2h = hold.get("r2")
+        k = hold.get("n_amostras")
+        _am, _am_en = ("", "") if k is None else (f" de {k} amostras", f" from {k} samples")
         if alerta:
             nivel = "ruim" if (r2h is not None and r2h < 0) else "medio"
         else:
@@ -528,8 +530,8 @@ def _leituras_quantificacao(resumo: str, csv_merito: List[Dict[str, str]], figs:
         out.append(Leitura(
             "holdout_vs_cv", "quantificacao", nivel,
             _t(pt, "Erro no teste (holdout) comparado à validação cruzada", "Test (holdout) error against cross-validation"),
-            _t(pt, f"RMSEP do teste {_fmt(hold['rmsep'], pt, 3)} (n = {hold['n']} espectros, R² {_fmt(r2h, pt)}); RMSECV {_fmt(pooled.get('rmsecv'), pt, 3)}",
-               f"test RMSEP {_fmt(hold['rmsep'], pt, 3)} (n = {hold['n']} spectra, R² {_fmt(r2h, pt)}); RMSECV {_fmt(pooled.get('rmsecv'), pt, 3)}"),
+            _t(pt, f"RMSEP do teste {_fmt(hold['rmsep'], pt, 3)} (n = {hold['n']} espectros{_am}, R² {_fmt(r2h, pt)}); RMSECV {_fmt(pooled.get('rmsecv'), pt, 3)}",
+               f"test RMSEP {_fmt(hold['rmsep'], pt, 3)} (n = {hold['n']} spectra{_am_en}, R² {_fmt(r2h, pt)}); RMSECV {_fmt(pooled.get('rmsecv'), pt, 3)}"),
             _t(pt, "RMSEP do teste até 2× o RMSECV e R² do teste ≥ 0 (corte heurístico do Guaraci, o mesmo alerta do resumo_modelo.txt; a referência é do princípio de validar com teste)",
                "test RMSEP up to 2× the RMSECV and test R² ≥ 0 (Guaraci heuristic cut, the same alert as resumo_modelo.txt; the reference supports test-set validation)"),
             _ref("esbensen2010"),
@@ -933,6 +935,25 @@ def _conversas(tipo: str, leituras: List[Leitura], r: Dict[str, Any], pca: Optio
     return out
 
 
+def _leituras_ddsimca(resumo: str, pt: bool) -> List[Leitura]:
+    """Os numeros do DD-SIMCA. So' marca ✗ abaixo de 50 % (heuristica do Guaraci: nao ha' corte publicado)."""
+    from guaraci.cartao_resultado import _DDSIMCA
+
+    def _nivel(numeros: str) -> str:
+        v = [float(x) for x in re.findall(r"(\d+(?:\.\d+)?)%", numeros.split("(")[0])]
+        return "ruim" if any(x < 50.0 for x in v) else "info"
+
+    return [Leitura(
+        f"ddsimca:{classe.strip()}", "classificacao", _nivel(numeros),
+        _t(pt, f"DD-SIMCA: {classe.strip()}", f"DD-SIMCA: {classe.strip()}"), numeros.strip(),
+        _t(pt, "sensibilidade (amostras puras aceitas) e especificidade (adulteradas recusadas); ✗ abaixo de 50 % (heurístico do Guaraci)",
+           "sensitivity (pure samples accepted) and specificity (adulterated samples rejected); ✗ below 50 % (Guaraci heuristic)"), "",
+        _t(pt, "Com poucas amostras puras ou adulteradas estes números variam muito; confira as contagens ao lado.",
+           "With few pure or adulterated samples these numbers vary widely; check the counts beside them."), [],
+        porque=_t(pt, "Uma única espécie: o resultado é o DD-SIMCA.", "A single species: the result is DD-SIMCA."))
+        for classe, numeros in _DDSIMCA.findall(resumo)]
+
+
 # ------------------------------------------------------------------ ponto de entrada
 def interpretar_execucao(pasta: str, lang: str = "PT") -> PreInterpretacao:
     """Pre-interpretacao da rodada gravada em `pasta` (pasta da execucao, a que tem Relatorios/ e Graficos/)."""
@@ -953,7 +974,11 @@ def interpretar_execucao(pasta: str, lang: str = "PT") -> PreInterpretacao:
     falhas = ler_falhas_etapa(pasta)
     leituras: List[Leitura] = [_leitura_falhas(falhas, pt)] if falhas else []
     leituras += _leituras_delineamento(achados_aud, r, pt, valida=tipo != "exploratorio") if resumo else []
-    if tipo == "classificacao":
+    # autenticacao de uma especie: acerto, permutacao e afins nao existem; o que se le e' o DD-SIMCA
+    uma_classe = tipo == "classificacao" and _num(r.get("Total classes")) == 1 and "sens(LOGO)/" in resumo
+    if uma_classe:
+        leituras += _leituras_ddsimca(resumo, pt)
+    elif tipo == "classificacao":
         leituras += _leituras_classificacao(r, resumo, figs, pt)
     elif tipo == "quantificacao":
         leituras += _leituras_quantificacao(resumo, _ler_csv_merito(pasta), figs, pt)
@@ -967,7 +992,8 @@ def interpretar_execucao(pasta: str, lang: str = "PT") -> PreInterpretacao:
         f_val = _figs(figs, "fig_extra_holdout", "fig_extra_wold", "figS1_selecao_lvs")
         leituras += [_de_achado(a, pt, "validacao", f_val)
                      for a in ar.avaliar(cfg, None, r, "PT" if pt else "EN", momentos=["resultado"])
-                     if a.id != "auditoria_critica"]   # a auditoria ja' entra item por item acima
+                     if a.id != "auditoria_critica"   # a auditoria ja' entra item por item acima
+                     and not (uma_classe and a.id.startswith(("acuracia", "permutacao", "r2y", "q2")))]
     if not resumo:
         leituras.append(Leitura(
             "sem_resumo", "geral", "inconclusivo", _t(pt, "Resumo da rodada", "Run summary"), "-",

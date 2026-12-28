@@ -11,7 +11,11 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 
 ### Ressalvas nos números que saíam otimistas
 
-- O holdout da quantificação agora diz que `n` conta espectros, não amostras físicas (a trava de 10 não mudou).
+- A trava de 10 no holdout da quantificação conta amostras físicas, não espectros (antes, 4 amostras com 3 réplicas
+  passavam como "número publicável").
+- Autenticar uma única espécie (N2, DD-SIMCA treinado em puros) não termina mais como rodada incompleta; a
+  pré-interpretação mostra sensibilidade e especificidade e marca ✗ abaixo de 50 % (heurística).
+- "puros" e "adulteradas" na linha do DD-SIMCA contam amostras.
 - O RPD da validação interna sai no resumo marcado como otimista, com o RPD do holdout ao lado quando existe.
 - Na pré-interpretação, o RPD só recebe ✓ quando foi medido no teste.
 - Novo `scripts/sorteio_otimismo.py`: compara o que o programa mostra com o erro em amostras escondidas.

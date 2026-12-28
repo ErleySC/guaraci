@@ -95,9 +95,10 @@ def motivo_teste_nao_publicavel(holdout: Optional[Mapping[str, Any]], r2cv: Any 
     if not holdout:
         return ""
     motivos = []
-    n = holdout.get("n")
+    # a trava e' por AMOSTRA fisica: 18 espectros com 3 replicas sao 6 amostras
+    n = holdout.get("n_amostras", holdout.get("n"))
     if n is not None and int(n) < _TESTE_MINIMO:
-        motivos.append(_t(f"o teste tem so {int(n)} espectros", f"the test set has only {int(n)} spectra", lang))
+        motivos.append(_t(f"o teste tem so {int(n)} amostras", f"the test set has only {int(n)} samples", lang))
     try:
         cv = float(r2cv)
     except (TypeError, ValueError):
@@ -696,9 +697,10 @@ def append_regression_summary(
                 f"   n={holdout.get('n')}  R2={_fmt(holdout.get('r2'), 3)}  "
                 f"bias={_fmt(holdout.get('bias'), 3)}"
                 + ("" if _fraco else "   <- numero publicavel"))
-            linhas.append("      " + _texto(
-                "(n conta espectros: replicas da mesma amostra contam separadas, entao as amostras fisicas podem ser menos)",
-                "(n counts spectra: replicates of one sample count separately, so physical samples may be fewer)"))
+            if holdout.get("n_amostras") is not None:
+                linhas.append(f"      {_texto('Amostras fisicas no teste', 'Physical samples in the test set')}: "
+                              f"{holdout['n_amostras']}  "
+                              + _texto("(n acima conta espectros)", "(n above counts spectra)"))
             if _fraco:
                 from guaraci.idioma_relatorio import t as _t
                 _rot = _t("NAO PUBLICAVEL", "NOT PUBLISHABLE")
