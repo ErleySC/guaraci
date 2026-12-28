@@ -1376,7 +1376,7 @@ Exploratory PCA of **all** spectra (calibration and test together), read with th
 Four plots linked by a single selection:
 
 - **Scores** (choose the components of each axis; colour by class or group);
-- **T² × Q** (influence), with the 95 % limits (T² from the F distribution, Q from the Jackson–Mudholkar fit with fallback to the empirical percentile; the same functions as the pipeline). A spectrum with a narrow anomalous peak may not appear in PC1 × PC2 and only stand out in Q: that is why the two plots are side by side;
+- **T² × Q** (influence), with the 95 % limits (T² from the F distribution, Q from the g·χ²(h) moment-matching fit (Box, 1954; Nomikos and MacGregor, 1995) with fallback to the empirical percentile; the same functions as the pipeline). A spectrum with a narrow anomalous peak may not appear in PC1 × PC2 and only stand out in Q: that is why the two plots are side by side;
 - **Spectra** (preprocessed or raw), with the marked ones highlighted;
 - **Loadings** of the chosen component.
 
@@ -1733,6 +1733,10 @@ ARAÚJO, M. C. U. et al. The successive projections algorithm for variable
 selection in spectroscopic multicomponent analysis. **Chemometrics and
 Intelligent Laboratory Systems**, v. 57, n. 2, p. 65-73, 2001.
 
+BOX, G. E. P. Some theorems on quadratic forms applied in the study of
+analysis of variance problems, I. **The Annals of Mathematical
+Statistics**, v. 25, n. 2, p. 290-302, 1954.
+
 ERIKSSON, L.; TRYGG, J.; WOLD, S. CV-ANOVA for significance testing of PLS
 and OPLS models. **Journal of Chemometrics**, v. 22, n. 11-12, p. 594-600,
 2008.
@@ -1759,6 +1763,9 @@ uncertainty in bilinear modelling by partial least squares regression
 MITCHELL, M. et al. Model cards for model reporting. In: CONFERENCE ON
 FAIRNESS, ACCOUNTABILITY, AND TRANSPARENCY (FAT*), 2019, Atlanta.
 **Proceedings [...]**. New York: ACM, 2019. p. 220-229.
+
+NOMIKOS, P.; MACGREGOR, J. F. Multivariate SPC charts for monitoring batch
+processes. **Technometrics**, v. 37, n. 1, p. 41-59, 1995.
 
 VALDERRAMA, P.; BRAGA, J. W. B.; POPPI, R. J. Estado da arte de figuras de
 mérito em calibração multivariada. **Química Nova**, v. 32, n. 5,

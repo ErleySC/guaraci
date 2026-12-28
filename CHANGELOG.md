@@ -58,6 +58,14 @@ Nenhum número calculado muda.
 - Painel de execução: etapas em português na sessão em português e sem "10/3 planejadas".
 - Manual: a tabela de telas usava as teclas antigas (letras).
 
+### Referencias que faltavam no Sobre (2026-12-28)
+- Sobre 6.3 passa a citar PCA, HCA (Ward), algoritmo genetico, os modelos de comparacao (Random Forest,
+  Gradient Boosting, XGBoost, Ridge, Lasso, Elastic Net), Kubelka-Munk e o dominio de aplicabilidade.
+- Correcao de atribuicao: o limite de Q-residuos e' g.chi2(h) por momentos (Box, 1954; Nomikos e MacGregor,
+  1995). O manual o atribuia a Jackson-Mudholkar, cuja formula e' outra. O calculo nao mudou.
+- As referencias novas foram conferidas por busca web; falta rodar `scripts/verificar_citacoes.py` onde o
+  Crossref for acessivel.
+
 ### Textos de telas apontados em uso (2026-12-28)
 
 - O pre-voo nao avisa mais sobre opcoes `icp_*` que ninguem escolheu: um campo opcional vazio era lido como alterado depois de salvar e carregar a configuracao.
