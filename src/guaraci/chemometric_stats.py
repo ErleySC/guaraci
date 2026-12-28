@@ -411,7 +411,7 @@ def q_residuals_loo(X: np.ndarray, n_comp: int,
         if n_comp_i < 1:
             Q[fora] = 0.0
             continue
-        pca_i = PCA(n_components=n_comp_i).fit(X_tr)
+        pca_i = PCA(n_components=n_comp_i, random_state=0).fit(X_tr)
         Xg = X[fora]
         Q[fora] = np.sum((Xg - pca_i.inverse_transform(
             pca_i.transform(Xg))) ** 2, axis=1)
@@ -1341,7 +1341,7 @@ def ad_rejection_rate_cv(
             if progresso is not None:
                 progresso(i_fold + 1, len(folds))
             continue
-        pca = PCA(n_components=k).fit(X[tr])
+        pca = PCA(n_components=k, random_state=0).fit(X[tr])
         art = cast(Dict[str, Any], training_applicability_domain(
             pca, X[tr], alpha=alpha, groups=g[tr]))
         dentro = applicability_domain_new_samples(

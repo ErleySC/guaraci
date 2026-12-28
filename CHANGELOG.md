@@ -26,6 +26,13 @@ Primeira versão com etiqueta nunca movida e a primeira pensada para Release com
 Muda número, como descrito abaixo, no LOD e no LOQ, nos conjuntos escolhidos por **DUPLEX** e nas execuções com CSV **sem**
 `coluna_grupo`, que agora são recusadas no pré-voo. O Python mínimo continua 3.11.
 
+### PCA com semente fixa (2026-12-27)
+
+- Em matrizes grandes o scikit-learn usa um solver com sorteio, e a PCA rodava sem semente: duas rodadas iguais
+  gravavam modelos com limites de domínio um pouco diferentes (Nh, variâncias dos escores). Agora toda PCA fixa a
+  semente (`seed` da configuração no pipeline). Existe desde a 1.0.0; modelos já salvos continuam válidos, mas só
+  os retreinados são reproduzíveis.
+
 ### Resíduo Q sem espaço de resíduo (2026-12-27)
 
 - Com tantas componentes quanto variáveis (poucas variáveis, como no perfil multielementar) o Q é zero por
