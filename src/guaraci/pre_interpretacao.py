@@ -622,7 +622,7 @@ def _leituras_quantificacao(resumo: str, csv_merito: List[Dict[str, str]], figs:
                       + {"ruim": "less than 2.", "medio": "2 up to 3.", "ok": "3 or more."}[nivel])))
         if otimista:
             aviso_rpd = _t(pt, "Este RPD não vem do teste, e no teste o erro passou do dobro do da validação cruzada: não o cite como desempenho.",
-                           "This RPD does not come from the test set, and there the error was more than twice the cross-validation one: do not cite it as performance.")
+                           "This RPD does not come from the test set, and there the error was more than twice the cross-validation one: it may be optimistic, do not cite it as performance.")
             if nivel == "medio" and rpd >= 3.0:
                 out[-1].id = "rpd_otimista"   # fora da conversa R² × RPD, que fala de RPD baixo
                 out[-1].nao_permite = _t(pt, "Não dá para dizer que o método serve para controle de processo com base neste RPD.",
