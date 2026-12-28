@@ -57,6 +57,12 @@ Presentes também na 1.0.0.
 - A ficha anti-vazamento dizia "uma leitura por unidade" quando não havia chave de amostra física.
 - Ajuda dos modos `rmn`, `hplc` e `gcms` deixava de dizer que JCAMP é o modo `dx` e tabela é o modo `csv`.
 
+### Eixo fora de ordem e aviso trocado do DD-SIMCA (2026-12-27)
+
+- Tabela com as colunas do eixo embaralhadas era aceita; a auditoria de delineamento passa a apontar (crítico quando
+  há Savitzky-Golay).
+- No nível N1, `modo_ddsimca` deixa de mandar ligar `ddsimca: true` (o N1 não usa DD-SIMCA).
+
 ### Sinal bruto conferido na predição e no treino (2026-12-27)
 
 - Um modelo salvo aceitava como válido o espectro com sinal invertido, 100 ou 1000 vezes maior, 100 vezes menor ou

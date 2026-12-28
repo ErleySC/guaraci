@@ -32,7 +32,7 @@ from typing import Any, Dict, List, Optional, Tuple, cast
 
 import numpy as np
 
-from guaraci.faixa_bruta import espectros_constantes, picos_absurdos
+from guaraci.faixa_bruta import eixo_embaralhado, espectros_constantes, picos_absurdos
 
 from guaraci.conformal import n_minimum_for_alpha
 from guaraci.dados_io import session_from_mae_id
@@ -297,6 +297,17 @@ def check_sinal(X: np.ndarray, mae_id: Optional[np.ndarray] = None) -> AuditFind
                         " ".join(partes) + " Confira a medicao e o arquivo antes de usar o resultado.")
 
 
+def check_eixo(wavenumbers: np.ndarray, cfg: "Any") -> AuditFinding:
+    """Colunas fora de ordem: a derivada e a suavizacao (Savitzky-Golay) usam os vizinhos errados."""
+    if not eixo_embaralhado(wavenumbers):
+        return AuditFinding("eixo_fora_de_ordem", "ok", "O eixo dos dados esta' em ordem.")
+    usa_vizinhos = "sg" in str(getattr(cfg, "default_preprocessing", "")).lower()
+    return AuditFinding(
+        "eixo_fora_de_ordem", "critico" if usa_vizinhos else "aviso",
+        "As colunas do eixo estao fora de ordem: derivada e suavizacao usam vizinhos errados. "
+        "Ordene as colunas pelo eixo e rode de novo.")
+
+
 def check_insufficient_n(rotulos: np.ndarray,
                           mae_id: Optional[np.ndarray],
                           alpha_conformal_referencia: float = 0.05
@@ -476,6 +487,7 @@ def run_audit(X: np.ndarray, wavenumbers: np.ndarray,
         check_duplicates(X, wavenumbers, rotulos, conc, mae_id),
         check_insufficient_n(rotulos, mae_id),
         check_sinal(X, mae_id),
+        check_eixo(wavenumbers, cfg),
         check_validation_use_range(conc, cfg),
         check_external_validation(),
     ]

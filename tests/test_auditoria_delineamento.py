@@ -170,7 +170,7 @@ def test_rodar_auditoria_retorna_todas_as_checagens():
     X, wn, rotulos, conc, mae_id = _dados_minimos()
     achados = run_audit(X, wn, rotulos, _CfgFake(), conc, mae_id)
     nomes = {a.nome for a in achados}
-    assert nomes == {"sinal_suspeito", "agrupamento", "confundimento_classe_sessao",
+    assert nomes == {"sinal_suspeito", "eixo_fora_de_ordem", "agrupamento", "confundimento_classe_sessao",
                       "duplicatas", "n_insuficiente",
                       "faixa_validacao_uso", "validacao_externa",
                       "classe_unica", "unidade_independente",
