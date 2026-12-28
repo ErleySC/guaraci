@@ -138,8 +138,8 @@ def _calibrar(X_ref, lotes_ref, pcs: str, alpha: float, autoescala: bool):
     escala = X_ref.std(axis=0, ddof=1) if autoescala else np.ones(X_ref.shape[1])
     escala[escala == 0] = 1.0
     Z = X_ref / escala
-    k = escolher_pcs(PCA().fit(Z).explained_variance_ratio_, pcs, Z.shape[0], Z.shape[1])
-    pca = PCA(n_components=k).fit(Z)
+    k = escolher_pcs(PCA(random_state=0).fit(Z).explained_variance_ratio_, pcs, Z.shape[0], Z.shape[1])
+    pca = PCA(n_components=k, random_state=0).fit(Z)
     grupos = None if lotes_ref is None else np.asarray(list(map(str, lotes_ref)))
     dominio = training_applicability_domain(pca, Z, alpha=alpha, groups=grupos)
     ref_r, ref_n = ad_rejection_rate_cv(Z, k, alpha=alpha, groups=grupos)

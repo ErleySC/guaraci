@@ -70,7 +70,7 @@ def train_hsi_applicability_domain(
             f"train_hsi_applicability_domain: dados insuficientes para "
             f"nenhum componente (n_amostras={X_train.shape[0]}, "
             f"n_bandas={X_train.shape[1]}).")
-    pca = PCA(n_components=n_comp).fit(X_train)
+    pca = PCA(n_components=n_comp, random_state=0).fit(X_train)
     artefatos = training_applicability_domain(pca, X_train, alpha=alpha)
     return HSIApplicabilityDomain(
         pca=pca, n_bandas=X_train.shape[1], artefatos=artefatos)
