@@ -659,7 +659,7 @@ def _centroides_pca(X, rotulos, n_pcs):
     rotulos = np.asarray(rotulos, dtype=str)
     classes = np.unique(rotulos)
     n_comp = int(min(n_pcs, X.shape[1], X.shape[0]))
-    scores = PCA(n_components=n_comp).fit_transform(X)
+    scores = PCA(n_components=n_comp, random_state=0).fit_transform(X)
     M = np.vstack([scores[rotulos == c].mean(axis=0) for c in classes])
     return M, classes
 

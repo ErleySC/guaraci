@@ -23,9 +23,11 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 import pandas as pd
 
+from guaraci.faixa_bruta import motivos_fora_da_faixa
 from guaraci.chemometric_stats import (
     applicability_domain_new_samples,
     combined_distance,
+    sem_ruido_numerico,
     faixa_decisao as _faixa_decisao,
 )
 from guaraci.classificadores import ddsimca_alpha_sustentado
@@ -648,7 +650,7 @@ def predict_samples(pkg: Dict, X_new_raw: np.ndarray,
         X_q = X_proc - np.asarray(pls._x_mean, dtype=float)  # noqa: SLF001
     else:
         X_q = X_proc
-    Q_new  = np.sum((X_q - X_rec) ** 2, axis=1)
+    Q_new  = sem_ruido_numerico(np.sum((X_q - X_rec) ** 2, axis=1), X_q)
 
     # Treino de UMA unica classe: o PLS-DA e' degenerado (T2 sempre zero); o pipeline calibrou T2/Q na PCA.
     espaco = pkg.get("t2q_pca")
@@ -658,7 +660,7 @@ def predict_samples(pkg: Dict, X_new_raw: np.ndarray,
         var_t = np.asarray(espaco["var_t"], dtype=float)
         T_pc = (X_proc - media) @ cargas.T
         T2_new = np.sum((T_pc ** 2) / var_t, axis=1)
-        Q_new = np.sum((X_proc - media - T_pc @ cargas) ** 2, axis=1)
+        Q_new = sem_ruido_numerico(np.sum((X_proc - media - T_pc @ cargas) ** 2, axis=1), X_proc - media)
 
     # UCL do pacote (gerado pelo pipeline v25+). O T2 tem fallback legitimo
     # -- e' derivavel dos scores de TREINO, que viajam dentro do modelo.
@@ -735,6 +737,19 @@ def predict_samples(pkg: Dict, X_new_raw: np.ndarray,
         resultado["criterio"] = (
             "regra por eixo (pacote antigo; alpha conjunto ~0.0975)")
 
+    # Sinal bruto fora da faixa do treino: o pre-processamento esconderia isso dos testes acima.
+    # Pacotes antigos nao guardam a referencia e nao ganham a coluna.
+    _fora = motivos_fora_da_faixa(pkg.get("faixa_bruta"), X_interp)
+    if _fora is not None:
+        ruim = np.array([bool(m) for m in _fora])
+        resultado["sinal_fora_do_treino"] = _fora
+        if ruim.any():
+            resultado["aceito"] = resultado["aceito"] & ~ruim
+            resultado["criterio"] = np.where(ruim, "sinal bruto fora da faixa do treino", resultado["criterio"])
+            log.warning(f"[AVISO] {int(ruim.sum())} de {n} espectro(s) novo(s) com sinal bruto fora da faixa do "
+                        f"treino ({'; '.join(sorted(set(filter(None, _fora))))}): NAO aceitos e sem quantificacao. "
+                        f"Confira unidade do sinal, arquivo e instrumento.")
+
     # Saturacao do detector em espectro NOVO (so' se o pacote guarda o teto do treino; pacotes
     # antigos nao ganham as colunas). Espectro no teto nao e' julgavel: nao pode ser "aceito".
     _sat_nova = _saturacao_nova_do_lote(pkg, X_new_raw, wn_new)
@@ -749,10 +764,11 @@ def predict_samples(pkg: Dict, X_new_raw: np.ndarray,
                         f"({float(pkg['saturacao']['teto']):.3g}): NAO aceitos e sem quantificacao. "
                         f"Refaca a medida com menos caminho optico ou diluicao.")
 
+    _ad_disponivel = _CHAVES_AD.issubset(pkg.keys())
     # Dominio de Aplicabilidade (opcional -- so' se o pacote tiver os
     # artefatos leves do PCA exploratorio; retrocompativel com pacotes
     # antigos, que simplesmente nao ganham essas colunas).
-    if _CHAVES_AD.issubset(pkg.keys()):
+    if _ad_disponivel:
         ad = applicability_domain_new_samples(
             pkg["pca"], X_proc, pkg["ad_var_t"],
             pkg["ad_h0"], pkg["ad_q0"], pkg["ad_Nh"], pkg["ad_Nq"],
@@ -768,6 +784,9 @@ def predict_samples(pkg: Dict, X_new_raw: np.ndarray,
         if "ad_cv_rejeitadas" in pkg and "ad_cv_n" in pkg:
             resultado["AD_ref_cv_rejeitadas"] = int(pkg["ad_cv_rejeitadas"])
             resultado["AD_ref_cv_n"] = int(pkg["ad_cv_n"])
+
+    if _fora is not None and "AD_dentro_dominio" in resultado:
+        resultado["AD_dentro_dominio"] = resultado["AD_dentro_dominio"] & ~np.array([bool(m) for m in _fora])
 
     # Conjunto de predicao conforme p/ classificacao (Grupo 2, analogo
     # classificatorio do T1 de regressao -- ver conformal.conformal_margin_
@@ -895,7 +914,7 @@ def detect_purity(pkg: Dict[str, Any], especie: Optional[str],
     pca = m["pca"]
     T = np.asarray(pca.transform(X), dtype=float)
     X_rec = np.asarray(pca.inverse_transform(T), dtype=float)
-    Q = np.sum((X - X_rec) ** 2, axis=1)
+    Q = sem_ruido_numerico(np.sum((X - X_rec) ** 2, axis=1), X)
     var_t = np.asarray(m["var_t"], dtype=float)
     T2 = np.sum((T ** 2) / var_t, axis=1)
     f = float(combined_distance(T2, Q, m["h0"], m["q0"], m["Nh"], m["Nq"])[0])
@@ -1053,6 +1072,8 @@ def predict_blind(pkg: Dict[str, Any], X_new_raw: np.ndarray,
         if "saturado" in df.columns and bool(df.loc[i, "saturado"]):
             # Nunca um teor para espectro no teto do detector (a absorbancia travou).
             quant = QuantificationResult(motivo_bloqueio="espectro_saturado")
+        elif "sinal_fora_do_treino" in df.columns and df.loc[i, "sinal_fora_do_treino"]:
+            quant = QuantificationResult(motivo_bloqueio="sinal_fora_do_treino")
         else:
             quant = quantify_sample(pkg, X_interp[i], ident)
         alpha_total = combine_alpha_bonferroni(

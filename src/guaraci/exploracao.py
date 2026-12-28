@@ -90,7 +90,7 @@ def pca_exploratoria(X: np.ndarray, n_comp: int = 5, incluir: Optional[np.ndarra
     Xi = X[incl]
     k = int(max(1, min(n_comp, Xi.shape[0] - 1, Xi.shape[1])))
     media = Xi.mean(axis=0)
-    pca = PCA(n_components=k).fit(Xi - media)
+    pca = PCA(n_components=k, random_state=0).fit(Xi - media)
     T = pca.transform(X - media)
     P = pca.components_.T
     var_t = np.var(T[incl], axis=0, ddof=1)
