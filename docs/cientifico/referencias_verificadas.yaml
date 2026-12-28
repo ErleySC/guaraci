@@ -690,6 +690,21 @@ referencias:
   ano: 2020
   titulo: procrustes cross validation a bridge between cross validation and independent validation sets
   conferido: 2026-11-05 contra Crossref via api.crossref.org (titulo/autor/ano lidos)
+- doi: 10.1080/1047322x.1990.10389587
+  autor1: Hornung
+  ano: 1990
+  titulo: estimation of average concentration in the
+  conferido: 2026-12-28 por busca web (pagina do editor, USGS ou PMC); Crossref inacessivel neste ambiente, rodar scripts/verificar_citacoes.py
+- doi: 10.1016/j.chemosphere.2006.04.051
+  autor1: Helsel
+  ano: 2006
+  titulo: fabricating data how substituting values
+  conferido: 2026-12-28 por busca web (pagina do editor, USGS ou PMC); Crossref inacessivel neste ambiente, rodar scripts/verificar_citacoes.py
+- doi: 10.1186/1471-2164-7-142
+  autor1: van den Berg
+  ano: 2006
+  titulo: centering scaling and transformations improving
+  conferido: 2026-12-28 por busca web (pagina do editor, USGS ou PMC); Crossref inacessivel neste ambiente, rodar scripts/verificar_citacoes.py
 conhecidos_incorretos:
 - 10.1016/j.aca.2011.11.026
 - 10.1016/j.foodchem.2022.135181

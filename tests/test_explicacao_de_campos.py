@@ -54,3 +54,23 @@ def test_formulario_aceita_numero_de_coluna_com_prefixo_de_resposta(tabela):
 
 def test_toda_opcao_de_efeito_de_formulario_tem_os_dois_idiomas():
     assert all(pt and en for pt, en in expl.OPCOES_FORMULARIO.values())
+
+
+def test_ajuda_mostra_categorias_e_busca_por_palavra(monkeypatch, capsys):
+    monkeypatch.setattr(g, "_lang", lambda: "PT")
+    monkeypatch.setattr(g, "_pause", lambda *a, **k: None)
+    categorias = g._categorias_de_ajuda()
+    assert sum(len(c) for _t, c in categorias) == len(g._CONFIG_SPEC) and len(categorias) < 10
+    _responder(monkeypatch, "replicas", "", "v")
+    g._menu_help(Config())
+    saida = capsys.readouterr().out
+    assert "Categoria" in saida and "Busca: replicas" in saida
+
+
+@pytest.mark.parametrize("topico", ["manual", "limitacoes", "seguranca", "suporte", "privacidade", "termos"])
+def test_documento_abre_em_resumo_curto_nos_dois_idiomas(topico):
+    from guaraci import docs_pacote as dp
+    pt, en = dp.resumo(topico, "PT"), dp.resumo(topico, "EN")
+    assert pt != en and max(len(pt.splitlines()), len(en.splitlines())) <= 7
+    if topico != "manual":
+        assert dp.ler(topico, "EN") != dp.ler(topico, "PT") and dp.caminho(topico, "EN").endswith(".en.md")

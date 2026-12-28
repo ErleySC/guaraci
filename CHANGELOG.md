@@ -65,6 +65,10 @@ Nenhum número calculado muda. Fora da 1.0.1.
   significado das palavras usadas; listas explicam cada opção.
 - Campos de nome de coluna listam as colunas da sua tabela, com exemplos, e aceitam o número.
 - 12 campos de formulário sem explicação ganharam uma; textos de grupo, classe e unidade de agrupamento reescritos.
+- `6.2 Ajuda`: campos separados por tela, em vez de uma lista única, com busca por palavra.
+- Documentos (`6.2`, opção 0): abrem em resumo curto; o texto inteiro só se pedido, com o caminho do arquivo local.
+- Limitações, segurança, suporte, privacidade e termos ganharam versão em inglês (`docs/en/`). O manual segue só em
+  português.
 
 ### Nome de classe ou de amostra não vira fórmula na planilha (2026-12-27)
 

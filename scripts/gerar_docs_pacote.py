@@ -25,6 +25,11 @@ FONTES: Dict[str, str] = {
     "suporte.md": "SUPPORT.md",
     "privacidade.md": "docs/usuario/privacidade.md",
     "termos_de_uso.md": "docs/usuario/termos_de_uso.md",
+    "seguranca.en.md": "docs/en/security.md",
+    "limitacoes.en.md": "docs/en/limitations.md",
+    "suporte.en.md": "docs/en/support.md",
+    "privacidade.en.md": "docs/en/privacy.md",
+    "termos_de_uso.en.md": "docs/en/terms.md",
 }
 
 

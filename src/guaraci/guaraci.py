@@ -8214,71 +8214,111 @@ def _menu_about(cfg: Optional[Config] = None) -> None:
 # AJUDA INTERATIVA
 # ---------------------------------------------------------------------------
 def _manual_interativo(cfg: Optional[Config] = None) -> None:
-    """[6.2] 0 -- o manual empacotado (mesmo texto de `guaraci manual`): lista os topicos e abre um."""
+    """[6.2] 0 -- os documentos que acompanham o programa: cada um abre em resumo curto; o texto
+    inteiro so' aparece se pedido."""
     from guaraci import docs_pacote as dp
-    is_pt = _lang() == "PT"
     while True:
+        lang = _lang()
+        en = lang == "EN"
         _cabecalho_tela("ajuda", cfg or Config())
-        console.print(Text(dp.lista(_lang()), style=PW))
+        console.print(Text(dp.lista(lang), style=PW))
         _rodape_tela()
-        alvo = _ask(f"  [{PA}]{'Topico ou secao (Enter = voltar)' if is_pt else 'Topic or section (Enter = back)'}:[/{PA}] ").strip()
+        alvo = _ask(f"  [{PA}]{'Topic or section (Enter = back)' if en else 'Topico ou secao (Enter = voltar)'}:[/{PA}] ").strip()
         if not alvo or _tecla_comum(alvo, "ajuda", cfg or Config()) == "voltar":
             return
         a = alvo.lower()
-        texto = dp.ler(a) if a in dp.TOPICOS else dp.secao_do_manual(a)
-        if texto is None:
-            console.print(f"  [{PM}]{'Nao encontrado.' if is_pt else 'Not found.'}[/{PM}]")
+        if a in dp.TOPICOS:
+            console.print(Panel(Text(dp.resumo(a, lang), style=PW), border_style=PD, box=rbox.ROUNDED, padding=(0, 1)))
+            console.print(f"  [{PM}]{'Full file' if en else 'Arquivo completo'}: {escape(dp.caminho(a, lang))}[/{PM}]")
+            console.print(f"  [{PA}][1][/{PA}] {'Show the full text here' if en else 'Mostrar o texto completo aqui'}")
+            if _ask(f"  [{PA}]{'Option (Enter = back)' if en else 'Opcao (Enter = voltar)'}:[/{PA}] ").strip() != "1":
+                continue
+            console.print(Text(dp.ler(a, lang), style=PW))
         else:
-            console.print(Text(texto, style=PW))
+            texto = dp.secao_do_manual(a)
+            if texto is None:
+                console.print(f"  [{PM}]{'Not found.' if en else 'Nao encontrado.'}[/{PM}]")
+            else:
+                console.print(Text(texto, style=PW))
         _pause()
 
 
-def _menu_help(cfg: Optional[Config] = None) -> None:
-    """Ajuda navegavel — lista todos os campos de cara; numero abre a ajuda."""
-    lang = _lang()
-    # Lista unificada a partir do _CONFIG_SPEC (todos os campos editaveis).
+def _categorias_de_ajuda() -> List[Tuple[str, List[str]]]:
+    """(tela, campos) na ordem do menu: a ajuda dos campos e' separada pela tela onde se muda cada um."""
     keys = [s["key"] for s in _CONFIG_SPEC] if _CONFIG_SPEC else list(_HELP_DB.keys())
-    # Remove duplicatas mantendo ordem
-    keys = list(dict.fromkeys(keys))
+    grupos: Dict[str, List[str]] = {}
+    for k in dict.fromkeys(keys):
+        grupos.setdefault(_cat.opcao(k)["tela"] if k in _cat.OPCOES else "avancado", []).append(k)
+    return sorted(grupos.items(), key=lambda g: _cat.tela(g[0])["tecla"])
 
+
+def _procurar_campos(texto: str) -> List[str]:
+    """Campos cujo nome, chave ou descricao (no idioma atual) contem o texto."""
+    t = texto.lower()
+    return [k for _tela, campos in _categorias_de_ajuda() for k in campos
+            if t in k.lower() or t in _nome_campo(k).lower() or t in _desc_curta(k, 200).lower()]
+
+
+def _lista_de_campos_da_ajuda(cfg: Optional[Config], titulo: str, keys: List[str]) -> None:
+    """Uma categoria (ou o resultado de uma busca): numero abre a ajuda completa; Enter ou V volta."""
     while True:
+        en = _lang() == "EN"
+        _cabecalho_tela("ajuda", cfg)
+        t = Table(show_header=True, header_style=PM, box=rbox.SIMPLE, padding=(0, 1))
+        t.add_column("N", style=PA, width=4, no_wrap=True)
+        t.add_column("Field" if en else "Campo", min_width=22, max_width=34, overflow="fold")
+        t.add_column("Does" if en else "Faz", style=PM, overflow="fold")
+        for i, key in enumerate(keys, 1):
+            t.add_row(str(i), escape(_nome_campo(key)), escape(_desc_curta(key, 80)))
+        console.print(Panel(t, title=f"[bold {PA}]{escape(titulo)}[/bold {PA}]", border_style=PA, box=rbox.ROUNDED,
+                            subtitle=f"[{PM}]{'Number = full help - Enter goes back' if en else 'Numero = ajuda completa - Enter volta'}[/{PM}]",
+                            padding=(0, 1)))
+        raw = _input(f"\n  {_t('opcao')}: ", ajuda=False).strip()
+        if raw.isdigit() and 1 <= int(raw) <= len(keys):
+            _mostrar_ajuda(keys[int(raw) - 1])
+        elif not raw or _tecla_comum(raw, "ajuda", cfg) == "voltar":
+            return
+        else:
+            console.print(f"  [{PM}]{_t('invalido')}[/{PM}]"); _pause()
+
+
+def _menu_help(cfg: Optional[Config] = None) -> None:
+    """Ajuda navegavel: primeiro as categorias (as telas onde cada campo se muda), depois os campos
+    da categoria e so' entao a ajuda completa. Tambem busca por palavra."""
+    while True:
+        lang = _lang()
+        en = lang == "EN"
+        L = 1 if en else 0
+        categorias = _categorias_de_ajuda()
         _cabecalho_tela("ajuda", cfg)
 
         t = Table(show_header=True, header_style=PM, box=rbox.SIMPLE, padding=(0, 1))
         t.add_column("N", style=PA, width=4, no_wrap=True)
-        t.add_column("Campo" if lang=="PT" else "Field", width=24, no_wrap=True)
-        t.add_column("Tipo" if lang=="PT" else "Risk", width=11, no_wrap=True)
-        t.add_column("Descricao" if lang=="PT" else "Description", style=PM)
-        for i, key in enumerate(keys, 1):
-            r_hex = _risco_hex(key)
-            t.add_row(
-                str(i),
-                escape(_nome_campo(key)),
-                Text(_risco_icon(key) + " " + (_RISK_CLASS.get(key, "—") if _lang() == "PT" else
-                     {"ANALITICO": "ANALYTICAL", "AVANCADO": "ADVANCED"}.get(_RISK_CLASS.get(key, "—"), _RISK_CLASS.get(key, "—"))),
-                     style=r_hex),
-                escape(_desc_curta(key, 40)),
-            )
+        t.add_column("Category" if en else "Categoria", min_width=20, max_width=28, overflow="fold")
+        t.add_column("Fields" if en else "Campos", width=7, justify="right")
+        t.add_column("About" if en else "Trata de", style=PM, overflow="fold")
+        for i, (tela, campos) in enumerate(categorias, 1):
+            d = _cat.tela(tela)
+            t.add_row(str(i), f"{d['nome'][L]} [{d['tecla']}]".replace("[", "\\["), str(len(campos)), escape(d["faz"][L]))
 
-        sub = ("Numero do campo = ajuda completa · 0 = manual do GUARACI · V volta · ou busque por nome."
-               if lang=="PT" else
-               "Field number = full help · 0 = GUARACI manual · V goes back · or search by name.")
-        console.print(Panel(
-            t,
-            title=f"[bold {PA}]{_t('t_ajuda')}[/bold {PA}]",
-            subtitle=f"[{PM}]{sub}[/{PM}]",
-            border_style=PA, box=rbox.ROUNDED, padding=(0, 1)
-        ))
+        sub = ("Numero = campos da categoria - digite uma palavra para buscar - 0 = manual - V volta"
+               if not en else
+               "Number = fields of the category - type a word to search - 0 = manual - V goes back")
+        console.print(Panel(t, title=f"[bold {PA}]{_t('t_ajuda')}[/bold {PA}]", subtitle=f"[{PM}]{sub}[/{PM}]",
+                            border_style=PA, box=rbox.ROUNDED, padding=(0, 1)))
+        console.print(f"  [{PM}]" + escape(
+            "Help about one screen: open that screen and type ?" if en else
+            "Ajuda de uma tela: abra a tela e digite ?") + f"[/{PM}]")
         _rodape_tela()
 
         _definir_ajuda("ajuda", [
-            ("N", "Numero do campo" if lang == "PT" else "Field number",
-             "Abre a ajuda completa do campo (faz, quando usar, impacto, padrao, faixa e exemplos)." if lang == "PT"
-             else "Opens the field's full help (does, when to use, impact, default, range and examples)."),
-            ("0", "Manual" if lang == "PT" else "Manual", "Abre o manual do GUARACI por topico ou secao." if lang == "PT"
-             else "Opens the GUARACI manual by topic or section."),
-            ("txt", "Busca por nome" if lang == "PT" else "Search by name", "Parte do nome do campo abre o primeiro que combinar." if lang == "PT"
-             else "Part of a field name opens the first match.")])
+            ("N", "Field category" if en else "Categoria de campos",
+             "Lists only the fields of that screen." if en else "Lista so' os campos daquela tela."),
+            ("0", "Manual", "Opens the GUARACI manual by topic or section." if en
+             else "Abre o manual do GUARACI por topico ou secao."),
+            ("txt", "Search by word" if en else "Busca por palavra",
+             "Lists the fields whose name or description has the word." if en
+             else "Lista os campos cujo nome ou descricao tem a palavra.")])
         raw = _input(f"\n  {_t('opcao')}: ").strip()
         if raw == "0":     # antes de _tecla_comum, onde 0 = voltar
             _manual_interativo(cfg)
@@ -8286,35 +8326,25 @@ def _menu_help(cfg: Optional[Config] = None) -> None:
         r = _tecla_comum(raw, "ajuda", cfg)
         if r == "voltar":
             break
-        if r == "tratada":
-            lang = _lang()
-        elif raw.lower().startswith("help "):
-            campo = raw[5:].strip()
-            found = [k for k in keys if campo.lower() in k.lower() or campo.lower() in _nome_campo(k).lower()]
-            if found:
-                _mostrar_ajuda(found[0])
-            else:
-                console.print(f"  [{PM}]{'Nao encontrado.' if lang=='PT' else 'Not found.'}[/{PM}]")
-                _pause()
-        elif raw.isdigit():
-            idx = int(raw) - 1
-            if 0 <= idx < len(keys):
-                _mostrar_ajuda(keys[idx])
+        if r == "tratada" or not raw:
+            continue
+        if raw.isdigit():
+            if 1 <= int(raw) <= len(categorias):
+                tela, campos = categorias[int(raw) - 1]
+                _lista_de_campos_da_ajuda(cfg, _cat.tela(tela)["nome"][L], campos)
             else:
                 console.print(f"  [{PM}]{_t('invalido')}[/{PM}]"); _pause()
-        elif raw in keys:
+            continue
+        palavra = raw[5:].strip() if raw.lower().startswith("help ") else raw
+        achados = _procurar_campos(palavra)
+        if raw in achados:
             _mostrar_ajuda(raw)
+        elif achados:
+            _lista_de_campos_da_ajuda(cfg, f"{'Search' if en else 'Busca'}: {palavra}", achados)
         else:
-            found = [k for k in keys if raw.lower() in k.lower() or raw.lower() in _nome_campo(k).lower()]
-            if found:
-                _mostrar_ajuda(found[0])
-            else:
-                console.print(f"  [{PM}]{_t('invalido')}[/{PM}]"); _pause()
+            console.print(f"  [{PM}]{'Not found.' if en else 'Nao encontrado.'}[/{PM}]"); _pause()
 
 
-# ---------------------------------------------------------------------------
-# CHECKLIST PRE-EXECUCAO
-# ---------------------------------------------------------------------------
 def _estimar_tempo(cfg: Config, n_amostras: int) -> Optional[str]:
     """Estimativa de ORDEM DE GRANDEZA do tempo de execucao, em texto.
 

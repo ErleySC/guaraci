@@ -1835,6 +1835,10 @@ os grupos e as teclas, e `A` abre o índice de todos os campos.
 Em telas de fluxo (planejamento, seleção, auditoria, predição, HSI), `?` vale em qualquer
 pergunta e mostra o painel da tela sem perder a resposta em andamento.
 
+**Ajuda (`6.2`).** Primeiro as categorias (as telas onde cada campo se muda), depois os campos da categoria e só
+então a ajuda completa. Digitar uma palavra busca nos nomes e descrições. A opção `0` abre os documentos em resumo;
+o texto inteiro aparece só se pedido, e o caminho do arquivo no computador é mostrado.
+
 **Ao editar um campo.** O programa não supõe que você conhece os termos. Antes de perguntar, mostra
 *O que é*, *Atual* (campo vazio diz o que o programa faz nesse caso), *Como mudar*, *Quando usar*, *Efeito* e
 *Palavras* (o que significam amostra, réplica, lote, sessão, grupo e outras usadas ali). Listas numeradas
