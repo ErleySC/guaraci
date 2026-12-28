@@ -3388,7 +3388,7 @@ _ROT_AJUDA: Dict[str, Tuple[str, str]] = {
 def _painel_ajuda(titulo: str, linhas: List[Tuple[str, Any, str]],
                   opcoes: Optional[List[Tuple[str, str, str]]] = None,
                   exemplos: Optional[Dict[str, Any]] = None, cor: str = PA,
-                  dica: str = "") -> Panel:
+                  dica: str = "", titulo_opcoes: str = "") -> Panel:
     """O painel unico de ajuda. linhas = (rotulo, texto, estilo) -- texto vazio
     nao aparece; opcoes = (tecla, nome, o que faz) de cada escolha da tela."""
     L = 1 if _lang() == "EN" else 0
@@ -3405,7 +3405,7 @@ def _painel_ajuda(titulo: str, linhas: List[Tuple[str, Any, str]],
             info.add_row(f"  {_texto_para_exibir(ek)}", Text(str(ev), style=PM))
     if opcoes:
         info.add_row("", Text(""))
-        info.add_row(_ROT_AJUDA["opcoes"][L], Text(""))
+        info.add_row(titulo_opcoes or _ROT_AJUDA["opcoes"][L], Text(""))
         for _op in opcoes:
             tecla, nome, faz_ = _op[0], _op[1], _op[2]
             tx = Text(str(nome), style=f"bold {PW}")
@@ -3451,15 +3451,16 @@ def _mostrar_ajuda(key: str, itens: Optional[List[Tuple[str, str, str]]] = None,
     if _agora:
         from guaraci.catalogo_ajuda_itens import ROTULOS as _ROT_ITEM
         linhas.append((_ROT_ITEM["caso"][L], _agora, PA))
+    valores = ""
     if not itens and opcoes:        # campo de escolha: TODAS as opcoes explicadas, nao so' os exemplos
         todos = [(str(i), _rotulo_opcao(key, o), _cat_valores.texto_valor(key, o, lang) or "")
                  for i, o in enumerate(opcoes, 1)]
         if all(t[2] for t in todos):
-            itens = todos
+            itens, valores = todos, ("Values:" if L else "Valores:")     # os valores DESTE campo
     definicoes = _expl.palavras(" ".join(str(v) for _r, v, _e in linhas), lang, maximo=6)
     linhas += [("" if i else ("Words:" if L else "Palavras:"), f"{p}: {d}", PM) for i, (p, d) in enumerate(definicoes)]
     console.print(_painel_ajuda(nome, linhas, exemplos=None if itens else (h_lang.get("exemplos") or None),
-                                opcoes=itens or None, cor=r_hex))
+                                opcoes=itens or None, cor=r_hex, titulo_opcoes=valores))
     if pausar:
         _pause()
 
