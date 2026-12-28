@@ -7,6 +7,59 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 `guaraci.__version__` (hoje `1.0.1`). A política de compatibilidade está em
 `docs/contribuir/compatibilidade_da_api.md`.
 
+## Não publicado
+
+### Planejamento de experimentos (`guaraci doe`, tela `[3.9]`)
+
+- Gera fatorial de dois níveis com centrais ou composto central (face centrada por padrão) em ordem sorteada, e
+  analisa: coeficientes com teste t, R² (ajustado e de predição), falta de ajuste e ponto estacionário, avisando
+  quando ele cai fora da região ensaiada. Coeficientes, erros padrão e p conferidos contra o statsmodels.
+- Limites: não há fatorial fracionado nem misturas; os resíduos não são testados.
+
+### Busca em biblioteca de espectros (`guaraci biblioteca`, tela `[3.8]`)
+
+- Semelhança por correlação da 1ª derivada com SNV; o limite de aceitação sai dos espectros repetidos da própria
+  biblioteca, e o programa mostra, antes das respostas, quantos reconhece e **quantos compostos ausentes ainda
+  passariam** (retirando um material por vez).
+- Limites: só dado sintético até aqui; sem réplicas não há recusa; semelhança não confirma identidade.
+
+### O assistente olha a quantificação
+
+- As regras de resultado só cobriam classificação: um modelo de teor com R² de teste negativo saía como "nenhum
+  problema" (também na v1.0.0 e na 1.0.1). Agora R² negativo (teste, validação cruzada ou de uma espécie) é crítico
+  e R² abaixo de 0,5 é aviso.
+
+### Validação do método por nível (`guaraci validar-metodo`, tela `[4.4]`)
+
+- Na unidade do teor: viés por amostra com intervalo e recuperação, repetibilidade, precisão intermediária
+  (componentes de variância), erro total e taxa de detecção por nível com intervalo de Wilson. Aprova ou reprova
+  só pelo critério que o usuário declarar.
+- Limites: não é incerteza no sentido do GUM nem perfil de exatidão com intervalo de tolerância; o programa não
+  verifica se as amostras são independentes da calibração.
+
+### Conferir o modelo em uso (`guaraci vies`, tela `[4.3]`)
+
+- Compara a predição com o método de referência: viés (teste t, intervalo e o menor viés que o teste enxergaria com
+  aquele número de amostras), inclinação contra 1, SEP e, com o erro da validação em `--sep`, cartas EWMA e CUSUM.
+  O `monitorar` olha só o espectro e deixa passar um desvio pequeno na direção do analito.
+- Teste conjunto de intercepto e inclinação (elipse EJCR, predito × referência), com a faixa que a elipse aceita.
+  Fora da elipse é alerta (código 1). Supõe o erro da referência desprezível.
+- Limites: "não detectado" não prova ausência de viés; sem `--sep` não há cartas; réplicas entram como média.
+
+### Pacote reprodutível `.eln`
+
+- `guaraci pacote PASTA` junta uma execução num `.eln` (RO-Crate 1.2, formato do ELN Consortium) com o SHA-256 de
+  cada arquivo; `--dados` inclui os dados originais só se baterem com a impressão da execução;
+  `guaraci pacote --conferir X.eln` recalcula tudo. Também na tela de relatórios (`[5.2]`).
+- Limite: o pacote não é assinado; a conferência mostra integridade, não autoria.
+
+### Impressão dos dados de entrada
+
+- Cada execução pelo terminal ou pela web grava `procedencia_entrada.json` (SHA-256 de cada arquivo de entrada e do
+  conjunto) e uma seção no model card. Se o dado mudar durante a execução, o card diz. Não muda nenhum número.
+- Limites: em modo de pasta entram todos os arquivos presentes, inclusive os que o leitor pulou; a API Python
+  (`pipeline.executar`) e o modo `pares` ainda não registram.
+
 ## v1.0.1 — 2026-12-28
 
 Primeira versão com etiqueta nunca movida e a primeira pensada para Release com DOI e para o PyPI (`guaraci-lab`).

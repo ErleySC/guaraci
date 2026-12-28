@@ -513,6 +513,17 @@ conteúdo por categoria:
   mesmo arquivo leva também a regressão PLS-R: por espécie, ou o modelo único quando há uma espécie só (caso de
   `guaraci pares`). O nome não muda com o objetivo porque a predição, a interface web e os modelos já salvos o
   usam.
+- **`procedencia_entrada.json`** (na raiz da pasta da execução) — SHA-256 de cada arquivo de entrada e do conjunto,
+  tirado antes de a execução começar; o model card repete a impressão do conjunto. Para conferir um arquivo:
+  `sha256sum arquivo` (Linux) ou `Get-FileHash arquivo` (PowerShell). Em modo de pasta entram todos os arquivos
+  presentes, mesmo os que o leitor pulou. Só o terminal e a web gravam este registro (a API Python não, nem o
+  `guaraci pares`).
+- **Pacote reprodutível:** `guaraci pacote PASTA_DA_EXECUCAO` (ou o campo "Pacote reprodutível" da tela `[5.2]`)
+  grava um `.eln` ao lado da pasta: um ZIP no formato de troca do ELN Consortium, com o SHA-256 de cada arquivo.
+  `--dados CAMINHO` inclui os dados originais, e é recusado se eles não forem os da execução.
+  `guaraci pacote --conferir ARQUIVO.eln` aponta arquivo alterado, ausente ou acrescentado. O pacote **não é
+  assinado**: quem trocar o arquivo e a lista passa na conferência. Ele leva nomes de amostra e o modelo
+  treinado; confira antes de compartilhar.
 
 Exemplo real (execução de Classificação com `tag="lote_a"`):
 
@@ -2100,6 +2111,99 @@ sintéticos de IMS mostraram** (RIP + produtos, ganho de injeção variável de 
   normaliza o ganho; use `normalizacao: area` se não quiser SNV e `rip` só com RIP que não varia com
   o analito. A janela do SG padrão (25 pontos, 1,25 ms a 20 kHz) é bem mais larga que os picos (0,16 a
   0,26 ms); se o modelo bater no teto de variáveis latentes, `SNV+MC` é a alternativa sem derivada.
+
+### 5.13 O modelo ainda acerta? (`guaraci vies`, tela `[4.3]`)
+
+A sentinela de deriva (§5.5) e o `monitorar` olham o **espectro**. Um desvio pequeno na direção do analito passa
+por eles. Meça algumas amostras também pelo método de referência e compare:
+
+```text
+guaraci vies conferencias.csv --ref referencia --pred predito --amostra amostra --sep 0.45
+```
+
+- **Viés** (predito − referência) com intervalo de confiança e teste t. Quando não há alerta, o programa informa
+  o menor viés que o teste enxergaria com aquele número de amostras: abaixo dele, "não detectado" não quer dizer
+  nada.
+- **Inclinação** da reta referência × predito, testada contra 1.
+- **Teste conjunto de exatidão (EJCR)**: ajusta predito = a + b × referência e testa (a, b) = (0, 1) de uma vez.
+  Pega um erro fixo e um proporcional que se compensam e deixam o viés médio perto de zero. O programa mostra
+  também a faixa de intercepto e inclinação que a elipse aceita: faixa larga quer dizer que passar no teste prova
+  pouco. Usa mínimos quadrados comuns, ou seja, supõe o erro do método de referência desprezível; se ele não for,
+  o teste pode reprovar um modelo bom. O teste F é conferido contra a
+  comparação de modelos aninhados.
+- **Cartas EWMA (Roberts) e CUSUM tabular (Page)** das diferenças, só com `--sep`, o erro da validação do modelo.
+  Limites tirados das próprias conferências esconderiam o desvio. `--figura cartas.png` grava o gráfico.
+- Use uma linha por amostra física (`--amostra` faz a média das réplicas). Com menos de 20 amostras o programa
+  avisa que o poder é baixo.
+- O comando sai com código 1 quando há alerta. Os testes são conferidos contra o SciPy; não há, por enquanto,
+  validação desta rotina contra um conjunto real com desvio conhecido, nem contra o texto de uma norma.
+
+---
+
+### 5.14 Quanto o método erra em cada nível (`guaraci validar-metodo`, tela `[4.4]`)
+
+A partir de predições de amostras **fora da calibração** e com valor de referência:
+
+```text
+guaraci validar-metodo validacao.csv --ref referencia --pred predito --amostra amostra --sessao dia \
+    --limite-deteccao 1.0 --aceite-vies 0.5
+```
+
+| coluna | o que é |
+|---|---|
+| viés | média das amostras do nível menos o nível (a unidade é a amostra, não a leitura) |
+| rec. % | média predita sobre o nível |
+| s_r | repetibilidade: leituras da mesma amostra na mesma sessão |
+| s_ip | precisão intermediária: s_r mais a variação entre sessões (ANOVA de um fator por amostra, somada no nível) |
+| erro total | raiz(viés² + s_ip²) |
+| detectadas | amostras com predição acima de `--limite-deteccao`, com intervalo de Wilson |
+
+Sem `--aceite-vies` ou `--aceite-erro` o programa não julga: critério de aceitação é do laboratório e da norma
+que ele segue. Isto **não** é incerteza de medição no sentido do GUM (falta a incerteza do método de referência)
+nem perfil de exatidão com intervalo de tolerância. Num delineamento desbalanceado, s_ip pelo método dos momentos
+(o usado aqui) difere um pouco do REML.
+
+---
+
+### 5.15 Com que material este espectro se parece (`guaraci biblioteca`, tela `[3.8]`)
+
+```text
+guaraci biblioteca biblioteca.csv amostras.csv --material material
+```
+
+A biblioteca é um CSV com uma linha por espectro (nome do material e o eixo nos cabeçalhos). Cada espectro passa
+por 1ª derivada de Savitzky-Golay e SNV; a semelhança é a correlação de Pearson, e a pontuação de um material é a
+do seu espectro mais parecido.
+
+O limite sai da biblioteca: cada espectro é retirado e comparado com os outros do mesmo material, e o limite é o
+quantil 0,05 dessas pontuações (`--quantil`). Antes das respostas o programa mostra duas taxas estimadas na
+própria biblioteca: quantos espectros ele **reconhece** e quantos de um **material ausente** ainda passariam com o
+nome de outro. Se a segunda for alta, a recusa não serve para essa biblioteca. Material com um espectro só não
+contribui para o limite; sem réplica nenhuma, nada é recusado.
+
+Isto é triagem, não identificação confirmatória. Foi testado só com espectros sintéticos; meça a biblioteca e as
+amostras no mesmo instrumento.
+
+---
+
+### 5.16 Quais ensaios fazer e o que eles dizem (`guaraci doe`, tela `[3.9]`)
+
+```text
+guaraci doe gerar --fatores temperatura:20:60,tempo:5:30 --resposta rendimento --saida plano.csv
+guaraci doe analisar plano.csv --fatores temperatura:20:60,tempo:5:30 --resposta rendimento
+```
+
+`gerar` grava os ensaios em ordem sorteada (`--semente`). O padrão é o composto central de **face centrada**, que
+não sai da faixa que você declarou; `--alfa rotacional` sai, e o programa avisa. `--tipo fatorial` gera o fatorial
+de dois níveis com pontos centrais.
+
+`analisar` ajusta por mínimos quadrados nos fatores codificados (`--modelo linear|interacoes|quadratico`) e mostra
+cada coeficiente com erro padrão e p, R², R² ajustado e R² de predição (PRESS), o teste de falta de ajuste quando há
+ensaios repetidos e, no quadrático, o ponto estacionário (máximo, mínimo ou sela). Com falta de ajuste
+significativa ou ponto fora da região, não adote o ótimo. O programa não testa os resíduos, não faz fatorial
+fracionado nem planejamento de misturas.
+
+---
 
 ## 6 Fluxo típico na interface web
 
