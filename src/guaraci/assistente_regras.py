@@ -514,9 +514,9 @@ REGRAS: Tuple[Regra, ...] = (
            "Each one depends on a step that is off, on another goal or on another input mode; the program does not "
            "fail, it just ignores it, and the result would lack what you expected."),
           ("Ligue a etapa indicada, troque o objetivo ou o modo, ou volte a opcao ao padrao. A revisao da "
-           "configuracao (assistente, opcao 1) mostra o estado de todas.",
+           "configuracao (assistente, opcao 5) mostra o estado de todas.",
            "Turn on the step shown, change the goal or the mode, or set the option back to its default. The "
-           "configuration review (assistant, option 1) shows the state of all of them."),
+           "configuration review (assistant, option 5) shows the state of all of them."),
           valores=lambda c: dict(lista=_lista_sem_efeito(c))),
     Regra("etapas_ligadas_por_dependencia", "config", "info",
           lambda c: bool(_a_ligar(c)),

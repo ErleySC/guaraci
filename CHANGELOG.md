@@ -7,6 +7,16 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 `guaraci.__version__` (hoje `1.0.1`). A política de compatibilidade está em
 `docs/contribuir/compatibilidade_da_api.md`.
 
+## Não lançado — assistente do terminal para o operador (2026-12-27)
+
+Nenhum número do modelo muda.
+- **Assistente Guaraci (tecla `G`)**: quatro opções novas no topo (1 o que fazer agora, 2 entender um resultado,
+  3 gerar relatório, 4 dicas; MANUAL §5.4b). Acha as rodadas terminadas sozinho. **As opções de consulta, antes 1 a 11,
+  passam a 5 a 15**; "Sugerir o próximo passo" passa a se chamar "Sugerir ajustes na configuração".
+- As telas novas seguem o molde das demais; `?N` explica o item.
+- **Fim da rodada no terminal**: os mesmos quatro atalhos, já apontados para a rodada; Enter segue como antes.
+- Regras fixas, sem IA e sem rede.
+
 ## v1.0.1 — 2026-12-28
 
 Primeira versão com etiqueta nunca movida e a primeira pensada para Release com DOI e para o PyPI (`guaraci-lab`).

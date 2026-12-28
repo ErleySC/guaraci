@@ -243,11 +243,11 @@ def test_assistente_despacha_cada_tecla_para_a_tela_certa(cli, monkeypatch):
                  "_guaraci_fluxo_decisao", "_assistente_rota", "_assistente_explicar", "_assistente_sugerir", "_assistente_diagnosticar",
                  "_assistente_buscar"):
         monkeypatch.setattr(g, nome, (lambda n: lambda *a, **k: chamadas.append(n))(nome))
-    for tecla in [*"123456789", "10", "11"]:
+    for tecla in [str(n) for n in range(5, 16)]:
         cli.dizer(tecla)
         g._abrir_assistente("tela de teste", g.Config())
     cli.dizer("q")
     g._abrir_assistente("", None)
-    cli.dizer("1")
+    cli.dizer("5")
     g._abrir_assistente("", None)
     assert len(chamadas) == 11

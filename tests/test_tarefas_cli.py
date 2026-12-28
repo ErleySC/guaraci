@@ -36,10 +36,10 @@ def _roda(roteiro, tmp_path, *, timeout=300):
      ["Menu › 2 Planejar e preparar dados › 2.3 Dados", "? ajuda | G Guaraci | I idioma | C confianca | R rodar | V voltar"]),
     ("ajuda_de_um_campo", ["3.1", "?", "1", "", "v", "q"], 6, ["Nivel de analise"]),
     ("ver_a_confianca_de_uma_tecnica", ["C", "pls_da", "", "", "q"], 5, ["PLS-DA", "em validacao", "Evidencia:"]),
-    ("assistente_rota_classificar_csv", ["G", "7", "2", "2", "", "q"], 6,
+    ("assistente_rota_classificar_csv", ["G", "11", "2", "2", "", "q"], 6,
      ["Rota recomendada", "guaraci exemplo classificar"]),
-    ("assistente_explica_termo", ["G", "8", "pseudo-replicacao", "", "q"], 5, ["Tratar replicas como se fossem"]),
-    ("assistente_diagnostica_aviso", ["G", "10", "[AUDITORIA][AVISO] n_insuficiente: ...", "", "q"], 5,
+    ("assistente_explica_termo", ["G", "12", "pseudo-replicacao", "", "q"], 5, ["Tratar replicas como se fossem"]),
+    ("assistente_diagnostica_aviso", ["G", "14", "[AUDITORIA][AVISO] n_insuficiente: ...", "", "q"], 5,
      ["O que fazer:", "Colete mais amostras fisicas"]),
 ])
 def test_tarefa_leve_dentro_do_teto_de_passos(tmp_path, nome, roteiro, teto, esperado):

@@ -57,11 +57,11 @@ def test_assistente_nas_telas_rota_explicar_sugerir_diagnosticar_buscar(monkeypa
             g._abrir_assistente("teste", g.Config())
         return cap.get()
 
-    assert "Rota recomendada" in roda("7", "2", "2")                       # classificar + csv espectral
-    assert "Nao ha rota" in roda("7", "4", "6")                            # quantificar + cubo HSI
-    assert "Tratar replicas" in roda("8", "pseudo-replicacao")
-    assert "ANOVA recusou" in roda("10", "ANOVA recusada: sem unidade")
-    assert "icp_politica_censura" in roda("11", "censura")
+    assert "Rota recomendada" in roda("11", "2", "2")                       # classificar + csv espectral
+    assert "Nao ha rota" in roda("11", "4", "6")                            # quantificar + cubo HSI
+    assert "Tratar replicas" in roda("12", "pseudo-replicacao")
+    assert "ANOVA recusou" in roda("14", "ANOVA recusada: sem unidade")
+    assert "icp_politica_censura" in roda("15", "censura")
 
 
 def test_sugerir_na_tela_so_aplica_quando_o_usuario_escolhe(monkeypatch):
@@ -69,7 +69,7 @@ def test_sugerir_na_tela_so_aplica_quando_o_usuario_escolhe(monkeypatch):
     monkeypatch.setattr(g, "_pause", lambda *a, **k: None)
     cfg = g.Config()
     cfg.n_permutations = 20
-    respostas = iter(["9", ""])                                           # sugerir, nao aplicar nada
+    respostas = iter(["13", ""])                                           # sugerir, nao aplicar nada
     monkeypatch.setattr("builtins.input", lambda *a, **k: next(respostas, ""))
     g._abrir_assistente("teste", cfg)
     assert cfg.n_permutations == 20
@@ -81,7 +81,7 @@ def test_sugerir_na_tela_so_aplica_quando_o_usuario_escolhe(monkeypatch):
             if x.campo == "n_permutacoes":
                 return str(i)
     alvo["i"] = achar()
-    respostas = iter(["9", alvo["i"], ""])
+    respostas = iter(["13", alvo["i"], ""])
     monkeypatch.setattr("builtins.input", lambda *a, **k: next(respostas, ""))
     g._abrir_assistente("teste", cfg)
     assert cfg.n_permutations == 200
