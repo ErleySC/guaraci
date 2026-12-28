@@ -71,6 +71,11 @@ class Reta:
     alpha: float
 
     @property
+    def sem_ruido(self) -> bool:
+        """Pontos exatamente sobre a reta (ate' o arredondamento): nao ha' ruido para estimar."""
+        return self.s <= 1e-9 * float(np.max(np.abs(self.y)))
+
+    @property
     def t(self) -> float:
         return float(t_dist.ppf(1 - self.alpha / 2, self.gl))
 
@@ -88,7 +93,7 @@ class Estimativa:
     ic_inf: float
     ic_sup: float
     m: int
-    gl: int
+    gl: float
 
 
 @dataclass
@@ -112,8 +117,13 @@ class Limites:
     avisos: List[str] = field(default_factory=list)
 
 
+def _chave(x: np.ndarray) -> np.ndarray:
+    """Arredonda a 12 algarismos SIGNIFICATIVOS: casas decimais fixas juntariam concentracoes em mol/L."""
+    return np.array([float(f"{v:.12g}") for v in x])
+
+
 def _niveis(x: np.ndarray) -> np.ndarray:
-    return np.unique(np.round(x, 10))
+    return np.unique(_chave(x))
 
 
 def ajustar_reta(x: Sequence[float], y: Sequence[float], peso: str = "nenhum", alpha: float = 0.05) -> Reta:
@@ -163,7 +173,7 @@ def _ajustar(x: np.ndarray, y: np.ndarray, peso: str, alpha: float) -> Reta:
 
 def falta_de_ajuste(r: Reta) -> FaltaDeAjuste:
     """F de falta de ajuste, com os mesmos pesos da reta. So' computavel com replica em algum nivel."""
-    chave = np.round(r.x, 10)
+    chave = _chave(r.x)
     niveis = np.unique(chave)
     ss_puro, gl_puro = 0.0, 0
     for v in niveis:
@@ -177,8 +187,9 @@ def falta_de_ajuste(r: Reta) -> FaltaDeAjuste:
         return FaltaDeAjuste(False, niveis=len(niveis))
     ss_res = r.s ** 2 * r.gl
     ss_falta = max(0.0, ss_res - ss_puro)
-    if ss_puro <= 1e-24 * max(ss_res, 1.0):
-        F = float("inf") if ss_falta > 1e-12 * max(ss_res, 1.0) else 0.0
+    zero = (1e-9 * float(np.max(np.abs(r.y)))) ** 2 * r.n       # na escala do sinal (A, nA, contagens...)
+    if ss_puro <= zero:
+        F = float("inf") if ss_falta > zero else 0.0
         p = 0.0 if F else 1.0
     else:
         F = (ss_falta / gl_falta) / (ss_puro / gl_puro)
@@ -190,7 +201,9 @@ def limites(r: Reta, brancos: Sequence[float] = ()) -> Limites:
     vb = np.asarray(list(brancos), dtype=float)
     out = Limites(n_brancos=len(vb))
     b = abs(r.b)
-    if r.peso == "nenhum":
+    if r.sem_ruido:
+        out.avisos.append("sem_ruido")
+    elif r.peso == "nenhum":
         out.lod_residuo = 3.3 * r.s / b
     if len(vb) >= 2:
         sb = float(vb.std(ddof=1))
@@ -202,7 +215,8 @@ def limites(r: Reta, brancos: Sequence[float] = ()) -> Limites:
             out.avisos.append("branco_sem_variacao")
     candidatos = [(v, nome) for v, nome in ((out.lod_branco, "branco"), (out.lod_residuo, "residuo")) if v is not None]
     if not candidatos:
-        out.avisos.append("lod_nao_calculado")
+        if not r.sem_ruido:                       # ja' explicado pelo aviso "sem_ruido"
+            out.avisos.append("lod_nao_calculado")
         return out
     out.lod, out.fonte = max(candidatos)
     out.loq = out.lod * 10 / 3.3
@@ -231,7 +245,12 @@ def estimar_amostra(r: Reta, sinais: Sequence[float], diluicao: float = 1.0) -> 
 
 def adicao_padrao(x: Sequence[float], y: Sequence[float], brancos: Sequence[float] = (), diluicao: float = 1.0,
                   alpha: float = 0.05) -> Tuple[Reta, Estimativa]:
-    """x = concentracao ADICIONADA (na solucao medida), y = sinal. Com brancos, desconta a media deles."""
+    """x = concentracao ADICIONADA (na solucao medida), y = sinal. Com brancos, desconta a media deles.
+
+    Intervalo: inversao de Fieller (assimetrico), porque o resultado e' uma extrapolacao e o intervalo
+    conc +- t.ep erra mais de um lado que do outro. Com 2 ou mais brancos entra a variancia da media deles,
+    e os graus de liberdade sao os efetivos de Welch-Satterthwaite. `ep` e' o erro padrao linearizado.
+    """
     vb = np.asarray(list(brancos), dtype=float)
     vy = np.asarray(y, dtype=float)
     if not np.isfinite(diluicao) or diluicao <= 0 or not np.all(np.isfinite(vb)):
@@ -244,9 +263,19 @@ def adicao_padrao(x: Sequence[float], y: Sequence[float], brancos: Sequence[floa
     if r.b < 0:
         raise ErroCurva("adicao_inclinacao_negativa")
     xe = r.a / r.b
-    var = (r.s / r.b) ** 2 * (1 / r.n + r.ym ** 2 / (r.b ** 2 * r.sxx))
-    if len(vb) >= 2:
-        var += float(vb.var(ddof=1)) / len(vb) / r.b ** 2
-    ep = float(np.sqrt(var))
-    h = r.t * ep
-    return r, Estimativa(xe * diluicao, ep * diluicao, (xe - h) * diluicao, (xe + h) * diluicao, r.n, r.gl)
+    var_branco = float(vb.var(ddof=1)) / len(vb) if len(vb) >= 2 else 0.0
+    var_reta = r.s ** 2 * (1 / r.n + (r.xm + xe) ** 2 / r.sxx)         # de a - xe.b, so' a reta
+    gl = float(r.gl)
+    if var_branco > 0:
+        gl = (var_reta + var_branco) ** 2 / (var_reta ** 2 / r.gl + var_branco ** 2 / (len(vb) - 1))
+    ep = float(np.sqrt(var_reta + var_branco)) / r.b
+    t2 = float(t_dist.ppf(1 - alpha / 2, gl)) ** 2
+    # raizes de (a - x.b)^2 = t^2 var(a - x.b)
+    qa = r.b ** 2 - t2 * r.s ** 2 / r.sxx
+    if qa <= 0:
+        raise ErroCurva("sem_inclinacao")
+    qb = r.a * r.b + t2 * r.s ** 2 * r.xm / r.sxx
+    qc = r.a ** 2 - t2 * (r.s ** 2 * (1 / r.n + r.xm ** 2 / r.sxx) + var_branco)
+    raiz = float(np.sqrt(max(qb ** 2 - qa * qc, 0.0)))
+    inf, sup = (qb - raiz) / qa, (qb + raiz) / qa
+    return r, Estimativa(xe * diluicao, ep * diluicao, inf * diluicao, sup * diluicao, r.n, gl)

@@ -20,6 +20,7 @@ import json
 import os
 import re
 import sys
+import unicodedata
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
@@ -77,8 +78,10 @@ _ERROS = {
     "sem_curva": ("Ha' amostras, mas nenhum padrao para a curva externa.", "There are samples but no standards for the external curve."),
     "poucos_niveis": ("{onde}: so' {n} concentracoes diferentes; sao necessarias pelo menos {minimo}.",
                       "{onde}: only {n} different concentrations; at least {minimo} are needed."),
-    "sem_inclinacao": ("{onde}: a inclinacao nao se distingue de zero; o sinal nao responde a concentracao e nao da' para calcular.",
-                       "{onde}: the slope cannot be told apart from zero; the signal does not respond to concentration."),
+    "sem_inclinacao": ("{onde}: a inclinacao nao se distingue de zero e nao da' para calcular. O sinal nao responde a concentracao, "
+                       "ou ha' um ponto muito errado: confira os valores.",
+                       "{onde}: the slope cannot be told apart from zero. The signal does not respond to concentration, "
+                       "or one point is badly wrong: check the values."),
     "peso_com_zero": ("Peso {peso} nao aceita padrao com concentracao zero. Marque-o como branco ou use --peso nenhum.",
                       "Weight {peso} does not accept a zero-concentration standard. Mark it as blank or use --peso nenhum."),
     "peso_desconhecido": ("Peso desconhecido: {peso}.", "Unknown weight: {peso}."),
@@ -113,6 +116,16 @@ _AVISOS = {
                          "Sample {amostra}: its preparations scatter far more than the standards; the interval shown is too narrow."),
     "sem_branco_adicao": ("Adicao de padrao sem branco: o resultado inclui qualquer sinal de fundo.",
                           "Standard addition without a blank: the result includes any background signal."),
+    "sem_ruido": ("Os pontos caem exatamente na reta (dado arredondado ou calculado?): nao ha' ruido para estimar, "
+                  "o LOD pelo residuo nao e' calculado e intervalo de largura zero nao significa certeza.",
+                  "The points fall exactly on the line (rounded or computed data?): there is no noise to estimate, "
+                  "the residual-based LOD is not computed and a zero-width interval does not mean certainty."),
+    "intercepto_negativo": ("{onde}: o resultado e' negativo alem do erro: o branco da' mais sinal que a amostra? Confira o branco.",
+                            "{onde}: the result is negative beyond its error: does the blank read higher than the sample? Check the blank."),
+    "adicao_pequena": ("{onde}: a concentracao estimada e' mais de 5 vezes a maior adicao; a extrapolacao e' longa. "
+                       "Adicione quantidades comparaveis a da amostra.",
+                       "{onde}: the estimate is more than 5 times the largest addition; the extrapolation is long. "
+                       "Spike amounts comparable to the sample."),
     "sem_zero": ("{onde}: falta a leitura sem adicao (zero).", "{onde}: the unspiked reading (zero) is missing."),
     "um_branco": ("So' um branco: a incerteza dele nao entra no intervalo da adicao de padrao.",
                   "Only one blank: its uncertainty is not included in the standard-addition interval."),
@@ -138,6 +151,12 @@ def _msg_erro(e: cu.ErroCurva, en: bool) -> str:
 
 
 # ------------------------------------------------------------------ leitura
+def _sem_acento(texto: object) -> str:
+    """'Concentração' e 'concentracao' sao a mesma coluna."""
+    decomposto = unicodedata.normalize("NFKD", str(texto).strip().lower())
+    return "".join(c for c in decomposto if not unicodedata.combining(c))
+
+
 def _ler(caminho: str) -> List[Dict[str, Any]]:
     from guaraci.csv_robusto import ler_csv
     if not os.path.isfile(caminho):
@@ -146,7 +165,8 @@ def _ler(caminho: str) -> List[Dict[str, Any]]:
         df = ler_csv(caminho, dtype=str, keep_default_na=False)
     except Exception as e:  # noqa: BLE001 -- pandas/csv levantam varios tipos; vira mensagem
         raise cu.ErroCurva("leitura", det=str(e)) from e
-    nomes = {str(c).strip().lower(): c for c in df.columns}
+    df = df.fillna("")                            # linha curta: campo ausente e' vazio, nao "nan"
+    nomes = {_sem_acento(c): c for c in df.columns}
     col = {k: next((nomes[a] for a in aliases if a in nomes), None) for k, aliases in _COLUNAS.items()}
     faltam = [k for k in ("tipo", "conc", "sinal", "amostra") if col[k] is None]
     if faltam:
@@ -165,7 +185,7 @@ def _ler(caminho: str) -> List[Dict[str, Any]]:
     for i, reg in enumerate(df.to_dict("records"), start=2):
         if not any(str(v).strip() for v in reg.values()):
             continue
-        bruto = str(reg[col["tipo"]]).strip().lower().replace("ã", "a").replace("ç", "c")
+        bruto = _sem_acento(reg[col["tipo"]])
         tipo = _TIPOS.get(bruto)
         if tipo is None:
             raise cu.ErroCurva("tipo", linha=i, valor=reg[col["tipo"]])
@@ -290,6 +310,12 @@ def analisar(caminho: str, peso: str = "nenhum", alpha: float = 0.05) -> Dict[st
         if r.x.min() > 0:
             avisos.append(("sem_zero", dict(onde=onde)))
         lim = cu.limites(r, brancos)
+        if "sem_ruido" in lim.avisos and all(c != "sem_ruido" for c, _ in avisos):
+            avisos.append(("sem_ruido", {}))
+        if est.ic_sup < 0:
+            avisos.append(("intercepto_negativo", dict(onde=onde)))
+        if est.conc / dil > 5 * float(r.x.max()):
+            avisos.append(("adicao_pequena", dict(onde=onde)))
         reprovada = bool(lof.computavel and lof.p is not None and lof.p < alpha)
         razao = None
         if res["externa"] is not None:

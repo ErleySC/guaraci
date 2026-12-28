@@ -34,8 +34,11 @@ ma <- lm(s ~ c, data = df)
 # x_E = -(x em que a reta prevista zera); mean.response = TRUE: incerteza so' da reta
 inv <- invest(ma, y0 = 0, interval = "Wald", mean.response = TRUE, lower = -20, upper = 0)
 
+# intervalo por inversao (Fieller), o que o programa mostra na adicao
+fie <- invest(ma, y0 = 0, interval = "inversion", mean.response = TRUE, lower = -20, upper = 0)
+
 saida <- paste0("{\n",
   sprintf('"dados": %s,\n', j(x = x, y = y, amostra = amostra, xa = xa, ya = yadd)),
   caso(0, "nenhum"), ",\n", caso(1, "1/x"), ",\n", caso(2, "1/x2"), ",\n",
-  sprintf('"adicao": %s\n}\n', j(conc = -inv$estimate, ep = inv$se)))
+  sprintf('"adicao": %s\n}\n', j(conc = -inv$estimate, ep = inv$se, ic = c(-fie$upper, -fie$lower))))
 writeLines(saida, "tests/oraculos_r/oraculo_curva.json")

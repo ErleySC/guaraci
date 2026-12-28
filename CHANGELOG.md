@@ -99,10 +99,13 @@ Nenhum número do modelo muda.
 
 - Curva de calibração univariada e adição de padrão: tela [3.8] e `guaraci curva`, em português e inglês, com
   requisitos mostrados antes de rodar, intervalo de confiança por amostra, LOD, LOQ, teste de falta de ajuste
-  e exemplo sintético (`guaraci exemplo curva`). Conferida contra o R (`docs/cientifico/metodo_curva.md`);
-  ainda sem conjunto real com valor de referência.
+  e exemplo sintético (`guaraci exemplo curva`). Conferida contra o R e contra exemplos publicados (NIST,
+  Massart, DIN 32645, um artigo de adição de padrão); o intervalo da adição de padrão é o de Fieller, assimétrico
+  (`docs/cientifico/metodo_curva.md`). Ainda sem conjunto real com valor de referência.
 
 ## v1.0.1 — 2026-12-26
+
+## v1.0.1 — 2026-12-28
 
 Primeira versão com etiqueta nunca movida e a primeira pensada para Release com DOI e para o PyPI (`guaraci-lab`).
 Muda número, como descrito abaixo, no LOD e no LOQ, nos conjuntos escolhidos por **DUPLEX** e nas execuções com CSV **sem**

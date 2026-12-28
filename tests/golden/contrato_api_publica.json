@@ -4173,7 +4173,7 @@
           {
             "nome": "gl",
             "tem_default": false,
-            "tipo": "int"
+            "tipo": "float"
           }
         ],
         "forma": "dataclass"
