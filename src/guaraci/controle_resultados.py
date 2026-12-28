@@ -69,11 +69,14 @@ def vies_e_inclinacao(referencia: Sequence[float], predito: Sequence[float], *, 
 
 def regiao_conjunta(referencia: Any, predito: Any, *,
                     alfa: float = 0.05) -> Optional[Dict[str, Any]]:
-    """Regiao de confianca conjunta (elipse, EJCR) de predito = a + b * referencia: o metodo passa se o ponto
-    (a, b) = (0, 1) esta' dentro. Minimos quadrados comuns: supoe o erro da referencia desprezivel.
-    `None` se todas as referencias forem iguais."""
-    x = np.asarray(referencia, dtype=float)
-    y = np.asarray(predito, dtype=float)
+    """Regiao de confianca conjunta (elipse, EJCR) de referencia = a + b * predito: o metodo passa se o ponto
+    (a, b) = (0, 1) esta' dentro. Minimos quadrados comuns.
+
+    A reta e' a da referencia contra o predito (observado x predito; Pineiro et al., 2008): um modelo de
+    calibracao inversa (PLS, PCR) encolhe as predicoes para a media, entao a reta predito x referencia tem
+    inclinacao menor que 1 mesmo num modelo bom e dava alarme falso. `None` se todas as predicoes forem iguais."""
+    x = np.asarray(predito, dtype=float)
+    y = np.asarray(referencia, dtype=float)
     n = x.size
     sxx = float(np.sum((x - x.mean()) ** 2))
     if n < 3 or sxx == 0:
@@ -216,9 +219,9 @@ def _relatorio(r: Dict[str, Any], sep_ref: Optional[float], ewma: Any, cusum: An
     if conj is not None:
         dentro = conj["p"] >= r["alfa"]
         (a0, a1), (b0, b1) = conj["faixa_intercepto"], conj["faixa_inclinacao"]
-        print(_pt(f"  exatidao, teste conjunto (EJCR, predito x referencia): intercepto {conj['intercepto']:.4g}, "
+        print(_pt(f"  exatidao, teste conjunto (EJCR, referencia x predito): intercepto {conj['intercepto']:.4g}, "
                   f"inclinacao {conj['inclinacao']:.4g}, p = {conj['p']:.3g}",
-                  f"  accuracy, joint test (EJCR, predicted vs reference): intercept {conj['intercepto']:.4g}, "
+                  f"  accuracy, joint test (EJCR, reference vs predicted): intercept {conj['intercepto']:.4g}, "
                   f"slope {conj['inclinacao']:.4g}, p = {conj['p']:.3g}"))
         print(_pt(f"    a elipse aceita intercepto de {a0:.3g} a {a1:.3g} e inclinacao de {b0:.3g} a {b1:.3g}; "
                   "elipse larga passa mesmo com modelo ruim",
@@ -228,6 +231,14 @@ def _relatorio(r: Dict[str, Any], sep_ref: Optional[float], ewma: Any, cusum: An
             alarme = True
             print(_pt("  [ALERTA] o ponto (0, 1) esta' fora da elipse: ha' erro sistematico.",
                       "  [ALERT] the point (0, 1) is outside the ellipse: there is systematic error."))
+    if ((r["p_inclinacao"] is not None and r["p_inclinacao"] < r["alfa"])
+            or (conj is not None and conj["p"] < r["alfa"])):
+        print(_pt("    Por que referencia x predito: e' a reta certa para modelos como PLS, que puxam as predicoes "
+                  "para a media. Se o predito vem de uma curva lida ao contrario (sinal -> concentracao), o ruido "
+                  "do predito sozinho ja' baixa a inclinacao: confira o grafico antes de concluir.",
+                  "    Why reference vs predicted: it is the right line for models such as PLS, which pull "
+                  "predictions towards the mean. If predictions come from a curve read backwards (signal -> "
+                  "concentration), prediction noise alone lowers the slope: check the plot before concluding."))
     if n < N_RECOMENDADO:
         print(_pt(f"  [ATENCAO] menos de {N_RECOMENDADO} amostras: os testes enxergam pouco.",
                   f"  [WARNING] fewer than {N_RECOMENDADO} samples: the tests have little power."))

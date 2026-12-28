@@ -99,14 +99,14 @@ def test_tela_do_menu_passa_os_campos_para_o_comando(monkeypatch):
 
 @pytest.mark.parametrize("semente", [0, 1, 2, 3])
 def test_elipse_conjunta_contra_modelos_aninhados(semente):
-    """A referencia independente e' o F de modelos aninhados: residuos do modelo preso em predito = referencia
+    """A referencia independente e' o F de modelos aninhados: residuos do modelo preso em referencia = predito
     contra os do ajuste livre (`np.polyfit`). Nao usa a forma quadratica da elipse."""
     rng = np.random.default_rng(semente)
     x = rng.uniform(1, 15, 20)
     y = 0.3 * semente + (1 - 0.02 * semente) * x + rng.normal(0, 0.3, 20)
     conj = cr.regiao_conjunta(x, y)
-    livre = float(np.sum((y - np.polyval(np.polyfit(x, y, 1), x)) ** 2))
-    preso = float(np.sum((y - x) ** 2))
+    livre = float(np.sum((x - np.polyval(np.polyfit(y, x, 1), y)) ** 2))
+    preso = float(np.sum((x - y) ** 2))
     f = ((preso - livre) / 2) / (livre / 18)
     assert conj["F"] == pytest.approx(f, rel=1e-9)
     assert conj["p"] == pytest.approx(stats.f.sf(f, 2, 18), rel=1e-8)
@@ -119,4 +119,21 @@ def test_elipse_pega_erro_proporcional_e_fixo_que_se_cancelam():
     r = cr.vies_e_inclinacao(x, y)
     assert abs(r["vies"]) < 0.1 and r["p_vies"] > 0.05
     assert r["conjunta"]["p"] < 1e-6
-    assert cr.regiao_conjunta(np.ones(10), y[:10]) is None
+    assert cr.regiao_conjunta(y[:10], np.ones(10)) is None
+
+
+def test_modelo_que_encolhe_para_a_media_nao_da_alarme_falso():
+    """Melhor preditor E[y | sinal] (o que um PLS bem ajustado aproxima): predicoes encolhidas, sem erro
+    sistematico em referencia x predito. Os dois testes tem de rejeitar perto de 5 %; a reta predito x referencia
+    rejeitava cerca de 60 % aqui."""
+    rng = np.random.default_rng(11)
+    n, reps, peso = 30, 2000, 9.0 / (9.0 + 2.25)
+    conjunta = inclinacao = 0
+    for _ in range(reps):
+        y = rng.normal(10, 3, n)
+        p = 10 + peso * (y + rng.normal(0, 1.5, n) - 10)
+        r = cr.vies_e_inclinacao(y, p)
+        conjunta += r["conjunta"]["p"] < 0.05
+        inclinacao += r["p_inclinacao"] < 0.05
+    assert 0.03 < conjunta / reps < 0.07
+    assert 0.03 < inclinacao / reps < 0.07
