@@ -302,6 +302,13 @@ _ACHADOS_EN: List[Tuple[str, str]] = [
      "construction) and do NOT measure performance. Do not cite these numbers; use another level/objective "
      "or bring more classes."),
     (r"Nenhuma duplicata exata ou aproximada detectada\.", "No exact or approximate duplicate detected."),
+    (r"Nenhum espectro sem sinal ou com valor absurdo\.", "No dead spectrum or absurd value."),
+    (r"(\d+) espectro\(s\) sem sinal \(zero ou constante\), na\(s\) posicao\(oes\):",
+     "\\1 spectrum(a) with no signal (zero or constant), at position(s):"),
+    (r"(\d+) espectro\(s\) com valor muito fora dos demais, na\(s\) posicao\(oes\):",
+     "\\1 spectrum(a) with a value far from all others, at position(s):"),
+    (r"Confira a medicao e o arquivo antes de usar o resultado\.",
+     "Check the measurement and the file before using the result."),
     (r"(\d+) duplicata\(s\) EXATA\(s\), (\d+) amostra\(s\) com alta correlacao \(possiveis replicas nao "
      r"identificadas como tal\) -- risco de vazamento treino/teste se cairem em folds diferentes\.",
      "\\1 EXACT duplicate(s), \\2 sample(s) with high correlation (possible replicates not identified as "

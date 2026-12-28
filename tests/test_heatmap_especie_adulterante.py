@@ -22,6 +22,10 @@ def test_adulterant_from_mae_id_real_e_sintetico():
 def test_adulterant_from_mae_id_puro_e_orfao_sao_none():
     assert adulterant_from_mae_id("ESB-03-01-2099") is None   # puro real
     assert adulterant_from_mae_id("ESA-P00") is None          # puro sintetico
+    # codigo de grupo do usuario nao e' adulterante (ganhava identificacao "validada" e teor para amostra pura)
+    for codigo in ("A000", "S001", "M12", "lote-A12", "lote-S01", "A1.05"):
+        assert adulterant_from_mae_id(codigo) is None, codigo
+    assert adulterant_from_mae_id("lote-A12", {"A": "x"}) == "x"   # perfil que declara os codigos
     assert adulterant_from_mae_id("orfao_arquivo.dx") is None
     assert adulterant_from_mae_id(None) is None
 

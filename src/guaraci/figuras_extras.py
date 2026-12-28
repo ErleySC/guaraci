@@ -683,7 +683,7 @@ def _ajustar_transferencia(metodo: str, Xm, Xs, janela: int, alpha: float):
 
 
 def fig_transferencia_calibracao(eixo, Xm, Xs, metodo: str, cfg, pasta: str, *,
-                                 janela: int = 5, alpha: float = 1.0,
+                                 janela: int = 5, alpha: Optional[float] = None,
                                  nome: str = "fig_transferencia_mestre_escravo"
                                  ) -> Tuple[str, float, float]:
     """(a) mestre x escravo (media das amostras de transferencia) sem correcao;
@@ -697,6 +697,8 @@ def fig_transferencia_calibracao(eixo, Xm, Xs, metodo: str, cfg, pasta: str, *,
     Xm = np.asarray(Xm, dtype=float); Xs = np.asarray(Xs, dtype=float)
     eixo = np.asarray(eixo, dtype=float)
     n = Xm.shape[0]
+    if alpha is None:      # o mesmo alpha do CLI: escolhido uma vez, com todas as amostras
+        alpha = _ajustar_transferencia(metodo, Xm, Xs, janela, None).alpha
     Xc = np.empty_like(Xs)
     for i in range(n):
         dentro = np.arange(n) != i
@@ -740,7 +742,7 @@ def fig_transferencia_calibracao(eixo, Xm, Xs, metodo: str, cfg, pasta: str, *,
     ax_leg.axis("off")
     ax_leg.legend(hs_, ls_, loc="center left", frameon=False, fontsize=8.5)
     jan = f", window {janela}" if metodo == "pds" else ""
-    fig.suptitle(f"Calibration transfer {metodo.upper()}{jan}, alpha {alpha:g} — "
+    fig.suptitle(f"Calibration transfer {metodo.upper()}{jan}, alpha {alpha:.4g} — "
                  f"{n} transfer samples", fontsize=10, fontweight="bold")
     return _save(fig, nome, pasta, cfg), rms_antes, rms_depois
 
@@ -768,7 +770,7 @@ def figuras_transferencia_de_argv(argv: Sequence[str], cfg=None) -> Optional[str
         p.add_argument(a)
     p.add_argument("--metodo", default="pds")
     p.add_argument("--janela", type=int, default=5)
-    p.add_argument("--alpha", type=float, default=1.0)
+    p.add_argument("--alpha", type=float, default=None)
     p.add_argument("--saida", default=nome_pasta("resultados_transferencia"))
     p.add_argument("--ajuda", "--help", "-h", action="store_true", dest="ajuda")
     args, _resto = p.parse_known_args(list(argv))

@@ -21,6 +21,8 @@ Regras (fail-closed):
 """
 from __future__ import annotations
 
+from guaraci import planilha_segura as _ps
+
 import csv
 import io
 import math
@@ -568,9 +570,9 @@ def relatorio_multielementar(contexto: Dict[str, Any], pasta_tabelas: str,
             comps.append({"elemento": el, "grupo_a": c["a"], "grupo_b": c["b"],
                           "diferenca": c["diferenca"], "ic95_inf": c["ic95"][0],
                           "ic95_sup": c["ic95"][1], "p_ajustado": c["p_ajustado"]})
-    pd.DataFrame(linhas).to_csv(os.path.join(pasta_tabelas, "multielementar_anova_por_elemento.csv"),
+    _ps.tabela(pd.DataFrame(linhas)).to_csv(os.path.join(pasta_tabelas, "multielementar_anova_por_elemento.csv"),
                                 index=False, sep=";", decimal=",")
-    pd.DataFrame(comps).to_csv(os.path.join(pasta_tabelas, "multielementar_comparacoes.csv"),
+    _ps.tabela(pd.DataFrame(comps)).to_csv(os.path.join(pasta_tabelas, "multielementar_comparacoes.csv"),
                                index=False, sep=";", decimal=",")
 
     qc = relatorio_qc(tab)

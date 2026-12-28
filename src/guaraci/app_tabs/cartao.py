@@ -11,7 +11,7 @@ from typing import Callable, Dict, Optional
 import streamlit as st
 
 from guaraci.app_logic import load_summary
-from guaraci.cartao_resultado import montar_cartao
+from guaraci.cartao_resultado import ler_falhas_etapa, montar_cartao
 from guaraci.config import NOME_RELATORIOS, pasta_execucao
 
 
@@ -44,7 +44,7 @@ def dados_do_cartao(pasta: str, lang: str) -> Optional[Dict]:
         return None
     from guaraci.resultados_io import load_design_audit
     achados = load_design_audit(pasta_execucao(pasta, NOME_RELATORIOS))
-    return montar_cartao(resumo, achados, lang)
+    return montar_cartao(resumo, achados, lang, ler_falhas_etapa(pasta))
 
 
 def render(pasta: str, tok: Callable[[], Dict[str, str]], compacto: bool = False) -> None:

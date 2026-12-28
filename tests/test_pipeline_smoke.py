@@ -45,10 +45,13 @@ def test_msc_no_leakage(pq):
     msc.fit(X_train)
     assert hasattr(msc, "ref_")
     assert msc.ref_.shape == (100,)
+    ref_treino = msc.ref_.copy()
     X_tr = msc.transform(X_train)
-    X_te = msc.transform(X_test)
+    X_te = msc.transform(X_test + 5.0)  # teste deslocado: um refit mudaria a referencia
     assert X_tr.shape == X_train.shape
     assert X_te.shape == X_test.shape
+    np.testing.assert_array_equal(msc.ref_, ref_treino)
+    np.testing.assert_array_equal(msc.ref_, X_train.mean(axis=0))
 
 
 def test_plsda_classifier_binary(pq):
