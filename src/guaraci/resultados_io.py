@@ -97,7 +97,7 @@ def motivo_teste_nao_publicavel(holdout: Optional[Mapping[str, Any]], r2cv: Any 
     motivos = []
     n = holdout.get("n")
     if n is not None and int(n) < _TESTE_MINIMO:
-        motivos.append(_t(f"o teste tem so {int(n)} amostras", f"the test set has only {int(n)} samples", lang))
+        motivos.append(_t(f"o teste tem so {int(n)} espectros", f"the test set has only {int(n)} spectra", lang))
     try:
         cv = float(r2cv)
     except (TypeError, ValueError):
@@ -696,6 +696,9 @@ def append_regression_summary(
                 f"   n={holdout.get('n')}  R2={_fmt(holdout.get('r2'), 3)}  "
                 f"bias={_fmt(holdout.get('bias'), 3)}"
                 + ("" if _fraco else "   <- numero publicavel"))
+            linhas.append("      " + _texto(
+                "(n conta espectros: replicas da mesma amostra contam separadas, entao as amostras fisicas podem ser menos)",
+                "(n counts spectra: replicates of one sample count separately, so physical samples may be fewer)"))
             if _fraco:
                 from guaraci.idioma_relatorio import t as _t
                 _rot = _t("NAO PUBLICAVEL", "NOT PUBLISHABLE")
@@ -713,6 +716,11 @@ def append_regression_summary(
             linhas.append(f"    SEP .......: {_fmt(pooled.get('sep'), 3)}")
             linhas.append(f"    RPD .......: {_fmt(pooled.get('rpd'), 2)}"
                           f"  ({pooled.get('rpd_faixa', '-')})")
+            linhas.append("      " + _texto(
+                "(validacao interna, a mesma divisao que escolheu os VLs: otimista, nao cite)",
+                "(internal validation, the same split that chose the LVs: optimistic, do not quote)"))
+            if holdout is not None and holdout.get("rpd") is not None:
+                linhas.append(f"    RPD (holdout) : {_fmt(holdout.get('rpd'), 2)}")
             linhas.append(f"    RER .......: {_fmt(pooled.get('rer'), 1)}")
         if pooled.get('dmody_crit') is not None:
             linhas.append(f"    DModY critico (SIMCA): "

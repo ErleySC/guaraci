@@ -528,8 +528,8 @@ def _leituras_quantificacao(resumo: str, csv_merito: List[Dict[str, str]], figs:
         out.append(Leitura(
             "holdout_vs_cv", "quantificacao", nivel,
             _t(pt, "Erro no teste (holdout) comparado à validação cruzada", "Test (holdout) error against cross-validation"),
-            _t(pt, f"RMSEP do teste {_fmt(hold['rmsep'], pt, 3)} (n = {hold['n']}, R² {_fmt(r2h, pt)}); RMSECV {_fmt(pooled.get('rmsecv'), pt, 3)}",
-               f"test RMSEP {_fmt(hold['rmsep'], pt, 3)} (n = {hold['n']}, R² {_fmt(r2h, pt)}); RMSECV {_fmt(pooled.get('rmsecv'), pt, 3)}"),
+            _t(pt, f"RMSEP do teste {_fmt(hold['rmsep'], pt, 3)} (n = {hold['n']} espectros, R² {_fmt(r2h, pt)}); RMSECV {_fmt(pooled.get('rmsecv'), pt, 3)}",
+               f"test RMSEP {_fmt(hold['rmsep'], pt, 3)} (n = {hold['n']} spectra, R² {_fmt(r2h, pt)}); RMSECV {_fmt(pooled.get('rmsecv'), pt, 3)}"),
             _t(pt, "RMSEP do teste até 2× o RMSECV e R² do teste ≥ 0 (corte heurístico do Guaraci, o mesmo alerta do resumo_modelo.txt; a referência é do princípio de validar com teste)",
                "test RMSEP up to 2× the RMSECV and test R² ≥ 0 (Guaraci heuristic cut, the same alert as resumo_modelo.txt; the reference supports test-set validation)"),
             _ref("esbensen2010"),
@@ -582,7 +582,9 @@ def _leituras_quantificacao(resumo: str, csv_merito: List[Dict[str, str]], figs:
         rpd, de_onde = min(v for _m, v in especies_rpd), _t(pt, "validação cruzada, pior espécie", "cross-validation, worst species")
     if rpd is not None:
         faixa = _faixa_rpd(rpd, pt)
-        nivel = "ruim" if rpd < 2.0 else ("medio" if rpd < 3.0 else "ok")
+        # ✓ so' para RPD medido no teste: validacao interna e cruzada tambem escolheram o modelo.
+        no_teste = csvp.get("rpd_holdout") is not None
+        nivel = "ruim" if rpd < 2.0 else ("medio" if rpd < 3.0 or not no_teste else "ok")
         detalhe = ("; " + ", ".join(f"{m} {_fmt(v, pt, 1)}" for m, v in especies_rpd)) if especies_rpd else ""
         out.append(Leitura(
             "rpd", "quantificacao", nivel,
@@ -595,7 +597,10 @@ def _leituras_quantificacao(resumo: str, csv_merito: List[Dict[str, str]], figs:
             _t(pt, "Compare também o RMSEP com o erro aceito pelo seu método oficial: a faixa do RPD é só orientação.",
                "Also compare the RMSEP with the error your official method accepts: the RPD band is guidance only."),
             f_merito,
-            porque=_t(pt, f"A variação dos teores é {_fmt(rpd, pt, 1)} vezes o erro do modelo; essa marca começa em "
+            porque=_t(pt, f"O RPD não foi medido no teste ({de_onde}), então não recebe ✓.",
+                      f"This RPD was not measured on the test set ({de_onde}), so it gets no ✓.")
+            if not no_teste and rpd >= 3.0 else
+            _t(pt, f"A variação dos teores é {_fmt(rpd, pt, 1)} vezes o erro do modelo; essa marca começa em "
                           + {"ruim": "menos de 2.", "medio": "2 e vai até 3.", "ok": "3."}[nivel],
                       f"The spread of the contents is {_fmt(rpd, pt, 1)} times the model error; this mark is for "
                       + {"ruim": "less than 2.", "medio": "2 up to 3.", "ok": "3 or more."}[nivel])))

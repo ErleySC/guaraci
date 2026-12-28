@@ -7,6 +7,15 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 `guaraci.__version__` (hoje `1.0.1`). A política de compatibilidade está em
 `docs/contribuir/compatibilidade_da_api.md`.
 
+## Não lançado
+
+### Ressalvas nos números que saíam otimistas
+
+- O holdout da quantificação agora diz que `n` conta espectros, não amostras físicas (a trava de 10 não mudou).
+- O RPD da validação interna sai no resumo marcado como otimista, com o RPD do holdout ao lado quando existe.
+- Na pré-interpretação, o RPD só recebe ✓ quando foi medido no teste.
+- Novo `scripts/sorteio_otimismo.py`: compara o que o programa mostra com o erro em amostras escondidas.
+
 ## v1.0.1 — 2026-12-28
 
 Primeira versão com etiqueta nunca movida e a primeira pensada para Release com DOI e para o PyPI (`guaraci-lab`).

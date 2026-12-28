@@ -95,8 +95,10 @@ def requisitos(cfg: Any, lang: str = "PT") -> List[Tuple[Optional[bool], str]]:
         itens.append((False, t("EXIGIDO: coluna da amostra fisica (coluna_grupo), na tela Dados.",
                                "REQUIRED: physical sample column (coluna_grupo), on the Data screen.")))
     if objetivo == QUANTIFICACAO:
-        itens.append((None, t("O erro de teste so' e' publicavel com 10 ou mais amostras de teste e R²cv de 0,5 ou mais.",
-                              "The test error is publishable only with 10+ test samples and R²cv of 0.5 or more.")))
+        itens.append((None, t("O erro de teste so' e' publicavel com 10 ou mais espectros de teste e R²cv de 0,5 ou mais. "
+                              "O programa conta espectros: com 3 replicas, 10 espectros podem ser so' 4 amostras.",
+                              "The test error is publishable only with 10+ test spectra and R²cv of 0.5 or more. "
+                              "The program counts spectra: with 3 replicates, 10 spectra may be only 4 samples.")))
         if not getattr(cfg, "erro_referencia", 0.0):
             itens.append((None, t("Para o LOD/LOQ completo informe o erro do metodo de referencia (campo "
                                   "erro_referencia); sem ele entra o erro de calibracao.",

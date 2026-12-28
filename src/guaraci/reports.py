@@ -113,8 +113,10 @@ def _criterios_quantificacao() -> List[str]:
            "RMSEP interno (divisão 70/30 do treino) são otimistas, sobretudo com n pequeno.",
            "The external-holdout RMSEP (samples the model never saw) is the publishable number; RMSECV and "
            "the internal RMSEP (70/30 split of the training set) are optimistic, especially with small n.")
-        + " " + _T("Com menos de 10 amostras de teste ou R²cv abaixo de 0,5, o holdout não é publicável.",
-                   "With fewer than 10 test samples or R²cv below 0.5 the holdout is not publishable."),
+        + " " + _T("Com menos de 10 espectros de teste ou R²cv abaixo de 0,5, o holdout não é publicável. A contagem é de "
+                   "espectros: réplicas da mesma amostra contam separadas.",
+                   "With fewer than 10 test spectra or R²cv below 0.5 the holdout is not publishable. Spectra are counted: "
+                   "replicates of one sample count separately."),
         _T("R2cv e RMSECV só valem com validação agrupada pela amostra física; sem isso, réplicas da mesma "
            "amostra em treino e teste inflam os dois.",
            "R2cv and RMSECV only hold with validation grouped by physical sample; otherwise replicates of the "

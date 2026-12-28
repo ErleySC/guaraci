@@ -120,3 +120,4 @@ Todo documento versionado aparece uma vez, no destino a que pertence (menos os `
 | [`docs/qualidade/politicas_anova_simulacao.md`](../qualidade/politicas_anova_simulacao.md) | Simulação das políticas de comparação múltipla do ANOVA: erro tipo I e poder. |
 | [`docs/qualidade/rodada_local_formatos_reais.json`](../qualidade/rodada_local_formatos_reais.json) | Registro (sem arquivos) da rodada local dos leitores contra arquivos reais de fabricante: contagens e hash. |
 | [`docs/qualidade/selecao_aninhada_rotulos_aleatorios.json`](../qualidade/selecao_aninhada_rotulos_aleatorios.json) | Evidência de que a seleção aninhada fica no acaso com rótulos sorteados. |
+| [`docs/qualidade/sorteio_otimismo.md`](../qualidade/sorteio_otimismo.md) | Sorteio de cenarios sujos: quanto os numeros mostrados se afastam do erro real |
