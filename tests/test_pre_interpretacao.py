@@ -373,3 +373,18 @@ def test_texto_das_regras_sai_acentuado_em_portugues():
             sobras = [w for w in ("nao", "Nao", "selecao", "sessao", "validacao", "metricas", "metrica", "numero", "quimica")
                       if f" {w} " in f" {texto} "]
             assert not sobras, (r.id, sobras)
+
+
+@pytest.mark.parametrize("lang,esperado,proibido", [("PT", "Não cite", "Utilizável"), ("EN", "Do not cite", "Usable")])
+def test_quantificacao_que_nao_rodou_nao_sai_como_utilizavel(tmp_path, lang, esperado, proibido):
+    """Teste de estresse de 2026-12-27: sem regressao (ETAPAS_COM_FALHA.txt) a manchete dizia 'utilizavel'."""
+    from guaraci.cartao_resultado import ler_falhas_etapa, montar_cartao
+    pasta = _rodada(tmp_path, _classif())
+    with open(os.path.join(pasta, "ETAPAS_COM_FALHA.txt"), "w", encoding="utf-8") as fh:
+        fh.write("Esta execucao terminou SEM parte do resultado principal.\n\n"
+                 "- Regressao PLS nao rodou: todos os teores sao iguais (variancia ~ 0).\n")
+    res = pi.interpretar_execucao(pasta, lang)
+    assert res.manchete.startswith(esperado) and proibido not in res.manchete
+    assert _item(res, "etapa_falhou").nivel == "ruim"
+    cartao = montar_cartao(_classif(), [], lang, ler_falhas_etapa(pasta))
+    assert cartao["veredito"] == "nao_citar" and proibido not in cartao["veredito_txt"]

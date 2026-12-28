@@ -17,7 +17,7 @@
 | SNV — normalização | Barnes, Dhanoa & Lister (1989) | cada espectro após SNV tem média 0 e desvio-padrão 1 (definição analítica do método) | \|média\| < 1e-9, \|desvio − 1\| < 1e-9 | `test_snv_normaliza_por_amostra` |
 | SNV — invariância de espalhamento | Barnes, Dhanoa & Lister (1989) | SNV(a + b·x) = SNV(x) para b>0 (anula ganho/offset por espectro — a justificativa física do método) | \|Δ\| < 1e-10 | `test_snv_invariante_a_escala_e_offset` |
 | VIP (Chong & Jun, 2005) | propriedade Σ VIP² = p (nº de variáveis) | `mean(VIP²)` deve ser exatamente 1.0 | 1.0 (tolerância relativa 1e-6) | `test_vip_propriedade_soma_igual_p` |
-| MSC | *stateful* (referência do treino) | `ref_` é ajustado **somente** no conjunto de treino (nunca refeito no teste) — a propriedade que evita vazamento | verificado (shape e ausência de refit) | `test_msc_no_leakage` |
+| MSC | *stateful* (referência do treino) | `ref_` é ajustado **somente** no conjunto de treino (nunca refeito no teste) — a propriedade que evita vazamento | verificado (`ref_` idêntico antes e depois de `transform`) | `test_msc_no_leakage` |
 | DD-SIMCA — UCL de T² (`ucl_method="theoretical"`) | Tracy-Young-Mason (1992), fórmula de pequena amostra | limite calculado bate com `hotelling_t2_limit()` (mesma fórmula, computada independentemente no teste) | igual (tolerância relativa 1e-6) | `test_compute_t2_ucl_theoretical_usa_formula_tracy_young` |
 | DD-SIMCA — UCL de T² (`ucl_method="chi2"`) | χ²(1−α, k) | limite calculado bate com `scipy.stats.chi2.ppf(0.95, k)` | igual (tolerância relativa 1e-6) | `test_compute_t2_ucl_chi2` |
 | DD-SIMCA — UCL de Q-resíduos | Jackson & Mudholkar (1979), aproximação g·χ²(h) | limite bate com `g·χ²(1−α, h)` recomputado independentemente (g=var/2μ, h=2μ²/var) | igual (tolerância relativa 1e-12) | `test_q_residuos_limite_bate_com_formula_jackson_mudholkar` |
@@ -172,8 +172,8 @@ CHONG, I.-G.; JUN, C.-H. Performance of some variable selection methods
 when multicollinearity is present. **Chemometrics and Intelligent
 Laboratory Systems**, v. 78, n. 1-2, p. 103-112, 2005.
 
-EFRON, B.; TIBSHIRANI, R.J. **An Introduction to the Bootstrap**. Boca
-Raton: CRC Press, 1993.
+EFRON, B.; TIBSHIRANI, R.J. **An Introduction to the Bootstrap**. New
+York: Chapman & Hall, 1993.
 
 ERIKSSON, L.; TRYGG, J.; WOLD, S. CV-ANOVA for significance testing of PLS
 and OPLS models. **Journal of Chemometrics**, v. 22, n. 11-12, p. 594-600,
@@ -193,5 +193,4 @@ TRYGG, J.; WOLD, S. Orthogonal projections to latent structures (O-PLS).
 ---
 *Última revisão: 2026-11-10. Os valores das linhas da tabela vieram de execuções de
 `pytest` (as linhas anteriores a 2026-11-10, de 2026-07-12) e das medidas da auditoria
-descritas acima; nenhum foi estimado. Ver `MANUAL.md` para o manual de uso e
-`docs/projeto/ROADMAP.md` para o que fica para a v1.1.*
+descritas acima; nenhum foi estimado. Ver `MANUAL.md` para o manual de uso.*

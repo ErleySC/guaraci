@@ -14,6 +14,8 @@ Uso: `guaraci pares PASTA_DADOS [--saida PASTA] [--config config.yaml] [--iodo-e
 """
 from __future__ import annotations
 
+from guaraci import planilha_segura as _ps
+
 import csv
 import os
 import re
@@ -182,7 +184,7 @@ def rodar_pares(pasta_dados: str, saida: str, cfg_base: Optional[Any] = None, fi
     with open(os.path.join(saida, "tabela_pares.csv"), "w", encoding="utf-8", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=colunas, extrasaction="ignore")
         w.writeheader()
-        w.writerows(linhas)
+        w.writerows(map(_ps.registro, linhas))
     if figuras:
         from guaraci.figuras_pares import fig_espectros_puros, gerar_figuras_pares
         gerar_figuras_pares(linhas, saida, cfg_base, nomes_adulterantes=nomes_adulterantes)
@@ -267,7 +269,7 @@ def sensibilidade_sem_suspeitas(linhas: Sequence[Dict[str, Any]], pares: Dict[Tu
         with open(os.path.join(saida, "tabela_pares_sem_suspeitas.csv"), "w", encoding="utf-8", newline="") as fh:
             w = csv.DictWriter(fh, fieldnames=list(tabela[0]))
             w.writeheader()
-            w.writerows(tabela)
+            w.writerows(map(_ps.registro, tabela))
         print(f"[SENSIBILIDADE] {len(tabela)} par(es) rodados de novo sem as misturas suspeitas: "
               f"{os.path.join(saida, 'tabela_pares_sem_suspeitas.csv')} (otimista: nao e' o modelo final)")
     return tabela

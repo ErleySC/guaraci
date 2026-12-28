@@ -70,6 +70,7 @@ class ResumoDados:
     eixo_max: Optional[float] = None
     nan_amostras: str = ""                         # amostras (1..n) com NaN/Inf, para a mensagem
     nan_variaveis: str = ""                        # variaveis (valor do eixo) com NaN/Inf
+    tem_chave_unidade: bool = True                 # False: nenhuma chave de amostra fisica (cada leitura = 1 unidade)
 
 
 def _onde_nao_finito(X: Any, eixo: Any) -> "tuple[str, str]":
@@ -108,6 +109,7 @@ def resumir_dados(X: Any, eixo: Any = None, rotulos: Any = None, mae_id: Any = N
     ex = np.asarray(eixo, dtype=float) if eixo is not None and len(eixo) else None
     nan_am, nan_var = _onde_nao_finito(X, eixo)
     return ResumoDados(nan_amostras=nan_am, nan_variaveis=nan_var, n_leituras=int(n), n_variaveis=int(p), n_unidades=int(len(cont)),
+                       tem_chave_unidade=mae_id is not None,
                        leituras_por_unidade_max=int(cont.max()) if len(cont) else 0,
                        unidades_por_classe=por_classe, n_nan=int((~np.isfinite(X)).sum()),
                        n_constantes=int(np.sum(np.nan_to_num(dp) == 0.0)),

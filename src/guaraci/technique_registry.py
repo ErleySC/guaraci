@@ -6,7 +6,7 @@ Fonte UNICA da lista que o assistente `G` mostra quando o usuario pergunta
 ja usado por `model_registry.py`/`io_registry.py`: uma entrada por metodo,
 num so lugar, em vez de uma lista escrita a mao espalhada pela UI (o
 problema que `_guaraci_navegar_secoes` tinha antes desta rodada -- ver
-docs/projeto/identidade_visual.md, secao do Agente 6).
+o guia de identidade visual, secao do Agente 6).
 
 "Nunca fica desatualizado" nao vem de introspeccao de AST (fragil para
 codigo cientifico com muitos helpers internos) e sim de
