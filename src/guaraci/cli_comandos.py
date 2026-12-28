@@ -283,16 +283,18 @@ def _cmd_ajuda(args: Sequence[str]) -> int:
 
 def _cmd_manual(args: Sequence[str]) -> int:
     from guaraci import docs_pacote as dp
+    idioma = _pt("PT", "EN")
     if not args:
-        print(dp.lista())
+        print(dp.lista(idioma))
         return 0
     alvo = " ".join(args).strip().lower()
     if alvo in dp.TOPICOS:
-        print(dp.ler(alvo))
+        print(dp.ler(alvo, idioma))
         return 0
     texto = dp.secao_do_manual(alvo)
     if texto is None:
-        print(f"Erro: {alvo!r} nao e' topico nem secao do manual. Rode `guaraci manual` para ver a lista.", file=sys.stderr)
+        print(_pt(f"Erro: {alvo!r} nao e' topico nem secao do manual. Rode `guaraci manual` para ver a lista.",
+                  f"Error: {alvo!r} is not a topic or manual section. Run `guaraci manual` to see the list."), file=sys.stderr)
         return 2
     print(texto)
     return 0

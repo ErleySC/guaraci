@@ -120,6 +120,10 @@ REFS: Dict[str, Ref] = {
     "husermet2011": Ref("The Human Serum Metabolome (HUSERMET) Consortium; Dunn, W. B. et al.", 2011, "Procedures for large-scale metabolic profiling of serum and plasma using gas chromatography and liquid chromatography coupled to mass spectrometry", "10.1038/nprot.2011.335"),
     "wehrens2016": Ref("Wehrens, R. et al.", 2016, "Improved batch correction in untargeted MS-based metabolomics", "10.1007/s11306-016-1015-8"),
     "gama2014": Ref("Gama, J. et al.", 2014, "A survey on concept drift adaptation", "10.1145/2523813"),
+    # -- dados multielementares (conferidas em 2026-12-28 por busca web; Crossref inacessivel no ambiente)
+    "hornung1990": Ref("Hornung, R. W.; Reed, L. D.", 1990, "Estimation of average concentration in the presence of nondetectable values", "10.1080/1047322X.1990.10389587"),
+    "helsel2006": Ref("Helsel, D. R.", 2006, "Fabricating data: how substituting values for nondetects can ruin results, and what can be done about it", "10.1016/j.chemosphere.2006.04.051"),
+    "vandenberg2006": Ref("van den Berg, R. A. et al.", 2006, "Centering, scaling, and transformations: improving the biological information content of metabolomics data", "10.1186/1471-2164-7-142"),
     # -- dados, formatos e relato
     "mcdonald1988": Ref("McDonald, R. S.; Wilks, P. A.", 1988, "JCAMP-DX: a standard form for exchange of infrared spectra in computer readable form", "10.1366/0003702884428734"),
     "mitchell2019": Ref("Mitchell, M. et al.", 2019, "Model cards for model reporting", "10.1145/3287560.3287596"),
@@ -238,8 +242,10 @@ TEMAS: List[Tuple[str, str, str, List[Item]]] = [
         Item("Deriva de conceito", ("gama2014",)),
     ]),
     ("composicional", "Dados multielementares (ICP)", "Multi-element data (ICP)", [
-        Item("Perfil multielementar", (), "perfil_multielementar",
-             "Procedimento do GUARACI: censurado vira LOD/raiz(2) ou e excluido, e a analise compara os dois.", proprio=True),
+        Item("Perfil multielementar (autoescala e log)", ("vandenberg2006",), "perfil_multielementar",
+             "O fluxo (leitura, unidades, QC) e' do GUARACI; a referencia e' a base do escalonamento."),
+        Item("Valores abaixo do limite: LOD/raiz(2)", ("hornung1990", "helsel2006"), None,
+             "Helsel (2006) recomenda nao substituir valores; o GUARACI substitui ou exclui e mostra se a conclusao muda."),
     ]),
     ("dados", "Dados, perfis e relato", "Data, profiles and reporting", [
         Item("JCAMP-DX", ("mcdonald1988",)),

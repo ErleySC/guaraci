@@ -2,7 +2,7 @@
 
 **Público:** quem confere as fontes · **Estado:** gerado por `scripts/gerar_tabela_referencias.py` a partir de `docs/cientifico/referencias_verificadas.yaml` (não editar à mão) · **Atualizado em:** ver `docs/qualidade/estado_do_projeto.md`
 
-136 referências, todas conferidas contra o registro oficial do DOI (Crossref ou DataCite). Uma referência não conferida é removida, não listada. Para conferir de novo: `python scripts/verificar_citacoes.py`.
+139 referências, todas conferidas contra o registro oficial do DOI (Crossref ou DataCite). Uma referência não conferida é removida, não listada. Para conferir de novo: `python scripts/verificar_citacoes.py`.
 
 | fonte | DOI | conferido | onde é citada |
 |---|---|---|---|
@@ -57,6 +57,8 @@
 | Geladi (1985), linearization and scatter correction for near | `10.1366/0003702854248656` | 2026-09-25 contra Crossref | `src/guaraci/catalogo_referencias.py`, `src/guaraci/cli_assistente.py` |
 | Geladi (1986), partial least squares regression a tutorial | `10.1016/0003-2670(86)80028-9` | 2026-09-25 contra Crossref | `src/guaraci/catalogo_referencias.py`, `src/guaraci/cli_assistente.py` |
 | Guo (2017), common mistakes in cross-validating classification models | `10.1039/c7ay01363a` | 2026-10-16 contra Crossref via api.crossref.org | `src/guaraci/assistente_regras.py` |
+| Helsel (2006), fabricating data how substituting values | `10.1016/j.chemosphere.2006.04.051` | 2026-12-28 por busca web | `src/guaraci/catalogo_referencias.py` |
+| Hornung (1990), estimation of average concentration in the | `10.1080/1047322x.1990.10389587` | 2026-12-28 por busca web | `src/guaraci/catalogo_referencias.py` |
 | Jensen (2006), effects of parameter estimation on control | `10.1080/00224065.2006.11918623` | 2026-09-25 contra Crossref | `MANUAL.md`, `src/guaraci/catalogo_referencias.py`, `src/guaraci/chemometric_stats.py`, `src/guaraci/dados_docs/manual.md` e mais 1 |
 | Johnson (2006), adjusting batch effects in microarray expression | `10.1093/biostatistics/kxj037` | 2026-09-25 contra Crossref | - |
 | Jørgensen (2004), a comparison of methods for analysing | `10.1002/cem.890` | 2026-09-25 contra Crossref | - |
@@ -126,6 +128,7 @@
 | Trygg (2002), orthogonal projections to latent structures o | `10.1002/cem.695` | 2026-09-25 contra Crossref | `docs/cientifico/metodo_opls_regressao.md`, `src/guaraci/catalogo_referencias.py`, `src/guaraci/cli_assistente.py`, `src/guaraci/opls_regressao.py` |
 | Tukey (1949), comparing individual means in the analysis | `10.2307/3001913` | 2026-10-03 contra Crossref | `docs/qualidade/anova_blindagem.md`, `scripts/gerar_blindagem_anova.py`, `src/guaraci/anova_grupos.py`, `src/guaraci/catalogo_referencias.py` |
 | Tumoine (2026), a new framework for spectral data | `10.1016/j.chemolab.2026.105769` | 2026-09-25 contra Crossref | `src/guaraci/aumento_dados.py`, `src/guaraci/config.py` |
+| van den Berg (2006), centering scaling and transformations improving | `10.1186/1471-2164-7-142` | 2026-12-28 por busca web | `src/guaraci/catalogo_referencias.py` |
 | Vander Heyden (2001), guidance for robustness/ruggedness tests in method | `10.1016/s0731-7085(00)00529-x` | 2026-10-15 contra Crossref via api.crossref.org | `src/guaraci/catalogo_referencias.py` |
 | Varma (2006), bias in error estimation when using | `10.1186/1471-2105-7-91` | 2026-09-25 contra Crossref | `src/guaraci/assistente_regras.py`, `src/guaraci/catalogo_referencias.py` |
 | Wang (1991), multivariate instrument standardization | `10.1021/ac00023a016` | 2026-09-25 contra Crossref | `MANUAL.md`, `src/guaraci/catalogo_referencias.py`, `src/guaraci/dados_docs/manual.md`, `src/guaraci/transferencia_calibracao.py` |

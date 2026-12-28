@@ -3045,6 +3045,14 @@
       "pagina": {
         "assinatura": "(tipo: str, ident: str, lang: str = 'PT', ascii_only: bool = False) -> str",
         "forma": "funcao"
+      },
+      "resumo_por_nivel": {
+        "assinatura": "(itens: list[tuple[str, str, str, str]], lang: str = 'PT', ascii_only: bool = False) -> list[tuple[str, str, int, str]]",
+        "forma": "funcao"
+      },
+      "selo": {
+        "assinatura": "(estado: str, lang: str = 'PT', ascii_only: bool = False) -> str",
+        "forma": "funcao"
       }
     },
     "config": {
@@ -4649,12 +4657,20 @@
         "forma": "constante",
         "tipo": "dict"
       },
+      "caminho": {
+        "assinatura": "(topico: str, idioma: str = 'PT') -> str",
+        "forma": "funcao"
+      },
       "ler": {
-        "assinatura": "(topico: str) -> str",
+        "assinatura": "(topico: str, idioma: str = 'PT') -> str",
         "forma": "funcao"
       },
       "lista": {
         "assinatura": "(idioma: str = 'PT') -> str",
+        "forma": "funcao"
+      },
+      "resumo": {
+        "assinatura": "(topico: str, idioma: str = 'PT') -> str",
         "forma": "funcao"
       },
       "secao_do_manual": {

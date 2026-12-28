@@ -33,6 +33,7 @@ ONDE_A_URL_APARECE = {
     "src/guaraci/config.py", "src/guaraci/dados_docs/manual.md", "SECURITY.md", "SUPPORT.md", "CODE_OF_CONDUCT.md",
     "docs/usuario/privacidade.md", "docs/usuario/termos_de_uso.md", "src/guaraci/dados_docs/seguranca.md",
     "src/guaraci/dados_docs/suporte.md", "src/guaraci/dados_docs/privacidade.md", "src/guaraci/dados_docs/termos_de_uso.md",
+    "docs/usuario/en/security.md", "docs/usuario/en/support.md", "src/guaraci/dados_docs/seguranca.en.md", "src/guaraci/dados_docs/suporte.en.md",
 }
 
 

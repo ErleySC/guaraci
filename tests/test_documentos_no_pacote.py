@@ -25,7 +25,9 @@ def test_copias_do_pacote_estao_em_dia_com_as_fontes():
 
 
 def test_topicos_e_fontes_do_gerador_sao_os_mesmos_arquivos():
-    assert {arq for arq, _ in dp.TOPICOS.values()} == set(gdp.FONTES)
+    originais = {arq for arq, _ in dp.TOPICOS.values()}
+    ingles = {arq.replace(".md", ".en.md") for arq in originais - {"manual.md"}}      # o manual so' em portugues
+    assert originais | ingles == set(gdp.FONTES)
 
 
 def test_o_gerador_aponta_defasagem_e_regrava(tmp_path, monkeypatch):

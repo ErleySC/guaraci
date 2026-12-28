@@ -20,7 +20,7 @@ from typing import List, Optional, Tuple
 
 RAIZ = Path(__file__).resolve().parents[1]
 ATUALIZADO = "**Atualizado em:** ver `docs/qualidade/estado_do_projeto.md`"
-RX_CABECALHO = re.compile(r"\*\*P[úu]blico:?\*\*|\*\*P[úu]blico\.\*\*")
+RX_CABECALHO = re.compile(r"\*\*Audience:\*\*|\*\*P[úu]blico:?\*\*|\*\*P[úu]blico\.\*\*")
 
 ENTRADA = ["README.md", "README.pt-BR.md", "MANUAL.md", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md", "CODE_OF_CONDUCT.md", "ACKNOWLEDGMENTS.md", "SUPPORT.md",
            "GOVERNANCE.md"]
