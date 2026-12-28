@@ -27,6 +27,7 @@ from __future__ import annotations
 import csv
 import json
 import math
+import logging
 import os
 import re
 from dataclasses import dataclass, field
@@ -1264,4 +1265,9 @@ def gravar_pre_interpretacao(pasta: str, lang: str = "PT") -> Tuple[str, PreInte
         fh.write(formatar_markdown(pi))
     with open(os.path.join(rel, _NOME_RESUMO_CURTO), "w", encoding="utf-8") as fh:
         fh.write(_formatar_resumo(pi))
+    from guaraci.resumo_legivel import gravar_resumo_legivel
+    try:
+        gravar_resumo_legivel(rel, lang)
+    except (OSError, ValueError) as e:   # complemento: sem ele a interpretacao continua valendo
+        logging.getLogger("guaraci").warning("resumo organizado nao gravado: %s", e)
     return destino, pi

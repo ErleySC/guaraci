@@ -353,6 +353,9 @@ def _texto_pre_interpretacao(pre: Optional[Tuple[str, Any]], lang: str = "PT") -
     en = str(lang).upper() == "EN"
     curto = os.path.join(os.path.dirname(pre[0]), "pre_interpretacao_resumo.md")
     resumo = (f"Summary: {curto}" if en else f"Resumo: {curto}")
+    modelo = os.path.join(os.path.dirname(pre[0]), "resumo_modelo_legivel.md")
+    if os.path.isfile(modelo):
+        resumo += "\n" + (f"Model summary, organised: {modelo}" if en else f"Resumo do modelo, organizado: {modelo}")
     return formatar_terminal(pre[1]) + "\n" + resumo + "\n" + (f"Full interpretation, item by item: {pre[0]}" if en else f"Interpretação completa, item por item: {pre[0]}")
 
 

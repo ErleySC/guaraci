@@ -506,7 +506,7 @@ conteúdo por categoria:
   onde estava). `false` mantém a árvore completa, útil para comparar pastas de execuções diferentes.
 - **`Tabelas/`** — dados tabulares em CSV (identificadores de amostra,
   metadados, teste de Martens, comparação de *pipelines*, benchmarks).
-- **`Relatorios/`** — `resumo_modelo.txt`, `model_card.md`, `ficha_vazamento.md`, `pre_interpretacao_resumo.md` e `pre_interpretacao.md`
+- **`Relatorios/`** — `resumo_modelo.txt`, `model_card.md`, `resumo_modelo_legivel.md` (o mesmo resumo em tabelas; o `.txt` não muda), `ficha_vazamento.md`, `pre_interpretacao_resumo.md` e `pre_interpretacao.md`
   (leitura preliminar que liga os gráficos aos números, §5.4b).
 - **`Modelos/`** — modelo final exportado (`modelo_plsda.joblib`, mais `.portatil.json` e manifesto). O nome
   vem do classificador PLS-DA, que está em todo pacote (na quantificação ele escolhe a espécie); na quantificação o
