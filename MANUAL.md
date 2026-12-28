@@ -1293,6 +1293,7 @@ espalhadas — antes espalhadas em várias partes do código:
 | `agrupamento` | `cfg.grouping_guarantee` — se a validação tem proteção real contra vazamento de réplica. |
 | `confundimento_classe_sessao` | Se alguma classe está confinada a **1 único código de amostra** ("sessão": data, lote ou outra marca; `session_from_mae_id`) enquanto o dataset tem múltiplas sessões — deriva instrumental daquela sessão fica indistinguível de efeito de classe. |
 | `sinal_suspeito` | Espectro zerado ou constante (crítico); ponto muito fora de todos os outros espectros (aviso). Mostra a posição da amostra. |
+| `eixo_fora_de_ordem` | Colunas do eixo fora de ordem (crítico quando o pré-processamento usa Savitzky-Golay). |
 | `duplicatas` | Reaproveita `pipeline.validate_input` — duplicatas exatas/aproximadas (risco de vazamento treino/teste). |
 | `n_insuficiente` | Quantas sessões independentes cada classe tem, frente ao mínimo do gate conformal (`conformal.n_minimum_for_alpha`). |
 | `faixa_validacao_uso` | Faixa de teor **observada** na calibração vs. faixa de trabalho **declarada** no perfil da matriz (`perfil_matriz.outside_working_range`) — extrapolação silenciosa. |

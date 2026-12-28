@@ -14,7 +14,8 @@ from typing import Any, Dict, List, Optional
 
 import numpy as np
 
-__all__ = ["referencia_do_treino", "motivos_fora_da_faixa", "espectros_constantes", "picos_absurdos"]
+__all__ = ["referencia_do_treino", "motivos_fora_da_faixa", "espectros_constantes", "picos_absurdos",
+           "eixo_embaralhado"]
 
 #: folga multiplicativa da inclinacao (contra o espectro medio do treino), para cima e para baixo.
 FOLGA_ESCALA = 2.0
@@ -93,6 +94,19 @@ def espectros_constantes(X: Any) -> np.ndarray:
     if X.ndim != 2 or X.shape[1] < 2:
         return np.array([], dtype=int)
     return np.where(np.isfinite(X).all(axis=1) & (np.ptp(X, axis=1) == 0))[0]
+
+
+def eixo_embaralhado(eixo: Any) -> bool:
+    """True quando o eixo muda de sentido a cada poucos pontos (colunas fora de ordem).
+
+    Blocos concatenados (dois sensores) mudam de sentido uma ou poucas vezes e nao contam."""
+    e = np.asarray(eixo, dtype=float).ravel()
+    if e.size < 8 or not np.all(np.isfinite(e)):
+        return False
+    d = np.sign(np.diff(e))
+    d = d[d != 0]
+    trocas = int((d[1:] != d[:-1]).sum())
+    return trocas >= 6 and e.size / (trocas + 1) < 5
 
 
 def picos_absurdos(X: Any) -> np.ndarray:

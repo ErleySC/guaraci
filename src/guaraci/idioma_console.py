@@ -648,7 +648,8 @@ FRASES_CONSOLE: List[Tuple[str, str]] = [
 #: trechos que aparecem DENTRO de linhas ja' traduzidas (aplicados depois da tabela acima): os nomes das
 #: figuras do plano (`modos_analise._FIG_DESCRICAO`) e dos objetivos.
 _TRECHOS: List[Tuple[str, str]] = [
-    ("precisa de `", "needs `"), ("` so' roda com `", "` only runs with `"),
+    ("precisa de `", "needs `"), ("o nivel N1 (identificar a classe) nao usa o DD-SIMCA",
+                                  "level N1 (identify the class) does not use DD-SIMCA"), ("` so' roda com `", "` only runs with `"),
     ("desligue `", "turn off `"), ("(ou rode com --sem-ajuste-automatico)", "(or run with --sem-ajuste-automatico)"),
     ("so' vale na classificacao; o objetivo agora e' ", "only applies to classification; the goal now is "),
     ("so' vale na quantificacao; o objetivo agora e' ", "only applies to quantification; the goal now is "),

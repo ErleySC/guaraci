@@ -4771,6 +4771,10 @@
       }
     },
     "faixa_bruta": {
+      "eixo_embaralhado": {
+        "assinatura": "(eixo: Any) -> bool",
+        "forma": "funcao"
+      },
       "espectros_constantes": {
         "assinatura": "(X: Any) -> numpy.ndarray",
         "forma": "funcao"

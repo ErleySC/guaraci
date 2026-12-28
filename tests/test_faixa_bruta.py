@@ -3,7 +3,7 @@ import numpy as np
 
 from guaraci.auditoria_delineamento import check_sinal
 from guaraci.faixa_bruta import (espectros_constantes, motivos_fora_da_faixa, picos_absurdos,
-                                 referencia_do_treino)
+                                 referencia_do_treino, eixo_embaralhado)
 
 
 def _espectros(n, semente=0, p=200):
@@ -55,3 +55,11 @@ def test_espectro_morto_e_critico_e_pico_e_aviso():
     pico[5, 50] = 9999.0
     assert list(picos_absurdos(pico)) == [5]
     assert check_sinal(pico).severidade == "aviso"
+
+
+def test_eixo_embaralhado_so_quando_troca_de_sentido_o_tempo_todo():
+    eixo = np.linspace(4000.0, 10000.0, 200)
+    assert not eixo_embaralhado(eixo) and not eixo_embaralhado(eixo[::-1])
+    assert not eixo_embaralhado(np.concatenate([eixo, eixo]))            # dois blocos concatenados
+    assert not eixo_embaralhado(np.arange(5.0))
+    assert eixo_embaralhado(np.random.default_rng(0).permutation(eixo))
