@@ -236,6 +236,8 @@ def _sumario_executivo(resumo_raw: str, default: str = "-") -> Dict[str, Any]:
     preproc = pm["Preprocessing"]
     if preproc != default:
         preproc = _i18n.preprocessamento(preproc)
+        if _T("pt", "en") == "pt":
+            preproc = _acentuar(preproc)
     n_amostras, n_classes = pm["n samples (training)"], pm["n classes"]
     uma_classe = n_classes.strip() == "1"
     out: Dict[str, Any] = {
@@ -386,12 +388,101 @@ _ACENTOS_PT = {
     "Referencias": "Referências", "otimas": "ótimas", "possivel": "possível",
     "configuracao": "configuração", "Quimiometrica": "Quimiométrica", "Quimiometria": "Quimiometria",
 }
+#: demais palavras sem acento que a conferencia dos documentos achou. So' entram formas sem outro
+#: sentido em portugues ("e", "esta", "da", "media" ficam de fora: seriam ambiguas ou nome de classe).
+_PARES_SEM_ACENTO = (
+    "absorbancia:absorbância academicos:acadêmicos aceitacao:aceitação aleatoria:aleatória amostragens:amostragens "
+    "aplicavel:aplicável associacao:associação ate:até ausencia:ausência automaticamente:automaticamente "
+    "avaliacao:avaliação calibracao:calibração camera:câmera cientificos:científicos combinacao:combinação "
+    "comparacoes:comparações concentracao:concentração conclusoes:conclusões confiavel:confiável confusao:confusão "
+    "consideracoes:considerações contribuicao:contribuição convencao:convenção criterio:critério critico:crítico "
+    "curvatura:curvatura decisao:decisão declaracao:declaração deteccao:detecção detectavel:detectável "
+    "diferenca:diferença diluicoes:diluições distribuicao:distribuição dominio:domínio duplicatas:duplicatas "
+    "emissao:emissão entao:então estatisticos:estatísticos estimavel:estimável eticas:éticas evidencia:evidência "
+    "excitacao:excitação explicacao:explicação exploracao:exploração exploratoria:exploratória fisicos:físicos "
+    "graduacao:graduação gravacao:gravação gravacoes:gravações historia:história identificacao:identificação "
+    "iluminacao:iluminação incerteza:incerteza laboratorios:laboratórios licenca:licença logicos:lógicos "
+    "logo:logo majoritario:majoritário maximo:máximo medico:médico medios:médios merito:mérito minimo:mínimo "
+    "minimos:mínimos niveis:níveis nivel:nível numerica:numérica nunca:nunca padrao:padrão padroes:padrões "
+    "parametro:parâmetro parametros:parâmetros parcimonia:parcimônia platos:platôs populacao:população "
+    "portoes:portões possam:possam predicao:predição previsao:previsão previsoes:previsões primario:primário "
+    "primarios:primários propria:própria radiometrica:radiométrica razao:razão referencia:referência "
+    "reflectancia:reflectância regiao:região regressao:regressão rejeicao:rejeição relatorio:relatório "
+    "repeticoes:repetições repositorio:repositório residuo:resíduo residuos:resíduos revalidacao:revalidação "
+    "rotulos:rótulos safras:safras secao:seção segmentacao:segmentação selecao:seleção separacao:separação "
+    "sessao:sessão sessoes:sessões silenciaveis:silenciáveis sistematica:sistemática tambem:também "
+    "tolerancia:tolerância transferencia:transferência unica:única unico:único usuarios:usuários "
+    "variacao:variação variancia:variância varias:várias versao:versão verificavel:verificável "
+    "matriz:matriz especie:espécie especies:espécies espectro:espectro licencas:licenças minima:mínima"
+)
+for _par in _PARES_SEM_ACENTO.split():
+    _sem, _com = _par.split(":")
+    if _sem != _com:
+        _ACENTOS_PT.setdefault(_sem, _com)
+        _ACENTOS_PT.setdefault(_sem.capitalize(), _com.capitalize())
+#: verbos gravados com apostrofo no lugar do acento, e frases em que a palavra solta seria ambigua
+_ACENTOS_PT.update({"na media": "na média", "AGRUPAMENTO: MEDIA": "AGRUPAMENTO: MÉDIA"})
+_APOSTROFOS = {"e'": "é", "E'": "É", "esta'": "está", "Esta'": "Está", "da'": "dá", "ha'": "há", "Ha'": "Há",
+               "so'": "só", "So'": "Só", "ja'": "já", "sera'": "será", "esta'o": "estão"}
 _ACENTOS_RE = re.compile(r"(?<![:/\\\w])(" + "|".join(sorted(_ACENTOS_PT, key=len, reverse=True)) + r")(?!\w)")
+_APOSTROFOS_RE = re.compile(r"(?<![\w'])(" + "|".join(re.escape(k) for k in _APOSTROFOS) + r")(?![\w'])")
 
 
 def _acentuar(texto: str) -> str:
-    """Acentua o texto PT do .tex (fora de rotulos `tab:...`, comandos e chaves)."""
-    return _ACENTOS_RE.sub(lambda m: _ACENTOS_PT[m.group(1)], texto)
+    """Acentua texto PT gerado sem acento (fora de rotulos `tab:...`, comandos, chaves e `codigo`)."""
+    partes = re.split(r"(`[^`\n]*`)", texto)
+    for i in range(0, len(partes), 2):
+        t = _ACENTOS_RE.sub(lambda m: _ACENTOS_PT[m.group(1)], partes[i])
+        partes[i] = _APOSTROFOS_RE.sub(lambda m: _APOSTROFOS[m.group(1)], t)
+    return "".join(partes)
+
+
+def _polir_xlsx(wb: Any) -> Any:
+    """Deixa a planilha legivel: 4 casas (ou notacao cientifica) sem mudar o valor gravado, cabecalho
+    fixo nas tabelas, largura pelo conteudo, quebra em texto longo e uma pagina de largura ao imprimir."""
+    from openpyxl.styles import Alignment
+    from openpyxl.utils import get_column_letter
+    for ws in wb.worksheets:
+        larguras: Dict[int, int] = {}
+        for linha in ws.iter_rows():
+            for c in linha:
+                v = c.value
+                if v is None:
+                    continue
+                if isinstance(v, float) and c.number_format == "General":
+                    c.number_format = "0.00E+00" if v and abs(v) < 0.001 else "0.0000"
+                    n = 11
+                else:
+                    n = len(str(v))
+                if n > 100:
+                    c.alignment = Alignment(wrap_text=True, vertical="top")
+                larguras[c.column] = max(larguras.get(c.column, 0), n)
+        for col, n in larguras.items():
+            dim = ws.column_dimensions[get_column_letter(col)]
+            dim.width = max(dim.width if dim.customWidth else 0, min(n + 2, 100 if ws.max_column == 1 else 45))
+        if ws.max_column > 1 and ws.max_row > 2 and ws.cell(1, 2).value is not None:
+            ws.freeze_panes = "A2"
+        ws.sheet_properties.pageSetUpPr.fitToPage = True
+        ws.page_setup.fitToWidth = 1
+        ws.page_setup.fitToHeight = 0
+        ws.page_setup.orientation = "landscape"
+    return wb
+
+
+def _proporcao(caminho: str) -> float:
+    """Largura / altura da figura (1.5 quando nao da' para ler)."""
+    try:
+        from PIL import Image
+        with Image.open(caminho) as im:
+            return im.width / im.height
+    except (OSError, ValueError, ZeroDivisionError):
+        return 1.5
+
+
+def _caber(caminho: str, max_w: float, max_h: float) -> Tuple[float, float]:
+    """Maior (largura, altura) com a proporcao da figura dentro da caixa."""
+    p = _proporcao(caminho)
+    return (max_w, max_w / p) if max_w / p <= max_h else (max_h * p, max_h)
 
 
 def _legenda_figura(caminho: str) -> str:
@@ -676,6 +767,22 @@ def _legenda_hsi(caminho: str) -> str:
 
 
 def _blocos_hsi(pasta: str, img_base: str = "") -> List[tuple]:
+    """Os blocos do relatorio HSI; em portugues, com os acentos que o hsi_relatorio nao grava."""
+    blocos = _blocos_hsi_bruto(pasta, img_base)
+    if _T("pt", "en") != "pt":
+        return blocos
+
+    def _ac(v: Any) -> Any:
+        if isinstance(v, str):
+            return v if v.lower().endswith((".png", ".jpg", ".svg", ".pdf")) else _acentuar(v)
+        if isinstance(v, (list, tuple)):
+            return type(v)(_ac(x) for x in v)
+        return v
+
+    return [_ac(b) for b in blocos]
+
+
+def _blocos_hsi_bruto(pasta: str, img_base: str = "") -> List[tuple]:
     """Conteudo do relatorio HSI como blocos neutros (relatorio_blocos): resumo do hsi_relatorio.json (ou .txt), tipo de validacao
     (CV por objeto ou holdout), calibracao, eixo de bandas, aviso de n pequeno de objetos avaliados, sens./espec. com IC por classe, ficha anti-vazamento (ramo HSI, no
     idioma do relatorio), figuras e referencias. `img_base` != "" grava os caminhos das figuras relativos a ele."""
@@ -1106,7 +1213,7 @@ def _xlsx_hsi(pasta: str) -> io.BytesIO:
             w3.cell(i, 1, linha).font = Font(name="Courier New", size=9)
     w3.column_dimensions["A"].width = 100
     buf = io.BytesIO()
-    _ps.blindar_xlsx(wb).save(buf)
+    _ps.blindar_xlsx(_polir_xlsx(wb)).save(buf)
     buf.seek(0)
     return buf
 
@@ -1221,7 +1328,7 @@ def _xlsx_pca(pasta: str) -> io.BytesIO:
         for linha_df in df.itertuples(index=False):
             w2.append([v.item() if hasattr(v, "item") else v for v in linha_df])
     buf = io.BytesIO()
-    _ps.blindar_xlsx(wb).save(buf)
+    _ps.blindar_xlsx(_polir_xlsx(wb)).save(buf)
     buf.seek(0)
     return buf
 
@@ -1526,55 +1633,38 @@ def generate_pdf_report(pasta: str, projeto: Dict,
 
     # ── SECTION 2: FIGURES ────────────────────────────────────────────────
     if imgs:
-        # 2 figures per page, stacked vertically
-        fig_w = 175
-        fig_h = 100   # max height per figure
-        cap_h = 6     # caption height
+        # as figuras seguem o texto: pagina nova so' quando a proxima nao cabe; proporcao preservada
+        max_w, max_h, cap_h = 175.0, 100.0, 6.0
+        limite = pdf.h - 20
 
-        for par in range(0, len(imgs), 2):
-            pdf.add_page()
-            if par == 0:
-                pdf.set_font("Helvetica", "B", 14)
-                pdf.set_text_color(30, 80, 140)
-                pdf.cell(0, 9, _T(f"{n_fig}. Figuras", f"{n_fig}. Figures"), new_x="LMARGIN", new_y="NEXT")
-                pdf.set_draw_color(30, 80, 140)
-                pdf.set_line_width(0.5)
-                pdf.line(15, pdf.get_y(), 195, pdf.get_y())
-                pdf.set_line_width(0.2)
-                pdf.ln(3)
+        def _titulo_figuras() -> None:
+            pdf.set_x(15)
+            pdf.set_font("Helvetica", "B", 14)
+            pdf.set_text_color(30, 80, 140)
+            pdf.cell(0, 9, _T(f"{n_fig}. Figuras", f"{n_fig}. Figures"), new_x="LMARGIN", new_y="NEXT")
+            pdf.set_draw_color(30, 80, 140)
+            pdf.set_line_width(0.5)
+            pdf.line(15, pdf.get_y(), 195, pdf.get_y())
+            pdf.set_line_width(0.2)
+            pdf.ln(3)
 
-            # Top figure
-            y_top = pdf.get_y()
-            nome1 = _legenda_figura(imgs[par])
+        for i, img in enumerate(imgs):
+            w, h = _caber(img, max_w, max_h)
+            if pdf.get_y() + (12 if i == 0 else 0) + h + cap_h + 2 > limite:
+                pdf.add_page()
+            if i == 0:
+                _titulo_figuras()
+            y = pdf.get_y()
             try:
-                pdf.image(imgs[par], x=15, y=y_top, w=fig_w, h=fig_h)
+                pdf.image(img, x=15 + (max_w - w) / 2, y=y, w=w, h=h)
             except OSError as _e_img:   # arquivo ausente/corrompido/formato invalido
-                logging.getLogger(__name__).warning(
-                    "PDF: figura nao embutida (%s): %s", imgs[par], _e_img)
-            pdf.set_xy(15, y_top + fig_h + 1)
+                logging.getLogger(__name__).warning("PDF: figura nao embutida (%s): %s", img, _e_img)
+            pdf.set_xy(15, y + h + 1)
             pdf.set_font("Helvetica", "I", 7)
             pdf.set_text_color(80, 80, 80)
-            pdf.cell(fig_w, cap_h,
-                     f"{_T('Fig.', 'Fig.')} {par + 1}: {_a(nome1[:70])}",
+            pdf.cell(max_w, cap_h, f"Fig. {i + 1}: {_a(_legenda_figura(img)[:70])}",
                      align="C", new_x="LMARGIN", new_y="NEXT")
-
-            # Bottom figure (if it exists)
-            if par + 1 < len(imgs):
-                pdf.ln(3)
-                y_bot = pdf.get_y()
-                nome2 = _legenda_figura(imgs[par + 1])
-                try:
-                    pdf.image(imgs[par + 1], x=15, y=y_bot, w=fig_w, h=fig_h)
-                except OSError as _e_img:
-                    logging.getLogger(__name__).warning(
-                        "PDF: figura nao embutida (%s): %s",
-                        imgs[par + 1], _e_img)
-                pdf.set_xy(15, y_bot + fig_h + 1)
-                pdf.set_font("Helvetica", "I", 7)
-                pdf.cell(fig_w, cap_h,
-                         f"Fig. {par + 2}: {_a(nome2[:70])}",
-                         align="C")
-
+            pdf.ln(2)
             pdf.set_text_color(0, 0, 0)
 
     # ── SECTION 3: REFERENCES ────────────────────────────────────────────
@@ -2014,7 +2104,7 @@ def generate_excel_report(pasta: str) -> io.BytesIO:
                                            "Error reading monte_carlo_cv.csv"))
 
     buf = io.BytesIO()
-    _ps.blindar_xlsx(wb).save(buf)
+    _ps.blindar_xlsx(_polir_xlsx(wb)).save(buf)
     buf.seek(0)
     return buf
 
@@ -2916,26 +3006,32 @@ def generate_pptx_report(pasta: str, projeto: Dict,
         return 99
     imgs_sorted = sorted(imgs, key=_prio)[:max_figuras]
 
-    for i in range(0, len(imgs_sorted), 2):
+    # figura larga (varios paineis) vai sozinha no slide; as outras, duas a duas; proporcao preservada
+    grupos: List[List[str]] = []
+    for img_path in imgs_sorted:
+        if _proporcao(img_path) <= 1.6 and grupos and len(grupos[-1]) == 1 and _proporcao(grupos[-1][0]) <= 1.6:
+            grupos[-1].append(img_path)
+        else:
+            grupos.append([img_path])
+    for grupo in grupos:
         slide_f = _slide_novo()
         _fundo(slide_f)
         _barra_topo(slide_f, _T("Resultados — figuras", "Results — Figures"))
         _rodape(slide_f)
-        for j, img_path in enumerate(imgs_sorted[i:i+2]):
-            x = int(Inches(0.3) + j * Inches(6.4))
+        caixa = 12.7 if len(grupo) == 1 else 6.1
+        for j, img_path in enumerate(grupo):
+            x0 = 0.3 + j * 6.4
+            w, h = _caber(img_path, caixa, 5.45)
             try:
                 slide_f.shapes.add_picture(img_path,
-                    Emu(x), Emu(int(Inches(1.15))),
-                    width=Emu(int(Inches(6.1))),
-                    height=Emu(int(Inches(5.6))))
+                    Emu(int(Inches(x0 + (caixa - w) / 2))), Emu(int(Inches(1.15 + (5.45 - h) / 2))),
+                    width=Emu(int(Inches(w))), height=Emu(int(Inches(h))))
             except OSError:   # arquivo ausente/corrompido/formato invalido
                 _txt(slide_f, f"[{_T('Figura', 'Figure')}: {os.path.basename(img_path)}]",
-                     x, int(Inches(2.0)), int(Inches(6.0)), int(Inches(1.0)),
+                     int(Inches(x0)), int(Inches(2.0)), int(Inches(6.0)), int(Inches(1.0)),
                      size=11, color=_MUTED)
-            cap = _legenda_figura(img_path)
-            _txt(slide_f, cap, x, int(H - Inches(0.85)),
-                 int(Inches(6.0)), int(Inches(0.45)),
-                 size=9, color=_MUTED, align=PP_ALIGN.CENTER)
+            _txt(slide_f, _legenda_figura(img_path), int(Inches(x0)), int(H - Inches(0.85)),
+                 int(Inches(caixa)), int(Inches(0.45)), size=9, color=_MUTED, align=PP_ALIGN.CENTER)
 
     # ── SLIDE Benchmark (if CSV exists) ──────────────────────────────────
     bench_csv = os.path.join(pasta_execucao(pasta, NOME_TABELAS), "benchmark_classifiers.csv")

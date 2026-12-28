@@ -39,8 +39,8 @@ def test_checar_resultado_hsi_imprime_a_ficha_do_hsi(tmp_path, capsys):
     cfg.write_text(f"modo_entrada: hsi\nhsi_pasta_dataset: {tmp_path}\npasta_saida: {pasta}\n", encoding="utf-8")
     assert C.main([str(cfg), "--resultado", str(pasta), "--ficha"]) in (0, 1)
     saida = capsys.readouterr().out
-    assert "Ficha anti-vazamento" in saida and "Separacao por objeto fisico" in saida
-    assert "MSC" not in saida.split("Pre-processamento sem parametros")[0]
+    assert "Ficha anti-vazamento" in saida and "Separação por objeto físico" in saida
+    assert "MSC" not in saida.split("Pré-processamento sem parâmetros")[0]
 
 
 def test_checar_resultado_inexistente_nao_e_traceback(tmp_path, capsys):

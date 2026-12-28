@@ -353,7 +353,12 @@ def _texto_pre_interpretacao(pre: Optional[Tuple[str, Any]], lang: str = "PT") -
         return ""
     from guaraci.pre_interpretacao import formatar_terminal
     en = str(lang).upper() == "EN"
-    return formatar_terminal(pre[1]) + "\n" + (f"Preliminary interpretation: {pre[0]}" if en else f"Pré-interpretação: {pre[0]}")
+    curto = os.path.join(os.path.dirname(pre[0]), "pre_interpretacao_resumo.md")
+    resumo = (f"Summary: {curto}" if en else f"Resumo: {curto}")
+    modelo = os.path.join(os.path.dirname(pre[0]), "resumo_modelo_legivel.md")
+    if os.path.isfile(modelo):
+        resumo += "\n" + (f"Model summary, organised: {modelo}" if en else f"Resumo do modelo, organizado: {modelo}")
+    return formatar_terminal(pre[1]) + "\n" + resumo + "\n" + (f"Full interpretation, item by item: {pre[0]}" if en else f"Interpretação completa, item por item: {pre[0]}")
 
 
 def _mostrar_achados(achados: List[Any], lang: str = "PT", titulo: str = "", dados: Any = "-",
@@ -8297,6 +8302,48 @@ def _manual_interativo(cfg: Optional[Config] = None) -> None:
         _pause()
 
 
+def _menu_termos(cfg: Optional[Config] = None) -> None:
+    """Ajuda > T: o que e' cada termo da pre-interpretacao, como ler e o que ele nao diz."""
+    from guaraci.pre_interpretacao_guia import TERMOS
+    cfg = cfg or Config()
+    while True:
+        lang = _lang()
+        i = 1 if lang == "EN" else 0
+        _cabecalho_tela("ajuda", cfg)
+        t = Table(show_header=True, header_style=PM, box=rbox.SIMPLE, padding=(0, 1))
+        t.add_column("N", style=PA, width=4, no_wrap=True)
+        t.add_column("Termo" if i == 0 else "Term", width=34)
+        t.add_column("O que e" if i == 0 else "What it is", style=PM)
+        for n, termo in enumerate(TERMOS, 1):
+            t.add_row(str(n), escape(termo.nome[i]), escape(termo.o_que_e[i]))
+        console.print(Panel(
+            t, title=f"[bold {PA}]{'Termos dos resultados' if i == 0 else 'Result terms'}[/bold {PA}]",
+            subtitle=f"[{PM}]{'Numero = explicacao completa · V volta' if i == 0 else 'Number = full explanation · V goes back'}[/{PM}]",
+            border_style=PA, box=rbox.ROUNDED, padding=(0, 1)))
+        _rodape_tela()
+        _definir_ajuda("ajuda", [
+            ("N", "Numero do termo" if i == 0 else "Term number",
+             "Abre o que e, como ler e o que o termo nao diz." if i == 0 else "Opens what it is, how to read it and what it does not say.")])
+        raw = _input(f"\n  {_t('opcao')}: ").strip()
+        r = _tecla_comum(raw, "ajuda", cfg)
+        if r == "voltar":
+            return
+        if r == "tratada":
+            continue
+        if raw.isdigit() and 1 <= int(raw) <= len(TERMOS):
+            termo = TERMOS[int(raw) - 1]
+            _cabecalho_tela("ajuda", cfg)
+            blocos = (("O que e", "What it is", termo.o_que_e), ("Como ler", "How to read it", termo.como_ler),
+                      ("O que nao diz", "What it does not say", termo.nao_diz))
+            console.print(Panel(
+                "\n\n".join(f"[bold {PA}]{(rp, re_)[i]}[/bold {PA}]\n{escape(par[i])}" for rp, re_, par in blocos),
+                title=f"[bold {PA}]{escape(termo.nome[i])}[/bold {PA}]", border_style=PA, box=rbox.ROUNDED, padding=(0, 1)))
+            _pause()
+        else:
+            console.print(f"  [{PM}]{_t('invalido')}[/{PM}]")
+            _pause()
+
+
 def _categorias_de_ajuda() -> List[Tuple[str, List[str]]]:
     """(tela, campos) na ordem do menu: a ajuda dos campos e' separada pela tela onde se muda cada um."""
     keys = [s["key"] for s in _CONFIG_SPEC] if _CONFIG_SPEC else list(_HELP_DB.keys())
@@ -8355,9 +8402,9 @@ def _menu_help(cfg: Optional[Config] = None) -> None:
             d = _cat.tela(tela)
             t.add_row(str(i), f"{d['nome'][L]} [{d['tecla']}]".replace("[", "\\["), str(len(campos)), escape(d["faz"][L]))
 
-        sub = ("Numero = campos da categoria - digite uma palavra para buscar - 0 = manual - V volta"
+        sub = ("Numero = campos da categoria - digite uma palavra para buscar - 0 = manual - T = termos dos resultados - V volta"
                if not en else
-               "Number = fields of the category - type a word to search - 0 = manual - V goes back")
+               "Number = fields of the category - type a word to search - 0 = manual - T = result terms - V goes back")
         console.print(Panel(t, title=f"[bold {PA}]{_t('t_ajuda')}[/bold {PA}]", subtitle=f"[{PM}]{sub}[/{PM}]",
                             border_style=PA, box=rbox.ROUNDED, padding=(0, 1)))
         console.print(f"  [{PM}]" + escape(
@@ -8370,12 +8417,18 @@ def _menu_help(cfg: Optional[Config] = None) -> None:
              "Lists only the fields of that screen." if en else "Lista so' os campos daquela tela."),
             ("0", "Manual", "Opens the GUARACI manual by topic or section." if en
              else "Abre o manual do GUARACI por topico ou secao."),
+            ("T", "Result terms" if en else "Termos dos resultados",
+             "Explains each term of the preliminary interpretation: what it is, how to read it and what it does not say." if en
+             else "Explica cada termo da pre-interpretacao: o que e, como ler e o que nao diz."),
             ("txt", "Search by word" if en else "Busca por palavra",
              "Lists the fields whose name or description has the word." if en
              else "Lista os campos cujo nome ou descricao tem a palavra.")])
         raw = _input(f"\n  {_t('opcao')}: ").strip()
         if raw == "0":     # antes de _tecla_comum, onde 0 = voltar
             _manual_interativo(cfg)
+            continue
+        if raw.upper() == "T":   # antes da busca por nome, que casaria "t" com o primeiro campo
+            _menu_termos(cfg)
             continue
         r = _tecla_comum(raw, "ajuda", cfg)
         if r == "voltar":
@@ -8919,10 +8972,10 @@ def _rodar_pipeline_perguntas_finais(cfg: Config, lang: str) -> None:
                      f"[/{PR}] {'(s/N)' if lang == 'PT' else '(y/N)'} ").strip().lower()
         if _resp not in ("s", "y", "sim", "yes"):
             console.print(f"  [{PM}]{_t('cancelado')}[/{PM}]"); _pause(); return
-    _rodar_pipeline_execucao(cfg, lang, _dados_pv)
+    _rodar_pipeline_execucao(cfg, lang, _dados_pv, _achados_pv)
 
 
-def _rodar_pipeline_execucao(cfg: Config, lang: str, _dados_pv: Any) -> None:
+def _rodar_pipeline_execucao(cfg: Config, lang: str, _dados_pv: Any, achados_pre: Optional[List[Any]] = None) -> None:
     """Parte do [R] depois das perguntas: prepara, roda com o painel e mostra o resultado."""
     # Mesclar codigos usuario
     try:
@@ -9007,10 +9060,17 @@ def _rodar_pipeline_execucao(cfg: Config, lang: str, _dados_pv: Any) -> None:
 
     def _run():
         try:
+            from guaraci import coleta_avisos
             from guaraci import idioma_console as _ic
-            with contextlib.redirect_stdout(_logger), \
-                 contextlib.redirect_stderr(_logger), _ic.saida_traduzida():
-                _executar(cfg)
+            antes = str(getattr(cfg, "output_folder", "") or "")
+            avisos: List[str] = []
+            try:
+                with contextlib.redirect_stdout(_logger), \
+                     contextlib.redirect_stderr(_logger), _ic.saida_traduzida(), coleta_avisos.coletar() as avisos:
+                    _executar(cfg)
+            finally:   # tambem quando a rodada falha: e' quando os avisos mais fazem falta
+                if str(getattr(cfg, "output_folder", "") or "") != antes:
+                    coleta_avisos.gravar(str(cfg.output_folder), [f"{a.mensagem} {a.fazer}" for a in achados_pre or []] + avisos)
         except KeyboardInterrupt:
             _done["error"] = _t("exec_interrompido")
         except Exception as e:  # noqa: BLE001 -- boundary de topo da thread de
@@ -9696,9 +9756,16 @@ def _comando_run(caminho_config: Optional[str]) -> None:
                               "--sem-preflight: running despite the critical finding(s) above."), file=sys.stderr)
     pq.resetar_falhas_etapa()
     try:
+        from guaraci import coleta_avisos
         from guaraci import idioma_console as _ic
-        with _ic.saida_traduzida():
-            pq.executar(cfg)
+        antes = str(getattr(cfg, "output_folder", "") or "")
+        avisos: List[str] = []
+        try:
+            with _ic.saida_traduzida(), coleta_avisos.coletar() as avisos:
+                pq.executar(cfg)
+        finally:
+            if str(getattr(cfg, "output_folder", "") or "") != antes:
+                coleta_avisos.gravar(str(cfg.output_folder), [f"{a.mensagem} {a.fazer}" for a in achados_pv] + avisos)
         _figuras_pos_execucao(cfg)
     except Exception as e:  # noqa: BLE001 -- `run` e' o caminho nao-interativo/
         # script: precisa devolver uma mensagem legivel + codigo de saida

@@ -506,7 +506,7 @@ conteúdo por categoria:
   onde estava). `false` mantém a árvore completa, útil para comparar pastas de execuções diferentes.
 - **`Tabelas/`** — dados tabulares em CSV (identificadores de amostra,
   metadados, teste de Martens, comparação de *pipelines*, benchmarks).
-- **`Relatorios/`** — `resumo_modelo.txt`, `model_card.md`, `ficha_vazamento.md` e `pre_interpretacao.md`
+- **`Relatorios/`** — `resumo_modelo.txt`, `model_card.md`, `resumo_modelo_legivel.md` (o mesmo resumo em tabelas; o `.txt` não muda), `ficha_vazamento.md`, `pre_interpretacao_resumo.md` e `pre_interpretacao.md`
   (leitura preliminar que liga os gráficos aos números, §5.4b).
 - **`Modelos/`** — modelo final exportado (`modelo_plsda.joblib`, mais `.portatil.json` e manifesto). O nome
   vem do classificador PLS-DA, que está em todo pacote (na quantificação ele escolhe a espécie); na quantificação o
@@ -1343,7 +1343,9 @@ vez de quebrar.
 Ao fim de cada rodada (terminal, `guaraci run` e web), o programa grava `Relatorios/pre_interpretacao.md`: uma leitura
 preliminar que diz, item por item, o que cada gráfico mostra em números e se aquilo está **próximo do indicado** (✓),
 **intermediário** (~, nem bom nem ruim), **fora do indicado** (✗) ou se **não dá para concluir** (?). O terminal mostra
-um resumo dos itens; a tela Validação da web mostra o texto inteiro. Para uma rodada antiga:
+só um resumo, em blocos (conclusão; antes de citar os números; dentro do critério; o que fazer agora) e o caminho do
+arquivo com a interpretação completa; a tela Validação da web mostra o texto inteiro. Junto vai\n`pre_interpretacao_resumo.md`, de uma página (ressalvas, o que passou e o que fazer); critérios, fontes, avisos e\ntermos ficam só no completo. Quando o erro no teste passa do
+dobro do da validação cruzada, um RPD que não vem do teste deixa de sair como ✓ e leva essa ressalva. Para uma rodada antiga:
 `guaraci checar CONFIG --resultado PASTA_DA_RODADA --interpretar`.
 
 **Idioma e explicações.** O texto segue o idioma em uso: o do menu ou de `GUARACI_IDIOMA` no terminal e no `guaraci run`,
@@ -1360,6 +1362,16 @@ sem norma publicada aparece marcado como heurístico.
 **LOQ e erro do modelo.** O LOQ do Guaraci é calculado só com o ruído entre réplicas. Quando o erro no teste (RMSEP; sem
 teste, o RMSECV) não é menor que o próprio LOQ, a pré-interpretação marca **não dá para concluir** e avisa que o LOQ está
 provavelmente baixo demais. É uma conferência de coerência, não a correção do cálculo do LOD/LOQ.
+
+**O que cada item traz.** O que o número **significa**, o que **pode indicar** (explicações possíveis que o programa não
+testou), o que **não permite concluir** e **o que fazer**, seguidos do número, do critério, da fonte e dos gráficos. O
+relatório abre com **o que fazer agora** e termina com os **termos usados**. Os mesmos termos estão no terminal em
+**Ajuda > T (Termos dos resultados)**.
+
+**Avisos da rodada.** Os avisos que o programa emite enquanto roda (tela, resumo e auditoria) ficam guardados em
+`Relatorios/avisos_execucao.json` e aparecem numa seção do relatório, também quando a rodada termina em erro e a pasta
+já existia. Há orientação só para os avisos que a sustentam; os demais saem como foram emitidos. Mensagens que o
+programa ainda não traduz saem no original, marcadas, no relatório em inglês.
 
 | Item | Critério | Fonte |
 |---|---|---|
@@ -2448,6 +2460,7 @@ alteração, não importa em qual arquivo `X` esteja implementado de fato.
 | `pre_interpretacao.py` | Pré-interpretação da rodada (§5.4b): lê o que a rodada gravou e escreve `Relatorios/pre_interpretacao.md`; não calcula métrica nova do modelo (fora do núcleo congelado) |
 | `resultados_io.py` | Escrita dos artefatos de uma corrida: `resumo_modelo.txt`, `model_card.md`, identificadores CSV, notas metodológicas, métricas PLS |
 | `config.py` | *dataclass* `Config`, fonte única de `__version__`/`_NIVEL_NOME` e das constantes de nome de pasta (`NOME_GRAFICOS`/`NOME_TABELAS`/`NOME_RELATORIOS`/`NOME_MODELOS`, seção 3) |
+| `pre_interpretacao.py`, `pre_interpretacao_guia.py`, `coleta_avisos.py` | Pré-interpretação da rodada, seus textos e termos, e o registro dos avisos emitidos |
 | `chemometric_stats.py` | VIP, Selectivity Ratio, teste de incerteza de Martens, Hotelling T², Q-resíduos, variância explicada, figuras de mérito (LOD/LOQ/SEN/SEL), domínio de aplicabilidade |
 | `paleta_cores.py` | Paleta e marcadores de máxima distintividade por classe |
 | `dados_io.py` | *Parsing* JCAMP-DX/ASDF, CSV e modo sintético; metadados do `TITLE`; seleção de amostras Kennard-Stone, Duplex e SPXY (com variantes *group-aware*); despacha a leitura via `io_registry.py` |
