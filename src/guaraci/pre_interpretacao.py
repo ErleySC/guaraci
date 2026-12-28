@@ -601,6 +601,9 @@ def _leituras_quantificacao(resumo: str, csv_merito: List[Dict[str, str]], figs:
     if rpd is not None:
         faixa = _faixa_rpd(rpd, pt)
         nivel = "ruim" if rpd < 2.0 else ("medio" if rpd < 3.0 else "ok")
+        otimista = bool(alerta) and de_onde != _t(pt, "teste", "test")
+        if otimista and nivel == "ok":
+            nivel = "medio"
         detalhe = ("; " + ", ".join(f"{m} {_fmt(v, pt, 1)}" for m, v in especies_rpd)) if especies_rpd else ""
         out.append(Leitura(
             "rpd", "quantificacao", nivel,
@@ -617,6 +620,19 @@ def _leituras_quantificacao(resumo: str, csv_merito: List[Dict[str, str]], figs:
                           + {"ruim": "menos de 2.", "medio": "2 e vai até 3.", "ok": "3."}[nivel],
                       f"The spread of the contents is {_fmt(rpd, pt, 1)} times the model error; this mark is for "
                       + {"ruim": "less than 2.", "medio": "2 up to 3.", "ok": "3 or more."}[nivel])))
+        if otimista:
+            aviso_rpd = _t(pt, "Este RPD não vem do teste, e no teste o erro passou do dobro do da validação cruzada: não o cite como desempenho.",
+                           "This RPD does not come from the test set, and there the error was more than twice the cross-validation one: do not cite it as performance.")
+            if nivel == "medio" and rpd >= 3.0:
+                out[-1].id = "rpd_otimista"   # fora da conversa R² × RPD, que fala de RPD baixo
+                out[-1].nao_permite = _t(pt, "Não dá para dizer que o método serve para controle de processo com base neste RPD.",
+                                         "This RPD does not support saying the method is fit for process control.")
+                out[-1].porque = aviso_rpd
+                out[-1].pode_indicar = _t(pt, "O erro real do modelo pode ser bem maior do que este RPD sugere.",
+                                          "The real error of the model may be much larger than this RPD suggests.")
+                out[-1].fazer = _t(pt, "Informe o RMSEP do teste junto do RPD, ou no lugar dele.", "Report the test RMSEP next to the RPD, or instead of it.")
+            else:
+                out[-1].porque += " " + aviso_rpd
     # 4) LOQ contra a faixa validada e contra o erro observado, por especie
     # O LOQ atual vem so' do ruido entre replicas (10 * delta_x * ||b||): nao ve o erro do modelo. Um LOQ menor que
     # o erro tipico fora da amostra nao se sustenta, e nao pode sair como "proximo do indicado".
@@ -1145,27 +1161,57 @@ def formatar_markdown(pi: PreInterpretacao) -> str:
     return "\n".join(linhas) + "\n"
 
 
-def formatar_terminal(pi: PreInterpretacao, maximo: int = 8) -> str:
-    """Versao curta para o fim da rodada: manchete, o que cada ressalva significa e o que fazer, e onde ler o resto."""
-    pt = pi.lang != "EN"
-    linhas = [_t(pt, "Pré-interpretação:", "Preliminary interpretation:") + f" {pi.manchete}"]
-    for x in [y for y in pi.leituras if y.nivel != "info"][:maximo]:
-        linhas.append(f"  {NIVEIS[x.nivel][0]} {x.titulo}" + (f": {x.numero}" if x.numero else ""))
-        if x.nivel == "ok":
+def _agrupar_iguais(leituras: List[Leitura]) -> List[Tuple[Leitura, str, str]]:
+    """Junta itens que so' diferem na especie (mesma marca e mesmo motivo): (item, titulo, numero)."""
+    grupos: Dict[Tuple[str, str, str], List[Leitura]] = {}
+    for x in leituras:
+        base = re.sub(r"\s*\([^()]*\)$", "", x.titulo)
+        grupos.setdefault((x.nivel, base, x.porque), []).append(x)
+    out = []
+    for (_nivel, base, _porque), itens in grupos.items():
+        if len(itens) == 1:
+            out.append((itens[0], itens[0].titulo, itens[0].numero))
             continue
-        if x.porque and x.porque != x.titulo:
-            linhas.append(f"      {_t(pt, 'por quê', 'why')}: {x.porque}")
-        if x.pode_indicar:
-            linhas.append(f"      {_t(pt, 'pode indicar', 'may indicate')}: {x.pode_indicar}")
-        if x.fazer:
-            linhas.append(f"      {_t(pt, 'faça', 'do')}: {x.fazer}")
-    for c in pi.conversas[:2]:
-        linhas.append(f"  » {c}")
+        nomes = ", ".join(m.group(1) for m in (re.search(r"\(([^()]*)\)$", x.titulo) for x in itens) if m)
+        numeros = dict.fromkeys(x.numero for x in itens)
+        out.append((itens[0], f"{base} ({nomes})", next(iter(numeros)) if len(numeros) == 1 else ""))
+    return out
+
+
+def formatar_terminal(pi: PreInterpretacao, maximo: int = 8) -> str:
+    """Resumo do fim da rodada, em blocos: conclusao, ressalvas, o que passou e o que fazer. O texto
+    completo (o que cada item pode indicar e nao permite concluir) fica no arquivo."""
+    pt = pi.lang != "EN"
+    contagem = _manchete_propria(pi.leituras, pt)[1]
+    conclusao = pi.manchete.replace(f" ({contagem})", "") if contagem else pi.manchete
+    linhas = [_t(pt, "Pré-interpretação (resumo)", "Preliminary interpretation (summary)"), f"  {conclusao}"]
+    julgados = [x for x in pi.leituras if x.nivel != "info"]
+    ressalvas = _agrupar_iguais([x for x in julgados if x.nivel != "ok"])
+    passaram = _agrupar_iguais([x for x in julgados if x.nivel == "ok"])
+    if ressalvas or pi.conversas:
+        linhas += ["", _t(pt, "Antes de citar os números:", "Before citing the numbers:")]
+        for x, titulo, numero in ressalvas:      # nunca cortadas: sao o que muda a leitura
+            linhas.append(f"  {NIVEIS[x.nivel][0]} {titulo}")
+            if len(numero) > 25:   # numero curto ("media", "3 grupos") so' repete o motivo
+                linhas.append(f"      {numero}")
+            if x.porque and x.porque != x.titulo:
+                linhas.append(f"      {x.porque}")
+        linhas += [f"  » {c}" for c in pi.conversas[:2]]
+    if passaram:
+        linhas += ["", _t(pt, "Dentro do critério:", "Within the criterion:")]
+        linhas += [f"  {NIVEIS['ok'][0]} {titulo}" + (f": {numero}" if numero else "") for _x, titulo, numero in passaram[:maximo]]
+        if len(passaram) > maximo:
+            linhas.append(_t(pt, f"  e mais {len(passaram) - maximo} no arquivo", f"  and {len(passaram) - maximo} more in the file"))
+    passos = proximos_passos(pi, 3)
+    if passos:
+        linhas += ["", _t(pt, "O que fazer agora:", "What to do now:")]
+        linhas += [f"  {n}. {p}" for n, p in enumerate(passos, 1)]
+    linhas.append("")
     if pi.avisos:
-        linhas.append(_t(pt, f"  {len(pi.avisos)} aviso(s) da rodada estão guardados no arquivo abaixo, com o que fazer.",
-                         f"  {len(pi.avisos)} warning(s) of this run are saved in the file below, with what to do."))
-    linhas.append(_t(pt, "  Cada termo está explicado em Ajuda > T (Termos dos resultados). O texto completo está no arquivo abaixo.",
-                     "  Each term is explained in Help > T (Result terms). The full text is in the file below."))
+        linhas.append(_t(pt, f"{len(pi.avisos)} aviso(s) da rodada guardados no arquivo abaixo, com o que fazer.",
+                         f"{len(pi.avisos)} warning(s) of this run saved in the file below, with what to do."))
+    linhas.append(_t(pt, "Termos explicados em Ajuda > T (Termos dos resultados).",
+                     "Terms are explained in Help > T (Result terms)."))
     return "\n".join(linhas)
 
 

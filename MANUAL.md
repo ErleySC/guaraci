@@ -1320,7 +1320,9 @@ vez de quebrar.
 Ao fim de cada rodada (terminal, `guaraci run` e web), o programa grava `Relatorios/pre_interpretacao.md`: uma leitura
 preliminar que diz, item por item, o que cada gráfico mostra em números e se aquilo está **próximo do indicado** (✓),
 **intermediário** (~, nem bom nem ruim), **fora do indicado** (✗) ou se **não dá para concluir** (?). O terminal mostra
-um resumo dos itens; a tela Validação da web mostra o texto inteiro. Para uma rodada antiga:
+só um resumo, em blocos (conclusão; antes de citar os números; dentro do critério; o que fazer agora) e o caminho do
+arquivo com a interpretação completa; a tela Validação da web mostra o texto inteiro. Quando o erro no teste passa do
+dobro do da validação cruzada, um RPD que não vem do teste deixa de sair como ✓ e leva essa ressalva. Para uma rodada antiga:
 `guaraci checar CONFIG --resultado PASTA_DA_RODADA --interpretar`.
 
 **Idioma e explicações.** O texto segue o idioma em uso: o do menu ou de `GUARACI_IDIOMA` no terminal e no `guaraci run`,

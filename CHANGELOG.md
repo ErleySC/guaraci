@@ -15,6 +15,8 @@ Nenhum número do modelo muda.
 - O relatório abre com "o que fazer agora" e termina com os termos usados na rodada.
 - Os avisos da rodada ficam guardados (`Relatorios/avisos_execucao.json`) e aparecem no relatório.
 - Nova tela **Ajuda > T (Termos dos resultados)** no terminal.
+- O fim da rodada no terminal mostra um resumo curto em blocos e onde está a interpretação completa.
+- Um RPD que não vem do teste não sai mais como aprovado quando o erro no teste passa do dobro do da validação cruzada.
 
 ## v1.0.1 — 2026-12-26
 

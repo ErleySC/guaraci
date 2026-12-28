@@ -272,7 +272,7 @@ def test_grava_markdown_nos_dois_idiomas(tmp_path):
     _d, en = pi.gravar_pre_interpretacao(pasta, "EN")
     md = pi.formatar_markdown(en)
     assert md.startswith("# Preliminary interpretation") and "Critério" not in md and "Próximo" not in md
-    assert pi.formatar_terminal(en).startswith("Preliminary interpretation:")
+    assert pi.formatar_terminal(en).startswith("Preliminary interpretation (summary)")
 
 
 def test_tela_validacao_da_web_mostra_a_pre_interpretacao(tmp_path):
@@ -444,3 +444,16 @@ def test_tela_de_termos_do_menu_abre_um_termo_e_volta(monkeypatch, lang, titulo)
         g._menu_termos()
     texto = cap.get()
     assert titulo in texto and "holdout" in texto.lower()
+
+
+@pytest.mark.parametrize("lang,titulo,ressalva", [("PT", "Antes de citar os números:", "não o cite como desempenho"),
+                                                  ("EN", "Before citing the numbers:", "do not cite it as performance")])
+def test_resumo_da_tela_nao_aprova_rpd_que_o_teste_desmente(tmp_path, lang, titulo, ressalva):
+    resumo = QUANT.format(rmsecv="0.400", rmsep="0.900", r2="0.97", loq="0.17")
+    res = pi.interpretar_execucao(_rodada(tmp_path, resumo, csv_merito=CSV.format(rpd_cv="10.0")), lang)
+    assert _item(res, "rpd").nivel == "medio"
+    assert not any("R² × RPD" in c for c in res.conversas)      # o RPD e' alto: a ressalva e' outra
+    tela = pi.formatar_terminal(res)
+    antes, depois = tela.split(titulo)[1].split("\n\n", 1)
+    assert "RPD" in antes and ressalva in antes                 # a ressalva fica no bloco das ressalvas
+    assert "may indicate" not in tela and "pode indicar" not in tela   # o texto longo fica no arquivo
