@@ -42,6 +42,7 @@ DESCRICOES: Dict[str, str] = {
     "SUPPORT.md": "Onde tirar dúvida, relatar erro ou falar com o mantenedor, e o prazo de resposta esperado.",
     "GOVERNANCE.md": "Projeto mantido por uma pessoa: quem decide e como alguém vira colaborador.",
     "docs/usuario/en/limitations.md": "Tradução para o inglês de docs/cientifico/limitacoes.md, entregue no pacote.",
+    "docs/usuario/en/manual.md": "Tradução para o inglês do MANUAL.md, entregue no pacote.",
     "docs/usuario/en/privacy.md": "Tradução para o inglês de docs/usuario/privacidade.md, entregue no pacote.",
     "docs/usuario/en/security.md": "Tradução para o inglês de SECURITY.md, entregue no pacote.",
     "docs/usuario/en/support.md": "Tradução para o inglês de SUPPORT.md, entregue no pacote.",

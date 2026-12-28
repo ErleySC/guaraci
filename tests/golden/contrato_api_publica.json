@@ -4674,7 +4674,7 @@
         "forma": "funcao"
       },
       "secao_do_manual": {
-        "assinatura": "(numero: str) -> Union[None, str]",
+        "assinatura": "(numero: str, idioma: str = 'PT') -> Union[None, str]",
         "forma": "funcao"
       }
     },
@@ -7462,6 +7462,16 @@
         "forma": "funcao"
       },
       "virgula_decimal": {
+        "assinatura": "(texto: str) -> str",
+        "forma": "funcao"
+      }
+    },
+    "idioma_mensagens": {
+      "MENSAGENS": {
+        "forma": "constante",
+        "tipo": "list"
+      },
+      "traduzir": {
         "assinatura": "(texto: str) -> str",
         "forma": "funcao"
       }

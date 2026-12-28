@@ -357,6 +357,7 @@ def gravar_efetiva(cfg: Any, pasta: str, pasta_relatorios: str) -> None:
 def _igual(a: Any, b: Any) -> bool:
     if isinstance(b, bool):
         return bool(a) == b
+    a, b = ("" if x is None else x for x in (a, b))   # campo opcional vazio: "" no padrao, None depois de salvar e reler
     return str(a).strip().lower() == str(b).strip().lower()
 
 

@@ -165,6 +165,28 @@ Nenhum número calculado muda.
 - Painel de execução: etapas em português na sessão em português e sem "10/3 planejadas".
 - Manual: a tabela de telas usava as teclas antigas (letras).
 
+### Mensagens em ingles (2026-12-28)
+- Erros, avisos, mensagens de execucao e a ajuda de `monitorar`, `transferir` e `relatorio` que so' existiam em
+  portugues saem em ingles quando a interface esta' em ingles (nos comandos, no painel e no menu). O texto em
+  portugues e o calculo nao mudaram. Telas web ficaram de fora.
+
+### Referencias que faltavam no Sobre (2026-12-28)
+- Sobre 6.3 passa a citar PCA, HCA (Ward), algoritmo genetico, os modelos de comparacao (Random Forest,
+  Gradient Boosting, XGBoost, Ridge, Lasso, Elastic Net), Kubelka-Munk e o dominio de aplicabilidade.
+- Correcao de atribuicao: o limite de Q-residuos e' g.chi2(h) por momentos (Box, 1954; Nomikos e MacGregor,
+  1995). O manual o atribuia a Jackson-Mudholkar, cuja formula e' outra. O calculo nao mudou.
+- As referencias novas foram conferidas por busca web; falta rodar `scripts/verificar_citacoes.py` onde o
+  Crossref for acessivel.
+
+### Textos de telas apontados em uso (2026-12-28)
+- Fim da rodada: a pre-interpretacao diz quantos itens ficaram so no arquivo (antes cortava no oitavo sem avisar);
+  "nenhum problema" das regras do assistente nao aparece mais como aprovacao logo antes das ressalvas; RPD que
+  nao vem do teste deixa de ser marcado como bom quando o erro no teste passa do dobro da validacao cruzada.
+
+- O pre-voo nao avisa mais sobre opcoes `icp_*` que ninguem escolheu: um campo opcional vazio era lido como alterado depois de salvar e carregar a configuracao.
+- Um erro que o proprio programa explica (por exemplo eixo repetido no CSV) nao termina mais em "Erro sem codigo conhecido".
+- O manual completo tem versao em ingles, usada quando a interface esta em ingles (`guaraci manual`).
+
 ### Telas explicam cada campo ao editar (2026-12-28)
 
 Nenhum número calculado muda. Fora da 1.0.1.

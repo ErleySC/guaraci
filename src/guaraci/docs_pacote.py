@@ -56,8 +56,7 @@ _RESUMOS: Dict[str, tuple] = {
         "  9 limitacoes | 10 perguntas frequentes | 11 glossario | 13 como reportar erro",
         "The manual is long; open only the section you need by typing its number:\n"
         "  0 first steps | 2 analysis modes | 4 input data | 5 scientific features\n"
-        "  9 limitations | 10 frequent questions | 11 glossary | 13 how to report a bug\n"
-        "The manual itself is still written in Portuguese; the project page on GitHub is in English."),
+        "  9 limitations | 10 frequent questions | 11 glossary | 13 how to report a bug"),
     "limitacoes": (
         "O essencial antes de confiar num numero:\n"
         "- Replicas nao sao amostras novas: declare a coluna ou o arquivo de grupos.\n"
@@ -106,9 +105,9 @@ def resumo(topico: str, idioma: str = "PT") -> str:
     return _RESUMOS[topico][1 if str(idioma).upper() == "EN" else 0]
 
 
-def secao_do_manual(numero: str) -> Optional[str]:
+def secao_do_manual(numero: str, idioma: str = "PT") -> Optional[str]:
     """Texto da secao `numero` (ex.: "5.8", "9") do manual, do titulo ate o proximo titulo de nivel igual ou maior. None se nao existe."""
-    linhas = ler("manual").splitlines()
+    linhas = (ler("manual", idioma) if str(idioma).upper() == "EN" else ler("manual")).splitlines()
     for i, ln in enumerate(linhas):
         m = _TITULO.match(ln)
         if m and m.group(2) == numero:
@@ -123,7 +122,7 @@ def secao_do_manual(numero: str) -> Optional[str]:
     return None
 
 
-#: descricao curta em ingles (so' o manual nao tem versao em ingles)
+#: descricao curta em ingles de cada documento
 _DESC_EN: Dict[str, str] = {
     "manual": "Full program manual",
     "seguranca": "Security policy and model loading",
@@ -137,7 +136,7 @@ _DESC_EN: Dict[str, str] = {
 def lista(idioma: str = "PT") -> str:
     """Texto de `guaraci manual` sem argumento (`idioma` "EN" para a interface em ingles)."""
     if str(idioma).upper() == "EN":
-        L = ["Documents shipped with the program (use: guaraci manual <topic>). The manual is in Portuguese only.", ""]
+        L = ["Documents shipped with the program (use: guaraci manual <topic>).", ""]
         for nome in TOPICOS:
             L.append(f"  {nome:<11} {_DESC_EN.get(nome, TOPICOS[nome][1])}")
         L += ["", "One section of the manual: guaraci manual 5.8   (section number, as in 'section 5.8')"]

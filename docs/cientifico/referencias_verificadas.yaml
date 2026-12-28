@@ -705,6 +705,71 @@ referencias:
   ano: 2006
   titulo: centering scaling and transformations improving
   conferido: 2026-12-28 por busca web (pagina do editor, USGS ou PMC); Crossref inacessivel neste ambiente, rodar scripts/verificar_citacoes.py
+- doi: 10.1016/0169-7439(87)80084-9
+  autor1: Wold
+  ano: 1987
+  titulo: principal component analysis
+  conferido: 2026-12-28 por busca web (registro do editor ou indice bibliografico); Crossref inacessivel neste ambiente, rodar scripts/verificar_citacoes.py
+- doi: 10.1080/01621459.1963.10500845
+  autor1: Ward
+  ano: 1963
+  titulo: hierarchical grouping to optimize an objective
+  conferido: 2026-12-28 por busca web (registro do editor ou indice bibliografico); Crossref inacessivel neste ambiente, rodar scripts/verificar_citacoes.py
+- doi: 10.1002/1099-128x(200009/12)14:5/6<643::aid-cem621>3.0.co;2-e
+  autor1: Leardi
+  ano: 2000
+  titulo: application of genetic algorithm pls for
+  conferido: 2026-12-28 por busca web (registro do editor ou indice bibliografico); Crossref inacessivel neste ambiente, rodar scripts/verificar_citacoes.py
+- doi: 10.1023/a:1010933404324
+  autor1: Breiman
+  ano: 2001
+  titulo: random forests
+  conferido: 2026-12-28 por busca web (registro do editor ou indice bibliografico); Crossref inacessivel neste ambiente, rodar scripts/verificar_citacoes.py
+- doi: 10.1214/aos/1013203451
+  autor1: Friedman
+  ano: 2001
+  titulo: greedy function approximation
+  conferido: 2026-12-28 por busca web (registro do editor ou indice bibliografico); Crossref inacessivel neste ambiente, rodar scripts/verificar_citacoes.py
+- doi: 10.1145/2939672.2939785
+  autor1: Chen
+  ano: 2016
+  titulo: xgboost scalable tree boosting system
+  conferido: 2026-12-28 por busca web (registro do editor ou indice bibliografico); Crossref inacessivel neste ambiente, rodar scripts/verificar_citacoes.py
+- doi: 10.1080/00401706.1970.10488634
+  autor1: Hoerl
+  ano: 1970
+  titulo: ridge regression biased estimation
+  conferido: 2026-12-28 por busca web (registro do editor ou indice bibliografico); Crossref inacessivel neste ambiente, rodar scripts/verificar_citacoes.py
+- doi: 10.1111/j.2517-6161.1996.tb02080.x
+  autor1: Tibshirani
+  ano: 1996
+  titulo: regression shrinkage and selection via
+  conferido: 2026-12-28 por busca web (registro do editor ou indice bibliografico); Crossref inacessivel neste ambiente, rodar scripts/verificar_citacoes.py
+- doi: 10.1111/j.1467-9868.2005.00503.x
+  autor1: Zou
+  ano: 2005
+  titulo: regularization and variable selection via
+  conferido: 2026-12-28 por busca web (registro do editor ou indice bibliografico); Crossref inacessivel neste ambiente, rodar scripts/verificar_citacoes.py
+- doi: 10.1214/aoms/1177728786
+  autor1: Box
+  ano: 1954
+  titulo: some theorems on quadratic forms
+  conferido: 2026-12-28 por busca web (registro do editor ou indice bibliografico); Crossref inacessivel neste ambiente, rodar scripts/verificar_citacoes.py
+- doi: 10.1080/00401706.1995.10485888
+  autor1: Nomikos
+  ano: 1995
+  titulo: multivariate spc charts for monitoring
+  conferido: 2026-12-28 por busca web (registro do editor ou indice bibliografico); Crossref inacessivel neste ambiente, rodar scripts/verificar_citacoes.py
+- doi: 10.1364/josa.38.000448
+  autor1: Kubelka
+  ano: 1948
+  titulo: new contributions to the optics
+  conferido: 2026-12-28 por busca web (registro do editor ou indice bibliografico); Crossref inacessivel neste ambiente, rodar scripts/verificar_citacoes.py
+- doi: 10.1177/026119290503300508
+  autor1: Jaworska
+  ano: 2005
+  titulo: qsar applicability domain estimation by
+  conferido: 2026-12-28 por busca web (registro do editor ou indice bibliografico); Crossref inacessivel neste ambiente, rodar scripts/verificar_citacoes.py
 conhecidos_incorretos:
 - 10.1016/j.aca.2011.11.026
 - 10.1016/j.foodchem.2022.135181

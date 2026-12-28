@@ -330,7 +330,7 @@ def _assistente_pos_execucao(cfg: Config, dados: Any = None, lang: str = "PT") -
         return destino, achados
     except Exception as e:  # noqa: BLE001 -- complemento; a corrida ja terminou e gravou tudo
         print(f"  [{'WARNING' if en else 'AVISO'}] "
-              + (f"leakage sheet not written: {e}" if en else f"ficha anti-vazamento nao gravada: {e}"))
+              + (f"leakage sheet not written: {_erro_no_idioma(e)}" if en else f"ficha anti-vazamento nao gravada: {e}"))
         return None
 
 
@@ -349,7 +349,7 @@ def _pre_interpretacao_pos_execucao(cfg: Config, lang: str = "PT") -> Optional[T
         return gravar_pre_interpretacao(pasta, "EN" if en else "PT")
     except Exception as e:  # noqa: BLE001 -- complemento; a corrida ja terminou e gravou tudo
         print(f"  [{'WARNING' if en else 'AVISO'}] "
-              + (f"preliminary interpretation not written: {e}" if en else f"pre-interpretacao nao gravada: {e}"))
+              + (f"preliminary interpretation not written: {_erro_no_idioma(e)}" if en else f"pre-interpretacao nao gravada: {e}"))
         return None
 
 
@@ -407,7 +407,7 @@ def _figura_tecnica(nome_funcao: str, *args, **kwargs) -> None:
         from guaraci import figuras_extras
         getattr(figuras_extras, nome_funcao)(*args, **kwargs)   # save() ja' imprime o caminho
     except Exception as e:  # noqa: BLE001 -- figura complementar
-        console.print(f"  [{PR}]figura {nome_funcao}: {escape(str(e))}[/{PR}]")
+        console.print(f"  [{PR}]figura {nome_funcao}: {escape(_erro_no_idioma(e))}[/{PR}]")
 
 
 _save_config = _cio.save_config
@@ -603,6 +603,14 @@ _STATE: Dict[str, Any] = {"lang": "EN", "modo_usuario": "iniciante"}
 
 def _lang() -> str:
     return _STATE["lang"]
+
+def _erro_no_idioma(erro: Any) -> str:
+    """Texto de um erro no idioma da sessao (os que nascem em portugues passam por idioma_mensagens)."""
+    if _lang() != "EN":
+        return str(erro)
+    from guaraci.idioma_mensagens import traduzir
+    return traduzir(str(erro))
+
 
 def _set_lang(l: str) -> None:
     _STATE["lang"] = l
@@ -1064,7 +1072,7 @@ def _confirmar_saida(cfg: Config, foto: Dict[str, str]) -> bool:
             _save_config(cfg, str(_CFG_PATH))
             console.print(f"  [g]✓ {_CFG_PATH}[/g]")
         except OSError as e:
-            console.print(f"  [{PR}]{escape(str(e))}[/{PR}]")
+            console.print(f"  [{PR}]{escape(_erro_no_idioma(e))}[/{PR}]")
             return False
         return True
     return r in ("2", "S")
@@ -1173,7 +1181,7 @@ def _carregar_modelo_cli(cam_modelo: str, is_pt: bool):
     try:
         return _p.load_model(cam_modelo, confiar=True)
     except _p.ModeloNaoAssinadoError as e:
-        console.print(f"  [{PR}]{escape(str(e))}[/{PR}]")
+        console.print(f"  [{PR}]{escape(_erro_no_idioma(e))}[/{PR}]")
         pergunta = ("Voce conferiu a origem deste arquivo e quer assina-lo "
                     "com a chave local? (s/n)" if is_pt else
                     "Did you verify where this file came from and want to "
@@ -1580,7 +1588,7 @@ def _linhas_estado_opcoes(cfg: Config, lang: str) -> List[str]:
         sem = _cx.sem_efeito(cfg, lang)
         ligar = _cx.a_ligar(cfg, lang) if bool(getattr(cfg, "auto_adjust", True)) else []
     except Exception as exc:  # noqa: BLE001 -- a tela de revisao nao cai por falha no estado
-        return [f"  [{PR}]{escape(str(exc))}[/{PR}]"]
+        return [f"  [{PR}]{escape(_erro_no_idioma(exc))}[/{PR}]"]
     out = [f"[{PA}]{'Steps and options in this run:' if en else 'Etapas e opcoes nesta execucao:'}[/{PA}]"]
     ligadas = [e["nome"] for e in estado if e["estado"] == "ligada" and isinstance(e["valor"], bool)]
     alteradas = [f"{e['chave']} = {e['valor']}" for e in estado if e["estado"] == "alterada"]
@@ -1629,7 +1637,7 @@ def _guaraci_revisar_config(cfg: Config) -> None:
                    if a.id not in ("opcoes_sem_efeito", "etapas_ligadas_por_dependencia")]
     except Exception as e:  # noqa: BLE001 -- a tela de revisao nao pode cair por falha do assistente
         achados = []
-        linhas.append(f"  [{PR}]{escape(str(e))}[/{PR}]")
+        linhas.append(f"  [{PR}]{escape(_erro_no_idioma(e))}[/{PR}]")
     estilo = {"critico": (PR, "✖"), "aviso": (PA, "⚑"), "info": (PS, "ℹ")}
     if not achados:
         linhas.append(f"  [{PG}]✓[/{PG}] " + ("No problem found by the assistant rules." if en
@@ -1759,7 +1767,7 @@ def _guaraci_diagnosticar(cfg: Config) -> None:
         # a mensagem, nunca stack trace cru numa ferramenta interativa
         # (mesmo tratamento de _menu_audit).
         console.print(f"  [{PR}]{'Erro ao carregar dados' if is_pt else 'Error loading data'}: "
-                      f"{escape(str(e))}[/{PR}]")
+                      f"{escape(_erro_no_idioma(e))}[/{PR}]")
         _pause(); return
 
     cores = {"ok": PG, "aviso": PA, "critico": PR, "silenciado": PM}
@@ -2368,7 +2376,7 @@ def _assistente_sugerir(cfg: Config) -> None:
             _set_val(cfg, x.campo, str(x.valor).lower() if isinstance(x.valor, bool) else str(x.valor))
             console.print(f"  [g]✓ {escape(x.campo)} = {escape(str(x.valor))}[/g]")
         except ValueError as e:
-            console.print(f"  [{PR}]{escape(str(e))}[/{PR}]")
+            console.print(f"  [{PR}]{escape(_erro_no_idioma(e))}[/{PR}]")
     _pause()
 
 
@@ -4097,7 +4105,7 @@ def _salvar_perfil_combinado(cfg: Config) -> None:
         matriz = load_profile(nome_matriz)
         tecnica = load_profile(nome_tecnica)
     except UnknownProfileError as e:
-        console.print(f"  [{PR}]{escape(str(e))}[/{PR}]"); _pause(); return
+        console.print(f"  [{PR}]{escape(_erro_no_idioma(e))}[/{PR}]"); _pause(); return
 
     nome_novo = _ask(
         f"  [{PA}]{'Nome do perfil combinado (ex.: mel_celular)' if is_pt else 'Combined profile name (e.g. honey_phone)'}: [/{PA}]"
@@ -4110,7 +4118,7 @@ def _salvar_perfil_combinado(cfg: Config) -> None:
     try:
         save_profile(combinado, str(caminho))
     except OSError as e:
-        console.print(f"  [{PR}]{'Erro ao salvar' if is_pt else 'Error saving'}: {escape(str(e))}[/{PR}]")
+        console.print(f"  [{PR}]{'Erro ao salvar' if is_pt else 'Error saving'}: {escape(_erro_no_idioma(e))}[/{PR}]")
         _pause(); return
 
     msg = (f"✓ Perfil combinado salvo em {caminho}\n"
@@ -4178,7 +4186,7 @@ def _menu_grupos_replicas(cfg: Config) -> None:
         except FileExistsError:
             console.print(f"  [{PR}]{escape(destino)}: {'ja existe, nao foi alterado. Use a opcao 1.' if pt else 'already exists, left unchanged. Use option 1.'}[/{PR}]"); _pause(); return
         except (OSError, ValueError) as e:
-            console.print(f"  [{PR}]{escape(str(e))}[/{PR}]"); _pause(); return
+            console.print(f"  [{PR}]{escape(_erro_no_idioma(e))}[/{PR}]"); _pause(); return
         console.print(f"  [{PG}]{total} {'linhas gravadas em' if pt else 'rows written to'} {escape(destino)}[/{PG}]")
         if op == "2":
             console.print(f"  [{PW}]{'Preencha a coluna amostra (mesmo nome para replicas) e depois use a opcao 1.' if pt else 'Fill the sample column (same name for replicates), then use option 1.'}[/{PW}]")
@@ -4438,7 +4446,7 @@ def _menu_estilo_figuras(cfg: Config) -> None:
         try:
             cfg.estilo = _valores_para_estilo(valores)
         except ValueError as e:
-            console.print(f"  [{PR}]{escape(str(e))}[/{PR}]")
+            console.print(f"  [{PR}]{escape(_erro_no_idioma(e))}[/{PR}]")
             _pause()
             continue
         console.print(f"  [{PG}]{'Style applied.' if en else 'Estilo aplicado.'}[/{PG}]")
@@ -4448,7 +4456,7 @@ def _menu_estilo_figuras(cfg: Config) -> None:
                 caminho = _figura_de_teste_estilo(cfg, os.getcwd())
                 console.print(f"  [{PG}]{'Test figure' if en else 'Figura de teste'}: {escape(caminho)}[/{PG}]")
             except Exception as e:  # noqa: BLE001 -- a previa nunca derruba a tela
-                console.print(f"  [{PR}]{escape(str(e))}[/{PR}]")
+                console.print(f"  [{PR}]{escape(_erro_no_idioma(e))}[/{PR}]")
         _pause()
 
 
@@ -4731,7 +4739,7 @@ def _menu_technique(cfg: Config) -> None:
             for _e_rec in _extras.extras_de_recurso_da_tecnica(tk_sel):
                 console.print(f"  [warn]! {escape(_extras.aviso_de_recurso(_e_rec, lang))}[/warn]")
         except ValueError as e:   # _set_val: faixa/preproc/mode invalido p/ a tecnica
-            console.print(f"  [err]{escape(str(e))}[/err]")
+            console.print(f"  [err]{escape(_erro_no_idioma(e))}[/err]")
 
     while True:
         _cabecalho_tela("tecnica", cfg)
@@ -4931,7 +4939,7 @@ def _menu_encoding(cfg: Config) -> None:
                    else f"{n_add} code(s) imported.")
             console.print(f"  [g]✓ {msg}[/g]")
         except (OSError, UnicodeDecodeError, _csv.Error) as e:
-            console.print(f"  [{PR}]{escape(str(e))}[/{PR}]")
+            console.print(f"  [{PR}]{escape(_erro_no_idioma(e))}[/{PR}]")
         _pause()
 
     def _exportar_csv() -> None:
@@ -4951,7 +4959,7 @@ def _menu_encoding(cfg: Config) -> None:
                    else f"Exported to: {destino}")
             console.print(f"  [g]✓ {escape(msg)}[/g]")
         except OSError as e:
-            console.print(f"  [{PR}]{escape(str(e))}[/{PR}]")
+            console.print(f"  [{PR}]{escape(_erro_no_idioma(e))}[/{PR}]")
         _pause()
 
     while True:
@@ -5362,7 +5370,7 @@ def _menu_prediction(cfg: Optional[Config] = None) -> None:
     except Exception as e:  # noqa: BLE001 -- multi-etapa (joblib.load +
         # validacao do pacote + parsing CSV + predicao + escrita); erro
         # exibido ao usuario, tela volta ao menu sem crashar a CLI.
-        console.print(f"  [{PR}]{'Erro' if is_pt else 'Error'}: {escape(str(e))}[/{PR}]")
+        console.print(f"  [{PR}]{'Erro' if is_pt else 'Error'}: {escape(_erro_no_idioma(e))}[/{PR}]")
         _pause(); return
 
     # Resumo
@@ -5711,7 +5719,7 @@ def _menu_hsi_corpo(cfg: Config) -> None:
         # heterogeneos por chave); tipos concretos garantidos na construcao.
         resumo = cast(Dict[str, Any], run_hsi_pipeline(cfg))
     except Exception as e:  # noqa: BLE001 -- reporta erro completo, nunca engole
-        console.print(f"  [{PR}]{'Erro' if is_pt else 'Error'}: {escape(str(e))}[/{PR}]")
+        console.print(f"  [{PR}]{'Erro' if is_pt else 'Error'}: {escape(_erro_no_idioma(e))}[/{PR}]")
         _pause(); return
 
     linhas = [
@@ -5824,7 +5832,7 @@ def _menu_hsi_extras(pasta: str, is_pt: bool, cfg: Any = None) -> None:
                 else:
                     r = rodar_hsi_multiway(dados)
         except Exception as e:  # noqa: BLE001 -- dado externo; mensagem, nunca stack trace
-            console.print(f"  [{PR}]{escape(str(e))}[/{PR}]")
+            console.print(f"  [{PR}]{escape(_erro_no_idioma(e))}[/{PR}]")
             continue
         if escolha == "D":
             console.print(f"  [{PG}]✔[/{PG}] {'Dentro do dominio (objetos de teste)' if is_pt else 'Inside domain (test objects)'}: "
@@ -5901,7 +5909,7 @@ def _menu_plan(cfg: Optional[Config] = None) -> None:
             plano, meta = _plano.plan_from_statistical_target(
                 classes, n_sessoes, cobertura_ddsimca=valor)
     except ValueError as e:
-        console.print(f"  [{PR}]{'Erro' if is_pt else 'Error'}: {escape(str(e))}[/{PR}]")
+        console.print(f"  [{PR}]{'Erro' if is_pt else 'Error'}: {escape(_erro_no_idioma(e))}[/{PR}]")
         _pause(); return
 
     cam_saida = str(v["saida"]).strip() or str(Path.cwd() / "plano_coleta")
@@ -5929,7 +5937,7 @@ def _menu_plan(cfg: Optional[Config] = None) -> None:
             cam_pdf = cam_saida + ".pdf"
             _plano.export_pdf(plano, cam_pdf)
     except OSError as e:
-        console.print(f"  [{PR}]{'Erro ao salvar' if is_pt else 'Error saving'}: {escape(str(e))}[/{PR}]")
+        console.print(f"  [{PR}]{'Erro ao salvar' if is_pt else 'Error saving'}: {escape(_erro_no_idioma(e))}[/{PR}]")
         _pause(); return
 
     resumo_txt = (
@@ -6008,7 +6016,7 @@ def _refinar_plano_com_amostragem_ativa(is_pt: bool) -> None:
         lista = priorizar_amostragem(ensemble)
     except Exception as e:  # noqa: BLE001 -- carregamento de pacote
         # externo, mostrado ao usuario, nunca crasha o menu.
-        console.print(f"  [{PR}]{'Erro' if is_pt else 'Error'}: {escape(str(e))}[/{PR}]")
+        console.print(f"  [{PR}]{'Erro' if is_pt else 'Error'}: {escape(_erro_no_idioma(e))}[/{PR}]")
         return
 
     t_prior = Table(show_header=True, header_style=PM, box=rbox.SIMPLE, padding=(0, 1))
@@ -6100,7 +6108,7 @@ def _menu_selecao_amostras(cfg: Optional[Config] = None) -> None:
     try:
         df = _ler_csv_detectando_separador(caminho_csv)
     except (OSError, ValueError, UnicodeDecodeError) as e:
-        console.print(f"  [{PR}]{'Erro ao ler CSV' if is_pt else 'Error reading CSV'}: {escape(str(e))}[/{PR}]")
+        console.print(f"  [{PR}]{'Erro ao ler CSV' if is_pt else 'Error reading CSV'}: {escape(_erro_no_idioma(e))}[/{PR}]")
         _pause(); return
     console.print(f"  [{PM}]{len(df)} {'linhas' if is_pt else 'rows'}, "
                   f"{df.shape[1]} {'colunas' if is_pt else 'columns'}[/{PM}]")
@@ -6176,7 +6184,7 @@ def _menu_selecao_amostras(cfg: Optional[Config] = None) -> None:
     try:
         _ps.tabela(df_saida).to_csv(cam_saida, index=False)
     except OSError as e:
-        console.print(f"  [{PR}]{'Erro ao salvar' if is_pt else 'Error saving'}: {escape(str(e))}[/{PR}]")
+        console.print(f"  [{PR}]{'Erro ao salvar' if is_pt else 'Error saving'}: {escape(_erro_no_idioma(e))}[/{PR}]")
         _pause(); return
 
     resumo_txt = (
@@ -6214,7 +6222,7 @@ def _tecavan_carregar_dataset(cfg: Config, is_pt: bool, *, manter_constantes: bo
     except Exception as e:  # noqa: BLE001 -- dado externo, mesma disciplina
         # de _menu_audit/_guaraci_diagnosticar.
         console.print(f"  [{PR}]{'Erro ao carregar dados' if is_pt else 'Error loading data'}: "
-                      f"{escape(str(e))}[/{PR}]")
+                      f"{escape(_erro_no_idioma(e))}[/{PR}]")
         _pause(); return None
     return wn, X, rotulos, conc, mae_id, metadados
 
@@ -6254,7 +6262,7 @@ def _menu_tec_asca(cfg: Config, is_pt: bool) -> None:
     try:
         rel = rodar_asca(X, fatores, mae_id=mae_id)
     except ValueError as e:
-        console.print(f"  [{PR}]{escape(str(e))}[/{PR}]"); _pause(); return
+        console.print(f"  [{PR}]{escape(_erro_no_idioma(e))}[/{PR}]"); _pause(); return
 
     console.print()
     console.print(f"  [{PM}]{'Group-aware (mae_id)' if is_pt else 'Group-aware (mae_id)'}: "
@@ -6321,7 +6329,7 @@ def _menu_tec_epo_glsw(cfg: Config, is_pt: bool) -> None:
     try:
         rel = rodar_epo_glsw(X, vals1, vals2, nome1, nome2, metodo=metodo_nome)
     except ValueError as e:
-        console.print(f"  [{PR}]{escape(str(e))}[/{PR}]"); _pause(); return
+        console.print(f"  [{PR}]{escape(_erro_no_idioma(e))}[/{PR}]"); _pause(); return
 
     console.print()
     console.print(f"  [{PG}]✔ {rel.metodo}[/{PG}] ({rel.n_pares_diferenca} "
@@ -6376,7 +6384,7 @@ def _menu_tec_mcr_als(cfg: Config, is_pt: bool) -> None:
                 indice_componente_alvo=indice_alvo if usar_restricao else None,
                 nao_negativo_c=True, nao_negativo_s=True)
     except ValueError as e:
-        console.print(f"  [{PR}]{escape(str(e))}[/{PR}]"); _pause(); return
+        console.print(f"  [{PR}]{escape(_erro_no_idioma(e))}[/{PR}]"); _pause(); return
 
     console.print()
     console.print(f"  [{PG}]✔ MCR-ALS[/{PG}] ({resultado.n_iter} "
@@ -6451,7 +6459,7 @@ def _menu_tec_parafac(cfg: Config, is_pt: bool) -> None:
         console.print(f"  [{PR}]{'PARAFAC precisa do pacote opcional tensorly' if is_pt else 'PARAFAC needs the optional package tensorly'}: "
                       f"pip install '.[multiway]'[/{PR}]"); _pause(); return
     except (ValueError, KeyError) as e:
-        console.print(f"  [{PR}]{escape(str(e))}[/{PR}]"); _pause(); return
+        console.print(f"  [{PR}]{escape(_erro_no_idioma(e))}[/{PR}]"); _pause(); return
     pasta = _tecavan_pasta_saida(cfg, "parafac")
     caminho = os.path.join(pasta, "parafac_fator_amostra.csv")
     np.savetxt(caminho, r.fator_amostra, delimiter=";", fmt="%.6g")
@@ -6532,7 +6540,7 @@ def _menu_tec_cow(cfg: Config, is_pt: bool) -> None:
         with console.status(f"[{PA}]COW...[/{PA}]"):
             r = rodar_cow(X, n_segmentos=int(seg or 30), slack=int(folga or 10))
     except ValueError as e:
-        console.print(f"  [{PR}]{escape(str(e))}[/{PR}]"); _pause(); return
+        console.print(f"  [{PR}]{escape(_erro_no_idioma(e))}[/{PR}]"); _pause(); return
     pasta = _tecavan_pasta_saida(cfg, "cow")
     caminho = os.path.join(pasta, "cromatogramas_alinhados.csv")
     import pandas as _pd
@@ -6573,7 +6581,7 @@ def _menu_tec_portao(cfg: Config, is_pt: bool) -> None:
         with console.status(f"[{PA}]{metodo.upper()}: {'com x sem, 10 particoes' if is_pt else 'with x without, 10 partitions'}...[/{PA}]"):
             v = rodar_portao_correcao(X, rotulos if classif else conc, mae, metodo, classificacao=classif)
     except ValueError as e:
-        console.print(f"  [{PR}]{escape(str(e))}[/{PR}]"); _pause(); return
+        console.print(f"  [{PR}]{escape(_erro_no_idioma(e))}[/{PR}]"); _pause(); return
     console.print(f"  [{PW}]{escape(v.resumo())}[/{PW}]")
     if not v.poder_suficiente:
         console.print(f"  [{PA}]{'Poder insuficiente: o resultado nao permite concluir que a correcao nao ajuda.' if is_pt else 'Insufficient power: the result does not show that the correction does not help.'}[/{PA}]")
@@ -6598,7 +6606,7 @@ def _menu_tec_pooled_local(cfg: Config, is_pt: bool) -> None:
         with console.status(f"[{PA}]{'Comparando por especie (10 particoes)' if is_pt else 'Comparing per species (10 partitions)'}...[/{PA}]"):
             decisoes = rodar_pooled_local(X, conc if conc is not None else np.full(len(rotulos), np.nan), rotulos, mae)
     except ValueError as e:
-        console.print(f"  [{PR}]{escape(str(e))}[/{PR}]"); _pause(); return
+        console.print(f"  [{PR}]{escape(_erro_no_idioma(e))}[/{PR}]"); _pause(); return
     for d in decisoes:
         det = d.veredito.resumo() if d.veredito is not None else (
             f"{'dados insuficientes' if is_pt else 'not enough data'} ({d.n_amostras} < {d.n_minimo})")
@@ -6663,8 +6671,7 @@ def _menu_tec_fusao_multibloco(cfg: Config, is_pt: bool) -> None:
             with console.status(f"[{PA}]{'Carregando' if is_pt else 'Loading'} {nome}...[/{PA}]"):
                 wn_b, X_b, rot_b, conc_b, mae_b, meta_b = pq.load_data(cfg_bloco)
         except Exception as e:  # noqa: BLE001 -- mesma disciplina de _tecavan_carregar_dataset
-            _m = str(e) if is_pt else _re.sub(r"Modo de entrada desconhecido: (.*)\. Modos disponiveis: ",
-                                                 r"Unknown input mode: \1. Available modes: ", str(e))
+            _m = _erro_no_idioma(e)
             console.print(f"  [{PR}]{'Erro ao carregar' if is_pt else 'Error loading'} {nome}: {escape(_m)}[/{PR}]")
             _pause(); return
         blocos[nome] = X_b
@@ -6681,7 +6688,7 @@ def _menu_tec_fusao_multibloco(cfg: Config, is_pt: bool) -> None:
     try:
         resultado, fatias = rodar_fusao_multibloco(blocos, y_bloco)
     except ValueError as e:   # BlockMismatchError e' subclasse de ValueError
-        console.print(f"  [{PR}]{escape(str(e))}[/{PR}]"); _pause(); return
+        console.print(f"  [{PR}]{escape(_erro_no_idioma(e))}[/{PR}]"); _pause(); return
 
     console.print()
     console.print(f"  [{PG}]✔ {'Fusao multibloco' if is_pt else 'Multiblock fusion'} "
@@ -6954,7 +6961,7 @@ def _menu_audit(cfg: Optional[Config] = None) -> None:
         # varias formas (parsing, faixa espectral vazia, etc.) -- reportar
         # a mensagem, nunca stack trace cru numa ferramenta interativa.
         console.print(f"  [{PR}]{'Erro ao carregar dados' if is_pt else 'Error loading data'}: "
-                      f"{escape(str(e))}[/{PR}]")
+                      f"{escape(_erro_no_idioma(e))}[/{PR}]")
         _pause(); return
 
     cores = {"ok": PG, "aviso": PA, "critico": PR, "silenciado": PM}
@@ -7201,7 +7208,7 @@ def _menu_monitorar(cfg: Optional[Config] = None) -> None:
         try:
             cab = _ler_csv_detectando_separador(ref).columns
         except (OSError, ValueError, UnicodeDecodeError) as e:
-            console.print(f"  [{PR}]{'Erro ao ler CSV' if is_pt else 'Error reading CSV'}: {escape(str(e))}[/{PR}]")
+            console.print(f"  [{PR}]{'Erro ao ler CSV' if is_pt else 'Error reading CSV'}: {escape(_erro_no_idioma(e))}[/{PR}]")
             _pause(); return
         lote = next((str(c) for c in cab if str(c).strip().lower() in ("lote", "batch", "sessao", "session")), "")
     saida = os.path.join(os.path.dirname(os.path.abspath(novos)), _nome_pasta("resultados_monitoramento"))
@@ -7257,7 +7264,7 @@ def _opcoes_extras(tela: str, cfg: Config, opcoes: List[Tuple[str, str, str]]) -
         try:
             toks = shlex.split(raw, posix=os.name != "nt")
         except ValueError as e:
-            console.print(f"  [{PR}]{escape(str(e))}[/{PR}]"); _pause(); continue
+            console.print(f"  [{PR}]{escape(_erro_no_idioma(e))}[/{PR}]"); _pause(); continue
         validas = {f.rstrip("=") for f, _p, _e in opcoes}
         ruins = [t for t in toks if t.startswith("--") and t not in validas]
         if ruins:
@@ -7664,7 +7671,7 @@ def _pares_rodar(cfg: Config) -> None:
         linhas = qp.rodar_pares(v["pasta"], v["saida"], cfg, sem_suspeitas=bool(v.get("sem_suspeitas")),
                                 nomes_adulterantes=nomes)
     except (ValueError, OSError) as e:
-        console.print(f"  [{PR}]{escape(str(e))}[/{PR}]")
+        console.print(f"  [{PR}]{escape(_erro_no_idioma(e))}[/{PR}]")
         _pause(); return
     for r in linhas:
         resto = f"erro: {r['erro']}" if r.get("erro") else f"LOD={r.get('lod') or '-'}  RMSECV={r.get('rmsecv') or '-'}  VLs={r.get('n_lv') or '-'}"
@@ -7675,7 +7682,7 @@ def _pares_rodar(cfg: Config) -> None:
             for txt in qp.relatorio_iodo(linhas, v["iodo_especies"], v["iodo_adulterantes"], v["saida"], cfg, nomes):
                 console.print(f"  {escape(txt)}")
         except (ValueError, OSError, KeyError) as e:
-            console.print(f"  [{PR}]{escape(str(e))}[/{PR}]")
+            console.print(f"  [{PR}]{escape(_erro_no_idioma(e))}[/{PR}]")
     _pause()
 
 
@@ -7914,7 +7921,7 @@ def _menu_exemplo(cfg: Config) -> None:
                         return
                     console.print(f"  [g]✓ {'Carregado. Use [R] para rodar.' if L == 0 else 'Loaded. Use [R] to run.'}[/g]")
                 except (RuntimeError, FileNotFoundError, ValueError) as e:
-                    console.print(f"  [{PR}]{escape(str(e))}[/{PR}]")
+                    console.print(f"  [{PR}]{escape(_erro_no_idioma(e))}[/{PR}]")
         _pause()
 
 
@@ -8513,7 +8520,7 @@ def _manual_interativo(cfg: Optional[Config] = None) -> None:
                 continue
             console.print(Text(dp.ler(a, lang), style=PW))
         else:
-            texto = dp.secao_do_manual(a)
+            texto = dp.secao_do_manual(a, lang)
             if texto is None:
                 console.print(f"  [{PM}]{'Not found.' if en else 'Nao encontrado.'}[/{PM}]")
             else:
@@ -9242,7 +9249,7 @@ def _rodar_pipeline_execucao(cfg: Config, lang: str, _dados_pv: Any) -> None:
             # executar()) precisa ser capturada aqui para nao matar a
             # thread silenciosamente -- e' reportada em _done["error"] e
             # exibida ao usuario, nunca perdida.
-            _done["error"] = str(e)
+            _done["error"] = _erro_no_idioma(e)
             _done["exc"] = e      # o painel de falha mostra o codigo GUA-E (assistente_erros)
         finally:
             _done["ok"] = True
@@ -9367,11 +9374,19 @@ def _rodar_pipeline_execucao(cfg: Config, lang: str, _dados_pv: Any) -> None:
         # Assistente depois de rodar: ficha anti-vazamento ao lado do
         # resumo_modelo.txt e os achados de resultado (falha so' avisa).
         _pos = _assistente_pos_execucao(cfg, _dados_pv, lang)
-        if _pos:
-            _mostrar_achados(_pos[1], lang, titulo=("Leitura do resultado (regras do assistente)" if lang == "PT"
-                                                    else "Result check (assistant rules)"))
-            console.print(f"  [{PM}]{'Ficha anti-vazamento' if lang == 'PT' else 'Leakage sheet'}: {escape(_pos[0])}[/{PM}]")
         _pre = _pre_interpretacao_pos_execucao(cfg, lang)
+        if _pos:
+            _titulo = "Leitura do resultado (regras do assistente)" if lang == "PT" else "Result check (assistant rules)"
+            if _pre and not _pos[1]:
+                # sem isto, "nenhum problema" aparecia logo acima de "utilizavel com ressalvas"
+                console.print(f"  [{PA}]{_titulo}[/{PA}]")
+                console.print(f"  [{PW}]" + ("Os alertas automáticos não dispararam. Isso não aprova o resultado: veja a pré-interpretação abaixo."
+                                             if lang == "PT" else
+                                             "No automatic alert was raised. That does not approve the result: see the preliminary interpretation below.")
+                              + f"[/{PW}]")
+            else:
+                _mostrar_achados(_pos[1], lang, titulo=_titulo)
+            console.print(f"  [{PM}]{'Ficha anti-vazamento' if lang == 'PT' else 'Leakage sheet'}: {escape(_pos[0])}[/{PM}]")
         if _pre:
             console.print()
             for _ln in _texto_pre_interpretacao(_pre, lang).splitlines():
@@ -9398,7 +9413,7 @@ def _salvar_yaml(cfg: Config) -> None:
         _lbl = "Salvo" if _lang() == "PT" else "Saved"
         console.print(f"  [g]✓ {_lbl}: {escape(str(path))}[/g]")
     except OSError as e:
-        console.print(f"  [err]{escape(str(e))}[/err]")
+        console.print(f"  [err]{escape(_erro_no_idioma(e))}[/err]")
     _pause()
 
 
@@ -9451,7 +9466,7 @@ def _carregar_yaml(cfg: Config, apagar: bool = False) -> None:
             _lbl = "Carregado" if _lang() == "PT" else "Loaded"
             console.print(f"  [g]✓ {_lbl}: {escape(path.stem)}[/g]")
         except (RuntimeError, FileNotFoundError, ValueError) as e:
-            console.print(f"  [err]{escape(str(e))}[/err]")
+            console.print(f"  [err]{escape(_erro_no_idioma(e))}[/err]")
     else:
         console.print(f"  [{PM}]{_t('cancelado')}[/{PM}]")
     _pause()
@@ -9475,7 +9490,7 @@ def _apagar_perfil(arquivos: List[Path], n: int) -> None:
         alvo.unlink()
         console.print(f"  [g]✓ {'Apagado' if is_pt else 'Deleted'}: {escape(alvo.stem)}[/g]")
     except OSError as e:
-        console.print(f"  [err]{escape(str(e))}[/err]")
+        console.print(f"  [err]{escape(_erro_no_idioma(e))}[/err]")
     _pause()
 
 
@@ -9748,7 +9763,7 @@ def _comando_doctor() -> None:
         destino.write_text("\n".join(linhas), encoding="utf-8")
         console.print(f"  [{PM}]" + t("Relatorio salvo em: ", "Report saved to: ") + f"{escape(str(destino))}[/{PM}]")
     except OSError as e:
-        console.print("  [err]" + t("Nao foi possivel salvar o relatorio: ", "Could not save the report: ") + f"{escape(str(e))}[/err]")
+        console.print("  [err]" + t("Nao foi possivel salvar o relatorio: ", "Could not save the report: ") + f"{escape(_erro_no_idioma(e))}[/err]")
 
 
 def _doctor_instalar(sim: bool = False) -> None:
@@ -10019,7 +10034,7 @@ def _comando_demo() -> None:
         with _ic.saida_traduzida():
             _executar_com_procedencia(cfg)
     except Exception as e:  # noqa: BLE001 -- demo deve reportar erro legivel, nao stack trace cru
-        console.print(f"  [err]✗ {_tt('A demo falhou', 'The demo failed')}: {escape(str(e))}[/err]")
+        console.print(f"  [err]✗ {_tt('A demo falhou', 'The demo failed')}: {escape(_erro_no_idioma(e))}[/err]")
         console.print(f"  [{PM}]{_tt('Rode', 'Run')} 'guaraci doctor' {_tt('para checar o ambiente.', 'to check the environment.')}[/{PM}]")
         raise SystemExit(1) from e
 

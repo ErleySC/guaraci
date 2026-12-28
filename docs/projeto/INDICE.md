@@ -19,6 +19,7 @@ Todo documento versionado aparece uma vez, no destino a que pertence (menos os `
 | documento | o que é |
 |---|---|
 | [`docs/usuario/en/limitations.md`](../usuario/en/limitations.md) | Tradução para o inglês de docs/cientifico/limitacoes.md, entregue no pacote. |
+| [`docs/usuario/en/manual.md`](../usuario/en/manual.md) | Tradução para o inglês do MANUAL.md, entregue no pacote. |
 | [`docs/usuario/en/privacy.md`](../usuario/en/privacy.md) | Tradução para o inglês de docs/usuario/privacidade.md, entregue no pacote. |
 | [`docs/usuario/en/security.md`](../usuario/en/security.md) | Tradução para o inglês de SECURITY.md, entregue no pacote. |
 | [`docs/usuario/en/support.md`](../usuario/en/support.md) | Tradução para o inglês de SUPPORT.md, entregue no pacote. |
@@ -46,6 +47,8 @@ Todo documento versionado aparece uma vez, no destino a que pertence (menos os `
 | [`docs/cientifico/metodo_sopls.md`](../cientifico/metodo_sopls.md) | SO-PLS multibloco (biblioteca): método, conferência contra o multiblock e limites. |
 | [`docs/cientifico/metodos_opcionais.md`](../cientifico/metodos_opcionais.md) | Envoltórios opcionais de pybaselines, ikpls e diPLSlib: o que fazem e como foram conferidos. |
 | [`docs/cientifico/numeros_publicos.yaml`](../cientifico/numeros_publicos.yaml) | Contagens próprias do repositório citadas nos READMEs (sem número de conjunto de dados). |
+| [`docs/cientifico/referencias.md`](../cientifico/referencias.md) | Tabela única de referências (fonte, DOI, data de conferência, onde é citada), gerada do registro. |
+| [`docs/cientifico/referencias.md`](../cientifico/referencias.md) | Tabela única de referências (fonte, DOI, data de conferência, onde é citada), gerada do registro. |
 | [`docs/cientifico/referencias.md`](../cientifico/referencias.md) | Tabela única de referências (fonte, DOI, data de conferência, onde é citada), gerada do registro. |
 | [`docs/cientifico/referencias_verificadas.yaml`](../cientifico/referencias_verificadas.yaml) | Tabela única de referências: fonte, DOI, data de conferência e onde é citada. |
 | [`docs/cientifico/validacao_numerica.md`](../cientifico/validacao_numerica.md) | Conferência dos métodos contra as fórmulas que os definem, com tolerâncias. |

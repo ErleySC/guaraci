@@ -291,7 +291,7 @@ def _cmd_manual(args: Sequence[str]) -> int:
     if alvo in dp.TOPICOS:
         print(dp.ler(alvo, idioma))
         return 0
-    texto = dp.secao_do_manual(alvo)
+    texto = dp.secao_do_manual(alvo, idioma)
     if texto is None:
         print(_pt(f"Erro: {alvo!r} nao e' topico nem secao do manual. Rode `guaraci manual` para ver a lista.",
                   f"Error: {alvo!r} is not a topic or manual section. Run `guaraci manual` to see the list."), file=sys.stderr)
