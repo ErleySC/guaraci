@@ -5,7 +5,7 @@
 <p>
   <img alt="Python" src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Licença: GPLv3" src="https://img.shields.io/badge/Licen%C3%A7a-GPLv3-2F7A48">
-  <img alt="Versão" src="https://img.shields.io/badge/version-1.0.0-C24A00">
+  <img alt="Versão" src="https://img.shields.io/badge/version-1.0.1-C24A00">
   <img alt="Interface" src="https://img.shields.io/badge/UI-Rich%20CLI%20%2B%20Streamlit-2F7A48">
   <img alt="Idiomas" src="https://img.shields.io/badge/idioma-PT%20%C2%B7%20EN-686868">
 </p>
@@ -28,9 +28,10 @@ fluxo guiado livre, sob a GPLv3.
 
 **O que você ganha**
 
-- **Resultado que se sustenta.** Réplicas da mesma amostra física nunca caem nos dois lados de uma
-  partição, na validação cruzada *e* no holdout. Isso é o padrão, não uma opção que você
-  precisa saber ligar.
+- **Resultado que se sustenta.** Quando você declara a amostra física (`coluna_grupo`, um arquivo de grupos ou a
+  convenção de `##TITLE=`), as réplicas ficam do mesmo lado de toda partição, na validação cruzada *e* no holdout. Sem
+  essa declaração o programa não tem como saber: a rodada pelo terminal para, a menos que você passe `--sem-preflight`,
+  e o app web só avisa.
 - **O fluxo inteiro num lugar só.** Planejar a coleta, auditar o delineamento, pré-processar,
   modelar, validar, interpretar, monitorar e escrever o relatório.
 - **Números honestos.** Intervalo de confiança nas métricas principais, predição conformal que se
@@ -40,7 +41,8 @@ fluxo guiado livre, sob a GPLv3.
   um assistente offline, cenários sintéticos para aprender e relatórios em PDF, Word, Excel,
   PowerPoint e LaTeX.
 - **Seus dados continuam seus.** Tudo roda na sua máquina; identificadores de amostra e a
-  procedência do instrumento são retirados antes de qualquer arquivo ser gravado.
+  procedência do instrumento são retirados antes de qualquer arquivo ser gravado. Exceção: arquivo que o leitor recusa é
+  listado pelo nome (`ARQUIVOS_IGNORADOS.txt`, model card, log); confira antes de compartilhar.
 - **Aberto em todos os sentidos.** Código-fonte, formatos de entrada, o modelo portátil em JSON e as
   conferências numéricas estão todos no repositório.
 
@@ -58,8 +60,9 @@ aplicativo web (Streamlit) fala português e inglês.
 | Execução reprodutível (sementes fixas, pasta de saída versionada) | Por sua conta | Possível por script | **Padrão** |
 
 **Quando outra ferramenta é melhor escolha.** Se você usa R, o `mdatools` é a referência madura e
-publicada para PCA, PLS e DD-SIMCA; o DD-SIMCA do GUARACI está só parcialmente verificado
-(`guaraci confianca`). Se você usa Python e só precisa de pré-processamento ou de um estimador, o
+publicada para PCA, PLS e DD-SIMCA; o DD-SIMCA do GUARACI bate com as implementações de referência `ddsimca` e `mdatools` quando usa as
+convenções delas, mas o padrão (Q de calibração leave-one-out) difere de propósito e a sensibilidade por
+grupo segue só parcialmente verificada (`guaraci confianca`). Se você usa Python e só precisa de pré-processamento ou de um estimador, o
 `chemotools` e o scikit-learn são menores e mais consolidados. O GUARACI serve para conduzir o estudo
 inteiro (auditoria do delineamento, validação agrupada, holdout, relatório) sem programar.
 
@@ -78,8 +81,11 @@ inteiro (auditoria do delineamento, validação agrupada, holdout, relatório) s
 **Cenários sintéticos prontos** (`guaraci exemplo <cenário>`): `explorar`, `classificar`, `quantificar`, `multielementar`, `comparar`, `imagem`, `hsi`, `transferir`, `monitorar`, `pares`, `fluorescencia_eem`, `cromatograma_gcms`, `vip`.
 <!-- guaraci:tecnicas:fim -->
 
-Estar nesta lista quer dizer que a técnica tem perfil, cenário sintético e testes; **não** quer dizer que ela foi
-conferida com dado real daquela técnica. Quais foram está em [O que já rodou com dado real](#o-que-já-rodou-com-dado-real).
+Estar nesta lista quer dizer que a técnica tem uma entrada no catálogo de técnicas (`tecnica_analitica: raman` no
+`config.yaml`, ou a tela [2.4]: faixa e unidade do eixo, pré-processamento recomendado, formatos aceitos) e testes.
+Perfis de matriz prontos (`perfil_matriz`, listados por `guaraci perfis`) existem só para 8 configurações de NIR, Vis-NIR
+e imagem; as outras técnicas usam a entrada do catálogo ou o perfil `generico`. Os cenários sintéticos são um por tarefa
+(lista acima), não um por técnica. Nada disso quer dizer que a técnica foi conferida com dado real dela. Quais foram está em [O que já rodou com dado real](#o-que-já-rodou-com-dado-real).
 
 O mapa técnica × tarefa × comando × exemplo sintético × teste é gerado do catálogo em
 [`docs/qualidade/mapa_tecnica_tarefa.md`](docs/qualidade/mapa_tecnica_tarefa.md).
@@ -106,7 +112,7 @@ opção que você precisa saber ligar.
 - **Pré-processamento** (ordem de Rinnan et al. 2009): MSC/SNV → Savitzky-Golay → centragem na média. Presets: `MSC+SG+MC`, `SNV+SG+MC`, `Autoscaling`, `Mean-centering`.
 - **Modelos:** PLS-DA e PLS-LDA (`classificador: auto` usa PLS-LDA abaixo de 100 unidades independentes; `plsda`/`plslda` fixa o método), regressão PLS, PCA, HCA (Ward), DD-SIMCA (uma classe), OPLS-DA.
 - **Bateria de validação:** teste de permutação, interceptos R²Y/Q²Y de Wold, CV-ANOVA, **ICs bootstrap BCa**, T² de Hotelling, resíduos Q, teste F de falta de ajuste e protocolo de robustez relatado como intervalo (nunca aprovado/reprovado).
-- **Interpretação e seleção:** VIP com estabilidade por dobra (`guaraci vip`, que mostra a estabilidade e não reduz variáveis), Razão de Seletividade, iPLS, sPLS-DA; a seleção de variáveis do `guaraci run` fica aninhada na validação e não pode vazar.
+- **Interpretação e seleção:** VIP com estabilidade por dobra (`guaraci vip`, que mostra a estabilidade e não reduz variáveis), Razão de Seletividade, iPLS, sPLS-DA; a seleção de variáveis do `guaraci run` fica aninhada na validação, com a máscara escolhida em cada dobra (exceções: [limitações](docs/cientifico/limitacoes.md), seção 1).
 - **Comparação de grupos sobre a unidade independente** (`guaraci anova`): Tukey–Kramer, Games–Howell, Kruskal–Wallis com Dunn, diagnóstico de premissas, FDR entre variáveis.
 - **Modo cego (padrão):** uma amostra desconhecida é classificada e depois quantificada *a partir da classe prevista* — nunca da verdadeira — com identificação de conjunto aberto calibrada por conformal, que reporta uma garantia de cobertura em vez de um rótulo nu.
 - **Conjuntos de predição conformal** para classificação e regressão; `NÃO VALIDADO` em vez de um conjunto inventado quando o holdout não tem grupos independentes.
@@ -116,7 +122,7 @@ opção que você precisa saber ligar.
 - **Multivias e cromatografia:** PARAFAC para matrizes de excitação-emissão, MCR-ALS, alinhamento de retenção (COW).
 - **Fusão multibloco** (prova de conceito, com guarda contra blocos desalinhados) e **análise de perfil de elementos** (censura, padrão interno, QC).
 - **Imagens e cubos hiperespectrais:** estatísticas de cor por foto e classificação HSI por pixel com agregação por objeto. Ambos declaram qual garantia de agrupamento os dados sustentam.
-- **Leitores de instrumento** (OPUS, SPC, PerkinElmer `.sp`, espectros processados de RMN Bruker, cromatogramas Agilent/Waters, ANDI-MS, arquivos de excitação-emissão) convertem um arquivo de instrumento no mesmo par `(X, Y)` que o pipeline consome. A suíte pública usa só arquivos gerados a partir da especificação do formato; arquivo real de instrumento só foi lido para alguns formatos. Veja [O que já rodou com dado real](#o-que-já-rodou-com-dado-real).
+- **Leitores de instrumento** (OPUS, SPC, PerkinElmer `.sp`, Thermo OMNIC `.spa`, espectros processados de RMN Bruker, cromatogramas Agilent/Waters, ANDI-MS, arquivos de excitação-emissão) convertem um arquivo de instrumento no mesmo par `(X, Y)` que o pipeline consome. A suíte pública usa arquivos gravados pelo próprio projeto (para OPUS e Agilent/Waters a biblioteca de leitura é substituída por um dublê); arquivo real de instrumento só foi lido para alguns formatos. Veja [O que já rodou com dado real](#o-que-já-rodou-com-dado-real).
 - **Exportação portátil de modelo** (JSON, sem pickle) para os presets suportados.
 
 ## Instalação
@@ -170,6 +176,12 @@ python -m guaraci demo
 
 Em outras distribuições, instale o pacote equivalente de `python3-venv`.
 
+No Ubuntu, no Debian e no Linux Mint, um `pip install` fora do ambiente falha com `externally-managed-environment`
+(PEP 668): ative o `.venv` antes, como acima, e nunca use `sudo pip` nem `--break-system-packages`. Para instalar como
+aplicativo, sem ambiente para ativar: `sudo apt install pipx && pipx ensurepath` e depois, dentro da pasta,
+`pipx install ".[all]"`. Nos dois casos, `./iniciar_guaraci.sh` abre o menu (`./iniciar_guaraci.sh web` abre o app no
+navegador) sem ativar nada.
+
 ### Depois de instalar
 
 Em cada nova sessão do terminal, abra a pasta do GUARACI, ative o ambiente de novo (`.venv\Scripts\Activate.ps1` no Windows, `source .venv/bin/activate` no Mac e Linux) e use:
@@ -181,13 +193,13 @@ python -m guaraci        # menu no terminal
 
 ### Avisos
 
-- **Não rode `pip install guaraci`.** Esse nome no PyPI pertence a outro projeto, sem relação com este. Instale sempre de dentro da pasta baixada, como acima.
+- **Não rode `pip install guaraci`.** Esse nome no PyPI pertence a outro projeto, sem relação com este. O GUARACI ainda não está no PyPI; quando estiver, o pacote se chamará `guaraci-lab` (o comando continua `guaraci`, e `import guaraci` não muda). Até lá, instale de dentro da pasta baixada, como acima. Nunca instale os dois no mesmo ambiente: o outro projeto também instala um módulo e um comando chamados `guaraci`, e o que for instalado por último sobrescreve o outro.
 - **Versão do Python:** use a 3.12. O GUARACI exige 3.11 ou mais nova; 3.11 a 3.13 são testados na CI, e o 3.14 no Windows. No 3.14 o programa roda, mas o leitor de pastas `.D` da Agilent/Waters não instala.
 - Deu erro ou travou? Veja o [guia completo de instalação](docs/usuario/instalacao.md) (requisitos, WSL, mensagens de erro comuns). Em terminal de fundo claro, defina `GUARACI_TERMINAL=claro`.
 
 ### Extras opcionais e desenvolvimento
 
-O comando `python -m guaraci doctor --instalar` acima já instala o que falta (navegador, relatórios e os leitores de instrumento disponíveis para o seu Python), depois da sua confirmação. Sem um extra o programa roda, mas o formato correspondente não abre: a tela [2.4] marca o formato com `(extra: pip install ...)`, e `guaraci doctor` e `guaraci checar` listam o que falta. Leitores avulsos: `opus`, `spc`, `rmn`, `hplc`; análises: `multiway` (PARAFAC), `imagem`, `robusto` (PCV do DD-SIMCA). Fica de fora o `benchmark` (`xgboost` e `shap`, grandes): `pip install ".[benchmark]"` (no Mac, antes: `brew install libomp`). `pip install ".[all]"` instala tudo, e no 3.14 termina **sem** o leitor de HPLC/GC, sem avisar.
+O comando `python -m guaraci doctor --instalar` acima já instala o que falta (navegador, relatórios e os leitores de instrumento disponíveis para o seu Python), depois da sua confirmação. Sem um extra o programa roda, mas o formato correspondente não abre: a tela [2.4] marca o formato com `(extra: pip install ...)`, e `guaraci doctor` e `guaraci checar` listam o que falta. Leitores avulsos: `opus`, `spc`, `rmn`, `hplc`; análises: `multiway` (PARAFAC), `imagem`, `robusto` (PCV do DD-SIMCA). Fica de fora o `benchmark` (`xgboost` e `shap`, grandes): `pip install ".[benchmark]"` (no Mac, antes: `brew install libomp`). `pip install ".[all]"` instala tudo menos o `benchmark`, e no 3.14 termina **sem** o leitor de HPLC/GC, sem avisar.
 
 Para desenvolver (a partir de um clone): `pip install -e ".[all]"`. O código mora no pacote `guaraci` em `src/`.
 
@@ -267,10 +279,16 @@ dado sintético e os leitores seguem a especificação do formato; trate-os como
 que você conhece.
 
 **Leitores conferidos com arquivos reais públicos** (só a leitura, sem comparar com o software do fabricante):
-JCAMP-DX (suíte oficial de teste e espectros de referência públicos), `.mat` do MATLAB (126 arquivos, v4 a v7.3), OPUS (4 arquivos),
-ANDI-MS (8), Agilent/Waters (12 pastas), uma pasta `.D` de GC-FID da Agilent. SPC, `.sp` da PerkinElmer, RMN Bruker,
-EEM Horiba e uma pasta de HPLC foram lidos com arquivos reais de instrumento só na máquina do mantenedor (arquivos não
-públicos; desfecho em [`docs/qualidade/rodada_local_formatos_reais.json`](docs/qualidade/rodada_local_formatos_reais.json)).
+JCAMP-DX (142 arquivos públicos: 111 lidos, 31 recusados com motivo;
+[registro](docs/qualidade/leitores_publicos_jcamp.json)), `.mat` do MATLAB (126 arquivos, v4 a v7.3; formas conferidas, valores não), OPUS (4 arquivos),
+`.spa` do Thermo OMNIC (85 arquivos de FT-IR, intensidades idênticas às de um leitor independente; um interferograma
+recusado), ANDI-MS (9 arquivos, iguais ao conteúdo netCDF lido diretamente), Agilent/Waters (12 pastas; a comparação é com o `rainbow`, o mesmo
+decodificador que o GUARACI usa, então não é independente), uma pasta `.D` de GC-FID da Agilent. SPC (65 arquivos contra o
+SpectroChemPy: 19 iguais, 30 que o SpectroChemPy não abriu, 6 recusados, 10 diferentes), `.sp` da PerkinElmer (2, iguais ao
+`specio`) e RMN Bruker (3, iguais ao `nmrglue`) não têm registro no repositório. **EEM Horiba não tem conferência independente.**
+O leitor ENVI de HSI foi comparado com a biblioteca `spectral` em cubos gerados, não de instrumento. SPC, `.sp`, RMN, EEM e uma
+pasta de HPLC também foram lidos em 2026-11-20 na máquina do mantenedor (os leitores mudaram depois; arquivos não
+públicos, desfecho em [`docs/qualidade/rodada_local_formatos_reais.json`](docs/qualidade/rodada_local_formatos_reais.json)).
 CSV, Excel, `.mat` e JCAMP também receberam arquivos malformados (vírgula decimal, separador `;`/TAB, latin-1, UTF-16,
 linhas em branco, colunas vazias, NaN/Inf, `.dx` truncado e vazio): cada um é lido, ou recusado com mensagem que diz
 onde está o problema. Arquivo pulado numa pasta de dados fica listado em `ARQUIVOS_IGNORADOS.txt` e no model card.
@@ -296,7 +314,7 @@ A lista completa, com a evidência de cada ponto, está em [`docs/cientifico/lim
 - ***n* pequeno:** as métricas principais vêm com intervalo de confiança, e a predição conformal se recusa a produzir um conjunto quando o n é insuficiente.
 - **O modo imagem sem garantia de agrupamento é protótipo** e o relatório carimba isso.
 - **HSI** funciona com cubos seus, offline, e ainda é protótipo: trate o desempenho na sua técnica como não testado até você testar.
-- **macOS e Docker só são conferidos pela CI.** A suíte completa passa no macOS (Python 3.11 e 3.13), e a CI constrói a imagem Docker e confere que o app web sobe em modo servidor sem root. Nenhum dos dois foi verificado em uso real, e análises dentro do contêiner não são testadas.
+- **macOS e Docker só são conferidos pela CI.** A CI roda a suíte no macOS (Python 3.11 e 3.13) só em push para o `master`, não em pull request, e a CI constrói a imagem Docker e confere que o app web sobe em modo servidor sem root. Nenhum dos dois foi verificado em uso real, e análises dentro do contêiner não são testadas.
 - **O assistente** responde a partir do catálogo embutido (busca offline); ele não gera respostas livres.
 - **Idioma da interface:** o terminal e o aplicativo web rodam em português ou inglês; alguns nomes de pasta e de coluna (`dados`, `classe`) ficam em português porque são o que você digita.
 
@@ -315,13 +333,13 @@ Metadados legíveis por máquina em [`CITATION.cff`](CITATION.cff). Não há DOI
 **APA**
 
 > Costa, Erley Silva da. (2026). *GUARACI: Plataforma quimiométrica com validação anti-vazamento por padrão*
-> (v1.0.0) [Software].
+> (v1.0.1) [Software].
 > https://github.com/ErleySC/guaraci
 
 **ABNT (NBR 6023:2018)**
 
 > COSTA, Erley Silva da. **GUARACI: Plataforma quimiométrica com validação anti-vazamento por padrão**.
-> Versão 1.0.0. 2026. Disponível em:
+> Versão 1.0.1. 2026. Disponível em:
 > <https://github.com/ErleySC/guaraci>.
 
 **BibTeX**
@@ -330,7 +348,7 @@ Metadados legíveis por máquina em [`CITATION.cff`](CITATION.cff). Não há DOI
 @software{guaraci_2026,
   author      = {Costa, Erley Silva da},
   title       = {{GUARACI: Plataforma quimiométrica com validação anti-vazamento por padrão}},
-  version     = {1.0.0},
+  version     = {1.0.1},
   year        = {2026},
   url         = {https://github.com/ErleySC/guaraci},
   license     = {GPL-3.0-or-later}

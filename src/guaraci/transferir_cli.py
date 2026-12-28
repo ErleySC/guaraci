@@ -10,6 +10,8 @@ escravo a converter para o espaco do mestre (para usar com o modelo do mestre). 
 """
 from __future__ import annotations
 
+from guaraci import planilha_segura as _ps
+
 import argparse
 import os
 
@@ -90,6 +92,22 @@ def erro_loo(metodo: str, Xm, Xs, janela: int, alpha: float) -> Tuple[float, flo
     return float(np.sqrt(np.mean(antes))), float(np.sqrt(np.mean(depois)))
 
 
+def _aviso_alcance(metodo: str, n: int, p: int, lang: str) -> str:
+    """O que a diferenca escravo x mestre NAO diz. O DS com menos amostras que variaveis merece alerta proprio:
+    num conjunto publico de comprimidos ele diminuiu essa diferenca e triplicou o erro de predicao."""
+    en = lang == "en"
+    txt = ("ATTENTION: this difference measures how alike the spectra are, NOT the prediction error."
+           if en else "ATENCAO: essa diferenca mede o quanto os espectros se parecem, NAO o erro de predicao.")
+    if metodo == "ds" and n <= p:
+        txt += (f" DS with {n} transfer samples and {p} variables only reconstructs what those samples contain and "
+                "may make the prediction WORSE even when the difference drops. Also run --metodo pds and compare both "
+                "against reference values." if en else
+                f" O DS com {n} amostras de transferencia e {p} variaveis so' reconstroi o que essas amostras contem e "
+                "pode PIORAR a predicao mesmo com a diferenca menor. Rode tambem --metodo pds e compare os dois contra "
+                "valores de referencia.")
+    return txt
+
+
 def executar(argv: Optional[Sequence[str]] = None) -> int:
     """Roda `guaraci transferir`. Devolve 0 (ok) ou 2 (uso)."""
     import pandas as pd
@@ -128,13 +146,14 @@ def executar(argv: Optional[Sequence[str]] = None) -> int:
     meta = [c for c in df_n.columns if c not in col_n]
     out = pd.concat([df_n[meta].reset_index(drop=True), pd.DataFrame(convertidos, columns=col_m)], axis=1)
     destino = os.path.join(args.saida, "novos_no_espaco_do_mestre.csv")
-    out.to_csv(destino, index=False)
+    _ps.tabela(out).to_csv(destino, index=False)
     resumo = (f"Transferencia {args.metodo.upper()}"
               + (f" (janela {args.janela})" if args.metodo == "pds" else "")
               + f", {Xm.shape[0]} amostras de transferencia, alpha {alpha_usado:.4g}"
               + (" (escolhido por validacao)" if args.alpha is None else "") + "\n"
               f"Diferenca escravo x mestre (RMS, deixando cada amostra de fora): {rms_antes:.4g} sem correcao, "
               f"{rms_depois:.4g} com correcao\n"
+              f"{_aviso_alcance(args.metodo, Xm.shape[0], Xm.shape[1], _LANG['v'])}\n"
               f"{Xn.shape[0]} espectro(s) convertido(s): {destino}\n"
               "Use o CSV convertido com o modelo calibrado no mestre e confira o erro em amostras de referencia.")
     with open(os.path.join(args.saida, "transferencia_resumo.txt"), "w", encoding="utf-8") as fh:

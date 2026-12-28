@@ -101,6 +101,6 @@ Cada cenário gera dados sintéticos por código próprio e a configuração pro
 | `guaraci ajuda [TOPICO]` | Explica uma opcao, tecnica, grafico, tela ou termo no mesmo gabarito (sem argumento, mostra o mapa de grupos). |
 | `guaraci buscar TERMO` | Procura uma palavra em todo o catalogo (opcoes, tecnicas, graficos, termos, comandos). |
 | `guaraci manual [TOPICO|SECAO]` | Mostra o manual e os documentos que acompanham o programa (sem argumento, lista os topicos; com numero, a secao). |
-| `guaraci checar CONFIG [--dados] [--resultado PASTA] [--ficha]` | Pre-voo do assistente sem as telas: regras de configuracao e, com --dados, de dados; --resultado le uma execucao. Sai 1 com achado critico. |
+| `guaraci checar CONFIG [--dados] [--resultado PASTA] [--ficha] [--interpretar]` | Pre-voo sem as telas: regras de configuracao e, com --dados, de dados; --resultado le uma rodada e --interpretar grava a pre-interpretacao. Sai 1 se critico. |
 | `guaraci confianca [METODO]` | Mostra selo, evidencia, limites e como reproduzir um metodo ou opcao. |
 | `guaraci doctor [--instalar [--sim]]` | Diagnostica o ambiente: dependencias, RAM e CPU. Com --instalar, instala o que falta (pede confirmacao; --sim nao pergunta). |

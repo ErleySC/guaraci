@@ -42,6 +42,7 @@ __all__ = [
     "exploratory_figures_enabled",
     "figure_plan",
     "describe_plan",
+    "graficos_do_objetivo",
 ]
 
 # ---- Objetivos cientificos -------------------------------------------------
@@ -271,3 +272,14 @@ def figure_plan(cfg: "Config") -> List[str]:
 def describe_plan(cfg: "Config") -> List[str]:
     """Descricoes legiveis das figuras pertinentes (para exibir ao usuario)."""
     return [_FIG_DESCRICAO.get(k, k) for k in figure_plan(cfg)]
+
+
+def graficos_do_objetivo(objetivo: str) -> List[str]:
+    """Ids de grafico que uma corrida do `objetivo` pode gravar, na ordem do motor (para a escolha na tela).
+
+    So' os do pipeline (`_FIG_OBJETIVOS`): os de outros comandos (monitorar) ficam de fora. Os de etapas
+    opt-in (benchmark, OPLS-DA...) entram: na lista, saem quando a etapa e' ligada, como em `selecionado`."""
+    obj = (objetivo or "").strip().lower()
+    if obj not in _OBJETIVOS_VALIDOS:
+        obj = CLASSIFICACAO
+    return [k for k, objs in _FIG_OBJETIVOS.items() if obj in objs]

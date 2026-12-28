@@ -30,7 +30,7 @@ __all__ = [
 ]
 
 # Mascara Laplaciana de Immerkaer (1996), "Fast Noise Variance Estimation",
-# CVGIP: Graphical Models and Image Processing 64(2):300-302 -- estimativa
+# Computer Vision and Image Understanding 64(2):300-302 -- estimativa
 # de sigma de ruido de UMA UNICA imagem (sem referencia/replica), robusta a
 # textura de baixa frequencia da cena.
 _LAPLACIANO_IMMERKAER = np.array([[1.0, -2.0, 1.0],

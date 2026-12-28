@@ -4,6 +4,7 @@ pipeline com progresso ao vivo. Extraído de app_quimiometria.py (item 18).
 from __future__ import annotations
 
 import contextlib
+import os
 import logging
 import sys
 import threading
@@ -34,6 +35,38 @@ def _ram_mb() -> Optional[float]:
         return None
 
 
+def _escolher_graficos(pq, T: Callable[[str], str], specs: Dict, cfg_base, objetivo: Optional[str],
+                       nivel: Optional[str]) -> str:
+    """`graficos` como escolha: essenciais do objetivo, todos, ou so' os marcados. Devolve o texto do config.yaml
+    ("padrao", "todos" ou "pca_scores, loadings"), o mesmo que a CLI e o arquivo aceitam."""
+    from guaraci import catalogo as _cat
+    from guaraci import modos_analise as _ma
+    from guaraci.catalogo_tecnicas import GRAFICOS
+    from guaraci.config import Config
+    _L = 1 if st.session_state.get("lang") == "EN" else 0
+    atual = str(pq.attr_para_yaml(specs["graficos"], cfg_base) or "padrao").strip().lower()
+    obj = str(objetivo or "auto").strip().lower()
+    if obj not in ("exploratorio", "classificacao", "quantificacao"):
+        obj = _ma.resolve_objective(Config(level=str(nivel or "N1")))
+    ids = _ma.graficos_do_objetivo(obj)
+    modos = ["padrao", "todos", "lista"]
+    rot = {"padrao": T("Essentials of the objective"), "todos": T("All that apply"), "lista": T("Only the ones I tick")}
+    # Nome e ajuda ("?") vem do catalogo, como nos demais campos da tela.
+    modo = st.radio(_cat.opcao("graficos")["nome"][_L], modos,
+                    index=modos.index(atual if atual in ("padrao", "todos") else "lista"),
+                    format_func=lambda m: rot[m], horizontal=True, key="w_graficos_modo",
+                    help=_cat.ajuda_texto("graficos", "EN" if _L else "PT"))
+    if modo != "lista":
+        return modo
+    marcados = [c.strip() for c in atual.split(",") if c.strip() in ids] if atual not in ("padrao", "todos") else []
+    if not marcados:
+        marcados = [k for k in ids if obj in (GRAFICOS.get(k) or {}).get("padrao", ())]
+    escolha = st.multiselect(T("Plots"), ids, default=marcados, key="w_graficos_lista",
+                             format_func=lambda k: (GRAFICOS[k]["mostra"][_L] if k in GRAFICOS else k))
+    st.caption(T("Plots of steps you switch on (benchmark, OPLS-DA, SHAP...) are written anyway."))
+    return ", ".join(escolha) if escolha else "padrao"
+
+
 def _paleta_escolhida() -> str:
     """Paleta ativa do usuario, vinda do MESMO arquivo de preferencias que a
     CLI grava (`~/.guaraci/visual_config.json`) — sem estado de cor paralelo
@@ -41,11 +74,23 @@ def _paleta_escolhida() -> str:
     return str(load_visual_config().get("paleta", "qualitativo"))
 
 
-def _rodar_worker(pq, cfg, logger: _LogThreadSafe, estado: Dict):
+#: Uma analise por vez no processo inteiro: o pipeline usa estado global (stdout redirecionado, matplotlib, paleta),
+#: e duas abas ou duas pessoas rodando juntas misturavam log, cor e figuras. O modulo e' compartilhado entre sessoes.
+_EXECUCAO = threading.Lock()
+
+
+def _rodar_worker(pq, cfg, logger: _LogThreadSafe, estado: Dict, lang: str = "EN"):
     try:
         with contextlib.redirect_stdout(logger), \
              contextlib.redirect_stderr(logger):
             pq.executar(cfg)
+            try:   # leitura preliminar ao lado do resumo (a tela Validacao mostra); falha so' nao grava
+                from guaraci.pre_interpretacao import gravar_pre_interpretacao
+                _pasta = str(getattr(cfg, "output_folder", "") or "")
+                if _pasta and os.path.isdir(_pasta):
+                    gravar_pre_interpretacao(_pasta, lang)
+            except Exception:  # noqa: BLE001 -- complemento
+                pass
         estado["pasta"] = getattr(cfg, "output_folder", None)
         estado["erro"] = None
     except Exception:  # noqa: BLE001 -- boundary de topo da thread de
@@ -57,6 +102,27 @@ def _rodar_worker(pq, cfg, logger: _LogThreadSafe, estado: Dict):
         estado["erro"] = traceback.format_exc()
     finally:
         estado["fim"] = True
+
+
+def _iniciar_com_trava(preparar: Callable[[], None], args: tuple) -> Optional[threading.Thread]:
+    """Inicia o worker se nenhuma outra analise roda no processo; None se ja' ha' uma. A trava sai quando ele acaba."""
+    if not _EXECUCAO.acquire(blocking=False):
+        return None
+
+    def alvo() -> None:
+        try:
+            _rodar_worker(*args)
+        finally:
+            _EXECUCAO.release()
+
+    try:
+        preparar()                      # paleta e outros ajustes globais, ja' sob a trava
+        worker = threading.Thread(target=alvo, daemon=True)
+        worker.start()
+    except BaseException:
+        _EXECUCAO.release()
+        raise
+    return worker
 
 
 def render(pq, cfg_base, specs: Dict, valores: Dict, T: Callable[[str], str],
@@ -179,6 +245,7 @@ def render(pq, cfg_base, specs: Dict, valores: Dict, T: Callable[[str], str],
                 valores[k] = widget_para_campo(s, pq.attr_para_yaml(s, cfg_base))
 
     with st.expander(T("🖼️ Figures"), expanded=False):
+        valores["graficos"] = _escolher_graficos(pq, T, specs, cfg_base, valores.get("objetivo"), valores.get("nivel"))
         cols_f = st.columns(2)
         for i, k in enumerate(_MODELO_KEYS_FIGURAS):
             s = specs[k]
@@ -196,7 +263,7 @@ def render(pq, cfg_base, specs: Dict, valores: Dict, T: Callable[[str], str],
     from guaraci.app_tabs.dados import _DADOS_KEYS
     from guaraci.app_tabs.preprocessamento import _PREPROC_KEYS
     _explicitas = (_DADOS_KEYS + _PREPROC_KEYS + _MODELO_KEYS_ANALISE + _MODELO_KEYS_VALID
-                   + _MODELO_KEYS_EXTRAS + _MODELO_KEYS_FIGURAS)
+                   + _MODELO_KEYS_EXTRAS + _MODELO_KEYS_FIGURAS + ["graficos"])
     _restantes = _cat.campos_restantes_web(_explicitas, specs)
     if _restantes:
         _L = 1 if st.session_state.get("lang") == "EN" else 0
@@ -288,21 +355,26 @@ def render(pq, cfg_base, specs: Dict, valores: Dict, T: Callable[[str], str],
         # Paleta escolhida vale a partir daqui: aplicada ANTES de executar()
         # (mesmo ponto e mesma funcao que a CLI usa em `_rodar_pipeline`), o
         # que faz as figuras desta execucao sairem com a cor escolhida.
-        apply_palette(_paleta_escolhida())
-
         logger = _LogThreadSafe(tee=sys.__stdout__)
         estado: Dict = {"fim": False, "erro": None, "pasta": None}
-        worker = threading.Thread(
-            target=_rodar_worker, args=(pq, cfg_run, logger, estado), daemon=True)
-        st.session_state["_worker_ativo"] = worker
-
         t0 = time.monotonic()
         eta_best: Optional[float] = None
-        worker.start()
+        worker = _iniciar_com_trava(
+            lambda: apply_palette(_paleta_escolhida()),
+            (pq, cfg_run, logger, estado, "PT" if st.session_state.get("lang") == "PT" else "EN"))
+        if worker is None:
+            st.warning("Há outra análise rodando neste servidor (outra aba ou outra pessoa). Tente quando ela terminar."
+                       if st.session_state.get("lang") == "PT" else
+                       "Another analysis is running on this server (another tab or person). Try again when it ends.")
+            st.stop()
+        assert worker is not None
+        st.session_state["_worker_ativo"] = worker
 
         # Use st.status() + single placeholder to avoid simultaneous DOM
         # mutations that cause React's removeChild error on Streamlit Cloud.
-        with st.status("⚙️ Running pipeline...", expanded=True) as _run_status:
+        _pt_run = st.session_state.get("lang") == "PT"
+        with st.status("⚙️ Executando o pipeline..." if _pt_run else "⚙️ Running pipeline...",
+                       expanded=True) as _run_status:
             ph = st.empty()
             while not estado["fim"]:
                 # Safety timeout
@@ -335,11 +407,13 @@ def render(pq, cfg_base, specs: Dict, valores: Dict, T: Callable[[str], str],
             ph.empty()
             if estado["erro"]:
                 _run_status.update(
-                    label=f"❌ Pipeline failed after {fmt_time(elapsed)}.",
+                    label=(f"❌ O pipeline falhou depois de {fmt_time(elapsed)}." if _pt_run else
+                           f"❌ Pipeline failed after {fmt_time(elapsed)}."),
                     state="error", expanded=True)
             else:
                 _run_status.update(
-                    label=f"✅ Completed in {fmt_time(elapsed)}!",
+                    label=(f"✅ Concluído em {fmt_time(elapsed)}." if _pt_run else
+                           f"✅ Completed in {fmt_time(elapsed)}!"),
                     state="complete", expanded=False)
 
         # Libera a trava só se o worker de fato terminou; se ficou órfão por

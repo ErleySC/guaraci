@@ -20,6 +20,57 @@ import pandas as pd
 _CANDIDATOS = ("\t", ";", ",")
 
 
+class CsvCabecalhoRepetidoError(ValueError):
+    """Duas colunas do eixo com o mesmo numero no cabecalho (exportacao com poucas casas decimais)."""
+
+
+def _e_numero(celula: str) -> bool:
+    try:
+        float(celula.replace(",", "."))
+        return True
+    except ValueError:
+        return False
+
+
+def _recusar_cabecalho_repetido(texto: str, sep: Optional[str]) -> None:
+    """O pandas renomeia a 2a coluna "40" para "40.1", em silencio: o leitor passava a ler 40.1 como ponto do eixo
+    (eixo inventado) ou, com "0.5" repetido ("0.5.1" nao e' numero), trocava o eixo pela posicao da coluna e a faixa
+    cortava quase tudo. So' cabecalhos NUMERICOS escritos de forma identica sao recusados; nomes de coluna nao."""
+    cab = pd.read_csv(io.StringIO(texto), sep=sep if sep else None, engine="python",
+                      header=None, nrows=1, dtype=str, keep_default_na=False)
+    recusar_repetidos(cab.iloc[0].tolist())
+
+
+def recusar_repetidos(celulas: list) -> None:
+    """Levanta `CsvCabecalhoRepetidoError` se o cabecalho cru (antes do pandas renomear) repete um numero."""
+    colunas: dict = {}
+    for i, celula in enumerate(celulas, 1):
+        nome = str(celula).strip()
+        if _e_numero(nome):
+            colunas.setdefault(nome, []).append(i)
+    repetidos = {n: c for n, c in colunas.items() if len(c) > 1}
+    if repetidos:
+        raise CsvCabecalhoRepetidoError(mensagem_cabecalho_repetido(repetidos))
+
+
+def mensagem_cabecalho_repetido(repetidos: dict) -> str:
+    """Mensagem (no idioma em uso) para `{cabecalho: [colunas, contadas a partir de 1]}`."""
+    from guaraci.erros_entrada import idioma
+    en = idioma() == "en"
+    itens = list(repetidos.items())
+    lista = "; ".join(f"'{n}' ({'columns' if en else 'colunas'} {', '.join(map(str, c[:6]))}"
+                      f"{' ...' if len(c) > 6 else ''})" for n, c in itens[:5])
+    if len(itens) > 5:
+        lista += f" (+{len(itens) - 5})"
+    if en:
+        return (f"The CSV header repeats axis values: {lista}. Each column needs its own number; this usually happens "
+                f"when the axis is exported with too few decimals. Export it again with more decimals, or remove "
+                f"the repeated columns.")
+    return (f"O cabecalho do CSV repete valores do eixo: {lista}. Cada coluna precisa de um numero proprio; isso "
+            f"costuma acontecer quando o eixo e' exportado com poucas casas decimais. Exporte de novo com mais casas, "
+            f"ou remova as colunas repetidas.")
+
+
 class CsvDecimalAmbiguoError(ValueError):
     """Linhas com mais campos que o cabecalho: virgula decimal igual ao separador."""
 
@@ -68,6 +119,8 @@ def ler_csv(fonte: Any, **kw: Any) -> pd.DataFrame:
     `csv.Error` do sniffer) para os chamadores tratarem como antes."""
     texto = _texto(fonte)
     sep = detectar_separador(texto)
+    if kw.get("header", "infer") == "infer" and "names" not in kw and texto.strip():
+        _recusar_cabecalho_repetido(texto, sep)
     df = pd.read_csv(io.StringIO(texto), sep=sep if sep else None,
                      engine="python", **kw)
     _recusar_indice_inesperado(df, kw)

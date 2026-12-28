@@ -8,7 +8,8 @@
 
 # Origem dos dados: dx (JCAMP-DX, FT-NIR) | csv (tabela generica) |
 # imagem (colorimetria digital, prototipo) | sintetico (teste)
-#   opcoes: dx | csv | imagem | sintetico
+#   opcoes: dx | csv | imagem | sintetico | multielementar | opus | spc | sp | rmn | hplc | gcms | eem | spa | hsi
+#   (cada uma com suas chaves: MANUAL.md, secao 4)
 #   Use "sintetico" para testar sem dados reais (dados gerados em memoria)
 modo_entrada: sintetico
 
@@ -29,6 +30,17 @@ coluna_classe: classe
 
 # Nome da coluna de concentracao no CSV (vazio se nao houver; modo csv)
 coluna_concentracao: ''
+
+# >>> OBRIGATORIO com CSV para classificar ou quantificar <<<
+# Coluna do CSV que identifica a unidade independente (amostra fisica, lote ou
+# sessao). Leituras com o mesmo valor ficam sempre do mesmo lado de cada divisao
+# (validacao cruzada E holdout): sem ela, replicas da mesma amostra caem no
+# treino e no teste e a metrica sai otimista. Se cada linha for uma amostra
+# fisica diferente, aponte para a coluna de ID da amostra.
+# Sem esta coluna, `guaraci run` com modo_entrada: csv recusa classificar ou
+# quantificar (achado critico do pre-voo; --sem-preflight roda assim mesmo).
+# No modo dx o grupo vem do ##TITLE= e este campo pode ficar vazio.
+coluna_grupo: ''
 
 # Pasta onde os resultados serao gravados
 pasta_saida: resultados_guaraci
@@ -71,6 +83,8 @@ excluir_classes: []
 
 # Numero maximo de variaveis latentes (LVs) testadas
 max_lvs: 40
+# Desvio-padrao do metodo de referencia (unidade do teor); entra no LOD/LOQ. 0 = usa o RMSEC.
+erro_referencia: 0.0
 
 # Fracao reservada para teste externo (0 a 0.5)
 holdout_fracao: 0.2
@@ -191,3 +205,8 @@ abrir_figuras_na_tela: false
 #   grade: true
 #   grade_estilo: ":"
 #   grade_opacidade: 0.4
+#   estilos_linha: ["-", "--", ":"]
+#   cores_classes: {ESA: "#1b9e77"}
+#   nomes_classes: {ESA: "Especie A", ESB: "Especie B"}
+#   titulos: {fig1_pca_scores: "PCA das amostras"}
+#   sem_titulos: false

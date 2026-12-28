@@ -74,13 +74,11 @@ REFS: Dict[str, Ref] = {
     # -- validacao
     "wold1978": Ref("Wold, S.", 1978, "Cross-validatory estimation of the number of components in factor and principal components models", "10.1080/00401706.1978.10489693"),
     "xu2001": Ref("Xu, Q.-S.; Liang, Y.-Z.", 2001, "Monte Carlo cross validation", "10.1016/S0169-7439(00)00122-2"),
-    "filzmoser2009a": Ref("Filzmoser, P.; Liebmann, B.; Varmuza, K.", 2009, "Repeated double cross validation", "10.1002/cem.1225"),
     "eriksson2008": Ref("Eriksson, L.; Trygg, J.; Wold, S.", 2008, "CV-ANOVA for significance testing of PLS and OPLS models", "10.1002/cem.1187"),
     "martens2000": Ref("Martens, H.; Martens, M.", 2000, "Modified Jack-knife estimation of parameter uncertainty in bilinear modelling by partial least squares regression (PLSR)", "10.1016/S0950-3293(99)00039-7"),
     "nadeau2003": Ref("Nadeau, C.; Bengio, Y.", 2003, "Inference for the generalization error", "10.1023/A:1024068626366"),
     "esbensen2010": Ref("Esbensen, K. H.; Geladi, P.", 2010, "Principles of proper validation: use and abuse of re-sampling for validation", "10.1002/cem.1310"),
     "westad2015": Ref("Westad, F.; Marini, F.", 2015, "Validation of chemometric models - a tutorial", "10.1016/j.aca.2015.06.056"),
-    "consonni2010": Ref("Consonni, V.; Ballabio, D.; Todeschini, R.", 2010, "Evaluation of model predictive ability by external validation techniques", "10.1002/cem.1290"),
     "brereton2006": Ref("Brereton, R. G.", 2006, "Consequences of sample size, variable selection, and model validation and optimisation, for predicting classification ability from analytical data", "10.1016/j.trac.2006.10.005"),
     "ambroise2002": Ref("Ambroise, C.; McLachlan, G. J.", 2002, "Selection bias in gene extraction on the basis of microarray gene-expression data", "10.1073/pnas.102102699"),
     "varma2006": Ref("Varma, S.; Simon, R.", 2006, "Bias in error estimation when using cross-validation for model selection", "10.1186/1471-2105-7-91"),
@@ -98,7 +96,6 @@ REFS: Dict[str, Ref] = {
     # -- predicao conformal
     "lei2018": Ref("Lei, J. et al.", 2018, "Distribution-free predictive inference for regression", "10.1080/01621459.2017.1307116"),
     "sadinle2018": Ref("Sadinle, M.; Lei, J.; Wasserman, L.", 2018, "Least ambiguous set-valued classifiers with bounded error levels", "10.1080/01621459.2017.1395341"),
-    "romano2020": Ref("Romano, Y.; Sesia, M.; Candes, E. J.", 2020, "Classification with valid and adaptive coverage", "10.48550/arXiv.2006.02544"),
     "angelopoulos2021": Ref("Angelopoulos, A. N.; Bates, S.", 2021, "A gentle introduction to conformal prediction and distribution-free uncertainty quantification", "10.48550/arXiv.2107.07511"),
     # -- comparacao entre grupos
     "tukey1949": Ref("Tukey, J. W.", 1949, "Comparing individual means in the analysis of variance", "10.2307/3001913"),
@@ -112,7 +109,6 @@ REFS: Dict[str, Ref] = {
     # -- resolucao, multivias, imagem
     "tauler1995": Ref("Tauler, R.", 1995, "Multivariate curve resolution applied to second order data", "10.1016/0169-7439(95)00047-X"),
     "tauler2006": Ref("Tauler, R.; de Juan, A.", 2006, "Multivariate curve resolution", "10.1201/9781420018301.ch11"),
-    "bayat2020": Ref("Bayat, M. et al.", 2020, "Application of the area correlation constraint in the MCR-ALS quantitative analysis of complex mixture samples", "10.1016/j.aca.2020.03.057"),
     "bro1997": Ref("Bro, R.", 1997, "PARAFAC. Tutorial and applications", "10.1016/S0169-7439(97)00032-4"),
     "bro1996": Ref("Bro, R.", 1996, "Multiway calibration. Multilinear PLS", "10.1002/(SICI)1099-128X(199601)10:1<47::AID-CEM400>3.0.CO;2-C"),
     "amigo2015": Ref("Amigo, J. M.; Babamoradi, H.; Elcoroaristizabal, S.", 2015, "Hyperspectral image analysis. A tutorial", "10.1016/j.aca.2015.09.030"),
@@ -124,9 +120,6 @@ REFS: Dict[str, Ref] = {
     "husermet2011": Ref("The Human Serum Metabolome (HUSERMET) Consortium; Dunn, W. B. et al.", 2011, "Procedures for large-scale metabolic profiling of serum and plasma using gas chromatography and liquid chromatography coupled to mass spectrometry", "10.1038/nprot.2011.335"),
     "wehrens2016": Ref("Wehrens, R. et al.", 2016, "Improved batch correction in untargeted MS-based metabolomics", "10.1007/s11306-016-1015-8"),
     "gama2014": Ref("Gama, J. et al.", 2014, "A survey on concept drift adaptation", "10.1145/2523813"),
-    # -- dados composicionais (ICP)
-    "filzmoser2009b": Ref("Filzmoser, P.; Hron, K.; Reimann, C.", 2009, "Principal component analysis for compositional data with outliers", "10.1002/env.966"),
-    "palarea2013": Ref("Palarea-Albaladejo, J.; Martin-Fernandez, J. A.", 2013, "Values below detection limit in compositional chemical data", "10.1016/j.aca.2012.12.029"),
     # -- dados, formatos e relato
     "mcdonald1988": Ref("McDonald, R. S.; Wilks, P. A.", 1988, "JCAMP-DX: a standard form for exchange of infrared spectra in computer readable form", "10.1366/0003702884428734"),
     "mitchell2019": Ref("Mitchell, M. et al.", 2019, "Model cards for model reporting", "10.1145/3287560.3287596"),
@@ -192,12 +185,10 @@ TEMAS: List[Tuple[str, str, str, List[Item]]] = [
     ("validacao", "Validacao", "Validation", [
         Item("Validacao cruzada (n. de componentes)", ("wold1978",)),
         Item("Monte Carlo CV", ("xu2001",)),
-        Item("Validacao cruzada dupla repetida", ("filzmoser2009a",)),
         Item("CV-ANOVA", ("eriksson2008",)),
         Item("Teste de permutacao do PLS-DA", ("westerhuis2008",)),
         Item("Jack-knife de Martens", ("martens2000",)),
         Item("Teste t corrigido entre modelos", ("nadeau2003",)),
-        Item("Q2 externo", ("consonni2010",)),
         Item("Principios de validacao", ("esbensen2010", "westad2015", "brereton2006")),
         Item("Vazamento de informacao", ("ambroise2002", "varma2006", "kapoor2023")),
         Item("Intervalo bootstrap BCa", ("efron1987",)),
@@ -223,7 +214,7 @@ TEMAS: List[Tuple[str, str, str, List[Item]]] = [
         Item("Introducao", ("angelopoulos2021",)),
         Item("Conformal de uma classe", ("angelopoulos2021",), "conformal_one_class"),
         Item("Conformal para regressao", ("lei2018",), "conformal_regressao"),
-        Item("Conformal para classificacao", ("sadinle2018", "romano2020"), "conformal_classificacao"),
+        Item("Conformal para classificacao", ("sadinle2018",), "conformal_classificacao"),
     ]),
     ("grupos", "Comparacao entre grupos", "Group comparison", [
         Item("ANOVA + Tukey-Kramer", ("tukey1949", "kramer1956"), "anova_tukey_unidade"),
@@ -235,7 +226,7 @@ TEMAS: List[Tuple[str, str, str, List[Item]]] = [
         Item("ASCA / ASCA+", ("smilde2005", "zwanenburg2011", "thiel2017")),
     ]),
     ("multivias", "Resolucao, multivias e imagem", "Resolution, multiway and imaging", [
-        Item("MCR-ALS", ("tauler1995", "tauler2006", "bayat2020"), "mcr_als"),
+        Item("MCR-ALS", ("tauler1995", "tauler2006"), "mcr_als"),
         Item("PARAFAC (EEM)", ("bro1997",), "parafac_eem"),
         Item("N-PLS", ("bro1996",)),
         Item("Imagem hiperespectral", ("amigo2015",)),
@@ -247,7 +238,8 @@ TEMAS: List[Tuple[str, str, str, List[Item]]] = [
         Item("Deriva de conceito", ("gama2014",)),
     ]),
     ("composicional", "Dados multielementares (ICP)", "Multi-element data (ICP)", [
-        Item("Perfil multielementar", ("filzmoser2009b", "palarea2013"), "perfil_multielementar"),
+        Item("Perfil multielementar", (), "perfil_multielementar",
+             "Procedimento do GUARACI: censurado vira LOD/raiz(2) ou e excluido, e a analise compara os dois.", proprio=True),
     ]),
     ("dados", "Dados, perfis e relato", "Data, profiles and reporting", [
         Item("JCAMP-DX", ("mcdonald1988",)),

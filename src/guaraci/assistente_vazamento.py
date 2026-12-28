@@ -291,12 +291,24 @@ def itens_hsi(cfg: Any = None, resultado: Optional[Dict[str, Any]] = None, lang:
     return out
 
 
+def _so_exploratorio(cfg: Any, resultado: Dict[str, Any]) -> bool:
+    """A execucao (ou a configuracao) e' so' de PCA, sem modelo a validar."""
+    if resultado.get("Method") == "PCA":
+        return True
+    if cfg is None or resultado.get("Method"):
+        return False
+    from guaraci.modos_analise import EXPLORATORIO, resolve_objective
+    return resolve_objective(cfg) == EXPLORATORIO
+
+
 def itens(cfg: Any = None, dados: Optional[ResumoDados] = None, resultado: Optional[Dict[str, Any]] = None,
           lang: str = "PT") -> List[Item]:
     L = 1 if str(lang).upper() == "EN" else 0
     res = resultado or {}
     g = lambda a, p=None: getattr(cfg, a, p) if cfg is not None else p   # noqa: E731
     out: List[Item] = []
+    if _so_exploratorio(cfg, res):
+        return out
     if str(g("mode", "") or "").lower() == "hsi":
         return itens_hsi(cfg, resultado, lang)
 
@@ -318,7 +330,12 @@ def itens(cfg: Any = None, dados: Optional[ResumoDados] = None, resultado: Optio
     # 2. replicas
     if dados is not None:
         k = dados.leituras_por_unidade_max
-        if k <= 1:
+        if not dados.tem_chave_unidade:
+            e, d = DECLARAR, ("sem chave de amostra fisica (coluna_grupo, arquivo_grupos ou ##TITLE=): o programa nao "
+                              "sabe se ha' replicas. Informe quantas leituras ha' por amostra.",
+                              "no physical-sample key (coluna_grupo, arquivo_grupos or ##TITLE=): the program cannot "
+                              "tell whether there are replicates. State how many readings each sample has.")
+        elif k <= 1:
             e, d = OK, ("uma leitura por unidade.", "one reading per unit.")
         elif agrupa:
             e, d = OK, (f"ate {k} leituras por unidade, mantidas juntas pela validacao por grupo.",
@@ -381,6 +398,18 @@ def itens(cfg: Any = None, dados: Optional[ResumoDados] = None, resultado: Optio
                           "no result: state whether each class was measured in several sessions.")
     out.append(Item("confundimento", ("Classe x sessao", "Class x session")[L], e, d[L]))
 
+    # 7b. amostras excluidas a mao (tela Explorar amostras / chave excluir_amostras)
+    excl = [str(x) for x in (g("exclude_samples", ()) or ())]
+    if excl:
+        motivo = str(g("exclude_samples_reason", "") or "").strip() or ("sem motivo", "no reason")[L]
+        e, d = ATENCAO, (f"{len(excl)} amostra(s) excluida(s) a mao ({', '.join(excl[:12])}"
+                         f"{' ...' if len(excl) > 12 else ''}); motivo: {motivo}. Se a exclusao veio depois de ver um "
+                         "resultado, e' risco de vies de selecao: declare quando e por que excluiu.",
+                         f"{len(excl)} sample(s) excluded by hand ({', '.join(excl[:12])}"
+                         f"{' ...' if len(excl) > 12 else ''}); reason: {motivo}. If the exclusion came after seeing a "
+                         "result, it risks selection bias: state when and why you excluded them.")
+        out.append(Item("amostras_excluidas", ("Amostras excluidas a mao", "Samples excluded by hand")[L], e, d[L]))
+
     # 8. populacao de interesse
     out.append(Item("populacao", ("Teste representa a populacao do estudo", "Test represents the study population")[L], DECLARAR,
                     ("declare de onde vem o teste (lotes, safras, equipamento) e se e' a mesma populacao sobre a "
@@ -394,8 +423,13 @@ def ficha(cfg: Any = None, dados: Optional[ResumoDados] = None, resultado: Optio
           lang: str = "PT") -> str:
     """Ficha em Markdown, pronta para gravar ao lado do resumo_modelo.txt."""
     L = 1 if str(lang).upper() == "EN" else 0
-    its = itens(cfg, dados, resultado, lang)
     tit = ("# Ficha anti-vazamento", "# Leakage sheet")[L]
+    if _so_exploratorio(cfg, resultado or {}):
+        return (tit + "\n\n" + ("Nao se aplica: execucao exploratoria (so' PCA). Nenhum modelo foi treinado nem "
+                                "validado, entao nao ha' treino e teste que possam vazar.",
+                                "Not applicable: exploratory run (PCA only). No model was trained or validated, so "
+                                "there is no training and test data that could leak.")[L] + "\n")
+    its = itens(cfg, dados, resultado, lang)
     intro = ("Descreve o que esta execucao fez em cada fonte de vazamento conhecida (Kapoor & Narayanan 2023, "
              "https://doi.org/10.1016/j.patter.2023.100804). `[?]` e' pergunta ao autor: o programa nao tem como saber.",
              "Describes what this run did for each known leakage source (Kapoor & Narayanan 2023, "

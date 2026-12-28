@@ -85,4 +85,4 @@ def test_declaracao_tem_categoria_motivo_e_teto():
     for m, (cat, motivo) in MODULOS_FORA_DO_CLI.items():
         assert cat in CATEGORIAS and len(motivo) > 25, m
     assert sum(1 for c, _ in MODULOS_FORA_DO_CLI.values() if c == "biblioteca nao exposta") <= 5   # 3 -> 5: robpca, pcv_regressao
-    assert len(MODULOS_FORA_DO_CLI) <= 22
+    assert len(MODULOS_FORA_DO_CLI) <= 26   # 22 -> 26: cartao e Explorar da web (2026-12-26), sem tela no CLI

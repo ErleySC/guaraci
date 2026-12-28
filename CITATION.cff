@@ -20,8 +20,8 @@ authors:
 repository-code: "https://github.com/ErleySC/guaraci"
 url: "https://github.com/ErleySC/guaraci"
 license: GPL-3.0-or-later
-version: "1.0.0"
-date-released: "2026-11-10"
+version: "1.0.1"
+date-released: "2026-12-28"
 keywords:
   - chemometrics
   - spectroscopy
@@ -73,6 +73,6 @@ preferred-citation:
       name-particle: "da"
       given-names: "Erley Silva"
       orcid: "https://orcid.org/0009-0005-9655-6349"
-  version: "1.0.0"
+  version: "1.0.1"
   year: 2026
   url: "https://github.com/ErleySC/guaraci"

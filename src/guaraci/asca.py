@@ -11,18 +11,21 @@ fatores do delineamento (ex.: espécie, adulterante, sessão) e testa a
 significância de cada um por permutação — por UNIDADE EXPERIMENTAL (grupo
 de réplica física), nunca por espectro individual (pseudo-replicação).
 
-ESCOPO E LIMITE HONESTO (documentado, não escondido): esta implementação
-decompõe por EFEITO MARGINAL — a média do próprio nível do fator, menos a
-média geral —, a forma clássica de Smilde et al. 2005. É exata para
-fatores ORTOGONAIS (delineamento balanceado). Com fatores fortemente
-CORRELACIONADOS ou delineamento muito desbalanceado, variância de um fator
-pode "vazar" para outro (mesma ressalva já registrada na literatura
-original). A extensão **ASCA+** de Thiel, Féraud & Govaerts (2017,
-*J. Chemometrics* 31:e2895, DOI 10.1002/cem.2895), que corrige isso via
-modelo linear geral, **NÃO está implementada aqui** — `asca_decompose`
-expõe `ss_desbalanco` justamente para que o chamador veja quando essa
-correção passaria a ser necessária (valor grande = fatores correlacionados
-demais para a decomposição marginal ser confiável).
+DELINEAMENTO DESBALANCEADO (ASCA+, Thiel, Féraud & Govaerts, 2017,
+*J. Chemometrics* 31:e2895, DOI 10.1002/cem.2895). Os efeitos saem de um
+modelo linear com todos os fatores ao mesmo tempo (codificação por soma
+zero), e a soma de quadrados de cada fator é a PARCIAL (tipo III): o que se
+perde ao tirar só aquele fator do modelo. A versão anterior usava a média
+marginal de cada nível e, em delineamento desbalanceado, marcava como
+significativo um fator sem efeito. Em delineamento balanceado as duas formas
+dão o mesmo resultado. O teste permuta os resíduos do modelo sem o fator
+testado (Freedman & Lane, 1983).
+
+LIMITES. Só efeitos principais: não há termo de interação, e uma interação
+real vai para o resíduo (ou, desbalanceado, pode aparecer em parte nos
+fatores). Fatores totalmente confundidos não têm efeito separável e saem sem
+p-valor. Com réplicas, o teste usa a média de cada unidade experimental, e
+o fator precisa ser constante dentro da unidade.
 
 Referências adicionais:
     Zwanenburg G., Hoefsloot H.C.J., Westerhuis J.A., Jansen J.J. & Smilde
@@ -42,25 +45,69 @@ __all__ = [
 ]
 
 
+def _colunas_soma_zero(niveis: np.ndarray) -> np.ndarray:
+    """Colunas de desenho (n, L-1) com codificação por soma zero."""
+    valores, idx = np.unique(niveis, return_inverse=True)
+    idx = np.asarray(idx).ravel()
+    L = valores.size
+    D = np.zeros((idx.size, max(L - 1, 0)))
+    for j in range(L - 1):
+        D[idx == j, j] = 1.0
+        D[idx == L - 1, j] = -1.0
+    return D
+
+
+def _base(M: np.ndarray, posto: Optional[int] = None) -> np.ndarray:
+    """Base ortonormal das colunas de `M` (aceita posto deficiente), pela
+    autodecomposição de M'M: o desenho tem poucas colunas, de -1, 0 e 1."""
+    w, V = np.linalg.eigh(M.T @ M)
+    ordem = np.argsort(w)[::-1]
+    w, V = w[ordem], V[:, ordem]
+    if posto is None:
+        posto = int(np.sum(w > w.max(initial=0.0) * max(M.shape) * 1e-12))
+    return (M @ V[:, :posto]) / np.sqrt(w[:posto])
+
+
+def _modelo(desenhos: Dict[str, np.ndarray], n: int):
+    """(M completo, fatias por fator, base completa, {fator: base reduzida},
+    {fator: base do que só ele explica})."""
+    um = np.ones((n, 1))
+    M = np.hstack([um] + list(desenhos.values()))
+    fatias, ini = {}, 1
+    for nome, D in desenhos.items():
+        fatias[nome] = slice(ini, ini + D.shape[1])
+        ini += D.shape[1]
+    Qf = _base(M)
+    reduzidas, proprias = {}, {}
+    for nome in desenhos:
+        Qr = _base(np.hstack([um] + [D for k, D in desenhos.items() if k != nome]))
+        gl = Qf.shape[1] - Qr.shape[1]
+        sobra = Qf - Qr @ (Qr.T @ Qf)
+        reduzidas[nome] = Qr
+        proprias[nome] = _base(sobra, gl)
+    return M, fatias, Qf, reduzidas, proprias
+
+
 def asca_decompose(X: np.ndarray, fatores: Dict[str, np.ndarray],
                     n_componentes: int = 2) -> Dict[str, Any]:
-    """Decompõe `X` (n amostras × p variáveis) em efeitos marginais por
-    fator do delineamento (`fatores`: `{nome: array de rótulos (n,)}`).
-
-    Para cada fator, o efeito de cada amostra é a média do seu PRÓPRIO
-    nível naquele fator, menos a média geral de `X` — a decomposição
-    clássica de Smilde et al. 2005 (ver limite no docstring do módulo).
+    """Decompõe `X` (n amostras × p variáveis) em efeitos principais por
+    fator do delineamento (`fatores`: `{nome: array de rótulos (n,)}`), por
+    modelo linear com todos os fatores juntos (ASCA+; ver o módulo).
 
     Returns
     -------
     dict com:
-        media_geral       : (p,) média de X
+        media_geral       : (p,) termo constante do modelo (igual à média de X
+                            quando o delineamento é balanceado)
         efeitos[nome]     : dict por fator, com
-            matriz            : (n, p) efeito marginal
-            soma_quadrados    : ||matriz||² (estatística de teste)
+            matriz            : (n, p) efeito estimado do fator
+            soma_quadrados    : soma de quadrados parcial (tipo III)
             fracao_ss_total   : soma_quadrados / ss_total
+            gl                : graus de liberdade separáveis (0 = confundido)
             scores, var_explicada : PCA (SVD) do efeito, `n_componentes`
-        residuo, ss_residuo, ss_total, ss_desbalanco
+        residuo, ss_residuo, ss_total
+        ss_desbalanco     : ss_total - soma dos efeitos - resíduo (zero quando
+                            balanceado; é a variação que os fatores dividem)
     """
     X = np.asarray(X, dtype=float)
     if X.ndim != 2:
@@ -69,23 +116,23 @@ def asca_decompose(X: np.ndarray, fatores: Dict[str, np.ndarray],
         raise ValueError("`fatores` nao pode ser vazio -- nada a decompor.")
 
     n = X.shape[0]
-    media_geral = X.mean(axis=0)
-    X_centrado = X - media_geral
-    ss_total = float(np.sum(X_centrado ** 2))
-
-    soma_efeitos = np.zeros_like(X_centrado)
-    efeitos: Dict[str, Any] = {}
+    desenhos = {}
     for nome, niveis in fatores.items():
         niveis = np.asarray(niveis)
         if len(niveis) != n:
             raise ValueError(
                 f"fator {nome!r}: {len(niveis)} rótulos, esperado {n} "
                 f"(mesmo n de amostras de X).")
-        X_f = np.zeros_like(X_centrado)
-        for nivel in np.unique(niveis):
-            mask = niveis == nivel
-            X_f[mask] = X[mask].mean(axis=0) - media_geral
-        ss_f = float(np.sum(X_f ** 2))
+        desenhos[nome] = _colunas_soma_zero(niveis)
+
+    M, fatias, Qf, _reduzidas, proprias = _modelo(desenhos, n)
+    B = np.linalg.pinv(M) @ X
+    ss_total = float(np.sum((X - X.mean(axis=0)) ** 2))
+
+    efeitos: Dict[str, Any] = {}
+    for nome in fatores:
+        X_f = M[:, fatias[nome]] @ B[fatias[nome]]
+        ss_f = float(np.sum((proprias[nome].T @ X) ** 2))
 
         k = max(1, min(n_componentes, min(X_f.shape) - 1)) if min(X_f.shape) > 1 else 1
         try:
@@ -102,22 +149,17 @@ def asca_decompose(X: np.ndarray, fatores: Dict[str, np.ndarray],
             "matriz": X_f,
             "soma_quadrados": ss_f,
             "fracao_ss_total": ss_f / ss_total if ss_total > 1e-300 else float("nan"),
+            "gl": proprias[nome].shape[1],
             "scores": scores,
             "var_explicada": var_explicada,
         }
-        soma_efeitos += X_f
 
-    residuo = X_centrado - soma_efeitos
+    residuo = X - Qf @ (Qf.T @ X)
     ss_residuo = float(np.sum(residuo ** 2))
-    # Sob fatores ORTOGONAIS, ss_total == sum(ss_efeitos) + ss_residuo
-    # exatamente. O que sobra e' a covariancia cruzada entre efeitos (e
-    # entre efeito e residuo) -- um numero GRANDE aqui e' o sinal de que
-    # os fatores estao correlacionados demais para a decomposicao
-    # marginal (ver docstring do modulo: e' o caso que pediria ASCA+).
     ss_desbalanco = ss_total - sum(e["soma_quadrados"] for e in efeitos.values()) - ss_residuo
 
     return {
-        "media_geral": media_geral,
+        "media_geral": B[0],
         "efeitos": efeitos,
         "residuo": residuo,
         "ss_residuo": ss_residuo,
@@ -130,62 +172,82 @@ def asca_permutation_test(X: np.ndarray, fatores: Dict[str, np.ndarray],
                            unidade_permutacao: Optional[np.ndarray] = None,
                            n_perm: int = 200, seed: int = 42
                            ) -> Dict[str, Any]:
-    """Testa a significância de CADA fator de `asca_decompose` por
-    permutação, um fator por vez (os demais ficam fixos nos rótulos
-    observados -- isola a contribuição marginal daquele fator).
+    """Testa o efeito de CADA fator, ajustado pelos demais, por permutação dos
+    resíduos do modelo sem ele (Freedman & Lane, 1983). A estatística é a
+    razão entre a soma de quadrados parcial do fator e a do resíduo.
 
-    GROUP-AWARE por construção (achado #1/#16 da rodada multiagente de
-    2026-09-10 -- pseudo-replicação infla significância): com
-    `unidade_permutacao` (ex.: `mae_id` ou `session_from_mae_id`), o nível
-    do fator é permutado por UNIDADE EXPERIMENTAL inteira -- todas as
-    réplicas físicas da mesma unidade trocam de nível JUNTAS, nunca
-    separadas. Sem `unidade_permutacao`, permuta por AMOSTRA (réplicas
-    técnicas contam como observações independentes -- infla a
-    significância se houver réplicas, mesmo viés já medido em
-    `validacao_estatistica._gerar_permutacoes_rotulo`).
+    Com `unidade_permutacao` (ex.: `mae_id`), o teste é feito sobre a média de
+    cada unidade: réplicas da mesma unidade não contam como independentes.
+    Sem ela, cada linha conta como uma unidade (réplicas inflam a
+    significância). Fator que muda dentro de uma unidade é recusado.
 
-    Returns: `{nome_do_fator: {"ss_observado", "ss_permutado" (array de
-    tamanho n_perm), "p_value"}}`. `p_value` é a fração de permutações com
-    soma de quadrados >= a observada (teste de cauda superior -- mais
-    estrutura é mais "significativo").
+    Returns: `{fator: {"ss_observado", "ss_permutado" (n_perm), "p_value"}}`.
+    As somas de quadrados são do modelo testado, na escala de `n` espectros.
+    `p_value` é NaN quando o fator não é separável (confundido) ou não sobra
+    resíduo para comparar.
     """
     X = np.asarray(X, dtype=float)
     n = X.shape[0]
     rng = np.random.default_rng(seed)
 
-    obs = asca_decompose(X, fatores)
+    if not fatores:
+        raise ValueError("`fatores` nao pode ser vazio -- nada a testar.")
+    niveis = {nome: np.asarray(v) for nome, v in fatores.items()}
+    for nome, v in niveis.items():
+        if len(v) != n:
+            raise ValueError(f"fator {nome!r}: {len(v)} rótulos, esperado {n} "
+                             f"(mesmo n de amostras de X).")
 
+    escala = 1.0
     if unidade_permutacao is not None:
         unidade_permutacao = np.asarray(unidade_permutacao)
         if len(unidade_permutacao) != n:
             raise ValueError(
                 f"unidade_permutacao: {len(unidade_permutacao)} rótulos, "
                 f"esperado {n}.")
-        unidades_unicas = np.unique(unidade_permutacao)
+        _u, primeira, idx = np.unique(unidade_permutacao, return_index=True,
+                                      return_inverse=True)
+        idx = np.asarray(idx).ravel()
+        for nome, v in niveis.items():
+            if np.any(v != v[primeira][idx]):
+                raise ValueError(
+                    f"O fator {nome!r} muda dentro de uma mesma unidade "
+                    f"experimental (réplicas com níveis diferentes). Este teste "
+                    f"não cobre esse delineamento.")
+        soma = np.zeros((primeira.size, X.shape[1]))
+        np.add.at(soma, idx, X)
+        X = soma / np.bincount(idx)[:, None]
+        niveis = {nome: v[primeira] for nome, v in niveis.items()}
+        escala = n / primeira.size
+    m = X.shape[0]
+
+    desenhos = {nome: _colunas_soma_zero(v) for nome, v in niveis.items()}
+    _M, _fatias, Qf, reduzidas, proprias = _modelo(desenhos, m)
 
     resultado: Dict[str, Any] = {}
-    for nome, niveis in fatores.items():
-        niveis = np.asarray(niveis)
-        ss_perm = np.empty(n_perm)
-        for p in range(n_perm):
-            if unidade_permutacao is not None:
-                nivel_por_unidade = np.array([
-                    niveis[unidade_permutacao == u][0] for u in unidades_unicas
-                ])
-                nivel_por_unidade_perm = rng.permutation(nivel_por_unidade)
-                mapa = dict(zip(unidades_unicas, nivel_por_unidade_perm))
-                niveis_perm = np.array([mapa[u] for u in unidade_permutacao])
-            else:
-                niveis_perm = rng.permutation(niveis)
-            fatores_perm = {**fatores, nome: niveis_perm}
-            dec = asca_decompose(X, fatores_perm)
-            ss_perm[p] = dec["efeitos"][nome]["soma_quadrados"]
+    for nome in niveis:
+        Qr, Qe = reduzidas[nome], proprias[nome]
+        E = X - Qr @ (Qr.T @ X)      # residuo do modelo sem o fator
+        total = float(np.sum(E ** 2))
 
-        ss_obs = obs["efeitos"][nome]["soma_quadrados"]
-        p_value = float((np.sum(ss_perm >= ss_obs) + 1) / (n_perm + 1))
+        def _somas(R):
+            num = float(np.sum((Qe.T @ R) ** 2))
+            den = float(np.sum((R - Qf @ (Qf.T @ R)) ** 2))
+            return num, den
+
+        num_obs, den_obs = _somas(E)
+        ss_perm = np.empty(n_perm)
+        acima = 0
+        for p in range(n_perm):
+            num, den = _somas(E[rng.permutation(m)])
+            ss_perm[p] = num * escala
+            # razao num/den >= num_obs/den_obs, sem dividir por zero
+            acima += num * den_obs >= num_obs * den - 1e-12 * total ** 2
+
+        testavel = Qe.shape[1] > 0 and Qf.shape[1] < m
         resultado[nome] = {
-            "ss_observado": ss_obs,
+            "ss_observado": num_obs * escala,
             "ss_permutado": ss_perm,
-            "p_value": p_value,
+            "p_value": float((acima + 1) / (n_perm + 1)) if testavel else float("nan"),
         }
     return resultado

@@ -29,7 +29,7 @@ import numpy as np
 __all__ = ["MODOS_COM_SATURACAO", "detectar_saturacao", "regioes_de_mascara",
            "fracao_no_teto", "sinalizar_saturacao_nova"]
 
-MODOS_COM_SATURACAO = ("dx", "opus", "spc", "sp", "csv")
+MODOS_COM_SATURACAO = ("dx", "opus", "spc", "sp", "spa", "csv")
 MIN_VARIAVEIS = 100          # tabela com poucas colunas nao e' espectro
 MIN_PONTOS_NO_TETO = 20      # pontos (no total) para considerar que ha' plato
 MIN_FRACAO_ESPECTROS = 0.02  # fracao dos espectros que toca o teto
@@ -73,7 +73,11 @@ def detectar_saturacao(X: np.ndarray, wn: np.ndarray) -> Dict[str, Any]:
             "regioes": [], "frac_variavel": np.zeros(p)}
     if p < MIN_VARIAVEIS or n < 3 or not np.isfinite(X).any():
         return tudo
-    amplitude = float(np.nanmax(X) - np.nanmin(X))
+    # Amplitude robusta: com o maximo bruto, poucos picos enormes alargavam a tolerancia ate' a linha de base
+    # virar "plato no teto" e o conjunto inteiro sair como saturado.
+    finitos = X[np.isfinite(X)]
+    baixo, alto = np.percentile(finitos, [0.5, 99.5])
+    amplitude = float(alto - baixo) or float(finitos.max() - finitos.min())
     if amplitude <= 0:
         return tudo
     # Teto = o valor MAIS ALTO que se repete (plato). O maximo global nao serve: um unico

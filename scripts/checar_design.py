@@ -14,7 +14,7 @@ Etapas (BLOQUEIA = faz o comando sair com codigo != 0):
   testes_interface  menus, telas, paleta, vocabulario, CLI e ajuda            BLOQUEIA
   instantaneo       --help, --version, telas e figuras do demo contra ~/.guaraci_local/design_base/   so' LISTA as diferencas
 
-O instantaneo fica FORA do repositorio (`~/.guaraci_local/design_base/`). Detalhes: docs/projeto/FASE_DESIGN.md.
+O instantaneo fica FORA do repositorio (`~/.guaraci_local/design_base/`). Detalhes: a regra do nucleo congelado.
 """
 from __future__ import annotations
 
@@ -313,7 +313,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     total = time.perf_counter() - t0
     print(f"\ntotal {total / 60:.1f} min; " + ("FALHAS: " + ", ".join(falhas) if falhas else "tudo verde (as diferencas do instantaneo sao so' informacao)"))
     if nucleo_mudou:
-        print("O NUCLEO MUDOU: isto nao e' mudanca de design. Desfaca, ou trate como mudanca cientifica (ver docs/projeto/FASE_DESIGN.md).")
+        print("O NUCLEO MUDOU: isto nao e' mudanca de design. Desfaca, ou trate como mudanca cientifica (ver a regra do nucleo congelado).")
         return 3
     return 1 if falhas else 0
 
