@@ -28,6 +28,7 @@ import re
 import sys
 from typing import Any, Callable, Dict, List, Optional, Pattern, Tuple, Union
 
+from guaraci import idioma_mensagens as _im
 from guaraci import idioma_relatorio as _ir
 
 __all__ = ["traduzir_linha", "traduzir_texto", "FRASES_CONSOLE", "saida_traduzida", "TradutorSaida", "ativar",
@@ -704,6 +705,32 @@ def traduzir_linha(linha: str, lang: Optional[str] = None, painel: bool = False)
         return linha
     if painel and _INTOCAVEIS.search(linha):
         return linha
+    saida = _pelas_tabelas(linha)
+    if saida == linha or _resto_em_portugues(saida):
+        frase = _im.traduzir(linha)                # erros e avisos com par proprio (idioma_mensagens)
+        if frase != linha:
+            frase = _pelas_tabelas(frase)          # os valores dentro da frase (objetivo, motivo...)
+            if saida == linha or _resto_em_portugues(frase) < _resto_em_portugues(saida):
+                saida = frase
+    if painel:
+        for rx_e, pt_e in _ETIQUETAS_PT:
+            saida = rx_e.sub(pt_e, saida)
+    return saida
+
+
+_PORTUGUES = re.compile(r"(?i)\b(nao|não|para|com|sem|uma|que|arquivo|amostras?|coluna|erro|pasta|esta|sao|são|foi|cada|pelo|"
+                        r"pela|precisa|deve|falta|valor|dados|modelo|linhas?|nenhuma?|apenas|teor|grupos?|aviso|de|em|"
+                        r"replicas|classe|quantificacao|classificacao|salvo|gravado|invalido|ausente|faixa|das|dos|fora|sinal|figura|eixo|"
+                        r"pontos|desconhecid[oa]|opcao|invalida|chave)\b")
+
+
+def _resto_em_portugues(texto: str) -> int:
+    """Quantas palavras em portugues sobraram (para escolher entre a tabela e o par proprio da frase)."""
+    return len(_PORTUGUES.findall(texto))
+
+
+def _pelas_tabelas(linha: str) -> str:
+    """A linha por FRASES_CONSOLE, _TRECHOS e _TABELA."""
     ind = linha[: len(linha) - len(linha.lstrip())]
     corpo = linha[len(ind):]
     for rx, en in _RE:
@@ -716,9 +743,6 @@ def traduzir_linha(linha: str, lang: Optional[str] = None, painel: bool = False)
     saida = ind + corpo
     for padrao, repl in _TABELA_RE:
         saida = padrao.sub(repl, saida)
-    if painel:
-        for rx_e, pt_e in _ETIQUETAS_PT:
-            saida = rx_e.sub(pt_e, saida)
     return saida
 
 

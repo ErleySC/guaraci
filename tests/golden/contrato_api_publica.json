@@ -7130,6 +7130,16 @@
         "forma": "funcao"
       }
     },
+    "idioma_mensagens": {
+      "MENSAGENS": {
+        "forma": "constante",
+        "tipo": "list"
+      },
+      "traduzir": {
+        "assinatura": "(texto: str) -> str",
+        "forma": "funcao"
+      }
+    },
     "idioma_relatorio": {
       "PALAVRAS_SO_EN": {
         "forma": "constante",

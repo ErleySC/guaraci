@@ -198,6 +198,9 @@ def diagnosticar_excecao(exc_ou_texto: Any, lang: str = "PT") -> str:
     Nunca esconde a mensagem original."""
     L = _L(lang)
     orig = _texto(exc_ou_texto)
+    if L == 1:
+        from guaraci.idioma_mensagens import traduzir
+        orig = traduzir(orig)
     cods = codigos(exc_ou_texto)
     if not cods:
         # erro que o proprio GUARACI escreveu ja' diz a causa e o que fazer: chama-lo de desconhecido confunde

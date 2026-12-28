@@ -58,6 +58,11 @@ Nenhum número calculado muda.
 - Painel de execução: etapas em português na sessão em português e sem "10/3 planejadas".
 - Manual: a tabela de telas usava as teclas antigas (letras).
 
+### Mensagens em ingles (2026-12-28)
+- Erros, avisos, mensagens de execucao e a ajuda de `monitorar`, `transferir` e `relatorio` que so' existiam em
+  portugues saem em ingles quando a interface esta' em ingles (nos comandos, no painel e no menu). O texto em
+  portugues e o calculo nao mudaram. Telas web ficaram de fora.
+
 ### Referencias que faltavam no Sobre (2026-12-28)
 - Sobre 6.3 passa a citar PCA, HCA (Ward), algoritmo genetico, os modelos de comparacao (Random Forest,
   Gradient Boosting, XGBoost, Ridge, Lasso, Elastic Net), Kubelka-Munk e o dominio de aplicabilidade.

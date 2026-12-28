@@ -80,7 +80,7 @@
 | Kucheryavskiy (2023), procrustes cross validation of multivariate regression models | `10.1016/j.aca.2023.341096` | 2026-10-16 contra Crossref via api.crossref.org | `src/guaraci/pcv_regressao.py` |
 | Kucheryavskiy (2024), comprehensive tutorial on | `10.1002/cem.3556` | 2026-10-12 contra Crossref | - |
 | Lamanna (2017), territorial origin of olive oil representing | `10.1002/mrc.4566` | 2026-09-25 contra Crossref | `src/guaraci/selecao_variaveis.py`, `tests/test_selecao_moran.py` |
-| Leardi (2000), application of genetic algorithm pls for | `10.1002/1099-128x(200009/12)14:5/6<643::aid-cem621>3.0.co;2-e` | 2026-12-28 por busca web | - |
+| Leardi (2000), application of genetic algorithm pls for | `10.1002/1099-128x(200009/12)14:5/6<643::aid-cem621>3.0.co;2-e` | 2026-12-28 por busca web | `src/guaraci/catalogo_referencias.py` |
 | Lechevallier (2025), dataset on wastewater quality monitoring with | `10.1038/s41597-025-05459-x` | 2026-09-25 contra Crossref | - |
 | Ledoit (2004), a well conditioned estimator for large | `10.1016/s0047-259x(03)00096-4` | 2026-09-25 contra Crossref | `src/guaraci/catalogo_referencias.py` |
 | Leek (2010), tackling the widespread and critical impact | `10.1038/nrg2825` | 2026-09-25 contra Crossref | - |
