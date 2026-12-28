@@ -37,8 +37,18 @@ inv <- invest(ma, y0 = 0, interval = "Wald", mean.response = TRUE, lower = -20, 
 # intervalo por inversao (Fieller), o que o programa mostra na adicao
 fie <- invest(ma, y0 = 0, interval = "inversion", mean.response = TRUE, lower = -20, upper = 0)
 
+# Mandel: anova reta x quadratica; ponto suspeito: maior residuo estudentizado externo (rstudent), Bonferroni
+diag <- function(k, nome) {
+  w <- x^(-k); w <- w * length(w) / sum(w)
+  m <- lm(y ~ x, weights = w); q <- lm(y ~ x + I(x^2), weights = w)
+  rs <- rstudent(m); i <- which.max(abs(rs))
+  sprintf('"diag_%s": %s', nome, j(mandel = anova(m, q)$`Pr(>F)`[2], indice = i - 1,
+                                   p = min(1, length(x) * 2 * pt(-abs(rs[i]), length(x) - 3))))
+}
+
 saida <- paste0("{\n",
   sprintf('"dados": %s,\n', j(x = x, y = y, amostra = amostra, xa = xa, ya = yadd)),
+  diag(0, "nenhum"), ",\n", diag(2, "1/x2"), ",\n",
   caso(0, "nenhum"), ",\n", caso(1, "1/x"), ",\n", caso(2, "1/x2"), ",\n",
   sprintf('"adicao": %s\n}\n', j(conc = -inv$estimate, ep = inv$se, ic = c(-fie$upper, -fie$lower))))
 writeLines(saida, "tests/oraculos_r/oraculo_curva.json")

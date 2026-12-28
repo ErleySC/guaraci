@@ -112,10 +112,22 @@ _AVISOS = {
                           "LOD and LOQ NOT computed: with weights, 2 or more blanks are needed. Nothing was censored."),
     "lod_acima_padrao": ("O LOQ ({loq:.4g}) esta' acima do menor padrao ({menor:.4g}): os padroes baixos nao sao quantificaveis.",
                          "The LOQ ({loq:.4g}) is above the lowest standard ({menor:.4g}): the low standards are not quantifiable."),
-    "amostra_dispersa": ("Amostra {amostra}: as preparacoes variam muito mais que os padroes; o intervalo mostrado e' estreito demais.",
-                         "Sample {amostra}: its preparations scatter far more than the standards; the interval shown is too narrow."),
+    "amostra_dispersa": ("Amostra {amostra}: as preparacoes discordam entre si mais do que o ruido da curva explica. A media e o "
+                         "intervalo NAO valem: refaca a preparacao.",
+                         "Sample {amostra}: its preparations disagree more than the curve noise explains. The mean and the interval "
+                         "do NOT hold: redo the preparation."),
     "sem_branco_adicao": ("Adicao de padrao sem branco: o resultado inclui qualquer sinal de fundo.",
                           "Standard addition without a blank: the result includes any background signal."),
+    "curvatura": ("{onde}: ha' CURVATURA (teste de Mandel, p = {p:.3g}); a reta pode errar a concentracao sem que o R2 mostre.",
+                  "{onde}: there is CURVATURE (Mandel test, p = {p:.3g}); the line may miss the concentration while R2 looks fine."),
+    "ponto_suspeito": ("{onde}: o ponto (concentracao {x:g}, sinal {y:g}) destoa dos demais (p = {p:.3g}). Confira o preparo e a "
+                       "digitacao. Nada foi removido.",
+                       "{onde}: the point (concentration {x:g}, signal {y:g}) disagrees with the others (p = {p:.3g}). Check its "
+                       "preparation and typing. Nothing was removed."),
+    "brancos_dispersos": ("Os brancos variam muito mais que os padroes: um deles pode estar contaminado, e o LOD fica alto.",
+                          "The blanks scatter far more than the standards: one may be contaminated, and the LOD is inflated."),
+    "figuras_limitadas": ("So' as primeiras {n} figuras de adicao de padrao foram desenhadas; os numeros de todas estao no CSV.",
+                          "Only the first {n} standard-addition figures were drawn; the numbers for all are in the CSV."),
     "sem_ruido": ("Os pontos caem exatamente na reta (dado arredondado ou calculado?): nao ha' ruido para estimar, "
                   "o LOD pelo residuo nao e' calculado e intervalo de largura zero nao significa certeza.",
                   "The points fall exactly on the line (rounded or computed data?): there is no noise to estimate, "
@@ -133,7 +145,9 @@ _AVISOS = {
 
 _SITUACAO = {"ok": ("ok", "ok"), "abaixo_lod": ("abaixo do LOD", "below LOD"), "abaixo_loq": ("abaixo do LOQ", "below LOQ"),
              "fora_da_faixa": ("FORA da faixa dos padroes (extrapolado)", "OUTSIDE the range of the standards (extrapolated)"),
-             "curva_reprovada": ("NAO CONFIAVEL (reta reprovada)", "NOT RELIABLE (line rejected)")}
+             "curva_reprovada": ("NAO CONFIAVEL (reta reprovada)", "NOT RELIABLE (line rejected)"),
+             "preparacoes_discordam": ("NAO CONFIAVEL (preparacoes discordam)", "NOT RELIABLE (preparations disagree)")}
+MAX_FIGURAS = 50
 
 
 def _t(par: Tuple[str, str], en: bool) -> str:
@@ -231,8 +245,28 @@ def _diagnosticos(r: cu.Reta, lof: cu.FaltaDeAjuste, onde: Tuple[str, str], avis
         avisos.append(("sem_replica", dict(onde=onde)))
     elif lof.p is not None and lof.p < r.alpha:
         avisos.append(("nao_linear", dict(onde=onde, p=lof.p)))
+    curva = cu.teste_curvatura(r)
+    if curva is not None and curva < r.alpha:
+        avisos.append(("curvatura", dict(onde=onde, p=curva)))
+    fora = cu.ponto_suspeito(r)
+    if fora is not None and fora[1] < r.alpha / 5:
+        i = fora[0]
+        avisos.append(("ponto_suspeito", dict(onde=onde, x=float(r.x[i]), y=float(r.y[i]), p=fora[1])))
     if r.g > cu.G_AVISO:
         avisos.append(("g_alto", dict(onde=onde, g=r.g)))
+
+
+def _reprovada(r: cu.Reta, lof: cu.FaltaDeAjuste) -> bool:
+    """Falta de ajuste (com replica) no alpha pedido, ou Mandel forte (p < alpha/5; entre os dois e' so' aviso)."""
+    curva = cu.teste_curvatura(r)
+    return bool((lof.computavel and lof.p is not None and lof.p < r.alpha) or (curva is not None and curva < r.alpha / 5))
+
+
+def _por_amostra(unidades: List[Dict[str, Any]]) -> Dict[str, List[Dict[str, Any]]]:
+    grupos: Dict[str, List[Dict[str, Any]]] = {}
+    for u in unidades:
+        grupos.setdefault(u["amostra"], []).append(u)
+    return grupos
 
 
 def _situacao(conc_solucao: float, lim: Optional[cu.Limites], faixa: Optional[Tuple[float, float]], reprovada: bool) -> str:
@@ -279,25 +313,27 @@ def analisar(caminho: str, peso: str = "nenhum", alpha: float = 0.05) -> Dict[st
             baixo, alto = dp[min(dp)], dp[max(dp)]
             if baixo > 0 and alto / baixo > 5:
                 avisos.append(("heterocedastico", dict(razao=alto / baixo)))
-        reprovada = bool(lof.computavel and lof.p is not None and lof.p < alpha)
+        reprovada = _reprovada(r, lof)
+        if (lim.lod_branco is not None and lim.lod_residuo is not None and len(brancos) >= 3
+                and lim.lod_branco > 3 * lim.lod_residuo):
+            avisos.append(("brancos_dispersos", {}))
         res["externa"] = dict(reta=r, lof=lof, limites=lim, faixa=faixa, reprovada=reprovada, brancos=brancos)
-        for nome in dict.fromkeys(a["amostra"] for a in amostras):
-            suas = [a for a in amostras if a["amostra"] == nome]
+        for nome, suas in _por_amostra(amostras).items():
             dil = _diluicao(suas, nome)
             sinais = [a["sinal"] for a in suas]
             est = cu.estimar_amostra(r, sinais, dil)
-            if len(sinais) >= 2 and peso == "nenhum" and np.std(sinais, ddof=1) > 3 * r.s:
+            situacao = _situacao(est.conc / dil, lim, faixa, reprovada)
+            if cu.preparacoes_discordam(r, sinais):
                 avisos.append(("amostra_dispersa", dict(amostra=nome)))
+                situacao = "preparacoes_discordam"
             res["amostras"].append(dict(amostra=nome, metodo="externa", est=est, diluicao=dil,
-                                        sinal=float(np.mean(sinais)), lod=lim.lod,
-                                        situacao=_situacao(est.conc / dil, lim, faixa, reprovada)))
+                                        sinal=float(np.mean(sinais)), lod=lim.lod, situacao=situacao))
 
     if adicoes and len(brancos) == 0:
         avisos.append(("sem_branco_adicao", {}))
     elif adicoes and len(brancos) == 1:
         avisos.append(("um_branco", {}))
-    for nome in dict.fromkeys(a["amostra"] for a in adicoes):
-        suas = [a for a in adicoes if a["amostra"] == nome]
+    for nome, suas in _por_amostra(adicoes).items():
         dil = _diluicao(suas, nome)
         onde = (f"Adicao {nome}", f"Addition {nome}")
         try:
@@ -316,7 +352,7 @@ def analisar(caminho: str, peso: str = "nenhum", alpha: float = 0.05) -> Dict[st
             avisos.append(("intercepto_negativo", dict(onde=onde)))
         if est.conc / dil > 5 * float(r.x.max()):
             avisos.append(("adicao_pequena", dict(onde=onde)))
-        reprovada = bool(lof.computavel and lof.p is not None and lof.p < alpha)
+        reprovada = _reprovada(r, lof)
         razao = None
         if res["externa"] is not None:
             razao = r.b / res["externa"]["reta"].b
@@ -432,11 +468,10 @@ def _figura(r: cu.Reta, destino: str, titulo: str, en: bool, unidade: str, amost
     xs = np.linspace(esq, float(r.x.max()) * 1.05, 100)
     ax.plot(xs, r.a + r.b * xs, color="#1f4e79", lw=1.4, label=_t(("reta ajustada", "fitted line"), en))
     ax.plot(r.x, r.y, "o", color="#1f4e79", ms=5, label=_t(("padroes", "standards") if x_e is None else ("adicoes", "additions"), en))
-    for a in amostras:
-        e = a["est"]
-        d = a["diluicao"]
-        ax.errorbar(e.conc / d, a["sinal"], xerr=(e.ic_sup - e.conc) / d, fmt="s", color="#c55a11", ms=5, capsize=3,
-                    label=_t(("amostras", "samples"), en))
+    if amostras:                              # uma chamada so': milhares de amostras nao travam
+        ax.errorbar([a["est"].conc / a["diluicao"] for a in amostras], [a["sinal"] for a in amostras],
+                    xerr=[(a["est"].ic_sup - a["est"].conc) / a["diluicao"] for a in amostras], fmt="s", color="#c55a11",
+                    ms=5, capsize=3, label=_t(("amostras", "samples"), en))
     if x_e is not None:
         ax.axhline(0, color="#999999", lw=0.8)
         ax.plot([-x_e], [0], "D", color="#c55a11", ms=6, label=_t(("-concentracao da amostra", "-sample concentration"), en))
@@ -458,6 +493,8 @@ def _figura(r: cu.Reta, destino: str, titulo: str, en: bool, unidade: str, amost
 
 def gravar(res: Dict[str, Any], saida: str, en: bool, unidade: str = "", figuras: bool = True) -> str:
     os.makedirs(saida, exist_ok=True)
+    if figuras and len(res["adicoes"]) > MAX_FIGURAS:
+        res["avisos"].append(("figuras_limitadas", dict(n=MAX_FIGURAS)))
     texto = relatorio(res, en, unidade)
     with open(os.path.join(saida, "resumo_curva.txt"), "w", encoding="utf-8") as fh:
         fh.write(texto)
@@ -475,7 +512,7 @@ def gravar(res: Dict[str, Any], saida: str, en: bool, unidade: str = "", figuras
         if ext is not None:
             _figura(ext["reta"], os.path.join(saida, "curva_externa.png"), _t(("Curva de calibracao", "Calibration curve"), en),
                     en, unidade, [a for a in res["amostras"] if a["metodo"] == "externa"])
-        for i, ad in enumerate(res["adicoes"], 1):
+        for i, ad in enumerate(res["adicoes"][:MAX_FIGURAS], 1):
             r = ad["reta"]
             _figura(r, os.path.join(saida, f"adicao_{i:02d}_{_nome_arquivo(ad['amostra'])}.png"),
                     _t(("Adicao de padrao", "Standard addition"), en) + f": {ad['amostra']}", en, unidade, x_e=r.a / r.b,

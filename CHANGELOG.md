@@ -13,7 +13,9 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
   requisitos mostrados antes de rodar, intervalo de confiança por amostra, LOD, LOQ, teste de falta de ajuste
   e exemplo sintético (`guaraci exemplo curva`). Conferida contra o R e contra exemplos publicados (NIST,
   Massart, DIN 32645, um artigo de adição de padrão); o intervalo da adição de padrão é o de Fieller, assimétrico
-  (`docs/cientifico/metodo_curva.md`). Ainda sem conjunto real com valor de referência.
+  (`docs/cientifico/metodo_curva.md`). Avisa curvatura (Mandel), ponto que destoa, preparações que discordam e
+  brancos dispersos; milhares de amostras não travam (no máximo 50 figuras de adição). Ainda sem conjunto real
+  com valor de referência.
 
 ## v1.0.1 — 2026-12-28
 

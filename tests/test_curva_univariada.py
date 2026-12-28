@@ -273,3 +273,55 @@ def test_linha_incompleta_e_informada_sem_nan(tmp_path):
     with pytest.raises(cu.ErroCurva) as e:
         cc.analisar(_csv(tmp_path, ["padrao,1"]))
     assert e.value.codigo == "numero" and e.value.dados["valor"] == ""
+
+
+# ---------------------------------------------------------------- diagnosticos (cenarios aleatorios)
+@pytest.mark.parametrize("peso", ["nenhum", "1/x2"])
+def test_mandel_e_ponto_suspeito_iguais_ao_r(peso):
+    r = cu.ajustar_reta(D["x"], D["y"], peso)
+    ref = REF["diag_" + peso]
+    np.testing.assert_allclose(cu.teste_curvatura(r), ref["mandel"][0], rtol=1e-8)
+    i, p = cu.ponto_suspeito(r)
+    assert i == ref["indice"][0]
+    np.testing.assert_allclose(p, ref["p"][0], rtol=1e-8)
+
+
+def test_curvatura_e_ponto_discrepante_sao_avisados_sem_replica(tmp_path):
+    curva = [f"adicao,{c},{0.05 * (c + 3) - 0.0006 * (c + 3) ** 2 + 0.0002 * (-1) ** c},a" for c in range(8)]
+    res = cc.analisar(_csv(tmp_path, curva))
+    assert "curvatura" in [c for c, _ in res["avisos"]] and res["amostras"][0]["situacao"] == "curva_reprovada"
+    errado = [f"padrao,{c},{0.05 * c + 0.0005 * (-1) ** c + (0.08 if c == 5 else 0)}," for c in range(1, 10)]
+    avisos = dict(cc.analisar(_csv(tmp_path, errado))["avisos"])
+    assert avisos["ponto_suspeito"]["x"] == 5
+
+
+def test_preparacoes_que_discordam_nao_saem_como_ok(tmp_path):
+    res = cc.analisar(_csv(tmp_path, PADROES + ["amostra,,0.16,a", "amostra,,0.161,a", "amostra,,0.41,a"]))
+    assert res["amostras"][0]["situacao"] == "preparacoes_discordam"
+    assert "NAO CONFIAVEL (preparacoes discordam)" in cc.relatorio(res, en=False)
+
+
+def test_alarme_falso_em_dado_limpo_fica_baixo(tmp_path):
+    """Dado linear com ruido constante: quantas vezes um detector reclama sem motivo (semente fixa)."""
+    rng = np.random.default_rng(5)
+    x = np.repeat([1.0, 2, 4, 6, 8, 10], 2)
+    alarmes = 0
+    for _ in range(1000):
+        r = cu.ajustar_reta(x, 0.01 + 0.05 * x + rng.normal(0, 0.004, x.size))
+        lof = cu.falta_de_ajuste(r)
+        alarmes += bool(lof.p < 0.05 or cu.teste_curvatura(r) < 0.05 or cu.ponto_suspeito(r)[1] < 0.01)
+    assert alarmes / 1000 < 0.13
+
+
+def test_muitas_amostras_e_adicoes_nao_travam(tmp_path):
+    linhas = PADROES + [f"amostra,,0.16,s{i}" for i in range(3000)]
+    linhas += [f"adicao,{c},{0.05 * (c + 3)},x{i}" for i in range(60) for c in (0, 2, 4)]
+    res = cc.analisar(_csv(tmp_path, linhas))
+    assert len(res["amostras"]) == 3060
+    texto = cc.gravar(res, str(tmp_path / "s"), en=True)
+    assert len(list((tmp_path / "s").glob("adicao_*.png"))) == cc.MAX_FIGURAS and "Only the first 50" in texto
+
+
+def test_numeros_absurdos_sao_recusados_sem_estourar():
+    with pytest.raises(cu.ErroCurva):
+        cu.ajustar_reta([1, 2, 3], [1e200, 2e200, 3.1e200])
