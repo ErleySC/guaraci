@@ -114,6 +114,12 @@ Primeira versão com etiqueta nunca movida e a primeira pensada para Release com
 Muda número, como descrito abaixo, no LOD e no LOQ, nos conjuntos escolhidos por **DUPLEX** e nas execuções com CSV **sem**
 `coluna_grupo`, que agora são recusadas no pré-voo. O Python mínimo continua 3.11.
 
+### Figura 15 da transferência usava outro alpha (2026-12-28)
+
+- Sem `--alpha`, o `guaraci transferir` escolhia o alpha por validação para converter os espectros e escrever o
+  resumo, mas a figura 15 era desenhada com alpha 1,0 e mostrava outro erro. Os espectros convertidos e o resumo
+  estavam certos. Agora a figura usa o mesmo alpha; refaça figuras geradas sem `--alpha`.
+
 ### PCA com semente fixa (2026-12-27)
 
 - Em matrizes grandes o scikit-learn usa um solver com sorteio, e a PCA rodava sem semente: duas rodadas iguais
