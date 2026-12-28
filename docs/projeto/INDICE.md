@@ -18,6 +18,12 @@ Todo documento versionado aparece uma vez, no destino a que pertence (menos os `
 
 | documento | o que é |
 |---|---|
+| [`docs/usuario/en/limitations.md`](../usuario/en/limitations.md) | Tradução para o inglês de docs/cientifico/limitacoes.md, entregue no pacote. |
+| [`docs/usuario/en/manual.md`](../usuario/en/manual.md) | Tradução para o inglês do MANUAL.md, entregue no pacote. |
+| [`docs/usuario/en/privacy.md`](../usuario/en/privacy.md) | Tradução para o inglês de docs/usuario/privacidade.md, entregue no pacote. |
+| [`docs/usuario/en/security.md`](../usuario/en/security.md) | Tradução para o inglês de SECURITY.md, entregue no pacote. |
+| [`docs/usuario/en/support.md`](../usuario/en/support.md) | Tradução para o inglês de SUPPORT.md, entregue no pacote. |
+| [`docs/usuario/en/terms.md`](../usuario/en/terms.md) | Tradução para o inglês de docs/usuario/termos_de_uso.md, entregue no pacote. |
 | [`docs/usuario/expectativas_teste_usabilidade.md`](../usuario/expectativas_teste_usabilidade.md) | O que se espera aprender com um teste de usabilidade e como interpretar os resultados. |
 | [`docs/usuario/guia_do_testador_externo.md`](../usuario/guia_do_testador_externo.md) | Guia para quem testa o programa sem conhecer o projeto: o que fazer e o que relatar. |
 | [`docs/usuario/instalacao.md`](../usuario/instalacao.md) | Instalação passo a passo no Windows, Linux e WSL, com requisitos mínimos e problemas comuns. |

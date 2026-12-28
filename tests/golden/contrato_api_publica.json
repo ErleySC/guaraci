@@ -2954,6 +2954,14 @@
       "pagina": {
         "assinatura": "(tipo: str, ident: str, lang: str = 'PT', ascii_only: bool = False) -> str",
         "forma": "funcao"
+      },
+      "resumo_por_nivel": {
+        "assinatura": "(itens: list[tuple[str, str, str, str]], lang: str = 'PT', ascii_only: bool = False) -> list[tuple[str, str, int, str]]",
+        "forma": "funcao"
+      },
+      "selo": {
+        "assinatura": "(estado: str, lang: str = 'PT', ascii_only: bool = False) -> str",
+        "forma": "funcao"
       }
     },
     "config": {
@@ -4317,16 +4325,24 @@
         "forma": "constante",
         "tipo": "dict"
       },
+      "caminho": {
+        "assinatura": "(topico: str, idioma: str = 'PT') -> str",
+        "forma": "funcao"
+      },
       "ler": {
-        "assinatura": "(topico: str) -> str",
+        "assinatura": "(topico: str, idioma: str = 'PT') -> str",
         "forma": "funcao"
       },
       "lista": {
         "assinatura": "(idioma: str = 'PT') -> str",
         "forma": "funcao"
       },
+      "resumo": {
+        "assinatura": "(topico: str, idioma: str = 'PT') -> str",
+        "forma": "funcao"
+      },
       "secao_do_manual": {
-        "assinatura": "(numero: str) -> Union[None, str]",
+        "assinatura": "(numero: str, idioma: str = 'PT') -> Union[None, str]",
         "forma": "funcao"
       }
     },
@@ -7081,6 +7097,10 @@
         "assinatura": "(descricao: str, lang: Union[None, str] = None) -> str",
         "forma": "funcao"
       },
+      "menu_no_idioma": {
+        "assinatura": "() -> Iterator[None]",
+        "forma": "funcao"
+      },
       "saida_traduzida": {
         "bases": [],
         "forma": "classe",
@@ -7110,6 +7130,16 @@
         "forma": "funcao"
       },
       "virgula_decimal": {
+        "assinatura": "(texto: str) -> str",
+        "forma": "funcao"
+      }
+    },
+    "idioma_mensagens": {
+      "MENSAGENS": {
+        "forma": "constante",
+        "tipo": "list"
+      },
+      "traduzir": {
         "assinatura": "(texto: str) -> str",
         "forma": "funcao"
       }
@@ -8485,6 +8515,10 @@
         "assinatura": "(caminho: str) -> str",
         "forma": "funcao"
       },
+      "carregar_pasta_predicao": {
+        "assinatura": "(pasta: str) -> tuple[list[tuple[numpy.ndarray, numpy.ndarray, pandas.DataFrame]], list[tuple[str, str]]]",
+        "forma": "funcao"
+      },
       "detect_purity": {
         "assinatura": "(pkg: dict[str, Any], especie: Union[None, str], X_proc_amostra: numpy.ndarray) -> guaraci.PurityResult",
         "forma": "funcao"
@@ -8509,8 +8543,16 @@
         "assinatura": "(pkg: dict, X_new_raw: numpy.ndarray, wn_new: Union[None, numpy.ndarray]) -> pandas.DataFrame",
         "forma": "funcao"
       },
+      "quantificar_por_classe": {
+        "assinatura": "(pkg: dict[str, Any], X_new_raw: numpy.ndarray, wn_new: numpy.ndarray, df: pandas.DataFrame) -> pandas.DataFrame",
+        "forma": "funcao"
+      },
       "quantify_sample": {
         "assinatura": "(pkg: dict[str, Any], X_interp_amostra: numpy.ndarray, identificacao: guaraci.IdentificationResult) -> guaraci.QuantificationResult",
+        "forma": "funcao"
+      },
+      "resumir_erro_herdado": {
+        "assinatura": "(df: pandas.DataFrame, classe_referencia = None, teor_referencia = None) -> Union[None, dict[str, Any]]",
         "forma": "funcao"
       },
       "save_manifest": {

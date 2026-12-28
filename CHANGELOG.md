@@ -7,6 +7,69 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 `guaraci.__version__` (hoje `1.0.1`). A política de compatibilidade está em
 `docs/contribuir/compatibilidade_da_api.md`.
 
+## Não publicado (depois da 1.0.1)
+
+### Teor de amostra nova na predição (2026-12-27)
+
+Nenhum número de treino ou validação muda; a predição passa a dar um número onde antes não dava.
+- `3.3 Predição em lote`: modelos de quantificação sem identificação de adulterante passam a estimar o teor
+  pelo modelo da classe prevista, com o risco de classe errada exposto (`classe_errada_no_treino`,
+  `teor_se_outra_classe`, `teor_alerta`). Com identificação, o fluxo cego continua igual, inclusive o bloqueio.
+- A tela aceita uma pasta de `.dx` e, quando há a resposta certa, mostra o erro do teor separado por classe certa e
+  errada.
+- O pacote do modelo passa a guardar a faixa de teor calibrada e o erro de classe da validação cruzada. **Modelos
+  salvos antes precisam ser retreinados** para ter essas duas informações.
+
+### Menu do terminal: acesso, perfis e clareza (2026-12-27)
+
+Nenhum número calculado muda.
+- Menu principal: em modo imagem, EEM, GC-MS, multielementar e HSI, o programa deixava de reconhecer os dados já
+  apontados e pedia para apontá-los de novo. A barra de status e o "Próximo passo" agora seguem o modo de entrada.
+- Cabeçalho e resumo da execução não chamam mais de "FT-NIR" dados de fotos, cromatografia, fluorescência, ICP ou
+  tabela sem técnica declarada.
+- `1.2 Perfis prontos`: cada rigor redefine as mesmas opções (antes "padrão" depois de "máximo" mantinha PDF e o
+  protocolo de robustez); o programa avisa quando o modo de entrada continua em "imagem"; novos objetivos que
+  abrem a tela própria (transferir, par, ANOVA, lotes, hiperespectral, técnicas especiais).
+- `3.3 Predição em lote`: o texto da tela passa a dizer o que ela de fato pede (ver a seção acima).
+- Painel de execução: etapas em português na sessão em português e sem "10/3 planejadas".
+- Manual: a tabela de telas usava as teclas antigas (letras).
+
+### Mensagens em ingles (2026-12-28)
+- Erros, avisos, mensagens de execucao e a ajuda de `monitorar`, `transferir` e `relatorio` que so' existiam em
+  portugues saem em ingles quando a interface esta' em ingles (nos comandos, no painel e no menu). O texto em
+  portugues e o calculo nao mudaram. Telas web ficaram de fora.
+
+### Referencias que faltavam no Sobre (2026-12-28)
+- Sobre 6.3 passa a citar PCA, HCA (Ward), algoritmo genetico, os modelos de comparacao (Random Forest,
+  Gradient Boosting, XGBoost, Ridge, Lasso, Elastic Net), Kubelka-Munk e o dominio de aplicabilidade.
+- Correcao de atribuicao: o limite de Q-residuos e' g.chi2(h) por momentos (Box, 1954; Nomikos e MacGregor,
+  1995). O manual o atribuia a Jackson-Mudholkar, cuja formula e' outra. O calculo nao mudou.
+- As referencias novas foram conferidas por busca web; falta rodar `scripts/verificar_citacoes.py` onde o
+  Crossref for acessivel.
+
+### Textos de telas apontados em uso (2026-12-28)
+- Fim da rodada: a pre-interpretacao diz quantos itens ficaram so no arquivo (antes cortava no oitavo sem avisar);
+  "nenhum problema" das regras do assistente nao aparece mais como aprovacao logo antes das ressalvas; RPD que
+  nao vem do teste deixa de ser marcado como bom quando o erro no teste passa do dobro da validacao cruzada.
+
+- O pre-voo nao avisa mais sobre opcoes `icp_*` que ninguem escolheu: um campo opcional vazio era lido como alterado depois de salvar e carregar a configuracao.
+- Um erro que o proprio programa explica (por exemplo eixo repetido no CSV) nao termina mais em "Erro sem codigo conhecido".
+- O manual completo tem versao em ingles, usada quando a interface esta em ingles (`guaraci manual`).
+
+### Telas explicam cada campo ao editar (2026-12-28)
+
+Nenhum número calculado muda.
+- Editar um campo de configuração ou de formulário mostra o que é, o valor atual, como mudar, o efeito e o
+  significado das palavras usadas; listas explicam cada opção.
+- Campos de nome de coluna listam as colunas da sua tabela, com exemplos, e aceitam o número.
+- 12 campos de formulário sem explicação ganharam uma; textos de grupo, classe e unidade de agrupamento reescritos.
+- Assistente de confiança: primeiro quantos itens há em cada nível e o que o nível quer dizer ("validado: 0"
+  aparece), depois os itens do nível.
+- `6.2 Ajuda`: campos separados por tela, em vez de uma lista única, com busca por palavra.
+- Documentos (`6.2`, opção 0): abrem em resumo curto; o texto inteiro só se pedido, com o caminho do arquivo local.
+- Interface em inglês: exemplos dos formulários e dois nomes de pasta que saíam em português.
+- Limitações, segurança, suporte, privacidade e termos ganharam versão em inglês (`docs/usuario/en/`). O manual ganhou a versão em inglês depois.
+
 ## v1.0.1 — 2026-12-28
 
 Primeira versão com etiqueta nunca movida e a primeira pensada para Release com DOI e para o PyPI (`guaraci-lab`).

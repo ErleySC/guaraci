@@ -584,6 +584,10 @@ def _leituras_quantificacao(resumo: str, csv_merito: List[Dict[str, str]], figs:
         faixa = _faixa_rpd(rpd, pt)
         nivel = "ruim" if rpd < 2.0 else ("medio" if rpd < 3.0 else "ok")
         detalhe = ("; " + ", ".join(f"{m} {_fmt(v, pt, 1)}" for m, v in especies_rpd)) if especies_rpd else ""
+        # RPD de validacao cruzada nao sai como bom quando o teste ja mostrou erro bem maior.
+        rebaixado = nivel == "ok" and bool(alerta) and csvp.get("rpd_holdout") is None
+        if rebaixado:
+            nivel = "medio"
         out.append(Leitura(
             "rpd", "quantificacao", nivel,
             _t(pt, "Erro relativo à variação dos teores (RPD)", "Error relative to the content variation (RPD)"),
@@ -595,7 +599,9 @@ def _leituras_quantificacao(resumo: str, csv_merito: List[Dict[str, str]], figs:
             _t(pt, "Compare também o RMSEP com o erro aceito pelo seu método oficial: a faixa do RPD é só orientação.",
                "Also compare the RMSEP with the error your official method accepts: the RPD band is guidance only."),
             f_merito,
-            porque=_t(pt, f"A variação dos teores é {_fmt(rpd, pt, 1)} vezes o erro do modelo; essa marca começa em "
+            porque=_t(pt, "Este RPD não vem do teste, e o erro no teste foi bem maior que o da validação cruzada: ele pode estar otimista.",
+                      "This RPD does not come from the test set, and the test error was much larger than in cross-validation: it may be optimistic.")
+            if rebaixado else _t(pt, f"A variação dos teores é {_fmt(rpd, pt, 1)} vezes o erro do modelo; essa marca começa em "
                           + {"ruim": "menos de 2.", "medio": "2 e vai até 3.", "ok": "3."}[nivel],
                       f"The spread of the contents is {_fmt(rpd, pt, 1)} times the model error; this mark is for "
                       + {"ruim": "less than 2.", "medio": "2 up to 3.", "ok": "3 or more."}[nivel])))
@@ -922,7 +928,7 @@ def _conversas(tipo: str, leituras: List[Leitura], r: Dict[str, Any], pca: Optio
             and not por["fora_DModX"].id.endswith("_discorda"):
         out.append(_t(pt, "Acerto alto com muitas amostras fora do DModX: o modelo classifica bem, mas parte das amostras tem espectro que ele não descreve; em amostras novas parecidas com essas, a classe prevista merece conferência.",
                       "High hit rate with many samples outside DModX: the model classifies well, but part of the samples have spectra it does not describe; for new samples like these, the predicted class deserves checking."))
-    if tipo == "quantificacao" and por.get("r2") is not None and por.get("rpd") is not None and por["r2"].nivel == "ok" and por["rpd"].nivel in ("ruim", "medio"):
+    if tipo == "quantificacao" and por.get("r2") is not None and por.get("rpd") is not None and por["r2"].nivel == "ok" and por["rpd"].nivel in ("ruim", "medio") and not por["rpd"].porque.startswith(("Este RPD", "This RPD")):
         out.append(_t(pt, "R² × RPD: o R² é bom, mas o RPD fica na faixa de triagem ou abaixo; R² alto com faixa larga de teores não garante erro pequeno para o seu uso.",
                       "R² × RPD: R² is good, but RPD is in the screening band or below; a high R² with a wide content range does not guarantee a small error for your use."))
     return out
@@ -1045,10 +1051,14 @@ def formatar_terminal(pi: PreInterpretacao, maximo: int = 8) -> str:
     """Versao curta para o fim da rodada: manchete, os itens mais graves e onde esta' o arquivo."""
     pt = pi.lang != "EN"
     linhas = [_t(pt, "Pré-interpretação:", "Preliminary interpretation:") + f" {pi.manchete}"]
-    for x in [y for y in pi.leituras if y.nivel != "info"][:maximo]:
+    itens = [y for y in pi.leituras if y.nivel != "info"]
+    for x in itens[:maximo]:
         linhas.append(f"  {NIVEIS[x.nivel][0]} {x.titulo}" + (f": {x.numero}" if x.numero else ""))
         if x.nivel != "ok" and x.porque and x.porque != x.titulo:
             linhas.append(f"      {_t(pt, 'por quê', 'why')}: {x.porque}")
+    resto = len(itens) - maximo
+    if resto > 0:
+        linhas.append(_t(pt, f"  + {resto} item(ns) a mais no arquivo abaixo.", f"  + {resto} more item(s) in the file below."))
     for c in pi.conversas[:2]:
         linhas.append(f"  » {c}")
     linhas.append(_t(pt, "  O que é cada termo e o significado das marcas estão no arquivo abaixo.",
