@@ -66,6 +66,7 @@ from rich.panel import Panel
 from rich.table import Table
 from rich.align import Align
 from rich.text import Text
+from rich.padding import Padding
 from rich.rule import Rule
 from rich.live import Live
 from rich.markup import escape
@@ -413,6 +414,8 @@ _load_config = _cio.load_config
 # so existia porque os modulos eram scripts soltos na raiz.
 import guaraci.cli_assistente as _cli
 from guaraci import catalogo as _cat
+from guaraci import catalogo_explicacao as _expl
+from guaraci import catalogo_valores as _cat_valores
 from guaraci import arte as _arte
 from guaraci import cli_comandos as _cmd
 from guaraci import contexto as _contexto
@@ -3118,6 +3121,78 @@ def _ajustar_toggles_por_nivel(cfg: Config) -> List[str]:
 # ---------------------------------------------------------------------------
 # EDICAO DE CAMPO
 # ---------------------------------------------------------------------------
+def _painel_explicacao(titulo: str, linhas: List[Tuple[str, str, str]], textos: str, cor: str,
+                       sempre: Tuple[str, ...] = ()) -> Panel:
+    """Painel mostrado ao editar um campo: as linhas (rotulo, texto, estilo) e as palavras usadas nelas."""
+    lang = _lang()
+    info = Table(box=None, show_header=False, padding=(0, 1))
+    info.add_column("L", style=PM, width=12, no_wrap=True)
+    info.add_column("V", overflow="fold")
+    for rot, val, estilo in linhas:
+        if str(val).strip():
+            info.add_row(rot, Text(str(val), style=estilo))
+    definicoes = _expl.palavras(textos, lang, sempre=sempre)
+    if definicoes:
+        info.add_row("", Text(""))
+        for i, (palavra, texto) in enumerate(definicoes):
+            tx = Text(f"{palavra}: ", style=f"bold {PW}")
+            tx.append(texto, style=PM)
+            info.add_row(("Words:" if lang == "EN" else "Palavras:") if i == 0 else "", tx)
+    rodape = Text("? = full help" if lang == "EN" else "? = ajuda completa", style=PM)
+    return Panel(Group(info, rodape), title=f"[{cor}]{escape(titulo)}[/{cor}]", border_style=cor,
+                 box=rbox.ROUNDED, padding=(0, 1))
+
+
+def _painel_edicao(key: str, nome: str, atual: str, tipo: str, cor: str,
+                   colunas: Sequence[Tuple[str, str]] = ()) -> Panel:
+    """O que e', valor atual, como mudar, quando usar e efeito de um campo de configuracao."""
+    lang = _lang()
+    en = lang == "EN"
+    h = _HELP_DB.get(key, {})
+    hl = h.get(lang) or h.get("PT", {})
+    faz = hl.get("desc") or _SPEC_BY_KEY.get(key, {}).get("desc", "")
+    mostrado = _texto_para_exibir(atual)
+    if str(atual).strip() in ("", "None", "—"):
+        vazio = _expl.VAZIO.get(key)
+        mostrado = vazio[1 if en else 0] if vazio else ("(empty)" if en else "(vazio)")
+    tipo_como = "coluna" if key in _expl.CAMPOS_COLUNA and colunas else tipo
+    eh_escolha = bool(_SPEC_BY_KEY.get(key, {}).get("opcoes")) and tipo != "list"
+    efeito = _expl.efeito(hl.get("impacto", ""))
+    linhas = [("What:" if en else "O que e':", faz, PW),
+              ("Current:" if en else "Atual:", mostrado, PS),
+              ("Change:" if en else "Como mudar:",
+               _expl.como_mudar("choice" if eh_escolha else tipo_como, lang), PA),
+              ("Use when:" if en else "Use quando:", hl.get("use", ""), PW),
+              ("Effect:" if en else "Efeito:", efeito, PW)]
+    sempre = ("amostra", "replica", "grupo", "lote", "fazenda") if key == "coluna_grupo" else ()
+    return _painel_explicacao(f"{'Edit' if en else 'Editar'}: {nome}", linhas,
+                              " ".join([faz, hl.get("use", ""), efeito]), cor, sempre)
+
+
+def _print_colunas(colunas: Sequence[Tuple[str, str]], atual: str) -> None:
+    """As colunas da tabela do usuario, numeradas: sao as opcoes de um campo "coluna de ..."."""
+    en = _lang() == "EN"
+    console.print()
+    if not colunas:
+        console.print(f"  [{PM}]" + escape(
+            "To list the columns of your table here, fill in the CSV file field first. Or type the name as it is in the header."
+            if en else
+            "Para listar aqui as colunas da sua tabela, preencha antes o campo arquivo CSV. Ou digite o nome como esta no cabecalho.")
+            + f"[/{PM}]")
+        return
+    console.print(f"  [{PW}]{'Columns of your table (with examples):' if en else 'Colunas da sua tabela (com exemplos):'}[/{PW}]")
+    for i, (col, ex) in enumerate(colunas, 1):
+        mk = f"[{PA}]►[/{PA}]" if col == atual else " "
+        console.print(f"  {mk} [{PA}][{i}][/{PA}] {escape(col)} [{PM}]{escape(ex)}[/{PM}]")
+
+
+def _print_efeito_do_valor(key: str, valor: Any) -> None:
+    """Uma linha com o que a opcao faz, sob ela."""
+    texto = _cat_valores.texto_valor(key, valor, _lang())
+    if texto:
+        console.print(Padding(Text(texto, style=PM), (0, 0, 0, 8)))
+
+
 def _editar_campo(cfg: Config, key: str) -> bool:
     lang = _lang()
     spec = _SPEC_BY_KEY.get(key)
@@ -3157,18 +3232,14 @@ def _editar_campo(cfg: Config, key: str) -> bool:
         val_txt_atual = str(val_atual)
 
     en = lang == "EN"
-    info.add_row("Field:" if en else "Campo:", Text(nome, style=f"bold {r_hex}"))
-    info.add_row("Current:" if en else "Atual:", Text(_texto_para_exibir(val_txt_atual), style=PS))
-    info.add_row("Type:" if en else "Tipo:", Text(_TIPO_EN.get(tipo, tipo) if en else tipo, style=PM))
-    if opcoes:
-        info.add_row("Options:" if en else "Opcoes:", Text(
-            " | ".join(_rotulo_opcao(key, o) for o in opcoes), style=PM))
-
-    console.print(Panel(
-        info,
-        title=f"[{r_hex}]{'Edit' if en else 'Editar'}: {escape(nome)}[/{r_hex}]",
-        border_style=r_hex, box=rbox.ROUNDED, padding=(0, 1)
-    ))
+    colunas: List[Tuple[str, str]] = []
+    if key in _expl.CAMPOS_COLUNA:
+        colunas = _expl.colunas_da_tabela(getattr(cfg, "csv_file", ""),
+                                          getattr(cfg, "file_data_variable", ""),
+                                          getattr(cfg, "file_axis_variable", ""))
+    console.print(_painel_edicao(key, nome, val_txt_atual, tipo, r_hex, colunas))
+    if key in _expl.CAMPOS_COLUNA:
+        _print_colunas(colunas, str(val_cru or ""))
 
     if eh_bool:
         opcoes_bool = (True, False)   # [1]=Sim/Yes, [2]=Nao/No, sempre nesta ordem
@@ -3177,6 +3248,7 @@ def _editar_campo(cfg: Config, key: str) -> bool:
             mk = f"[{PA}]►[/{PA}]" if bool(op) == bool(val_cru) else " "
             rotulo = _t("opt_sim") if op else _t("opt_nao")
             console.print(f"  {mk} [{PA}][{j}][/{PA}] {rotulo}")
+            _print_efeito_do_valor(key, "true" if op else "false")
         console.print()
         raw = _input(f"  {_t('escolha_num')}", ajuda=False)
         if not raw:
@@ -3201,6 +3273,7 @@ def _editar_campo(cfg: Config, key: str) -> bool:
             mk = f"[{PA}]►[/{PA}]" if ativo else " "
             console.print(f"  {mk} [{PA}][{j}][/{PA}] "
                           f"{escape(_rotulo_opcao(key, op))}")
+            _print_efeito_do_valor(key, op)
         console.print()
         if eh_lista:
             dica = ("  Varias: numeros separados por virgula (ex.: 2,5,6), na ordem que quiser; a ordem de execucao e fixa.\n"
@@ -3228,6 +3301,7 @@ def _editar_campo(cfg: Config, key: str) -> bool:
             console.print(f"  [{PM}]{_t('mantido')}[/{PM}]"); return False
         if raw == "?":
             _mostrar_ajuda(key); return False
+        raw = _expl.coluna_escolhida(raw, colunas) or raw
 
     # Confirmacao para campos analiticos
     if risk == "ANALITICO":
@@ -3336,6 +3410,8 @@ def _mostrar_ajuda(key: str, itens: Optional[List[Tuple[str, str, str]]] = None,
     if _agora:
         from guaraci.catalogo_ajuda_itens import ROTULOS as _ROT_ITEM
         linhas.append((_ROT_ITEM["caso"][L], _agora, PA))
+    definicoes = _expl.palavras(" ".join(str(v) for _r, v, _e in linhas), lang, maximo=6)
+    linhas += [("" if i else ("Words:" if L else "Palavras:"), f"{p}: {d}", PM) for i, (p, d) in enumerate(definicoes)]
     console.print(_painel_ajuda(nome, linhas, exemplos=None if itens else (h_lang.get("exemplos") or None),
                                 opcoes=itens or None, cor=r_hex))
     if pausar:
@@ -6494,9 +6570,13 @@ def _menu_tec_fusao_multibloco(cfg: Config, is_pt: bool) -> None:
                      ajuda=("A pasta com os arquivos, ou o CSV, deste bloco. As duas fontes precisam ter a MESMA amostra fisica na MESMA ordem de linhas.",
                             "The folder with the files, or the CSV, of this block. Both sources need the SAME physical sample in the SAME row order.")),
             tf.Campo(f"classe{i}", (f"Bloco {i}: coluna de classe", f"Block {i}: class column"), "texto", exemplo="Class",
-                     visivel=_so_no_modo_csv(i)),
+                     visivel=_so_no_modo_csv(i),
+                 ajuda=("Nome da coluna do CSV deste bloco que tem a categoria de cada linha.",
+                        "Name of the column in this block's CSV that holds each row's category.")),
             tf.Campo(f"teor{i}", (f"Bloco {i}: coluna de teor", f"Block {i}: content column"), "texto", exemplo="Teor",
-                     visivel=_so_no_modo_csv(i)),
+                     visivel=_so_no_modo_csv(i),
+                 ajuda=("Nome da coluna do CSV deste bloco com o numero a estimar (ex.: % de mistura). Pode ficar vazio.",
+                        "Name of the column in this block's CSV with the number to estimate (e.g. % of blend). May stay empty.")),
         ]
     res = _formulario("tecnicas_avancadas", cfg, campos,
                       [("Fundir os blocos", "Fuse the blocks", "Carrega os dois blocos e ajusta um PLS com os dois juntos.",
@@ -6570,14 +6650,26 @@ def _menu_tec_vip(cfg: Config, is_pt: bool) -> None:
                  padrao=str(getattr(cfg, "group_column", "") or ""), exemplo="amostra",
                  ajuda=("Amostra fisica ou lote: as dobras nunca separam replicas da mesma unidade.",
                         "Physical sample or batch: folds never split replicates of the same unit.")),
-        tf.Campo("componentes", ("Variaveis latentes", "Latent variables"), "inteiro", minimo=1, exemplo="2 (padrao)"),
-        tf.Campo("limiar", ("Limiar do VIP", "VIP threshold"), "numero", minimo=0.1, exemplo="1.0 (padrao)"),
-        tf.Campo("divisoes", ("Dobras por repeticao", "Folds per repeat"), "inteiro", minimo=2, exemplo="5 (padrao)"),
-        tf.Campo("repeticoes", ("Repeticoes", "Repeats"), "inteiro", minimo=1, exemplo="10 (padrao)"),
+        tf.Campo("componentes", ("Variaveis latentes", "Latent variables"), "inteiro", minimo=1, exemplo="2 (padrao)",
+                 ajuda=("Quantas direcoes de variacao o modelo usa. Muitas demais decoram o ruido.",
+                        "How many directions of variation the model uses. Too many fit the noise.")),
+        tf.Campo("limiar", ("Limiar do VIP", "VIP threshold"), "numero", minimo=0.1, exemplo="1.0 (padrao)",
+                 ajuda=("Importancia minima para uma variavel contar como relevante; 1 e a regra pratica.",
+                        "Minimum importance for a variable to count as relevant; 1 is the rule of thumb.")),
+        tf.Campo("divisoes", ("Dobras por repeticao", "Folds per repeat"), "inteiro", minimo=2, exemplo="5 (padrao)",
+                 ajuda=("Em quantas partes os dados sao divididos para testar o modelo.",
+                        "Into how many parts the data is split to test the model.")),
+        tf.Campo("repeticoes", ("Repeticoes", "Repeats"), "inteiro", minimo=1, exemplo="10 (padrao)",
+                 ajuda=("Quantas vezes a divisao e refeita; mais vezes, numero mais estavel e mais demorado.",
+                        "How many times the split is redone; more gives a steadier and slower number.")),
         tf.Campo("variaveis", ("Colunas a usar (opcional)", "Columns to use (optional)"), "lista", exemplo="v1, v2, v3",
                  ajuda=("Vazio usa todas as colunas numericas.", "Empty uses every numeric column.")),
-        tf.Campo("semente", ("Semente aleatoria", "Random seed"), "inteiro", exemplo="42"),
-        tf.Campo("sem_figuras", ("Nao gerar figuras", "Do not draw figures"), "simnao", padrao=False),
+        tf.Campo("semente", ("Semente aleatoria", "Random seed"), "inteiro", exemplo="42",
+                 ajuda=("Numero que fixa os sorteios: a mesma semente repete o mesmo resultado.",
+                        "Number that fixes the random draws: the same seed repeats the same result.")),
+        tf.Campo("sem_figuras", ("Nao gerar figuras", "Do not draw figures"), "simnao", padrao=False,
+                 ajuda=("Sim: so as tabelas, mais rapido. Nao: tabelas e figuras.",
+                        "Yes: tables only, faster. No: tables and figures.")),
     ]
     res = _formulario("tecnicas_avancadas", cfg, campos, [("Calcular o VIP", "Compute the VIP", "PLS em dobras agrupadas e estabilidade do VIP.",
                                                            "PLS on grouped folds and VIP stability.")], chave="tec_vip")
@@ -6606,18 +6698,26 @@ def _menu_tec_transferir(cfg: Config, is_pt: bool) -> None:
     from guaraci import transferir_cli
     campos = [
         tf.Campo("mestre", ("CSV das amostras de transferencia no instrumento mestre", "CSV of the transfer samples on the master instrument"),
-                 "arquivo", exemplo="mestre.csv", obrigatorio=True),
+                 "arquivo", exemplo="mestre.csv", obrigatorio=True,
+                 ajuda=("O instrumento mestre e aquele em que o modelo foi feito. O CSV tem as amostras de transferencia medidas nele.",
+                        "The master instrument is the one the model was built on. The CSV holds the transfer samples measured on it.")),
         tf.Campo("escravo", ("CSV das MESMAS amostras no instrumento escravo", "CSV of the SAME samples on the slave instrument"),
                  "arquivo", exemplo="escravo.csv", obrigatorio=True,
                  ajuda=("Mesmas amostras, na mesma ordem de linhas do CSV do mestre.", "The same samples, in the same row order as the master CSV.")),
         tf.Campo("novos", ("CSV dos espectros novos do escravo, a converter", "CSV of the new slave spectra to convert"),
-                 "arquivo", exemplo="novos_escravo.csv", obrigatorio=True),
+                 "arquivo", exemplo="novos_escravo.csv", obrigatorio=True,
+                 ajuda=("Espectros medidos no instrumento escravo (o outro aparelho) que voce quer converter para o mestre.",
+                        "Spectra measured on the slave instrument (the other device) that you want converted to the master.")),
         tf.Campo("metodo", ("Metodo", "Method"), "escolha", padrao="pds",
                  escolhas=(("pds", "PDS (padrao)", "PDS (default)"), ("ds", "DS", "DS")),
                  ajuda=("PDS usa uma janela de variaveis; DS ajusta uma matriz direta.", "PDS uses a window of variables; DS fits a direct matrix.")),
         tf.Campo("janela", ("Janela do PDS", "PDS window"), "inteiro", minimo=1, exemplo="5 (padrao)",
-                 visivel=lambda v: v.get("metodo") == "pds"),
-        tf.Campo("alpha", ("Regularizacao", "Regularisation"), "numero", minimo=0.0, exemplo="(vazio = escolhida por validacao)"),
+                 visivel=lambda v: v.get("metodo") == "pds",
+                 ajuda=("Quantos pontos vizinhos o PDS usa para corrigir cada ponto.",
+                        "How many neighbouring points PDS uses to correct each point.")),
+        tf.Campo("alpha", ("Regularizacao", "Regularisation"), "numero", minimo=0.0, exemplo="(vazio = escolhida por validacao)",
+                 ajuda=("Freia o ajuste para nao decorar ruido; maior freia mais. Vazio: o programa escolhe.",
+                        "Restrains the fit so it does not learn noise; larger restrains more. Empty: the program chooses.")),
     ]
     res = _formulario("tecnicas_avancadas", cfg, campos, [("Transferir a calibracao", "Transfer the calibration", "Converte os espectros do escravo para o espaco do mestre.",
                                                            "Converts the slave spectra into the master space.")], chave="tec_transferir")
@@ -6960,10 +7060,38 @@ def _editar_campo_formulario(campo: Any, valores: Dict[str, Any], tela: str) -> 
     if campo.tipo == "simnao":
         valores[campo.chave] = not bool(valores.get(campo.chave))
         return
+    colunas: List[Tuple[str, str]] = []
+    base = campo.chave.rstrip("12")     # fusao: classe1/teor1 -> a tabela e' a do mesmo bloco (pasta1)
+    if base in _expl.CHAVES_COLUNA_FORMULARIO and campo.tipo in ("texto", "lista"):
+        bloco = campo.chave[len(base):]
+        for v in ([valores.get(f"pasta{bloco}")] if bloco else list(valores.values())):
+            if isinstance(v, str) and v.lower().endswith((".csv", ".txt", ".xlsx")):
+                colunas = _expl.colunas_da_tabela(v)
+                if colunas:
+                    break
+    ajuda = campo.ajuda[1 if en else 0]
+    tipo = "coluna" if colunas else {"inteiro": "int", "numero": "float", "lista": "list",
+                                     "escolha": "choice"}.get(campo.tipo, "str")
+    como = _expl.como_mudar(tipo, _lang())
+    if not campo.obrigatorio:
+        como += " Type - to clear it." if en else " Digite - para apagar."
+    console.print(_painel_explicacao(
+        f"{'Edit' if en else 'Editar'}: {rot}",
+        [("What:" if en else "O que e':", ajuda, PW),
+         ("Current:" if en else "Atual:", tf.texto_valor(campo, valores.get(campo.chave), en), PS),
+         ("Change:" if en else "Como mudar:", como, PA),
+         ("Example:" if en else "Exemplo:", campo.exemplo or "", PM)],
+        f"{rot} {ajuda}", PA))
+    if colunas:
+        _print_colunas(colunas, str(valores.get(campo.chave) or ""))
     if campo.tipo == "escolha":
         console.print()
         for i, (_v, pt, e) in enumerate(campo.escolhas, 1):
             console.print(f"   [{PA}][{i}][/{PA}] {escape(e if en else pt)}")
+            efeito = (_cat_valores.texto_valor("modo_entrada", _v, _lang()) if campo.chave.startswith("modo")
+                      else _expl.texto_opcao(campo.chave, _v, _lang()))
+            if efeito:
+                console.print(Padding(Text(efeito, style=PM), (0, 0, 0, 8)))
         bruto = _ask(f"  [{PA}]{escape(rot)} [1-{len(campo.escolhas)}]:[/{PA}] ").strip()
     else:
         dica = f" [{'e.g.' if en else 'ex.'}: {campo.exemplo}]" if campo.exemplo else ""
@@ -6978,6 +7106,10 @@ def _editar_campo_formulario(campo: Any, valores: Dict[str, Any], tela: str) -> 
     if bruto == "?":
         _ajuda_acao(rot, tela, campo.ajuda[1 if en else 0])
         return
+    if campo.tipo == "lista" and colunas:
+        bruto = ",".join(_expl.coluna_escolhida(x, colunas) or x.strip() for x in bruto.split(",") if x.strip())
+    else:
+        bruto = _expl.coluna_escolhida(bruto, colunas) or bruto
     ok, valor, msg = tf.converter(campo, bruto, en)
     if not ok:
         console.print(f"  [{PR}]{escape(msg)}[/{PR}]")

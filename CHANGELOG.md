@@ -58,6 +58,14 @@ Nenhum número calculado muda.
 - Painel de execução: etapas em português na sessão em português e sem "10/3 planejadas".
 - Manual: a tabela de telas usava as teclas antigas (letras).
 
+### Telas explicam cada campo ao editar (2026-12-28)
+
+Nenhum número calculado muda. Fora da 1.0.1.
+- Editar um campo de configuração ou de formulário mostra o que é, o valor atual, como mudar, o efeito e o
+  significado das palavras usadas; listas explicam cada opção.
+- Campos de nome de coluna listam as colunas da sua tabela, com exemplos, e aceitam o número.
+- 12 campos de formulário sem explicação ganharam uma; textos de grupo, classe e unidade de agrupamento reescritos.
+
 ### Nome de classe ou de amostra não vira fórmula na planilha (2026-12-27)
 
 - Um nome como `=1+1` era gravado cru nos CSV e XLSX e a planilha o executava. Agora sai com um apóstrofo na
