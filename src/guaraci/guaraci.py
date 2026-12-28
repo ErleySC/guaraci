@@ -2651,7 +2651,7 @@ _YAML_TOCADO = [False]   # 1.4/1.5 gravaram ou leram o YAML: o menu refaz a foto
 
 #: Telas de passos (pedem caminho, rodam e mostram o resultado). Antes, depois de rodar ou de um erro
 #: (arquivo nao encontrado), voltavam sozinhas para o grupo; agora a tela reabre e so' o voltar sai dela.
-_TELAS_DE_PASSOS = {"planejamento", "selecao_amostras", "pares", "predicao", "comparar", "monitorar", "hsi", "relatorios", "hardware"}
+_TELAS_DE_PASSOS = {"planejamento", "selecao_amostras", "pares", "curva", "predicao", "comparar", "monitorar", "hsi", "relatorios", "hardware"}
 _VOLTOU = [False]     # o ultimo prompt de tela recebeu a tecla de voltar
 
 
@@ -7027,6 +7027,60 @@ def _achar_tabelas_pares(raiz: str = ".", limite: int = 8) -> List[str]:
     except OSError:
         pass
     return [c for _m, c in sorted(achadas, reverse=True)[:limite]]
+
+
+def _menu_curva(cfg: Optional[Config] = None) -> None:
+    """[3.8] Curva de calibracao univariada e adicao de padrao (mesma logica de `guaraci curva`). Requisitos e
+    limites aparecem no painel ANTES de rodar."""
+    from guaraci import curva_cli
+    from guaraci import tela_formulario as tf
+    cfg = cfg or Config()
+    is_pt = _lang() == "PT"
+    campos = [
+        tf.Campo("dados", ("CSV das leituras", "CSV with the readings"), "arquivo", exemplo="curva.csv", obrigatorio=True,
+                 ajuda=("Uma linha por leitura: tipo (padrao, branco, amostra, adicao), concentracao, sinal, amostra e, se houver releituras, preparo.",
+                        "One row per reading: type (standard, blank, sample, addition), concentration, signal, sample and, for re-reads, preparation.")),
+        tf.Campo("unidade", ("Unidade da concentracao", "Concentration unit"), "texto", exemplo="mg/L",
+                 ajuda=("So' para o texto e os graficos; nada e' convertido.", "Only for text and plots; nothing is converted.")),
+        tf.Campo("peso", ("Peso da regressao", "Regression weight"), "escolha", padrao="nenhum",
+                 escolhas=(("nenhum", "Sem peso (padrao)", "No weight (default)"), ("1/x", "1/x", "1/x"), ("1/x2", "1/x2", "1/x2")),
+                 ajuda=("Use peso quando a dispersao do sinal cresce com a concentracao. Com peso, o LOD exige brancos.",
+                        "Use a weight when signal scatter grows with concentration. With a weight, the LOD needs blanks.")),
+        tf.Campo("alpha", ("Nivel de significancia", "Significance level"), "numero", padrao=0.05, minimo=0.001, maximo=0.5,
+                 exemplo="0.05", ajuda=("0.05 da' intervalos de 95 %.", "0.05 gives 95 % intervals.")),
+        tf.Campo("sem_figuras", ("Nao gerar figuras", "Do not draw figures"), "simnao", padrao=False,
+                 ajuda=("So' o texto e as tabelas.", "Text and tables only.")),
+    ]
+    acoes = [("Calcular", "Compute", "Ajusta a reta, calcula as amostras e grava texto, tabela e figuras.",
+              "Fits the line, computes the samples and writes text, table and figures.", True),
+             ("Rodar com o exemplo", "Run with the example", "Gera um CSV sintetico e roda o calculo nele.",
+              "Builds a synthetic CSV and runs the calculation on it.", False)]
+
+    def requisitos() -> List[str]:
+        en = _lang() != "PT"
+        titulo = "Requirements and limits (read before running)" if en else "Requisitos e limites (leia antes de rodar)"
+        return [f"[{PW}]{titulo}[/{PW}]"] + [f"[{PM}]- {escape(x)}[/{PM}]" for x in curva_cli.REQUISITOS["en" if en else "pt"]]
+
+    res = _formulario("curva", cfg, campos, acoes, resumo=requisitos, chave="curva")
+    if res is None:
+        return
+    idx, v = res
+    idioma = "pt" if is_pt else "en"
+    if idx == 1:
+        from guaraci import exemplos as _ex
+        from guaraci.cli_comandos import _rodar_curva_exemplo
+        pasta = os.path.abspath(os.path.join("GUARACI_Exemplo", "curva"))
+        _ex.gerar("curva", pasta)
+        _rodar_curva_exemplo(pasta)
+        _pause()
+        return
+    args = [v["dados"], "--peso", v["peso"], "--alpha", str(v["alpha"]), "--idioma", idioma]
+    if v.get("unidade"):
+        args += ["--unidade", str(v["unidade"])]
+    if v.get("sem_figuras"):
+        args.append("--sem-figuras")
+    curva_cli.executar(args)
+    _pause()
 
 
 def _menu_pares(cfg: Optional[Config] = None) -> None:
