@@ -20,6 +20,16 @@ Nenhum número do modelo muda.
 - O fim da rodada no terminal mostra um resumo curto em blocos e onde está a interpretação completa.
 - Um RPD que não vem do teste não sai mais como aprovado quando o erro no teste passa do dobro do da validação cruzada.
 
+### Formato dos documentos gerados (2026-12-28)
+
+- PDF: as figuras seguem o texto, sem pagina quase vazia e sem distorcer.
+- PowerPoint: figuras na proporcao original; figura larga fica sozinha no slide.
+- Excel: 4 casas (notacao cientifica para valores muito pequenos, sem alterar o valor gravado), cabecalho
+  fixo, largura das colunas e ajuste de impressao a uma pagina de largura.
+- Acentos em portugues na ficha anti-vazamento, no model_card, no relatorio HSI, no rotulo de
+  pre-processamento e no README dos graficos.
+- `Graficos/README.txt` lista so os grupos de figuras que existem na pasta.
+
 ## v1.0.1 — 2026-12-28
 
 Primeira versão com etiqueta nunca movida e a primeira pensada para Release com DOI e para o PyPI (`guaraci-lab`).

@@ -1253,6 +1253,18 @@ def _formatar_resumo(pi: PreInterpretacao) -> str:
     return "\n".join(linhas) + "\n"
 
 
+def _acentuar_arquivo(caminho: str) -> None:
+    """Acentua um .md que o nucleo grava sem acento (o model_card); o programa nao le' numero dele."""
+    from guaraci.reports import _acentuar
+    try:
+        with open(caminho, encoding="utf-8") as fh:
+            texto = fh.read()
+        with open(caminho, "w", encoding="utf-8") as fh:
+            fh.write(_acentuar(texto))
+    except (OSError, UnicodeDecodeError):
+        return      # sem model_card (ou ilegivel) nao ha' o que acentuar
+
+
 def gravar_pre_interpretacao(pasta: str, lang: str = "PT") -> Tuple[str, PreInterpretacao]:
     """Grava <rodada>/Relatorios/pre_interpretacao.md (completo) e pre_interpretacao_resumo.md (uma
     pagina); devolve (caminho do completo, objeto)."""
@@ -1263,6 +1275,8 @@ def gravar_pre_interpretacao(pasta: str, lang: str = "PT") -> Tuple[str, PreInte
     destino = os.path.join(rel, NOME_ARQUIVO)
     with open(destino, "w", encoding="utf-8") as fh:
         fh.write(formatar_markdown(pi))
+    if str(lang).upper() != "EN":
+        _acentuar_arquivo(os.path.join(rel, "model_card.md"))
     with open(os.path.join(rel, _NOME_RESUMO_CURTO), "w", encoding="utf-8") as fh:
         fh.write(_formatar_resumo(pi))
     from guaraci.resumo_legivel import gravar_resumo_legivel
