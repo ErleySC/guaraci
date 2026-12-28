@@ -28,6 +28,7 @@ SECOES: List[Tuple[str, Tuple[str, ...]]] = [
 ]
 
 DESCRICOES: Dict[str, str] = {
+    "docs/qualidade/condicoes_ruins.md": "O que acontece com fotos e espectros em condicoes ruins, com os limites medidos",
     "docs/qualidade/cenarios_imperfeitos.md": "Dados sinteticos com defeitos conhecidos: o que cobrem, como rodar e o que so dado real comprova",
     "README.md": "Visão geral em inglês: o que é, instalação, primeiros passos e limitações.",
     "README.pt-BR.md": "Versão completa em português do README.",

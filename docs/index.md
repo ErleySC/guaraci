@@ -24,6 +24,7 @@ literatura de espectroscopia.
 | Cético/revisor, quer saber se os números são confiáveis | [Validação científica](cientifico/validacao_numerica.md) |
 | Quer saber o que o projeto NÃO garante | [Limitações conhecidas](cientifico/limitacoes.md) |
 | Quer testar o programa contra dados com defeito | [Cenários imperfeitos](qualidade/cenarios_imperfeitos.md) |
+| Quer saber o que acontece com foto ou espectro em condição ruim | [Condições ruins](qualidade/condicoes_ruins.md) |
 | Vai carregar um modelo `.joblib` de terceiro | [Segurança](SECURITY.md) |
 | Desenvolvedor, quer a assinatura das funções do núcleo | [Referência da API](api/chemometric_stats.md) |
 

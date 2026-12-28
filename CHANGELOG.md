@@ -20,6 +20,15 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 - A interface web sai da instalação padrão e do `guaraci doctor --instalar`: instale com `pip install ".[web]"`. Em disco,
   de cerca de 690 MB para 380 MB (Linux); download, de 193 MB para 105 MB.
 
+### Fotos em condições ruins
+
+- **Cartão de referência entrava na cor do objeto** quando usado junto com a segmentação, sem aviso. Agora o
+  cartão sai da máscara. **Retreine** modelos de foto que usam os dois.
+- Foto de 12 MP usava cerca de 2 GB de memória (48 MP, 8 GB); agora cerca de 350 MB, com os mesmos valores.
+- A predição da linha de comando aceita **fotos novas** (arquivo ou pasta) com um modelo do modo `imagem`.
+- Fotos HEIC, WEBP, DNG, AVIF ou GIF ficavam de fora sem mensagem; agora há aviso no treino e recusa na predição.
+- Limites medidos em [`docs/qualidade/condicoes_ruins.md`](docs/qualidade/condicoes_ruins.md) e ditos na execução.
+
 ## v1.0.1 — 2026-12-26
 
 Primeira versão com etiqueta nunca movida e a primeira pensada para Release com DOI e para o PyPI (`guaraci-lab`).
