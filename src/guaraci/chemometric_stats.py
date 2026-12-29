@@ -568,8 +568,8 @@ def q_residuals_limit(q: np.ndarray, alpha: float = 0.05) -> float:
 
 
 def mean_and_dof_moments(valores: np.ndarray) -> Tuple[float, float]:
-    """Media e graus de liberdade (N) por metodo dos momentos (Box 1954,
-    aproximado por Jackson & Mudholkar 1979 para Q-residuos): N =
+    """Media e graus de liberdade (N) por metodo dos momentos (Box 1954;
+    Nomikos & MacGregor 1995 para Q-residuos): N =
     2*(media/desvio)^2. E' o "data-driven" que da nome ao metodo DD-SIMCA
     (Kucheryavskiy, Rodionova & Pomerantsev, 2024), usado para converter uma
     estatistica de distancia (T2 ou Q) numa aproximacao chi-quadrado com
@@ -1152,7 +1152,7 @@ def training_applicability_domain(pca, X_train: np.ndarray,
     pacote_modelo); `applicability_domain_new_samples` consome o
     resultado na hora de PREDIZER, sem X_train.
 
-    t2_limite/q_limite (Tracy-Young-Mason / chi2-Jackson-Mudholkar) sao
+    t2_limite/q_limite (Tracy-Young-Mason / chi2 por momentos) sao
     mantidos no retorno so' para diagnostico/plotagem por eixo -- a decisao
     dentro/fora usa h0/q0/Nh/Nq/f_crit (ver docstring de
     `applicability_domain`).

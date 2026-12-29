@@ -9,6 +9,15 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 
 ## Não publicado (depois da 1.0.1)
 
+### Referências sem uso saem do registro (2026-12-29)
+
+Nenhum número calculado muda.
+- 34 entradas do registro de referências não eram citadas em nenhum arquivo do projeto e saíram (métodos que o
+  programa não tem, leitura de fundo e atribuições já retiradas).
+- A referência de Kucheryavskiy, Rodionova & Pomerantsev (2024), que era citada sem DOI, passa a trazer o DOI.
+- Comentários do código, um teste e `validacao_numerica.md` ainda atribuíam o limite de resíduos Q a
+  Jackson-Mudholkar; passam a citar Box (1954) e Nomikos e MacGregor (1995), como o manual.
+
 ### Teor de amostra nova na predição (2026-12-27)
 
 Nenhum número de treino ou validação muda; a predição passa a dar um número onde antes não dava.
