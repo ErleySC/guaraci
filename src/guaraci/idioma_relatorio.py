@@ -295,6 +295,10 @@ _ACHADOS_EN: List[Tuple[str, str]] = [
      r"valem as de regressao\.",
      "A single class (quantification of one material): classification metrics do not apply; regression "
      "metrics do."),
+    (r"Uma unica classe \(autenticacao de uma especie\): o resultado e' o DD-SIMCA; as metricas de "
+     r"classificacao \(accuracy, kappa, F1, permutacao\) nao se aplicam e nao devem ser citadas\.",
+     "A single class (authentication of one species): the result is DD-SIMCA; classification metrics (accuracy, "
+     "kappa, F1, permutation) do not apply and must not be cited."),
     (r"Apenas UMA classe presente: accuracy, balanced accuracy, kappa e F1 sao degeneradas \(1,0 por "
      r"construcao\) e NAO medem desempenho\. Nao cite esses numeros; use outro nivel/objetivo ou traga mais "
      r"classes\.",

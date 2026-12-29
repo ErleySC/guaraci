@@ -34,6 +34,9 @@ VEREDITOS: Dict[str, Tuple[str, str, str]] = {
 _UNIDADES_POUCAS = 30
 
 
+#: linha do resumo canonico: "DD-SIMCA <classe> sens(LOGO)/esp : 90.0% / 80.0% (...)"
+_DDSIMCA = re.compile(r"DD-SIMCA (.+?) sens\(LOGO\)/(?:esp|spec)\s*:\s*(.+)")
+
 def _linha(resumo: str, chave: str) -> Optional[str]:
     m = re.search(rf"^\s*{re.escape(chave)}\s*:\s*(.*)$", resumo or "", re.MULTILINE)
     return m.group(1).strip() if m else None
@@ -130,6 +133,16 @@ def montar_cartao(resumo: str, achados: Optional[List[Dict[str, str]]] = None, l
         if r2 is not None and r2 < 0.5:
             ressalvas.append(_ressalva(pt, f"R² de {_fmt(r2, pt)}: o modelo explica pouco do teor",
                                        f"R² of {_fmt(r2, pt)}: the model explains little of the content"))
+    elif _num(_linha(resumo, "Total classes")) == 1 and _DDSIMCA.search(resumo):
+        # autenticacao de uma especie: acerto e permutacao nao existem; o resultado e' o DD-SIMCA
+        cartao["tipo"] = "classificacao"
+        classe, numeros = _DDSIMCA.search(resumo).groups()
+        cartao.update(rotulo=_ressalva(pt, "DD-SIMCA: sensibilidade / especificidade",
+                                       "DD-SIMCA: sensitivity / specificity"),
+                      valor=numeros.split("(")[0].strip(), fonte="cv", n="", ic="")
+        ressalvas.append(_ressalva(
+            pt, f"uma única espécie ({classe.strip()}): julgue pela sensibilidade e especificidade do DD-SIMCA",
+            f"a single species ({classe.strip()}): judge by the DD-SIMCA sensitivity and specificity"))
     else:
         cartao["tipo"] = "classificacao"
         ba_hold = _num(_linha(resumo, "Holdout balanced acc"))

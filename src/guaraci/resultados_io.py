@@ -95,7 +95,8 @@ def motivo_teste_nao_publicavel(holdout: Optional[Mapping[str, Any]], r2cv: Any 
     if not holdout:
         return ""
     motivos = []
-    n = holdout.get("n")
+    # a trava e' por AMOSTRA fisica: 18 espectros com 3 replicas sao 6 amostras
+    n = holdout.get("n_amostras", holdout.get("n"))
     if n is not None and int(n) < _TESTE_MINIMO:
         motivos.append(_t(f"o teste tem so {int(n)} amostras", f"the test set has only {int(n)} samples", lang))
     try:
@@ -382,6 +383,17 @@ _NOTAS_METODOLOGICAS_PT: List[Tuple[str, str]] = [
 _SEVERIDADE_EN = {"CRITICO": "CRITICAL", "AVISO": "WARNING", "OK": "OK", "INFO": "INFO"}
 
 
+#: metricas de classificacao que, com uma classe so', sao 1,0 (ou 0) por construcao
+_METRICAS_1CLASSE = re.compile(r"(Holdout (accuracy|balanced acc|F1|Cohen)|BCa |Permutation p-value|  Acc )")
+
+
+def _sem_metricas_de_uma_classe(info: Dict[str, object]) -> Dict[str, object]:
+    """Classificacao de uma classe: acerto no teste, IC, permutacao e acerto por classe viram 'n/a'."""
+    if info.get("Total classes") != 1 or info.get("Method") == "PCA":
+        return info
+    return {k: ("n/a (uma unica classe)" if _METRICAS_1CLASSE.match(k) else v) for k, v in info.items()}
+
+
 def _texto_resumo(info: Dict[str, object], lang: Optional[str] = None) -> str:
     """Texto do resumo. `lang=None` = canonico (chaves fixas do pipeline, o formato que os leitores
     por regex conhecem); 'pt'/'en' = o resumo_modelo.txt legivel, num idioma so'."""
@@ -400,6 +412,7 @@ def _texto_resumo(info: Dict[str, object], lang: Optional[str] = None) -> str:
             return f"{v:.4f}" if isinstance(v, float) else str(v)
         return _i.valor_resumo(v, lang)
 
+    info = _sem_metricas_de_uma_classe(info)
     so_pca = info.get("Method") == "PCA"
     linhas: List[str] = ["=" * 60,
                          T("  Resumo da PCA", "  PCA Summary", "  PCA Summary") if so_pca else
@@ -696,6 +709,10 @@ def append_regression_summary(
                 f"   n={holdout.get('n')}  R2={_fmt(holdout.get('r2'), 3)}  "
                 f"bias={_fmt(holdout.get('bias'), 3)}"
                 + ("" if _fraco else "   <- numero publicavel"))
+            if holdout.get("n_amostras") is not None:
+                linhas.append(f"      {_texto('Amostras fisicas no teste', 'Physical samples in the test set')}: "
+                              f"{holdout['n_amostras']}  "
+                              + _texto("(n acima conta espectros)", "(n above counts spectra)"))
             if _fraco:
                 from guaraci.idioma_relatorio import t as _t
                 _rot = _t("NAO PUBLICAVEL", "NOT PUBLISHABLE")
@@ -713,6 +730,11 @@ def append_regression_summary(
             linhas.append(f"    SEP .......: {_fmt(pooled.get('sep'), 3)}")
             linhas.append(f"    RPD .......: {_fmt(pooled.get('rpd'), 2)}"
                           f"  ({pooled.get('rpd_faixa', '-')})")
+            linhas.append("      " + _texto(
+                "(validacao interna, a mesma divisao que escolheu os VLs: otimista, nao cite)",
+                "(internal validation, the same split that chose the LVs: optimistic, do not quote)"))
+            if holdout is not None and holdout.get("rpd") is not None:
+                linhas.append(f"    RPD (holdout) : {_fmt(holdout.get('rpd'), 2)}")
             linhas.append(f"    RER .......: {_fmt(pooled.get('rer'), 1)}")
         if pooled.get('dmody_crit') is not None:
             linhas.append(f"    DModY critico (SIMCA): "
@@ -1162,6 +1184,7 @@ def generate_model_card(pasta: str, cfg: "Config", resumo: Dict[str, object],
     `append_regression_summary`), pois so' fica disponivel mais tarde em
     executar() -- ver `append_regression_model_card`.
     """
+    resumo = _sem_metricas_de_uma_classe(resumo)
     from guaraci import idioma_relatorio as _i18n
     lang = _i18n.idioma()
 
