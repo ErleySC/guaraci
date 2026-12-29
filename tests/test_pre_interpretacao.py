@@ -185,13 +185,20 @@ def test_holdout_da_regressao_usa_o_mesmo_alerta_do_resumo(tmp_path, rmsep, r2, 
 
 
 @pytest.mark.parametrize("rpd,nivel,faixa", [(1.5, "ruim", "não utilizável"), (2.7, "medio", "triagem"),
-                                             (4.0, "ok", "controle de qualidade")])
+                                             (4.0, "medio", "controle de qualidade")])
 def test_rpd_usa_a_faixa_do_programa(tmp_path, rpd, nivel, faixa):
     resumo = QUANT.format(rmsecv="0.400", rmsep="0.500", r2="0.97", loq="0.17")
     res = pi.interpretar_execucao(_rodada(tmp_path, resumo, csv_merito=CSV.format(rpd_cv=rpd)))
     x = _item(res, "rpd")
     assert x.nivel == nivel and faixa in x.numero
     assert "Esbensen" in x.fonte
+
+
+def test_rpd_so_recebe_visto_quando_medido_no_teste(tmp_path):
+    resumo = QUANT.format(rmsecv="0.400", rmsep="0.500", r2="0.97", loq="0.17")
+    csv = CSV.format(rpd_cv=4.0).replace("pooled,,0.40,,,", "pooled,,0.40,,,4.0")
+    x = _item(pi.interpretar_execucao(_rodada(tmp_path, resumo, csv_merito=csv)), "rpd")
+    assert x.nivel == "ok" and "teste" in x.numero
 
 
 def test_loq_acima_do_menor_teor_validado(tmp_path):

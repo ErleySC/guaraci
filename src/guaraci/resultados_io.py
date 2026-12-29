@@ -95,7 +95,8 @@ def motivo_teste_nao_publicavel(holdout: Optional[Mapping[str, Any]], r2cv: Any 
     if not holdout:
         return ""
     motivos = []
-    n = holdout.get("n")
+    # a trava e' por AMOSTRA fisica: 18 espectros com 3 replicas sao 6 amostras
+    n = holdout.get("n_amostras", holdout.get("n"))
     if n is not None and int(n) < _TESTE_MINIMO:
         motivos.append(_t(f"o teste tem so {int(n)} amostras", f"the test set has only {int(n)} samples", lang))
     try:
@@ -696,6 +697,10 @@ def append_regression_summary(
                 f"   n={holdout.get('n')}  R2={_fmt(holdout.get('r2'), 3)}  "
                 f"bias={_fmt(holdout.get('bias'), 3)}"
                 + ("" if _fraco else "   <- numero publicavel"))
+            if holdout.get("n_amostras") is not None:
+                linhas.append(f"      {_texto('Amostras fisicas no teste', 'Physical samples in the test set')}: "
+                              f"{holdout['n_amostras']}  "
+                              + _texto("(n acima conta espectros)", "(n above counts spectra)"))
             if _fraco:
                 from guaraci.idioma_relatorio import t as _t
                 _rot = _t("NAO PUBLICAVEL", "NOT PUBLISHABLE")
@@ -713,6 +718,11 @@ def append_regression_summary(
             linhas.append(f"    SEP .......: {_fmt(pooled.get('sep'), 3)}")
             linhas.append(f"    RPD .......: {_fmt(pooled.get('rpd'), 2)}"
                           f"  ({pooled.get('rpd_faixa', '-')})")
+            linhas.append("      " + _texto(
+                "(validacao interna, a mesma divisao que escolheu os VLs: otimista, nao cite)",
+                "(internal validation, the same split that chose the LVs: optimistic, do not quote)"))
+            if holdout is not None and holdout.get("rpd") is not None:
+                linhas.append(f"    RPD (holdout) : {_fmt(holdout.get('rpd'), 2)}")
             linhas.append(f"    RER .......: {_fmt(pooled.get('rer'), 1)}")
         if pooled.get('dmody_crit') is not None:
             linhas.append(f"    DModY critico (SIMCA): "

@@ -256,6 +256,13 @@ def resetar_falhas_etapa() -> None:
     _FALHAS_ETAPA.clear()
 
 
+def _autentica_uma_especie(cfg: Any, rotulos: Any) -> bool:
+    """N2 com DD-SIMCA de uma classe (treino so' em puros) sobre uma unica especie."""
+    return (len(np.unique(rotulos)) == 1 and str(getattr(cfg, "level", "N1")) == "N2"
+            and bool(getattr(cfg, "run_ddsimca", False))
+            and str(getattr(cfg, "ddsimca_train_on", "")).lower() == "puros")
+
+
 def _registrar_falha_etapa(descricao: str) -> None:
     """Guarda a falha para o resumo final e o codigo de saida."""
     _FALHAS_ETAPA.append(descricao)
@@ -1805,6 +1812,7 @@ def pls_regressao_pooled(
                               and len(mae_holdout) == len(_ch) else _ch[_ok])
                 _ho_pooled = {
                     "n": int(_ok.sum()), "n_sem_modelo": 0,
+                    "n_amostras": int(len(np.unique(_grupos_ho))),
                     "rmsep": rmse_flat(_ch[_ok], _yh),
                     "r2": (float(r2_score(_ch[_ok], _yh))
                            if len(np.unique(_ch[_ok])) > 1 else float("nan")),
@@ -2217,6 +2225,7 @@ def _construir_cv_interno(y_int_sub: np.ndarray, grupos_sub: Optional[np.ndarray
 def avaliar_quantificacao_holdout(
         pipelines_especie: Dict[str, Dict[str, Any]], X_holdout: np.ndarray,
         rotulos_usados: np.ndarray, conc_holdout: np.ndarray,
+        grupos: Optional[np.ndarray] = None,
         ) -> Optional[Dict[str, Any]]:
     """RMSEP no HOLDOUT.
 
@@ -2235,6 +2244,9 @@ def avaliar_quantificacao_holdout(
     linhas: List[Dict[str, Any]] = []
     Ys: List[np.ndarray] = []
     Yh: List[np.ndarray] = []
+    Gs: List[np.ndarray] = []
+    # amostra fisica de cada espectro; sem ela, o teor identifica a mistura
+    amostra = np.asarray(grupos) if grupos is not None and len(grupos) == len(conc) else conc
     for cls, info in pipelines_especie.items():
         m = rot == str(cls)
         if int(m.sum()) < 2:
@@ -2249,11 +2261,13 @@ def avaliar_quantificacao_holdout(
             "bias": float(np.mean(yhat - y))})
         Ys.append(y)
         Yh.append(yhat)
+        Gs.append(amostra[m])
     if not Ys:
         return None
     y_all, yh_all = np.concatenate(Ys), np.concatenate(Yh)
     return {
         "n": int(len(y_all)),
+        "n_amostras": int(len(np.unique(np.concatenate(Gs)))),
         "n_sem_modelo": int(len(rot) - len(y_all)),
         "rmsep": rmse_flat(y_all, yh_all),
         "r2": (float(r2_score(y_all, yh_all)) if len(np.unique(y_all)) > 1
@@ -2600,7 +2614,7 @@ def _etapa_regressao_pls(*, X_holdout, X_raw, _G, _conc_holdout, cam_modelo, cfg
                                     _rot_ho_q = rotulos_holdout
                                 reg_esp["holdout"] = avaliar_quantificacao_holdout(
                                     reg_esp["pipelines_especie"], X_holdout,
-                                    _rot_ho_q, _conc_holdout)
+                                    _rot_ho_q, _conc_holdout, grupos=mae_holdout)
                                 if reg_esp["holdout"] is not None:
                                     _h = reg_esp["holdout"]
                                     log.info(
@@ -3994,6 +4008,10 @@ def _etapa_diagnosticos_e_figuras(*, P_pls, T_pls, X_processed, X_raw, Y_bin, Y_
                        if n_adult_c > 0 else float("nan"))
             else:
                 esp = float("nan")
+            # o resumo conta AMOSTRAS fisicas (replicas da mesma amostra nao sao amostras a mais)
+            if mae_id is not None:
+                n_puro_c = int(len(np.unique(_G(mae_id)[idx_cls])))
+                n_adult_c = int(len(np.unique(_G(mae_id)[idx_adult_c])))
             ddsimca_sens_esp[cls] = (sens, esp, n_puro_c, n_adult_c,
                                      n_grupos_c, aviso_sens)
             sens_txt = f"{sens*100:.1f}%" if sens == sens else "n/a"
@@ -5331,6 +5349,10 @@ def _executar_impl(cfg: Config):
 
     # --- 8. Figuras --------------------------------------------------------
     Q, T2, _dmodx_res, _martens_n_folds, _martens_n_sig, _opls_n_ortho, aucs_roc, ddsimca_pcv_esp, ddsimca_res, ddsimca_sens_esp, etapa4_res, modo_dd, out_q, out_t2, q_lim, simca_pred, t2_lim = _etapa_diagnosticos_e_figuras(P_pls=P_pls, T_pls=T_pls, X_processed=X_processed, X_raw=X_raw, Y_bin=Y_bin, Y_cv=Y_cv, _G=_G, _fig_explor_on=_fig_explor_on, cfg=cfg, classes_unicas=classes_unicas, cm_mat=cm_mat, conc=conc, cv_indices=cv_indices, erros_rmsecv=erros_rmsecv, grupos_cv=grupos_cv, lb=lb, lv_cap=lv_cap, mae_id=mae_id, mapa_cores=mapa_cores, mapa_marcadores=mapa_marcadores, metricas_por_lv=metricas_por_lv, n_opt=n_opt, pasta=pasta, pasta_dados=pasta_dados, pca=pca, pls_final=pls_final, pred_lab=pred_lab, rotulos=rotulos, scores_pca=scores_pca, var_lv_pls=var_lv_pls, var_pca=var_pca, vip=vip, wavenumbers=wavenumbers, wold_res=wold_res, y_int=y_int)
+
+    # Autenticacao de UMA especie: o resultado e' o DD-SIMCA. Sem modelo dele, a rodada nao entregou nada.
+    if _autentica_uma_especie(cfg, rotulos) and not ddsimca_res:
+        _registrar_falha_etapa("autenticacao de uma unica classe: o DD-SIMCA nao foi calibrado")
 
     # --- 8b. Avaliacao em holdout independente ----------------------------
     bca_holdout, conformal_classificacao, metricas_holdout = _etapa_avaliar_holdout(X_holdout=X_holdout, _mae_id_holdout=_mae_id_holdout, cfg=cfg, lb=lb, metricas_finais=metricas_finais, metricas_funcoes=metricas_funcoes, n_holdout=n_holdout, pasta=pasta, pls_final=pls_final, preproc_full=preproc_full, rotulos_holdout=rotulos_holdout)
