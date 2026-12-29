@@ -26,18 +26,18 @@ Cada cenário gera dados sintéticos por código próprio e a configuração pro
 
 | técnica | tarefa | selo | evidência (tipos) | exemplo de uso |
 |---|---|---|---|---|
-| `ddsimca` | classificar | sem_validacao_publica | 1 testes | nivel: N2 (o DD-SIMCA liga no nivel N2) |
-| `conformal_one_class` | classificar | em_validacao | 1 testes | automatico: o pacote do modelo de [R] Rodar treina, [3.3] Predicao (modo cego) aplica; API guaraci.conformal.ConformalOneClass |
+| `ddsimca` | classificar | sem_validacao_publica | 2 testes | nivel: N2 (o DD-SIMCA liga no nivel N2) |
+| `conformal_one_class` | classificar | em_validacao | 2 testes | automatico: o pacote do modelo de [R] Rodar treina, [3.3] Predicao (modo cego) aplica; API guaraci.conformal.ConformalOneClass |
 | `pls_da` | classificar | em_validacao | 1 testes | nivel: N1 |
 | `pls_lda` | classificar | em_validacao | 1 testes | classificador: plslda (ou auto, o padrao, com menos de 100 unidades independentes) |
 | `pls_r_pooled` | quantificar | em_validacao | 2 testes | nivel: N3 |
 | `pls_r_por_especie` | quantificar | sem_validacao_publica | 1 testes | nivel: N3 |
-| `conformal_regressao` | quantificar | em_validacao | 1 testes | automatico em [R] Rodar com objetivo quantificacao (intervalo por amostra); API guaraci.conformal.conformal_margin_regression |
-| `conformal_classificacao` | classificar | em_validacao | 1 testes | automatico em [R] Rodar com objetivo classificacao; API guaraci.conformal.conformal_margin_classification |
+| `conformal_regressao` | quantificar | em_validacao | 2 testes | automatico em [R] Rodar com objetivo quantificacao (intervalo por amostra); API guaraci.conformal.conformal_margin_regression |
+| `conformal_classificacao` | classificar | em_validacao | 2 testes | automatico em [R] Rodar com objetivo classificacao; API guaraci.conformal.conformal_margin_classification |
 | `identificacao_conjunto_aberto` | classificar | sem_validacao_publica | 1 testes | [3.3] Predicao com rotulo cego; API guaraci.predicao.predict_blind |
-| `kennard_stone` | dados | em_validacao | 1 testes | tela [2.8] Selecao de amostras |
-| `duplex` | dados | em_validacao | 1 testes | tela [2.8] Selecao de amostras |
-| `spxy` | dados | em_validacao | 1 testes | tela [2.8] Selecao de amostras |
+| `kennard_stone` | dados | em_validacao | 2 testes | tela [2.8] Selecao de amostras |
+| `duplex` | dados | em_validacao | 2 testes | tela [2.8] Selecao de amostras |
+| `spxy` | dados | em_validacao | 2 testes | tela [2.8] Selecao de amostras |
 | `direct_standardization` | quantificar | em_validacao | 1 testes | guaraci transferir --metodo ds (ou guaraci exemplo transferir --rodar) |
 | `piecewise_direct_standardization` | quantificar | em_validacao | 1 testes | guaraci transferir --metodo pds (ou guaraci exemplo transferir --rodar) |
 | `figuras_de_merito_regressao` | quantificar | em_validacao | 1 testes | saem sozinhas na quantificacao (nivel N3) |
@@ -50,7 +50,7 @@ Cada cenário gera dados sintéticos por código próprio e a configuração pro
 | `anova_tukey_unidade` | comparar | em_validacao | 1 simulacao, 1 testes | guaraci anova  (ou modo multielementar) |
 | `kruskal_dunn_unidade` | comparar | em_validacao | 2 testes | guaraci anova  --metodo kruskal-dunn |
 | `diagnostico_premissas` | comparar | em_validacao | 1 simulacao, 1 testes | guaraci anova  --metodo recomendar |
-| `vip_estabilidade` | modelar | em_validacao | 1 testes | guaraci exemplo vip --rodar |
+| `vip_estabilidade` | modelar | em_validacao | 2 testes | guaraci exemplo vip --rodar |
 | `perfil_multielementar` | comparar | em_validacao | 1 testes | modo_entrada: multielementar |
 | `parafac_eem` | explorar | em_validacao | 1 testes | tela [3.5] Tecnicas especiais, item 5 (modo eem) |
 | `cow_alinhamento` | dados | em_validacao | 1 testes | tela [3.5] Tecnicas especiais, item 6 (modo hplc ou gcms) |

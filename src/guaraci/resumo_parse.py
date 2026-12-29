@@ -159,12 +159,17 @@ def _float_ou_none(txt: Optional[str]) -> Optional[float]:
     return v if v == v and abs(v) != float("inf") else None
 
 
-class HoldoutRegressao(TypedDict):
-    """`RMSEP (holdout)` do resumo."""
+class _HoldoutBase(TypedDict):
     rmsep: Optional[float]
     n: int
     r2: Optional[float]
     bias: Optional[float]
+
+
+class HoldoutRegressao(_HoldoutBase, total=False):
+    """`RMSEP (holdout)` do resumo. `n` conta espectros; `n_amostras` so' existe se o resumo a traz."""
+    n_amostras: int
+    rpd: float
 
 
 class EspecieRegressao(TypedDict, total=False):
@@ -239,6 +244,12 @@ def parse_regressao(resumo: str) -> Regressao:
     if m:
         saida["holdout"] = {"rmsep": _float_ou_none(m.group(1)), "n": int(m.group(2)),
                             "r2": _float_ou_none(m.group(3)), "bias": _float_ou_none(m.group(4))}
+        k = re.search(r"(?:Amostras fisicas no teste|Physical samples in the test set):\s*(\d+)", bloco)
+        if k:
+            saida["holdout"]["n_amostras"] = int(k.group(1))
+        k = re.search(rf"^\s*RPD \(holdout\)\s*:\s*({_NUM})", bloco, re.MULTILINE)
+        if k:
+            saida["holdout"]["rpd"] = _float_ou_none(k.group(1))
     # tabela por especie: cabecalho "Species LVs RMSEP ...", linha de tracos, linhas de dados
     linhas = bloco.splitlines()
     especies: List[EspecieRegressao] = []

@@ -304,7 +304,7 @@ _CONFIG_SPEC: List[Dict[str, Any]] = [
     {'key': 'sintetico_n_pontos', 'attr': 'n_synthetic_points', 'tipo': 'int', 'opcoes': None, 'min': 10, 'max': 20000},
     {'key': 'sintetico_replicas', 'attr': 'n_synthetic_replicates', 'tipo': 'int', 'opcoes': None, 'min': 1, 'max': 10},
     {'key': 'sintetico_adulterantes', 'attr': 'synthetic_adulterants', 'tipo': 'list', 'opcoes': None},
-    {'key': 'sintetico_cenario', 'attr': 'synthetic_scenario', 'tipo': 'choice', 'opcoes': ['classico', 'nir', 'raman', 'rmn']},
+    {'key': 'sintetico_cenario', 'attr': 'synthetic_scenario', 'tipo': 'choice', 'opcoes': ['classico', 'nir', 'raman', 'rmn', 'demonstracao']},
     {'key': 'dx_ler_titulo', 'attr': 'use_parse_title', 'tipo': 'bool', 'opcoes': None},
     {'key': 'dx_parte_classe', 'attr': 'class_part', 'tipo': 'int', 'opcoes': None, 'min': -10, 'max': 10},
     {'key': 'dx_teor_no_nome', 'attr': 'extract_conc_from_filename', 'tipo': 'bool', 'opcoes': None},

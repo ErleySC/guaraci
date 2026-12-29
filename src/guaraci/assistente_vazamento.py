@@ -419,13 +419,21 @@ def itens(cfg: Any = None, dados: Optional[ResumoDados] = None, resultado: Optio
     return out
 
 
+def _com_acentos(indice: int, texto: str) -> str:
+    """Portugues (indice 0) com acentos; ingles como veio."""
+    if indice:
+        return texto
+    from guaraci.reports import _acentuar
+    return _acentuar(texto)
+
+
 def ficha(cfg: Any = None, dados: Optional[ResumoDados] = None, resultado: Optional[Dict[str, Any]] = None,
           lang: str = "PT") -> str:
     """Ficha em Markdown, pronta para gravar ao lado do resumo_modelo.txt."""
     L = 1 if str(lang).upper() == "EN" else 0
     tit = ("# Ficha anti-vazamento", "# Leakage sheet")[L]
     if _so_exploratorio(cfg, resultado or {}):
-        return (tit + "\n\n" + ("Nao se aplica: execucao exploratoria (so' PCA). Nenhum modelo foi treinado nem "
+        return _com_acentos(L, tit + "\n\n" + ("Nao se aplica: execucao exploratoria (so' PCA). Nenhum modelo foi treinado nem "
                                 "validado, entao nao ha' treino e teste que possam vazar.",
                                 "Not applicable: exploratory run (PCA only). No model was trained or validated, so "
                                 "there is no training and test data that could leak.")[L] + "\n")
@@ -441,4 +449,4 @@ def ficha(cfg: Any = None, dados: Optional[ResumoDados] = None, resultado: Optio
     n_dec = sum(i.estado == DECLARAR for i in its)
     linhas += ["", (f"Resumo: {n_at} item(ns) de atencao, {n_dec} a declarar.",
                     f"Summary: {n_at} attention item(s), {n_dec} to declare.")[L]]
-    return "\n".join(linhas) + "\n"
+    return _com_acentos(L, "\n".join(linhas) + "\n")

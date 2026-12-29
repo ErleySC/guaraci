@@ -286,6 +286,8 @@ VALORES: Dict[str, Dict[str, Texto]] = {
         "nir": ("Imita NIR, com espalhamento, efeito de dia e replicas.", "Mimics NIR, with scatter, day effect and replicates."),
         "raman": ("Imita Raman, com fluorescencia de fundo.", "Mimics Raman, with background fluorescence."),
         "rmn": ("Imita RMN, com desvio de ppm e diluicao.", "Mimics NMR, with ppm drift and dilution."),
+        "demonstracao": ("NIR com cada amostra medida numa sessao propria; usado por `guaraci demo`.",
+                         "NIR with each sample measured in its own session; used by `guaraci demo`."),
     },
     "imagem_segmentacao": {
         "nenhuma": ("Mede a cor na foto inteira, fundo incluido.", "Measures colour on the whole photo, background included."),

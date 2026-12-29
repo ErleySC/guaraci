@@ -255,6 +255,8 @@ def texto_leiame(lang: Optional[str] = None, grupos: Optional[Tuple[str, ...]] =
             linhas.append(f"{pasta}/: {descr}")
         linhas += ["", "Figuras sem grupo conhecido ficam soltas nesta pasta; "
                    "hsi/ guarda o mapa hiperespectral."]
+        from guaraci.reports import _acentuar
+        linhas = [_acentuar(ln) for ln in linhas]
     return "\n".join(linhas) + "\n"
 
 
@@ -324,4 +326,7 @@ def compactar_graficos(base: str) -> int:
         if not any(os.path.isdir(os.path.join(pg, x)) for x in os.listdir(pg)) and len(_figuras_em(pg)) == 1 \
                 and len(os.listdir(pg)) == 1:
             movidas += _subir(pg, base)
+    # o README lista so' os grupos que a rodada de fato deixou (nomes em PT ou EN)
+    existentes = {d for d in os.listdir(base) if os.path.isdir(os.path.join(base, d))}
+    restringir_leiame(base, tuple(g for g in DESCRICAO_GRUPOS if g in existentes or GRUPOS_EN.get(g, g) in existentes))
     return movidas

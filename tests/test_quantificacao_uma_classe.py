@@ -7,7 +7,7 @@ import guaraci.pipeline as pq
 from tests._resumo import canonico
 
 
-def test_resumo_de_uma_classe_marca_metricas_de_classificacao_como_na(tmp_path):
+def test_resumo_de_uma_classe_nao_tem_metricas_de_classificacao(tmp_path):
     rng = np.random.default_rng(0)
     wn = np.linspace(1100, 2498, 120)
     y = rng.uniform(5, 15, 60)
@@ -24,6 +24,6 @@ def test_resumo_de_uma_classe_marca_metricas_de_classificacao_como_na(tmp_path):
                     n_permutations=3, wn_min=1100, wn_max=2498, frac_holdout=0.25)
     pq.executar(cfg)
     txt = canonico(next((tmp_path / "o").rglob("resumo_modelo.txt")))
-    linha = next(l for l in txt.splitlines() if l.strip().startswith("Accuracy (CV)"))
-    assert "n/a (uma unica classe)" in linha
+    for so_classificacao in ("Accuracy (CV)", "Cohen's kappa", "R2X", "Q2"):
+        assert not any(l.strip().startswith(so_classificacao) for l in txt.splitlines()), so_classificacao
     assert "RMSEP" in txt

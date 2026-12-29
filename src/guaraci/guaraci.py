@@ -66,6 +66,7 @@ from rich.panel import Panel
 from rich.table import Table
 from rich.align import Align
 from rich.text import Text
+from rich.padding import Padding
 from rich.rule import Rule
 from rich.live import Live
 from rich.markup import escape
@@ -83,6 +84,7 @@ from guaraci.app_logic import (
     figures_completed as _figures_completed,
     log_warnings as _avisos_do_log,
     log_progress as _progresso_do_log,
+    _etapa_em_portugues,
     fmt_time as _fmt_time,
 )
 
@@ -323,7 +325,7 @@ def _assistente_pos_execucao(cfg: Config, dados: Any = None, lang: str = "PT") -
         return destino, achados
     except Exception as e:  # noqa: BLE001 -- complemento; a corrida ja terminou e gravou tudo
         print(f"  [{'WARNING' if en else 'AVISO'}] "
-              + (f"leakage sheet not written: {e}" if en else f"ficha anti-vazamento nao gravada: {e}"))
+              + (f"leakage sheet not written: {_erro_no_idioma(e)}" if en else f"ficha anti-vazamento nao gravada: {e}"))
         return None
 
 
@@ -342,7 +344,7 @@ def _pre_interpretacao_pos_execucao(cfg: Config, lang: str = "PT") -> Optional[T
         return gravar_pre_interpretacao(pasta, "EN" if en else "PT")
     except Exception as e:  # noqa: BLE001 -- complemento; a corrida ja terminou e gravou tudo
         print(f"  [{'WARNING' if en else 'AVISO'}] "
-              + (f"preliminary interpretation not written: {e}" if en else f"pre-interpretacao nao gravada: {e}"))
+              + (f"preliminary interpretation not written: {_erro_no_idioma(e)}" if en else f"pre-interpretacao nao gravada: {e}"))
         return None
 
 
@@ -351,7 +353,12 @@ def _texto_pre_interpretacao(pre: Optional[Tuple[str, Any]], lang: str = "PT") -
         return ""
     from guaraci.pre_interpretacao import formatar_terminal
     en = str(lang).upper() == "EN"
-    return formatar_terminal(pre[1]) + "\n" + (f"Preliminary interpretation: {pre[0]}" if en else f"Pré-interpretação: {pre[0]}")
+    curto = os.path.join(os.path.dirname(pre[0]), "pre_interpretacao_resumo.md")
+    resumo = (f"Summary: {curto}" if en else f"Resumo: {curto}")
+    modelo = os.path.join(os.path.dirname(pre[0]), "resumo_modelo_legivel.md")
+    if os.path.isfile(modelo):
+        resumo += "\n" + (f"Model summary, organised: {modelo}" if en else f"Resumo do modelo, organizado: {modelo}")
+    return formatar_terminal(pre[1]) + "\n" + resumo + "\n" + (f"Full interpretation, item by item: {pre[0]}" if en else f"Interpretação completa, item por item: {pre[0]}")
 
 
 def _mostrar_achados(achados: List[Any], lang: str = "PT", titulo: str = "", dados: Any = "-",
@@ -400,7 +407,7 @@ def _figura_tecnica(nome_funcao: str, *args, **kwargs) -> None:
         from guaraci import figuras_extras
         getattr(figuras_extras, nome_funcao)(*args, **kwargs)   # save() ja' imprime o caminho
     except Exception as e:  # noqa: BLE001 -- figura complementar
-        console.print(f"  [{PR}]figura {nome_funcao}: {escape(str(e))}[/{PR}]")
+        console.print(f"  [{PR}]figura {nome_funcao}: {escape(_erro_no_idioma(e))}[/{PR}]")
 
 
 _save_config = _cio.save_config
@@ -412,6 +419,8 @@ _load_config = _cio.load_config
 # so existia porque os modulos eram scripts soltos na raiz.
 import guaraci.cli_assistente as _cli
 from guaraci import catalogo as _cat
+from guaraci import catalogo_explicacao as _expl
+from guaraci import catalogo_valores as _cat_valores
 from guaraci import arte as _arte
 from guaraci import cli_comandos as _cmd
 from guaraci import contexto as _contexto
@@ -595,6 +604,20 @@ _STATE: Dict[str, Any] = {"lang": "EN", "modo_usuario": "iniciante"}
 def _lang() -> str:
     return _STATE["lang"]
 
+def _erro_no_idioma(erro: Any) -> str:
+    """Texto de um erro no idioma da sessao (os que nascem em portugues passam por idioma_mensagens)."""
+    if _lang() != "EN":
+        return str(erro)
+    from guaraci.idioma_mensagens import traduzir
+    return traduzir(str(erro))
+
+
+def _erro_en(erro: Any) -> str:
+    """O erro em ingles, para os comandos que escolhem o idioma por `GUARACI_IDIOMA` (fora do menu)."""
+    from guaraci.idioma_mensagens import traduzir
+    return traduzir(str(erro))
+
+
 def _set_lang(l: str) -> None:
     _STATE["lang"] = l
     # Relatorios (model_card.md, PDF, Word, Excel, PPTX) saem no idioma da sessao: o pipeline e os
@@ -687,7 +710,7 @@ from guaraci.cli_logic import (  # noqa: E402
 )
 
 # Estado global da tecnica selecionada (persiste entre menus)
-_TECNICA_SELECIONADA: Dict[str, str] = {"key": "ft-nir", "nome": "FT-NIR"}
+_TECNICA_SELECIONADA: Dict[str, str] = {"key": "ft-nir", "nome": ""}   # nome vazio = nada escolhido nesta sessao
 
 # ---------------------------------------------------------------------------
 # Internacionalizacao — sem repeticao entre idiomas
@@ -1055,7 +1078,7 @@ def _confirmar_saida(cfg: Config, foto: Dict[str, str]) -> bool:
             _save_config(cfg, str(_CFG_PATH))
             console.print(f"  [g]✓ {_CFG_PATH}[/g]")
         except OSError as e:
-            console.print(f"  [{PR}]{escape(str(e))}[/{PR}]")
+            console.print(f"  [{PR}]{escape(_erro_no_idioma(e))}[/{PR}]")
             return False
         return True
     return r in ("2", "S")
@@ -1164,7 +1187,7 @@ def _carregar_modelo_cli(cam_modelo: str, is_pt: bool):
     try:
         return _p.load_model(cam_modelo, confiar=True)
     except _p.ModeloNaoAssinadoError as e:
-        console.print(f"  [{PR}]{escape(str(e))}[/{PR}]")
+        console.print(f"  [{PR}]{escape(_erro_no_idioma(e))}[/{PR}]")
         pergunta = ("Voce conferiu a origem deste arquivo e quer assina-lo "
                     "com a chave local? (s/n)" if is_pt else
                     "Did you verify where this file came from and want to "
@@ -1571,7 +1594,7 @@ def _linhas_estado_opcoes(cfg: Config, lang: str) -> List[str]:
         sem = _cx.sem_efeito(cfg, lang)
         ligar = _cx.a_ligar(cfg, lang) if bool(getattr(cfg, "auto_adjust", True)) else []
     except Exception as exc:  # noqa: BLE001 -- a tela de revisao nao cai por falha no estado
-        return [f"  [{PR}]{escape(str(exc))}[/{PR}]"]
+        return [f"  [{PR}]{escape(_erro_no_idioma(exc))}[/{PR}]"]
     out = [f"[{PA}]{'Steps and options in this run:' if en else 'Etapas e opcoes nesta execucao:'}[/{PA}]"]
     ligadas = [e["nome"] for e in estado if e["estado"] == "ligada" and isinstance(e["valor"], bool)]
     alteradas = [f"{e['chave']} = {e['valor']}" for e in estado if e["estado"] == "alterada"]
@@ -1620,7 +1643,7 @@ def _guaraci_revisar_config(cfg: Config) -> None:
                    if a.id not in ("opcoes_sem_efeito", "etapas_ligadas_por_dependencia")]
     except Exception as e:  # noqa: BLE001 -- a tela de revisao nao pode cair por falha do assistente
         achados = []
-        linhas.append(f"  [{PR}]{escape(str(e))}[/{PR}]")
+        linhas.append(f"  [{PR}]{escape(_erro_no_idioma(e))}[/{PR}]")
     estilo = {"critico": (PR, "✖"), "aviso": (PA, "⚑"), "info": (PS, "ℹ")}
     if not achados:
         linhas.append(f"  [{PG}]✓[/{PG}] " + ("No problem found by the assistant rules." if en
@@ -1750,7 +1773,7 @@ def _guaraci_diagnosticar(cfg: Config) -> None:
         # a mensagem, nunca stack trace cru numa ferramenta interativa
         # (mesmo tratamento de _menu_audit).
         console.print(f"  [{PR}]{'Erro ao carregar dados' if is_pt else 'Error loading data'}: "
-                      f"{escape(str(e))}[/{PR}]")
+                      f"{escape(_erro_no_idioma(e))}[/{PR}]")
         _pause(); return
 
     cores = {"ok": PG, "aviso": PA, "critico": PR, "silenciado": PM}
@@ -2236,36 +2259,77 @@ def _unicode_ok() -> bool:
 
 
 def _abrir_confianca(tid: Optional[str] = None, cfg: Optional[Config] = None) -> None:
-    """Assistente de Confianca (tecla [c] em qualquer tela): selo, evidencia,
-    limites e como reproduzir. Texto gerado do registro (guaraci.confianca)."""
+    """Assistente de Confianca (tecla [c] em qualquer tela): primeiro quantos itens ha' em cada nivel e o
+    que o nivel quer dizer, depois os itens do nivel e so' entao a pagina (selo, evidencia, limites e como
+    reproduzir). Texto gerado do registro (guaraci.confianca)."""
     from guaraci import confianca as _conf
     ascii_only = not _unicode_ok()
     itens = _conf.entradas(tid, lang=_lang())
     escopo = tid
     if not itens:           # tela sem selo proprio: mostra as tecnicas (o quadro todo)
         itens, escopo = _conf.entradas(None, opcoes=False, lang=_lang()), None
+    nivel: Optional[str] = None       # None = resumo; "*" = todos; senao o estado escolhido
     while True:
-        titulo = "Assistente de confianca" if _lang() == "PT" else "Trust assistant"
-        console.print(Panel(escape(_conf.lista(escopo, _lang(), ascii_only, opcoes=escopo is not None)),
-                            title=f"[bold {PA}]{titulo}[/bold {PA}]", border_style=PA, box=rbox.ROUNDED, padding=(0, 1)))
-        with _ajuda_local(titulo, "Mostra o selo de cada tecnica ou opcao: a evidencia de validacao, os limites e como reproduzir. "
-                          "Digite o numero ou o nome de um item para abrir a pagina dele." if _lang() == "PT" else
-                          "Shows the badge of each technique or option: the validation evidence, the limits and how to reproduce it. "
-                          "Type an item's number or name to open its page.",
-                          [(str(i), str(it[2]), _cat.confianca(it[0], it[1], _lang()).get("rotulo_estado", ""))
-                           for i, it in enumerate(itens, 1)]):
-            raw = _input("  Numero ou nome (Enter volta): " if _lang() == "PT" else "  Number or name (Enter goes back): ")
+        lang = _lang()
+        pt = lang == "PT"
+        itens = _conf.entradas(escopo, lang=lang, opcoes=escopo is not None)
+        titulo = "Assistente de confianca" if pt else "Trust assistant"
+        niveis = _conf.resumo_por_nivel(itens, lang, ascii_only)
+        com_itens = [n for n in niveis if n[2]]
+        if nivel is None:
+            t = Table(show_header=True, header_style=PM, box=rbox.SIMPLE, padding=(0, 1))
+            t.add_column("N", style=PA, width=4, no_wrap=True)
+            t.add_column("Nivel" if pt else "Level", min_width=20, overflow="fold")
+            t.add_column("Itens" if pt else "Items", justify="right", width=6)
+            t.add_column("Quer dizer" if pt else "Means", style=PM, overflow="fold")
+            for n in niveis:
+                num = str(com_itens.index(n) + 1) if n[2] else "-"
+                t.add_row(num, Text(n[1]), str(n[2]), Text(n[3]))
+            console.print(Panel(t, title=f"[bold {PA}]{titulo}[/bold {PA}]", border_style=PA, box=rbox.ROUNDED,
+                                padding=(0, 1)))
+            prompt = ("  Numero do nivel, nome de um item, T = todos (Enter volta): " if pt else
+                      "  Level number, item name, T = all (Enter goes back): ")
+            visiveis: List[Any] = []
+        else:
+            visiveis = [it for it in itens if nivel == "*" or it[3] == nivel]
+            linhas = [f"[{i}] {it[2]}" + (f"  {_conf.selo(it[3], lang, ascii_only)}" if nivel == "*" else "")
+                      for i, it in enumerate(visiveis, 1)]
+            nome_nivel = titulo if nivel == "*" else f"{titulo}: {_conf.selo(nivel, lang, ascii_only)}"
+            console.print(Panel(escape("\n".join(linhas)), title=f"[bold {PA}]{escape(nome_nivel)}[/bold {PA}]",
+                                border_style=PA, box=rbox.ROUNDED, padding=(0, 1)))
+            prompt = "  Numero ou nome (Enter volta): " if pt else "  Number or name (Enter goes back): "
+        opcoes_ajuda = ([(str(i), str(n[1]), str(n[3])) for i, n in enumerate(com_itens, 1)] if nivel is None else
+                        [(str(i), str(it[2]), _cat.confianca(it[0], it[1], lang).get("rotulo_estado", ""))
+                         for i, it in enumerate(visiveis, 1)])
+        with _ajuda_local(titulo, "Mostra quanto cada tecnica ou opcao foi conferida: escolha um nivel e depois um item para ver a "
+                          "evidencia, os limites e como reproduzir." if pt else
+                          "Shows how far each technique or option was checked: pick a level, then an item, to see the "
+                          "evidence, the limits and how to reproduce it.", opcoes_ajuda):
+            raw = _input(prompt)
         if not raw:
-            return
-        if raw.isdigit() and 1 <= int(raw) <= len(itens):
-            tipo, ident = itens[int(raw) - 1][:2]
+            if nivel is None:
+                return
+            nivel = None
+            continue
+        if nivel is None and raw.strip().lower() == "t":
+            nivel = "*"
+            continue
+        if raw.isdigit():
+            lista_ = com_itens if nivel is None else visiveis
+            if not 1 <= int(raw) <= len(lista_):
+                console.print(f"  [{PM}]{_t('invalido')}[/{PM}]")
+                continue
+            if nivel is None:
+                nivel = com_itens[int(raw) - 1][0]
+                continue
+            tipo, ident = visiveis[int(raw) - 1][:2]
         else:
             achado = _conf.buscar_entrada(raw)
             if not achado:
                 console.print(f"  [{PM}]{_t('invalido')}[/{PM}]")
                 continue
             tipo, ident = achado
-        console.print(Panel(escape(_conf.pagina(tipo, ident, _lang(), ascii_only)),
+        console.print(Panel(escape(_conf.pagina(tipo, ident, lang, ascii_only)),
                             title=f"[bold {PA}]{ident}[/bold {PA}]", border_style=PF, box=rbox.ROUNDED,
                             padding=(1, 2), width=_W()))
         _pause()
@@ -2318,7 +2382,7 @@ def _assistente_sugerir(cfg: Config) -> None:
             _set_val(cfg, x.campo, str(x.valor).lower() if isinstance(x.valor, bool) else str(x.valor))
             console.print(f"  [g]✓ {escape(x.campo)} = {escape(str(x.valor))}[/g]")
         except ValueError as e:
-            console.print(f"  [{PR}]{escape(str(e))}[/{PR}]")
+            console.print(f"  [{PR}]{escape(_erro_no_idioma(e))}[/{PR}]")
     _pause()
 
 
@@ -2456,6 +2520,11 @@ def _assistente_uma_escolha(contexto: str, cfg: Optional[Config], tela: str) -> 
     return True
 
 
+#: Rotulo do cabecalho quando o modo de entrada ja' diz a tecnica e nenhuma foi declarada em [2.4].
+_NOME_POR_MODO = {"eem": "FLUORESCENCIA 3D", "gcms": "GC-MS", "hplc": "HPLC", "rmn": "RMN",
+                  "multielementar": "ICP / XRF", "opus": "FT-IR (OPUS)"}
+
+
 def _rotulo_tecnica_efetivo(cfg: Optional[Config]) -> str:
     """Nome de 'tecnica' a exibir nos cabecalhos, ajustado ao `cfg.mode`
     real -- achado do Passo 103 (INSTRUCAO_HSI_ROBUSTEZ_E_VALIDACAO.md):
@@ -2472,7 +2541,15 @@ def _rotulo_tecnica_efetivo(cfg: Optional[Config]) -> str:
         return "HSI"
     if modo == "imagem":
         return "Colorimetria digital" if _lang() == "PT" else "Digital colorimetry"
-    nome = _TECNICA_SELECIONADA.get("nome", "FT-NIR")
+    declarada = str(getattr(cfg, "technique", "") or "") if cfg is not None else ""
+    nome = declarada.upper() if declarada in _TECNICAS else str(_TECNICA_SELECIONADA.get("nome", ""))
+    if not nome:
+        if modo in _NOME_POR_MODO:
+            nome = _NOME_POR_MODO[modo]
+        elif modo in (None, "dx"):
+            nome = "FT-NIR"
+        else:   # tabela ou dados sinteticos sem tecnica declarada: dizer que nao foi declarada
+            return "nao informada (tela 2.4)" if _lang() == "PT" else "not declared (screen 2.4)"
     if _lang() == "EN":
         nome = {"IMAGEM": "IMAGE", "GENERICO": "GENERIC", "FLUORESCENCIA": "FLUORESCENCE"}.get(nome, nome)
     return nome
@@ -2508,6 +2585,17 @@ def _print_header(cfg: Optional[Config] = None) -> None:
 # ---------------------------------------------------------------------------
 # BARRA DE STATUS — compacta, 2 linhas
 # ---------------------------------------------------------------------------
+#: Modos cuja fonte de dados e' um arquivo (campo arquivo_csv), nao uma pasta.
+_MODOS_POR_ARQUIVO = ("csv", "multielementar")
+
+
+def _pasta_com_arquivos(pasta: str) -> bool:
+    try:
+        return os.path.isdir(pasta) and any(os.scandir(pasta))
+    except OSError:
+        return False
+
+
 def _fonte_de_dados_ok(cfg: Config) -> bool:
     """A fonte de dados do modo atual esta configurada? (R5-08: o rodape dizia
     'Configurar dados' com modo csv/sintetico validos, porque so' olhava a pasta
@@ -2515,9 +2603,13 @@ def _fonte_de_dados_ok(cfg: Config) -> bool:
     modo = str(getattr(cfg, "mode", "dx"))
     if modo == "sintetico":
         return True
-    if modo == "csv":
+    if modo in _MODOS_POR_ARQUIVO:
         csv = str(getattr(cfg, "csv_file", "") or "")
         return bool(csv) and os.path.isfile(csv)
+    if modo == "hsi":
+        return os.path.isdir(str(getattr(cfg, "hsi_dataset_folder", "") or ""))
+    if modo != "dx":   # imagem, eem, gcms...: a pasta existe e nao esta vazia (o [R] confere o formato)
+        return _pasta_com_arquivos(str(_cfgv(cfg, "pasta_dados", "dados") or ""))
     pasta = _cfgv(cfg, "pasta_dados", "dados")
     return bool(pasta) and os.path.isdir(str(pasta)) and _count_dx(pasta) > 0
 
@@ -2533,7 +2625,16 @@ def _print_status(cfg: Config) -> None:
     is_pt = lang == "PT"
     if _modo == "sintetico":
         dados_str = f"[g]{'dados sinteticos' if is_pt else 'synthetic data'}[/g]"
-    elif _modo == "csv":
+    elif _modo == "hsi" or (_modo not in _MODOS_POR_ARQUIVO and _modo != "dx"):
+        _fonte = str(getattr(cfg, "hsi_dataset_folder", "") or "") if _modo == "hsi" else str(pasta or "")
+        if _fonte_de_dados_ok(cfg):
+            _nome = os.path.basename(os.path.normpath(_fonte))
+            dados_str = f"[g]{'pasta' if is_pt else 'folder'}: {escape(_nome)}[/g]"
+        elif _fonte.strip() in ("", "dados"):
+            dados_str = f"[{PM}]{'pasta ainda nao escolhida' if is_pt else 'folder not chosen yet'}[/{PM}]"
+        else:
+            dados_str = f"[err]{'pasta vazia ou nao encontrada' if is_pt else 'folder empty or not found'}[/err]"
+    elif _modo in _MODOS_POR_ARQUIVO:
         # M-17c: com modo csv valido nao ha' "Pasta invalida" -- a fonte e' o arquivo.
         if _csv and os.path.isfile(_csv):
             dados_str = f"[g]CSV: {escape(os.path.basename(_csv))}[/g]"
@@ -2574,7 +2675,9 @@ def _print_status(cfg: Config) -> None:
 def _campo_da_fonte(cfg: Optional[Config]) -> str:
     """Campo que aponta os dados no modo atual: o arquivo (csv, multielementar) ou a pasta (os demais)."""
     modo = str(getattr(cfg, "mode", "") or "")
-    return "arquivo_csv" if modo in ("csv", "multielementar") else "pasta_dados"
+    if modo == "hsi":
+        return "hsi_pasta_dataset"
+    return "arquivo_csv" if modo in _MODOS_POR_ARQUIVO else "pasta_dados"
 
 
 def _tela_do_campo_da_fonte(cfg: Optional[Config]) -> Tuple[str, str]:
@@ -2651,7 +2754,7 @@ _YAML_TOCADO = [False]   # 1.4/1.5 gravaram ou leram o YAML: o menu refaz a foto
 
 #: Telas de passos (pedem caminho, rodam e mostram o resultado). Antes, depois de rodar ou de um erro
 #: (arquivo nao encontrado), voltavam sozinhas para o grupo; agora a tela reabre e so' o voltar sai dela.
-_TELAS_DE_PASSOS = {"planejamento", "selecao_amostras", "pares", "predicao", "comparar", "monitorar", "hsi", "relatorios", "hardware"}
+_TELAS_DE_PASSOS = {"planejamento", "selecao_amostras", "pares", "curva", "predicao", "comparar", "monitorar", "hsi", "relatorios", "hardware"}
 _VOLTOU = [False]     # o ultimo prompt de tela recebeu a tecla de voltar
 
 
@@ -3078,6 +3181,78 @@ def _ajustar_toggles_por_nivel(cfg: Config) -> List[str]:
 # ---------------------------------------------------------------------------
 # EDICAO DE CAMPO
 # ---------------------------------------------------------------------------
+def _painel_explicacao(titulo: str, linhas: List[Tuple[str, str, str]], textos: str, cor: str,
+                       sempre: Tuple[str, ...] = ()) -> Panel:
+    """Painel mostrado ao editar um campo: as linhas (rotulo, texto, estilo) e as palavras usadas nelas."""
+    lang = _lang()
+    info = Table(box=None, show_header=False, padding=(0, 1))
+    info.add_column("L", style=PM, width=12, no_wrap=True)
+    info.add_column("V", overflow="fold")
+    for rot, val, estilo in linhas:
+        if str(val).strip():
+            info.add_row(rot, Text(str(val), style=estilo))
+    definicoes = _expl.palavras(textos, lang, sempre=sempre)
+    if definicoes:
+        info.add_row("", Text(""))
+        for i, (palavra, texto) in enumerate(definicoes):
+            tx = Text(f"{palavra}: ", style=f"bold {PW}")
+            tx.append(texto, style=PM)
+            info.add_row(("Words:" if lang == "EN" else "Palavras:") if i == 0 else "", tx)
+    rodape = Text("? = full help" if lang == "EN" else "? = ajuda completa", style=PM)
+    return Panel(Group(info, rodape), title=f"[{cor}]{escape(titulo)}[/{cor}]", border_style=cor,
+                 box=rbox.ROUNDED, padding=(0, 1))
+
+
+def _painel_edicao(key: str, nome: str, atual: str, tipo: str, cor: str,
+                   colunas: Sequence[Tuple[str, str]] = ()) -> Panel:
+    """O que e', valor atual, como mudar, quando usar e efeito de um campo de configuracao."""
+    lang = _lang()
+    en = lang == "EN"
+    h = _HELP_DB.get(key, {})
+    hl = h.get(lang) or h.get("PT", {})
+    faz = hl.get("desc") or _SPEC_BY_KEY.get(key, {}).get("desc", "")
+    mostrado = _texto_para_exibir(atual)
+    if str(atual).strip() in ("", "None", "—"):
+        vazio = _expl.VAZIO.get(key)
+        mostrado = vazio[1 if en else 0] if vazio else ("(empty)" if en else "(vazio)")
+    tipo_como = "coluna" if key in _expl.CAMPOS_COLUNA and colunas else tipo
+    eh_escolha = bool(_SPEC_BY_KEY.get(key, {}).get("opcoes")) and tipo != "list"
+    efeito = _expl.efeito(hl.get("impacto", ""))
+    linhas = [("What:" if en else "O que e':", faz, PW),
+              ("Current:" if en else "Atual:", mostrado, PS),
+              ("Change:" if en else "Como mudar:",
+               _expl.como_mudar("choice" if eh_escolha else tipo_como, lang), PA),
+              ("Use when:" if en else "Use quando:", hl.get("use", ""), PW),
+              ("Effect:" if en else "Efeito:", efeito, PW)]
+    sempre = ("amostra", "replica", "grupo", "lote", "fazenda") if key == "coluna_grupo" else ()
+    return _painel_explicacao(f"{'Edit' if en else 'Editar'}: {nome}", linhas,
+                              " ".join([faz, hl.get("use", ""), efeito]), cor, sempre)
+
+
+def _print_colunas(colunas: Sequence[Tuple[str, str]], atual: str) -> None:
+    """As colunas da tabela do usuario, numeradas: sao as opcoes de um campo "coluna de ..."."""
+    en = _lang() == "EN"
+    console.print()
+    if not colunas:
+        console.print(f"  [{PM}]" + escape(
+            "To list the columns of your table here, fill in the CSV file field first. Or type the name as it is in the header."
+            if en else
+            "Para listar aqui as colunas da sua tabela, preencha antes o campo arquivo CSV. Ou digite o nome como esta no cabecalho.")
+            + f"[/{PM}]")
+        return
+    console.print(f"  [{PW}]{'Columns of your table (with examples):' if en else 'Colunas da sua tabela (com exemplos):'}[/{PW}]")
+    for i, (col, ex) in enumerate(colunas, 1):
+        mk = f"[{PA}]►[/{PA}]" if col == atual else " "
+        console.print(f"  {mk} [{PA}][{i}][/{PA}] {escape(col)} [{PM}]{escape(ex)}[/{PM}]")
+
+
+def _print_efeito_do_valor(key: str, valor: Any) -> None:
+    """Uma linha com o que a opcao faz, sob ela."""
+    texto = _cat_valores.texto_valor(key, valor, _lang())
+    if texto:
+        console.print(Padding(Text(texto, style=PM), (0, 0, 0, 8)))
+
+
 def _editar_campo(cfg: Config, key: str) -> bool:
     lang = _lang()
     spec = _SPEC_BY_KEY.get(key)
@@ -3117,18 +3292,14 @@ def _editar_campo(cfg: Config, key: str) -> bool:
         val_txt_atual = str(val_atual)
 
     en = lang == "EN"
-    info.add_row("Field:" if en else "Campo:", Text(nome, style=f"bold {r_hex}"))
-    info.add_row("Current:" if en else "Atual:", Text(_texto_para_exibir(val_txt_atual), style=PS))
-    info.add_row("Type:" if en else "Tipo:", Text(_TIPO_EN.get(tipo, tipo) if en else tipo, style=PM))
-    if opcoes:
-        info.add_row("Options:" if en else "Opcoes:", Text(
-            " | ".join(_rotulo_opcao(key, o) for o in opcoes), style=PM))
-
-    console.print(Panel(
-        info,
-        title=f"[{r_hex}]{'Edit' if en else 'Editar'}: {escape(nome)}[/{r_hex}]",
-        border_style=r_hex, box=rbox.ROUNDED, padding=(0, 1)
-    ))
+    colunas: List[Tuple[str, str]] = []
+    if key in _expl.CAMPOS_COLUNA:
+        colunas = _expl.colunas_da_tabela(getattr(cfg, "csv_file", ""),
+                                          getattr(cfg, "file_data_variable", ""),
+                                          getattr(cfg, "file_axis_variable", ""))
+    console.print(_painel_edicao(key, nome, val_txt_atual, tipo, r_hex, colunas))
+    if key in _expl.CAMPOS_COLUNA:
+        _print_colunas(colunas, str(val_cru or ""))
 
     if eh_bool:
         opcoes_bool = (True, False)   # [1]=Sim/Yes, [2]=Nao/No, sempre nesta ordem
@@ -3137,6 +3308,7 @@ def _editar_campo(cfg: Config, key: str) -> bool:
             mk = f"[{PA}]►[/{PA}]" if bool(op) == bool(val_cru) else " "
             rotulo = _t("opt_sim") if op else _t("opt_nao")
             console.print(f"  {mk} [{PA}][{j}][/{PA}] {rotulo}")
+            _print_efeito_do_valor(key, "true" if op else "false")
         console.print()
         raw = _input(f"  {_t('escolha_num')}", ajuda=False)
         if not raw:
@@ -3161,6 +3333,7 @@ def _editar_campo(cfg: Config, key: str) -> bool:
             mk = f"[{PA}]►[/{PA}]" if ativo else " "
             console.print(f"  {mk} [{PA}][{j}][/{PA}] "
                           f"{escape(_rotulo_opcao(key, op))}")
+            _print_efeito_do_valor(key, op)
         console.print()
         if eh_lista:
             dica = ("  Varias: numeros separados por virgula (ex.: 2,5,6), na ordem que quiser; a ordem de execucao e fixa.\n"
@@ -3188,6 +3361,7 @@ def _editar_campo(cfg: Config, key: str) -> bool:
             console.print(f"  [{PM}]{_t('mantido')}[/{PM}]"); return False
         if raw == "?":
             _mostrar_ajuda(key); return False
+        raw = _expl.coluna_escolhida(raw, colunas) or raw
 
     # Confirmacao para campos analiticos
     if risk == "ANALITICO":
@@ -3233,7 +3407,7 @@ _ROT_AJUDA: Dict[str, Tuple[str, str]] = {
 def _painel_ajuda(titulo: str, linhas: List[Tuple[str, Any, str]],
                   opcoes: Optional[List[Tuple[str, str, str]]] = None,
                   exemplos: Optional[Dict[str, Any]] = None, cor: str = PA,
-                  dica: str = "") -> Panel:
+                  dica: str = "", titulo_opcoes: str = "") -> Panel:
     """O painel unico de ajuda. linhas = (rotulo, texto, estilo) -- texto vazio
     nao aparece; opcoes = (tecla, nome, o que faz) de cada escolha da tela."""
     L = 1 if _lang() == "EN" else 0
@@ -3250,7 +3424,7 @@ def _painel_ajuda(titulo: str, linhas: List[Tuple[str, Any, str]],
             info.add_row(f"  {_texto_para_exibir(ek)}", Text(str(ev), style=PM))
     if opcoes:
         info.add_row("", Text(""))
-        info.add_row(_ROT_AJUDA["opcoes"][L], Text(""))
+        info.add_row(titulo_opcoes or _ROT_AJUDA["opcoes"][L], Text(""))
         for _op in opcoes:
             tecla, nome, faz_ = _op[0], _op[1], _op[2]
             tx = Text(str(nome), style=f"bold {PW}")
@@ -3296,8 +3470,16 @@ def _mostrar_ajuda(key: str, itens: Optional[List[Tuple[str, str, str]]] = None,
     if _agora:
         from guaraci.catalogo_ajuda_itens import ROTULOS as _ROT_ITEM
         linhas.append((_ROT_ITEM["caso"][L], _agora, PA))
+    valores = ""
+    if not itens and opcoes:        # campo de escolha: TODAS as opcoes explicadas, nao so' os exemplos
+        todos = [(str(i), _rotulo_opcao(key, o), _cat_valores.texto_valor(key, o, lang) or "")
+                 for i, o in enumerate(opcoes, 1)]
+        if all(t[2] for t in todos):
+            itens, valores = todos, ("Values:" if L else "Valores:")     # os valores DESTE campo
+    definicoes = _expl.palavras(" ".join(str(v) for _r, v, _e in linhas), lang, maximo=6)
+    linhas += [("" if i else ("Words:" if L else "Palavras:"), f"{p}: {d}", PM) for i, (p, d) in enumerate(definicoes)]
     console.print(_painel_ajuda(nome, linhas, exemplos=None if itens else (h_lang.get("exemplos") or None),
-                                opcoes=itens or None, cor=r_hex))
+                                opcoes=itens or None, cor=r_hex, titulo_opcoes=valores))
     if pausar:
         _pause()
 
@@ -3929,7 +4111,7 @@ def _salvar_perfil_combinado(cfg: Config) -> None:
         matriz = load_profile(nome_matriz)
         tecnica = load_profile(nome_tecnica)
     except UnknownProfileError as e:
-        console.print(f"  [{PR}]{escape(str(e))}[/{PR}]"); _pause(); return
+        console.print(f"  [{PR}]{escape(_erro_no_idioma(e))}[/{PR}]"); _pause(); return
 
     nome_novo = _ask(
         f"  [{PA}]{'Nome do perfil combinado (ex.: mel_celular)' if is_pt else 'Combined profile name (e.g. honey_phone)'}: [/{PA}]"
@@ -3942,7 +4124,7 @@ def _salvar_perfil_combinado(cfg: Config) -> None:
     try:
         save_profile(combinado, str(caminho))
     except OSError as e:
-        console.print(f"  [{PR}]{'Erro ao salvar' if is_pt else 'Error saving'}: {escape(str(e))}[/{PR}]")
+        console.print(f"  [{PR}]{'Erro ao salvar' if is_pt else 'Error saving'}: {escape(_erro_no_idioma(e))}[/{PR}]")
         _pause(); return
 
     msg = (f"✓ Perfil combinado salvo em {caminho}\n"
@@ -4010,7 +4192,7 @@ def _menu_grupos_replicas(cfg: Config) -> None:
         except FileExistsError:
             console.print(f"  [{PR}]{escape(destino)}: {'ja existe, nao foi alterado. Use a opcao 1.' if pt else 'already exists, left unchanged. Use option 1.'}[/{PR}]"); _pause(); return
         except (OSError, ValueError) as e:
-            console.print(f"  [{PR}]{escape(str(e))}[/{PR}]"); _pause(); return
+            console.print(f"  [{PR}]{escape(_erro_no_idioma(e))}[/{PR}]"); _pause(); return
         console.print(f"  [{PG}]{total} {'linhas gravadas em' if pt else 'rows written to'} {escape(destino)}[/{PG}]")
         if op == "2":
             console.print(f"  [{PW}]{'Preencha a coluna amostra (mesmo nome para replicas) e depois use a opcao 1.' if pt else 'Fill the sample column (same name for replicates), then use option 1.'}[/{PW}]")
@@ -4270,7 +4452,7 @@ def _menu_estilo_figuras(cfg: Config) -> None:
         try:
             cfg.estilo = _valores_para_estilo(valores)
         except ValueError as e:
-            console.print(f"  [{PR}]{escape(str(e))}[/{PR}]")
+            console.print(f"  [{PR}]{escape(_erro_no_idioma(e))}[/{PR}]")
             _pause()
             continue
         console.print(f"  [{PG}]{'Style applied.' if en else 'Estilo aplicado.'}[/{PG}]")
@@ -4280,7 +4462,7 @@ def _menu_estilo_figuras(cfg: Config) -> None:
                 caminho = _figura_de_teste_estilo(cfg, os.getcwd())
                 console.print(f"  [{PG}]{'Test figure' if en else 'Figura de teste'}: {escape(caminho)}[/{PG}]")
             except Exception as e:  # noqa: BLE001 -- a previa nunca derruba a tela
-                console.print(f"  [{PR}]{escape(str(e))}[/{PR}]")
+                console.print(f"  [{PR}]{escape(_erro_no_idioma(e))}[/{PR}]")
         _pause()
 
 
@@ -4563,7 +4745,7 @@ def _menu_technique(cfg: Config) -> None:
             for _e_rec in _extras.extras_de_recurso_da_tecnica(tk_sel):
                 console.print(f"  [warn]! {escape(_extras.aviso_de_recurso(_e_rec, lang))}[/warn]")
         except ValueError as e:   # _set_val: faixa/preproc/mode invalido p/ a tecnica
-            console.print(f"  [err]{escape(str(e))}[/err]")
+            console.print(f"  [err]{escape(_erro_no_idioma(e))}[/err]")
 
     while True:
         _cabecalho_tela("tecnica", cfg)
@@ -4763,7 +4945,7 @@ def _menu_encoding(cfg: Config) -> None:
                    else f"{n_add} code(s) imported.")
             console.print(f"  [g]✓ {msg}[/g]")
         except (OSError, UnicodeDecodeError, _csv.Error) as e:
-            console.print(f"  [{PR}]{escape(str(e))}[/{PR}]")
+            console.print(f"  [{PR}]{escape(_erro_no_idioma(e))}[/{PR}]")
         _pause()
 
     def _exportar_csv() -> None:
@@ -4783,7 +4965,7 @@ def _menu_encoding(cfg: Config) -> None:
                    else f"Exported to: {destino}")
             console.print(f"  [g]✓ {escape(msg)}[/g]")
         except OSError as e:
-            console.print(f"  [{PR}]{escape(str(e))}[/{PR}]")
+            console.print(f"  [{PR}]{escape(_erro_no_idioma(e))}[/{PR}]")
         _pause()
 
     while True:
@@ -5024,6 +5206,63 @@ def _menu_hardware(cfg: Optional[Config] = None) -> None:
 # ---------------------------------------------------------------------------
 # PREDICAO EM LOTE — aplica modelo salvo (.joblib) a espectros novos (CSV)
 # ---------------------------------------------------------------------------
+def _texto_teor_por_classe(pkg: dict, df_res, erro_herdado: Optional[dict], is_pt: bool) -> str:
+    """Resumo na tela do teor obtido pela classe prevista (modelo sem identificacao) e da conferencia com a referencia."""
+    linhas: list = []
+    if "teor_classe_usada" in df_res.columns:
+        n = len(df_res)
+        n_teor = int(df_res["teor_estimado"].notna().sum())
+        n_alerta = int((df_res["teor_alerta"] != "").sum())
+        classes = [str(c) for c in pkg["label_binarizer"].classes_]
+        linhas.append(f"[bold]{'Teor das amostras novas' if is_pt else 'Content of the new samples'}[/bold]: "
+                      + (f"{n_teor} com teor, {n - n_teor} sem (motivo na coluna quantificacao_motivo_bloqueio)" if is_pt
+                         else f"{n_teor} with content, {n - n_teor} without (reason in quantificacao_motivo_bloqueio)"))
+        if len(classes) == 1:
+            linhas.append(f"[{PR}]" + (
+                f"Este modelo tem uma classe só: TODA amostra é tratada como '{escape(classes[0])}'. "
+                "Nada aqui confere se ela é mesmo dessa classe." if is_pt else
+                f"This model has a single class: EVERY sample is treated as '{escape(classes[0])}'. "
+                "Nothing here checks that it really is that class.") + f"[/{PR}]")
+        else:
+            linhas.append(f"[{PR}]" + (
+                "O teor saiu do modelo da classe PREVISTA. Se a classe estiver errada, o teor também está, e o erro "
+                "de validação (rmsep_da_classe) não inclui isso. Compare com teor_se_outra_classe." if is_pt else
+                "The content comes from the model of the PREDICTED class. If the class is wrong, so is the content, and "
+                "the validation error (rmsep_da_classe) does not include that. Compare with teor_se_outra_classe.")
+                + f"[/{PR}]")
+        risco = pkg.get("erro_de_classe_no_treino") or {}
+        total = sum(e["n"] for e in risco.values())
+        if len(classes) > 1 and total:
+            errados = sum(e["n_errada"] for e in risco.values())
+            linhas.append(f"Na validação cruzada do treino a classe saiu errada em {errados} de {total} espectros "
+                          "(por classe: coluna classe_errada_no_treino)." if is_pt else
+                          f"In the training cross-validation the class came out wrong in {errados} of {total} spectra "
+                          "(per class: column classe_errada_no_treino).")
+        elif len(classes) > 1:
+            linhas.append("Este modelo não guarda a taxa de erro de classe (treine de novo para tê-la)." if is_pt else
+                          "This model does not store the class error rate (retrain to get it).")
+        if n_alerta:
+            linhas.append(f"[{PR}]{n_alerta} " + ("amostra(s) com alerta: veja a coluna teor_alerta." if is_pt
+                                                  else "sample(s) flagged: see the teor_alerta column.") + f"[/{PR}]")
+    if erro_herdado:
+        e = erro_herdado
+
+        def _v(chave: str) -> str:
+            return f"{e['rmse' + chave]:.3g} (n={e['n_teor' + chave]})" if e.get("rmse" + chave) is not None else (
+                "sem amostra" if is_pt else "no sample")
+
+        linhas.append(f"[bold]{'Conferência com a resposta certa dos arquivos' if is_pt else 'Check against the true answer in the files'}[/bold]:")
+        if e["n_classe"]:
+            linhas.append(f"{'Classe errada em' if is_pt else 'Wrong class in'} {e['n_classe_errada']} "
+                          f"{'de' if is_pt else 'of'} {e['n_classe']}")
+        if e["n_teor"]:
+            linhas.append(("Erro do teor (RMSE): " if is_pt else "Content error (RMSE): ") + _v(""))
+            if e["n_classe"]:
+                linhas.append(("  com a classe certa: " if is_pt else "  with the right class: ") + _v("_classe_certa"))
+                linhas.append(("  com a classe errada: " if is_pt else "  with the wrong class: ") + _v("_classe_errada"))
+    return "".join("\n  " + x for x in linhas)
+
+
 def _menu_prediction(cfg: Optional[Config] = None) -> None:
     """Predicao em lote via terminal: aplica um modelo .joblib salvo a um
     CSV de espectros novos (colunas=numero de onda, sem coluna de classe).
@@ -5040,13 +5279,15 @@ def _menu_prediction(cfg: Optional[Config] = None) -> None:
         tf.Campo("modelo", ("Modelo salvo (.joblib)", "Saved model (.joblib)"), "arquivo", exemplo="meu_modelo.joblib",
                  obrigatorio=True,
                  ajuda=("O modelo exportado por uma rodada do Guaraci.", "The model exported by a Guaraci run.")),
-        tf.Campo("csv", ("CSV dos espectros novos", "New spectra CSV"), "arquivo", exemplo="amostras_novas.csv",
-                 obrigatorio=True,
-                 ajuda=("Colunas = numeros de onda, uma amostra por linha, sem coluna de classe.",
-                        "Columns = wavenumbers, one sample per row, no class column.")),
+        tf.Campo("csv", ("CSV ou pasta .dx dos espectros novos", "New spectra CSV or .dx folder"), "arquivo_ou_pasta",
+                 exemplo="amostras_novas.csv", obrigatorio=True,
+                 ajuda=("CSV: colunas = numeros de onda, uma amostra por linha. Pasta: um arquivo .dx por amostra. "
+                        "Se houver a resposta certa (colunas de classe e teor, ou ##TITLE no .dx), o erro e' conferido.",
+                        "CSV: columns = wavenumbers, one sample per row. Folder: one .dx file per sample. "
+                        "If the true answer is there (class and content columns, or ##TITLE in the .dx), the error is checked.")),
         tf.Campo("saida", ("CSV dos resultados", "Results CSV"), "texto", exemplo="amostras_novas_predicao.csv",
-                 ajuda=("Vazio: grava ao lado do CSV de entrada, com o sufixo _predicao.",
-                        "Empty: written next to the input CSV with the _predicao suffix.")),
+                 ajuda=("Vazio: grava ao lado do CSV ou da pasta de entrada, com o sufixo _predicao.",
+                        "Empty: written next to the input CSV or folder with the _predicao suffix.")),
     ]
     acoes = [("Aplicar o modelo", "Apply the model",
               "Carrega o modelo (pede confirmacao: .joblib executa codigo), preve e grava o CSV.",
@@ -5056,8 +5297,10 @@ def _menu_prediction(cfg: Optional[Config] = None) -> None:
         return
     cam_modelo = str(res[1]["modelo"]).strip()
     cam_csv = str(res[1]["csv"]).strip()
+    e_pasta = os.path.isdir(cam_csv)
+    _base = Path(cam_csv).resolve()
     cam_saida = str(res[1].get("saida") or "").strip() or str(
-        Path(cam_csv).with_name(Path(cam_csv).stem + "_predicao.csv"))
+        _base.with_name((_base.name if e_pasta else _base.stem) + "_predicao.csv"))
 
     # Aviso de seguranca (P5): .joblib e' pickle -- executa codigo arbitrario
     # NO CARREGAMENTO, antes de qualquer validacao ser possivel. Confirmacao
@@ -5090,24 +5333,44 @@ def _menu_prediction(cfg: Optional[Config] = None) -> None:
         pkg = _carregar_modelo_cli(cam_modelo, is_pt)
         with console.status(f"[{PA}]{status_msg}[/{PA}]"):
             _pred.validate_model_package(pkg)
-            X_new, wn_new, meta_df = _pred.load_prediction_csv(cam_csv)
-            # Bloco 9b (D6): estende a predicao existente com o fluxo
-            # completo Detectar -> Identificar -> Quantificar quando o
-            # pacote traz o ensemble de identificacao (modelos exportados
-            # antes do Bloco 9b nao tem essa chave -- cai no caminho
-            # anterior, sem quebrar).
-            if pkg.get("identification_ensemble"):
-                df_res, resultados_cego = _pred.predict_blind(pkg, X_new, wn_new)
-                _pred.anexar_colunas_fluxo_cego(df_res, resultados_cego)
+            ignorados: list = []
+            if e_pasta:
+                lotes, ignorados = _pred.carregar_pasta_predicao(cam_csv)
             else:
-                df_res = _pred.predict_samples(pkg, X_new, wn_new)
-            if len(meta_df.columns) > 0 and len(meta_df) == len(df_res):
-                df_res = _pred.anexar_metadados(meta_df, df_res)
+                lotes = [_pred.load_prediction_csv(cam_csv)]
+            # Bloco 9b (D6): com ensemble de identificacao, fluxo completo
+            # Detectar -> Identificar -> Quantificar. Sem ele, o teor sai do
+            # modelo da classe prevista, com o erro dela exposto.
+            partes, resultados_cego = [], []
+            refs_classe: list = []
+            refs_teor: list = []
+            for X_new, wn_new, meta_df in lotes:
+                if pkg.get("identification_ensemble"):
+                    df_lote, cego = _pred.predict_blind(pkg, X_new, wn_new)
+                    _pred.anexar_colunas_fluxo_cego(df_lote, cego)
+                    resultados_cego += cego
+                else:
+                    df_lote = _pred.predict_samples(pkg, X_new, wn_new)
+                    df_lote = _pred.quantificar_por_classe(pkg, X_new, wn_new, df_lote)
+                n_lote = len(df_lote)
+                col_classe, col_teor = (("classe_referencia", "teor_referencia") if e_pasta
+                                        else (cfg.class_column, cfg.conc_column))
+                for lista, col in ((refs_classe, col_classe), (refs_teor, col_teor)):
+                    lista += (list(meta_df[col]) if col in meta_df.columns and len(meta_df) == n_lote
+                              else [None] * n_lote)
+                if len(meta_df.columns) > 0 and len(meta_df) == n_lote:
+                    df_lote = _pred.anexar_metadados(meta_df, df_lote)
+                partes.append(df_lote)
+            import pandas as _pd
+            df_res = _pd.concat(partes, ignore_index=True)
+            if len(partes) > 1:  # "amostra" (S001...) se repete entre lotes de eixos diferentes
+                df_res["amostra"] = [f"S{i + 1:03d}" for i in range(len(df_res))]
+            erro_herdado = _pred.resumir_erro_herdado(df_res, refs_classe, refs_teor)
             _ps.tabela(df_res).to_csv(cam_saida, index=False, sep=";", decimal=",")
     except Exception as e:  # noqa: BLE001 -- multi-etapa (joblib.load +
         # validacao do pacote + parsing CSV + predicao + escrita); erro
         # exibido ao usuario, tela volta ao menu sem crashar a CLI.
-        console.print(f"  [{PR}]{'Erro' if is_pt else 'Error'}: {escape(str(e))}[/{PR}]")
+        console.print(f"  [{PR}]{'Erro' if is_pt else 'Error'}: {escape(_erro_no_idioma(e))}[/{PR}]")
         _pause(); return
 
     # Resumo
@@ -5237,6 +5500,11 @@ def _menu_prediction(cfg: Optional[Config] = None) -> None:
             )
         resumo_txt += "\n" + conj_txt
 
+    resumo_txt += _texto_teor_por_classe(pkg, df_res, erro_herdado, is_pt)
+    if ignorados:
+        resumo_txt += (f"\n  [{PR}]{len(ignorados)} " + ("arquivo(s) NAO lido(s)" if is_pt else "file(s) NOT read")
+                       + f": {escape('; '.join(f'{n} ({m})' for n, m in ignorados[:5]))}[/{PR}]")
+
     # Bloco 9b: fluxo cego completo (Detectar -> Identificar -> Quantificar)
     # -- so' presente quando o pacote .joblib traz o ensemble de
     # identificacao. Sem este bloco a saida seria so' uma tabela de colunas
@@ -5358,6 +5626,8 @@ def _menu_prediction(cfg: Optional[Config] = None) -> None:
         title=f"[bold {PG}]{'Resultado' if is_pt else 'Result'}[/bold {PG}]",
         border_style=PG, box=rbox.ROUNDED, padding=(1, 2),
     ))
+    # Sem o ensemble de identificacao o fluxo cego nao roda, e o PLS-R por especie guardado no modelo
+    # nao e' aplicado: dizer isso aqui, para ninguem procurar no CSV um teor que nao esta' la'.
     console.print(f"  [{PM}]{'Salvo em' if is_pt else 'Saved to'}:[/{PM}] "
                   f"{escape(cam_saida)}")
     _pause()
@@ -5449,7 +5719,7 @@ def _menu_hsi_corpo(cfg: Config) -> None:
         # heterogeneos por chave); tipos concretos garantidos na construcao.
         resumo = cast(Dict[str, Any], run_hsi_pipeline(cfg))
     except Exception as e:  # noqa: BLE001 -- reporta erro completo, nunca engole
-        console.print(f"  [{PR}]{'Erro' if is_pt else 'Error'}: {escape(str(e))}[/{PR}]")
+        console.print(f"  [{PR}]{'Erro' if is_pt else 'Error'}: {escape(_erro_no_idioma(e))}[/{PR}]")
         _pause(); return
 
     linhas = [
@@ -5562,7 +5832,7 @@ def _menu_hsi_extras(pasta: str, is_pt: bool, cfg: Any = None) -> None:
                 else:
                     r = rodar_hsi_multiway(dados)
         except Exception as e:  # noqa: BLE001 -- dado externo; mensagem, nunca stack trace
-            console.print(f"  [{PR}]{escape(str(e))}[/{PR}]")
+            console.print(f"  [{PR}]{escape(_erro_no_idioma(e))}[/{PR}]")
             continue
         if escolha == "D":
             console.print(f"  [{PG}]✔[/{PG}] {'Dentro do dominio (objetos de teste)' if is_pt else 'Inside domain (test objects)'}: "
@@ -5639,7 +5909,7 @@ def _menu_plan(cfg: Optional[Config] = None) -> None:
             plano, meta = _plano.plan_from_statistical_target(
                 classes, n_sessoes, cobertura_ddsimca=valor)
     except ValueError as e:
-        console.print(f"  [{PR}]{'Erro' if is_pt else 'Error'}: {escape(str(e))}[/{PR}]")
+        console.print(f"  [{PR}]{'Erro' if is_pt else 'Error'}: {escape(_erro_no_idioma(e))}[/{PR}]")
         _pause(); return
 
     cam_saida = str(v["saida"]).strip() or str(Path.cwd() / "plano_coleta")
@@ -5667,7 +5937,7 @@ def _menu_plan(cfg: Optional[Config] = None) -> None:
             cam_pdf = cam_saida + ".pdf"
             _plano.export_pdf(plano, cam_pdf)
     except OSError as e:
-        console.print(f"  [{PR}]{'Erro ao salvar' if is_pt else 'Error saving'}: {escape(str(e))}[/{PR}]")
+        console.print(f"  [{PR}]{'Erro ao salvar' if is_pt else 'Error saving'}: {escape(_erro_no_idioma(e))}[/{PR}]")
         _pause(); return
 
     resumo_txt = (
@@ -5746,7 +6016,7 @@ def _refinar_plano_com_amostragem_ativa(is_pt: bool) -> None:
         lista = priorizar_amostragem(ensemble)
     except Exception as e:  # noqa: BLE001 -- carregamento de pacote
         # externo, mostrado ao usuario, nunca crasha o menu.
-        console.print(f"  [{PR}]{'Erro' if is_pt else 'Error'}: {escape(str(e))}[/{PR}]")
+        console.print(f"  [{PR}]{'Erro' if is_pt else 'Error'}: {escape(_erro_no_idioma(e))}[/{PR}]")
         return
 
     t_prior = Table(show_header=True, header_style=PM, box=rbox.SIMPLE, padding=(0, 1))
@@ -5838,7 +6108,7 @@ def _menu_selecao_amostras(cfg: Optional[Config] = None) -> None:
     try:
         df = _ler_csv_detectando_separador(caminho_csv)
     except (OSError, ValueError, UnicodeDecodeError) as e:
-        console.print(f"  [{PR}]{'Erro ao ler CSV' if is_pt else 'Error reading CSV'}: {escape(str(e))}[/{PR}]")
+        console.print(f"  [{PR}]{'Erro ao ler CSV' if is_pt else 'Error reading CSV'}: {escape(_erro_no_idioma(e))}[/{PR}]")
         _pause(); return
     console.print(f"  [{PM}]{len(df)} {'linhas' if is_pt else 'rows'}, "
                   f"{df.shape[1]} {'colunas' if is_pt else 'columns'}[/{PM}]")
@@ -5914,7 +6184,7 @@ def _menu_selecao_amostras(cfg: Optional[Config] = None) -> None:
     try:
         _ps.tabela(df_saida).to_csv(cam_saida, index=False)
     except OSError as e:
-        console.print(f"  [{PR}]{'Erro ao salvar' if is_pt else 'Error saving'}: {escape(str(e))}[/{PR}]")
+        console.print(f"  [{PR}]{'Erro ao salvar' if is_pt else 'Error saving'}: {escape(_erro_no_idioma(e))}[/{PR}]")
         _pause(); return
 
     resumo_txt = (
@@ -5952,7 +6222,7 @@ def _tecavan_carregar_dataset(cfg: Config, is_pt: bool, *, manter_constantes: bo
     except Exception as e:  # noqa: BLE001 -- dado externo, mesma disciplina
         # de _menu_audit/_guaraci_diagnosticar.
         console.print(f"  [{PR}]{'Erro ao carregar dados' if is_pt else 'Error loading data'}: "
-                      f"{escape(str(e))}[/{PR}]")
+                      f"{escape(_erro_no_idioma(e))}[/{PR}]")
         _pause(); return None
     return wn, X, rotulos, conc, mae_id, metadados
 
@@ -5992,7 +6262,7 @@ def _menu_tec_asca(cfg: Config, is_pt: bool) -> None:
     try:
         rel = rodar_asca(X, fatores, mae_id=mae_id)
     except ValueError as e:
-        console.print(f"  [{PR}]{escape(str(e))}[/{PR}]"); _pause(); return
+        console.print(f"  [{PR}]{escape(_erro_no_idioma(e))}[/{PR}]"); _pause(); return
 
     console.print()
     console.print(f"  [{PM}]{'Group-aware (mae_id)' if is_pt else 'Group-aware (mae_id)'}: "
@@ -6059,7 +6329,7 @@ def _menu_tec_epo_glsw(cfg: Config, is_pt: bool) -> None:
     try:
         rel = rodar_epo_glsw(X, vals1, vals2, nome1, nome2, metodo=metodo_nome)
     except ValueError as e:
-        console.print(f"  [{PR}]{escape(str(e))}[/{PR}]"); _pause(); return
+        console.print(f"  [{PR}]{escape(_erro_no_idioma(e))}[/{PR}]"); _pause(); return
 
     console.print()
     console.print(f"  [{PG}]✔ {rel.metodo}[/{PG}] ({rel.n_pares_diferenca} "
@@ -6114,7 +6384,7 @@ def _menu_tec_mcr_als(cfg: Config, is_pt: bool) -> None:
                 indice_componente_alvo=indice_alvo if usar_restricao else None,
                 nao_negativo_c=True, nao_negativo_s=True)
     except ValueError as e:
-        console.print(f"  [{PR}]{escape(str(e))}[/{PR}]"); _pause(); return
+        console.print(f"  [{PR}]{escape(_erro_no_idioma(e))}[/{PR}]"); _pause(); return
 
     console.print()
     console.print(f"  [{PG}]✔ MCR-ALS[/{PG}] ({resultado.n_iter} "
@@ -6189,7 +6459,7 @@ def _menu_tec_parafac(cfg: Config, is_pt: bool) -> None:
         console.print(f"  [{PR}]{'PARAFAC precisa do pacote opcional tensorly' if is_pt else 'PARAFAC needs the optional package tensorly'}: "
                       f"pip install '.[multiway]'[/{PR}]"); _pause(); return
     except (ValueError, KeyError) as e:
-        console.print(f"  [{PR}]{escape(str(e))}[/{PR}]"); _pause(); return
+        console.print(f"  [{PR}]{escape(_erro_no_idioma(e))}[/{PR}]"); _pause(); return
     pasta = _tecavan_pasta_saida(cfg, "parafac")
     caminho = os.path.join(pasta, "parafac_fator_amostra.csv")
     np.savetxt(caminho, r.fator_amostra, delimiter=";", fmt="%.6g")
@@ -6270,7 +6540,7 @@ def _menu_tec_cow(cfg: Config, is_pt: bool) -> None:
         with console.status(f"[{PA}]COW...[/{PA}]"):
             r = rodar_cow(X, n_segmentos=int(seg or 30), slack=int(folga or 10))
     except ValueError as e:
-        console.print(f"  [{PR}]{escape(str(e))}[/{PR}]"); _pause(); return
+        console.print(f"  [{PR}]{escape(_erro_no_idioma(e))}[/{PR}]"); _pause(); return
     pasta = _tecavan_pasta_saida(cfg, "cow")
     caminho = os.path.join(pasta, "cromatogramas_alinhados.csv")
     import pandas as _pd
@@ -6311,7 +6581,7 @@ def _menu_tec_portao(cfg: Config, is_pt: bool) -> None:
         with console.status(f"[{PA}]{metodo.upper()}: {'com x sem, 10 particoes' if is_pt else 'with x without, 10 partitions'}...[/{PA}]"):
             v = rodar_portao_correcao(X, rotulos if classif else conc, mae, metodo, classificacao=classif)
     except ValueError as e:
-        console.print(f"  [{PR}]{escape(str(e))}[/{PR}]"); _pause(); return
+        console.print(f"  [{PR}]{escape(_erro_no_idioma(e))}[/{PR}]"); _pause(); return
     console.print(f"  [{PW}]{escape(v.resumo())}[/{PW}]")
     if not v.poder_suficiente:
         console.print(f"  [{PA}]{'Poder insuficiente: o resultado nao permite concluir que a correcao nao ajuda.' if is_pt else 'Insufficient power: the result does not show that the correction does not help.'}[/{PA}]")
@@ -6336,7 +6606,7 @@ def _menu_tec_pooled_local(cfg: Config, is_pt: bool) -> None:
         with console.status(f"[{PA}]{'Comparando por especie (10 particoes)' if is_pt else 'Comparing per species (10 partitions)'}...[/{PA}]"):
             decisoes = rodar_pooled_local(X, conc if conc is not None else np.full(len(rotulos), np.nan), rotulos, mae)
     except ValueError as e:
-        console.print(f"  [{PR}]{escape(str(e))}[/{PR}]"); _pause(); return
+        console.print(f"  [{PR}]{escape(_erro_no_idioma(e))}[/{PR}]"); _pause(); return
     for d in decisoes:
         det = d.veredito.resumo() if d.veredito is not None else (
             f"{'dados insuficientes' if is_pt else 'not enough data'} ({d.n_amostras} < {d.n_minimo})")
@@ -6368,9 +6638,13 @@ def _menu_tec_fusao_multibloco(cfg: Config, is_pt: bool) -> None:
                      ajuda=("A pasta com os arquivos, ou o CSV, deste bloco. As duas fontes precisam ter a MESMA amostra fisica na MESMA ordem de linhas.",
                             "The folder with the files, or the CSV, of this block. Both sources need the SAME physical sample in the SAME row order.")),
             tf.Campo(f"classe{i}", (f"Bloco {i}: coluna de classe", f"Block {i}: class column"), "texto", exemplo="Class",
-                     visivel=_so_no_modo_csv(i)),
+                     visivel=_so_no_modo_csv(i),
+                 ajuda=("Nome da coluna do CSV deste bloco que tem a categoria de cada linha.",
+                        "Name of the column in this block's CSV that holds each row's category.")),
             tf.Campo(f"teor{i}", (f"Bloco {i}: coluna de teor", f"Block {i}: content column"), "texto", exemplo="Teor",
-                     visivel=_so_no_modo_csv(i)),
+                     visivel=_so_no_modo_csv(i),
+                 ajuda=("Nome da coluna do CSV deste bloco com o numero a estimar (ex.: % de mistura). Pode ficar vazio.",
+                        "Name of the column in this block's CSV with the number to estimate (e.g. % of blend). May stay empty.")),
         ]
     res = _formulario("tecnicas_avancadas", cfg, campos,
                       [("Fundir os blocos", "Fuse the blocks", "Carrega os dois blocos e ajusta um PLS com os dois juntos.",
@@ -6397,8 +6671,7 @@ def _menu_tec_fusao_multibloco(cfg: Config, is_pt: bool) -> None:
             with console.status(f"[{PA}]{'Carregando' if is_pt else 'Loading'} {nome}...[/{PA}]"):
                 wn_b, X_b, rot_b, conc_b, mae_b, meta_b = pq.load_data(cfg_bloco)
         except Exception as e:  # noqa: BLE001 -- mesma disciplina de _tecavan_carregar_dataset
-            _m = str(e) if is_pt else _re.sub(r"Modo de entrada desconhecido: (.*)\. Modos disponiveis: ",
-                                                 r"Unknown input mode: \1. Available modes: ", str(e))
+            _m = _erro_no_idioma(e)
             console.print(f"  [{PR}]{'Erro ao carregar' if is_pt else 'Error loading'} {nome}: {escape(_m)}[/{PR}]")
             _pause(); return
         blocos[nome] = X_b
@@ -6415,7 +6688,7 @@ def _menu_tec_fusao_multibloco(cfg: Config, is_pt: bool) -> None:
     try:
         resultado, fatias = rodar_fusao_multibloco(blocos, y_bloco)
     except ValueError as e:   # BlockMismatchError e' subclasse de ValueError
-        console.print(f"  [{PR}]{escape(str(e))}[/{PR}]"); _pause(); return
+        console.print(f"  [{PR}]{escape(_erro_no_idioma(e))}[/{PR}]"); _pause(); return
 
     console.print()
     console.print(f"  [{PG}]✔ {'Fusao multibloco' if is_pt else 'Multiblock fusion'} "
@@ -6444,14 +6717,26 @@ def _menu_tec_vip(cfg: Config, is_pt: bool) -> None:
                  padrao=str(getattr(cfg, "group_column", "") or ""), exemplo="amostra",
                  ajuda=("Amostra fisica ou lote: as dobras nunca separam replicas da mesma unidade.",
                         "Physical sample or batch: folds never split replicates of the same unit.")),
-        tf.Campo("componentes", ("Variaveis latentes", "Latent variables"), "inteiro", minimo=1, exemplo="2 (padrao)"),
-        tf.Campo("limiar", ("Limiar do VIP", "VIP threshold"), "numero", minimo=0.1, exemplo="1.0 (padrao)"),
-        tf.Campo("divisoes", ("Dobras por repeticao", "Folds per repeat"), "inteiro", minimo=2, exemplo="5 (padrao)"),
-        tf.Campo("repeticoes", ("Repeticoes", "Repeats"), "inteiro", minimo=1, exemplo="10 (padrao)"),
+        tf.Campo("componentes", ("Variaveis latentes", "Latent variables"), "inteiro", minimo=1, exemplo="2 (padrao)",
+                 ajuda=("Quantas direcoes de variacao o modelo usa. Muitas demais decoram o ruido.",
+                        "How many directions of variation the model uses. Too many fit the noise.")),
+        tf.Campo("limiar", ("Limiar do VIP", "VIP threshold"), "numero", minimo=0.1, exemplo="1.0 (padrao)",
+                 ajuda=("Importancia minima para uma variavel contar como relevante; 1 e a regra pratica.",
+                        "Minimum importance for a variable to count as relevant; 1 is the rule of thumb.")),
+        tf.Campo("divisoes", ("Dobras por repeticao", "Folds per repeat"), "inteiro", minimo=2, exemplo="5 (padrao)",
+                 ajuda=("Em quantas partes os dados sao divididos para testar o modelo.",
+                        "Into how many parts the data is split to test the model.")),
+        tf.Campo("repeticoes", ("Repeticoes", "Repeats"), "inteiro", minimo=1, exemplo="10 (padrao)",
+                 ajuda=("Quantas vezes a divisao e refeita; mais vezes, numero mais estavel e mais demorado.",
+                        "How many times the split is redone; more gives a steadier and slower number.")),
         tf.Campo("variaveis", ("Colunas a usar (opcional)", "Columns to use (optional)"), "lista", exemplo="v1, v2, v3",
                  ajuda=("Vazio usa todas as colunas numericas.", "Empty uses every numeric column.")),
-        tf.Campo("semente", ("Semente aleatoria", "Random seed"), "inteiro", exemplo="42"),
-        tf.Campo("sem_figuras", ("Nao gerar figuras", "Do not draw figures"), "simnao", padrao=False),
+        tf.Campo("semente", ("Semente aleatoria", "Random seed"), "inteiro", exemplo="42",
+                 ajuda=("Numero que fixa os sorteios: a mesma semente repete o mesmo resultado.",
+                        "Number that fixes the random draws: the same seed repeats the same result.")),
+        tf.Campo("sem_figuras", ("Nao gerar figuras", "Do not draw figures"), "simnao", padrao=False,
+                 ajuda=("Sim: so as tabelas, mais rapido. Nao: tabelas e figuras.",
+                        "Yes: tables only, faster. No: tables and figures.")),
     ]
     res = _formulario("tecnicas_avancadas", cfg, campos, [("Calcular o VIP", "Compute the VIP", "PLS em dobras agrupadas e estabilidade do VIP.",
                                                            "PLS on grouped folds and VIP stability.")], chave="tec_vip")
@@ -6480,18 +6765,26 @@ def _menu_tec_transferir(cfg: Config, is_pt: bool) -> None:
     from guaraci import transferir_cli
     campos = [
         tf.Campo("mestre", ("CSV das amostras de transferencia no instrumento mestre", "CSV of the transfer samples on the master instrument"),
-                 "arquivo", exemplo="mestre.csv", obrigatorio=True),
+                 "arquivo", exemplo="mestre.csv", obrigatorio=True,
+                 ajuda=("O instrumento mestre e aquele em que o modelo foi feito. O CSV tem as amostras de transferencia medidas nele.",
+                        "The master instrument is the one the model was built on. The CSV holds the transfer samples measured on it.")),
         tf.Campo("escravo", ("CSV das MESMAS amostras no instrumento escravo", "CSV of the SAME samples on the slave instrument"),
                  "arquivo", exemplo="escravo.csv", obrigatorio=True,
                  ajuda=("Mesmas amostras, na mesma ordem de linhas do CSV do mestre.", "The same samples, in the same row order as the master CSV.")),
         tf.Campo("novos", ("CSV dos espectros novos do escravo, a converter", "CSV of the new slave spectra to convert"),
-                 "arquivo", exemplo="novos_escravo.csv", obrigatorio=True),
+                 "arquivo", exemplo="novos_escravo.csv", obrigatorio=True,
+                 ajuda=("Espectros medidos no instrumento escravo (o outro aparelho) que voce quer converter para o mestre.",
+                        "Spectra measured on the slave instrument (the other device) that you want converted to the master.")),
         tf.Campo("metodo", ("Metodo", "Method"), "escolha", padrao="pds",
                  escolhas=(("pds", "PDS (padrao)", "PDS (default)"), ("ds", "DS", "DS")),
                  ajuda=("PDS usa uma janela de variaveis; DS ajusta uma matriz direta.", "PDS uses a window of variables; DS fits a direct matrix.")),
         tf.Campo("janela", ("Janela do PDS", "PDS window"), "inteiro", minimo=1, exemplo="5 (padrao)",
-                 visivel=lambda v: v.get("metodo") == "pds"),
-        tf.Campo("alpha", ("Regularizacao", "Regularisation"), "numero", minimo=0.0, exemplo="(vazio = escolhida por validacao)"),
+                 visivel=lambda v: v.get("metodo") == "pds",
+                 ajuda=("Quantos pontos vizinhos o PDS usa para corrigir cada ponto.",
+                        "How many neighbouring points PDS uses to correct each point.")),
+        tf.Campo("alpha", ("Regularizacao", "Regularisation"), "numero", minimo=0.0, exemplo="(vazio = escolhida por validacao)",
+                 ajuda=("Freia o ajuste para nao decorar ruido; maior freia mais. Vazio: o programa escolhe.",
+                        "Restrains the fit so it does not learn noise; larger restrains more. Empty: the program chooses.")),
     ]
     res = _formulario("tecnicas_avancadas", cfg, campos, [("Transferir a calibracao", "Transfer the calibration", "Converte os espectros do escravo para o espaco do mestre.",
                                                            "Converts the slave spectra into the master space.")], chave="tec_transferir")
@@ -6668,7 +6961,7 @@ def _menu_audit(cfg: Optional[Config] = None) -> None:
         # varias formas (parsing, faixa espectral vazia, etc.) -- reportar
         # a mensagem, nunca stack trace cru numa ferramenta interativa.
         console.print(f"  [{PR}]{'Erro ao carregar dados' if is_pt else 'Error loading data'}: "
-                      f"{escape(str(e))}[/{PR}]")
+                      f"{escape(_erro_no_idioma(e))}[/{PR}]")
         _pause(); return
 
     cores = {"ok": PG, "aviso": PA, "critico": PR, "silenciado": PM}
@@ -6760,7 +7053,7 @@ def _menu_monitorar(cfg: Optional[Config] = None) -> None:
         try:
             cab = _ler_csv_detectando_separador(ref).columns
         except (OSError, ValueError, UnicodeDecodeError) as e:
-            console.print(f"  [{PR}]{'Erro ao ler CSV' if is_pt else 'Error reading CSV'}: {escape(str(e))}[/{PR}]")
+            console.print(f"  [{PR}]{'Erro ao ler CSV' if is_pt else 'Error reading CSV'}: {escape(_erro_no_idioma(e))}[/{PR}]")
             _pause(); return
         lote = next((str(c) for c in cab if str(c).strip().lower() in ("lote", "batch", "sessao", "session")), "")
     saida = os.path.join(os.path.dirname(os.path.abspath(novos)), _nome_pasta("resultados_monitoramento"))
@@ -6816,7 +7109,7 @@ def _opcoes_extras(tela: str, cfg: Config, opcoes: List[Tuple[str, str, str]]) -
         try:
             toks = shlex.split(raw, posix=os.name != "nt")
         except ValueError as e:
-            console.print(f"  [{PR}]{escape(str(e))}[/{PR}]"); _pause(); continue
+            console.print(f"  [{PR}]{escape(_erro_no_idioma(e))}[/{PR}]"); _pause(); continue
         validas = {f.rstrip("=") for f, _p, _e in opcoes}
         ruins = [t for t in toks if t.startswith("--") and t not in validas]
         if ruins:
@@ -6834,13 +7127,41 @@ def _editar_campo_formulario(campo: Any, valores: Dict[str, Any], tela: str) -> 
     if campo.tipo == "simnao":
         valores[campo.chave] = not bool(valores.get(campo.chave))
         return
+    colunas: List[Tuple[str, str]] = []
+    base = campo.chave.rstrip("12")     # fusao: classe1/teor1 -> a tabela e' a do mesmo bloco (pasta1)
+    if base in _expl.CHAVES_COLUNA_FORMULARIO and campo.tipo in ("texto", "lista"):
+        bloco = campo.chave[len(base):]
+        for v in ([valores.get(f"pasta{bloco}")] if bloco else list(valores.values())):
+            if isinstance(v, str) and v.lower().endswith((".csv", ".txt", ".xlsx")):
+                colunas = _expl.colunas_da_tabela(v)
+                if colunas:
+                    break
+    ajuda = campo.ajuda[1 if en else 0]
+    tipo = "coluna" if colunas else {"inteiro": "int", "numero": "float", "lista": "list",
+                                     "escolha": "choice"}.get(campo.tipo, "str")
+    como = _expl.como_mudar(tipo, _lang())
+    if not campo.obrigatorio:
+        como += " Type - to clear it." if en else " Digite - para apagar."
+    console.print(_painel_explicacao(
+        f"{'Edit' if en else 'Editar'}: {rot}",
+        [("What:" if en else "O que e':", ajuda, PW),
+         ("Current:" if en else "Atual:", tf.texto_valor(campo, valores.get(campo.chave), en), PS),
+         ("Change:" if en else "Como mudar:", como, PA),
+         ("Example:" if en else "Exemplo:", _expl.exemplo(campo.exemplo or "", _lang()), PM)],
+        f"{rot} {ajuda}", PA))
+    if colunas:
+        _print_colunas(colunas, str(valores.get(campo.chave) or ""))
     if campo.tipo == "escolha":
         console.print()
         for i, (_v, pt, e) in enumerate(campo.escolhas, 1):
             console.print(f"   [{PA}][{i}][/{PA}] {escape(e if en else pt)}")
+            efeito = (_cat_valores.texto_valor("modo_entrada", _v, _lang()) if campo.chave.startswith("modo")
+                      else _expl.texto_opcao(campo.chave, _v, _lang()))
+            if efeito:
+                console.print(Padding(Text(efeito, style=PM), (0, 0, 0, 8)))
         bruto = _ask(f"  [{PA}]{escape(rot)} [1-{len(campo.escolhas)}]:[/{PA}] ").strip()
     else:
-        dica = f" [{'e.g.' if en else 'ex.'}: {campo.exemplo}]" if campo.exemplo else ""
+        dica = f" [{'e.g.' if en else 'ex.'}: {_expl.exemplo(campo.exemplo, _lang())}]" if campo.exemplo else ""
         atual = tf.texto_valor(campo, valores.get(campo.chave), en)
         manter = f" (Enter = {'keep' if en else 'manter'}: {atual})" if atual != "—" else ""
         bruto = _ask(f"  [{PA}]{escape(rot + dica + manter)}:[/{PA}] ").strip()
@@ -6852,6 +7173,10 @@ def _editar_campo_formulario(campo: Any, valores: Dict[str, Any], tela: str) -> 
     if bruto == "?":
         _ajuda_acao(rot, tela, campo.ajuda[1 if en else 0])
         return
+    if campo.tipo == "lista" and colunas:
+        bruto = ",".join(_expl.coluna_escolhida(x, colunas) or x.strip() for x in bruto.split(",") if x.strip())
+    else:
+        bruto = _expl.coluna_escolhida(bruto, colunas) or bruto
     ok, valor, msg = tf.converter(campo, bruto, en)
     if not ok:
         console.print(f"  [{PR}]{escape(msg)}[/{PR}]")
@@ -6903,7 +7228,7 @@ def _formulario(tela: str, cfg: Config, campos: Sequence[Any], acoes: Sequence[T
             nome = Text(("* " if c.obrigatorio else "  ") + c.rotulo[L], style=PR if pend else PW)
             v = tf.texto_valor(c, valores.get(c.chave), en)
             val = Text(("falta" if not en else "missing") if pend else v, style=PR if pend else (PM if v == "—" else PS))
-            dica = c.exemplo or ""
+            dica = _expl.exemplo(c.exemplo or "", "EN" if en else "PT")
             if c.padrao not in ("", None) and c.tipo != "simnao":
                 dica = (dica + "  " if dica else "") + f"{'default' if en else 'padrao'}: {tf.texto_valor(c, c.padrao, en)}"
             t.add_row(Text.from_markup(f"  [{PA}][{i}][/{PA}]"), nome, val, Text(dica, style=PM))
@@ -6914,7 +7239,7 @@ def _formulario(tela: str, cfg: Config, campos: Sequence[Any], acoes: Sequence[T
         if any(c.obrigatorio for c in vis):
             console.print(f"  [{PM}]{'* campo obrigatorio' if not en else '* required field'}[/{PM}]")
         _rodape_tela()
-        ajudas: List[Any] = [(c.rotulo[L], c.ajuda[L] or c.exemplo or c.rotulo[L],
+        ajudas: List[Any] = [(c.rotulo[L], c.ajuda[L] or _expl.exemplo(c.exemplo, _lang()) or c.rotulo[L],
                               (lambda c_: lambda: _ajuda_acao(c_.rotulo[L], tela, c_.ajuda[L]))(c)) for c in vis]
         ajudas += [(a[L], a[2 + L], (lambda a_: lambda: _ajuda_acao(a_[L], tela, a_[2 + L]))(a)) for a in acoes]
         raw = _input(f"\n  {_t('opcao')}: ", ajuda=False).strip()
@@ -7029,6 +7354,60 @@ def _achar_tabelas_pares(raiz: str = ".", limite: int = 8) -> List[str]:
     return [c for _m, c in sorted(achadas, reverse=True)[:limite]]
 
 
+def _menu_curva(cfg: Optional[Config] = None) -> None:
+    """[3.8] Curva de calibracao univariada e adicao de padrao (mesma logica de `guaraci curva`). Requisitos e
+    limites aparecem no painel ANTES de rodar."""
+    from guaraci import curva_cli
+    from guaraci import tela_formulario as tf
+    cfg = cfg or Config()
+    is_pt = _lang() == "PT"
+    campos = [
+        tf.Campo("dados", ("CSV das leituras", "CSV with the readings"), "arquivo", exemplo="curva.csv", obrigatorio=True,
+                 ajuda=("Uma linha por leitura: tipo (padrao, branco, amostra, adicao), concentracao, sinal, amostra e, se houver releituras, preparo.",
+                        "One row per reading: type (standard, blank, sample, addition), concentration, signal, sample and, for re-reads, preparation.")),
+        tf.Campo("unidade", ("Unidade da concentracao", "Concentration unit"), "texto", exemplo="mg/L",
+                 ajuda=("So' para o texto e os graficos; nada e' convertido.", "Only for text and plots; nothing is converted.")),
+        tf.Campo("peso", ("Peso da regressao", "Regression weight"), "escolha", padrao="nenhum",
+                 escolhas=(("nenhum", "Sem peso (padrao)", "No weight (default)"), ("1/x", "1/x", "1/x"), ("1/x2", "1/x2", "1/x2")),
+                 ajuda=("Use peso quando a dispersao do sinal cresce com a concentracao. Com peso, o LOD exige brancos.",
+                        "Use a weight when signal scatter grows with concentration. With a weight, the LOD needs blanks.")),
+        tf.Campo("alpha", ("Nivel de significancia", "Significance level"), "numero", padrao=0.05, minimo=0.001, maximo=0.5,
+                 exemplo="0.05", ajuda=("0.05 da' intervalos de 95 %.", "0.05 gives 95 % intervals.")),
+        tf.Campo("sem_figuras", ("Nao gerar figuras", "Do not draw figures"), "simnao", padrao=False,
+                 ajuda=("So' o texto e as tabelas.", "Text and tables only.")),
+    ]
+    acoes = [("Calcular", "Compute", "Ajusta a reta, calcula as amostras e grava texto, tabela e figuras.",
+              "Fits the line, computes the samples and writes text, table and figures.", True),
+             ("Rodar com o exemplo", "Run with the example", "Gera um CSV sintetico e roda o calculo nele.",
+              "Builds a synthetic CSV and runs the calculation on it.", False)]
+
+    def requisitos() -> List[str]:
+        en = _lang() != "PT"
+        titulo = "Requirements and limits (read before running)" if en else "Requisitos e limites (leia antes de rodar)"
+        return [f"[{PW}]{titulo}[/{PW}]"] + [f"[{PM}]- {escape(x)}[/{PM}]" for x in curva_cli.REQUISITOS["en" if en else "pt"]]
+
+    res = _formulario("curva", cfg, campos, acoes, resumo=requisitos, chave="curva")
+    if res is None:
+        return
+    idx, v = res
+    idioma = "pt" if is_pt else "en"
+    if idx == 1:
+        from guaraci import exemplos as _ex
+        from guaraci.cli_comandos import _rodar_curva_exemplo
+        pasta = os.path.abspath(os.path.join("GUARACI_Exemplo", "curva"))
+        _ex.gerar("curva", pasta)
+        _rodar_curva_exemplo(pasta)
+        _pause()
+        return
+    args = [v["dados"], "--peso", v["peso"], "--alpha", str(v["alpha"]), "--idioma", idioma]
+    if v.get("unidade"):
+        args += ["--unidade", str(v["unidade"])]
+    if v.get("sem_figuras"):
+        args.append("--sem-figuras")
+    curva_cli.executar(args)
+    _pause()
+
+
 def _menu_pares(cfg: Optional[Config] = None) -> None:
     """[3.7] Quantificacao por par especie x adulterante: o mesmo motor de `guaraci pares`, em tres itens (rodar os
     pares, iodo sobre uma rodada pronta, comparar rodadas), cada um uma tela-formulario com os campos visiveis."""
@@ -7137,7 +7516,7 @@ def _pares_rodar(cfg: Config) -> None:
         linhas = qp.rodar_pares(v["pasta"], v["saida"], cfg, sem_suspeitas=bool(v.get("sem_suspeitas")),
                                 nomes_adulterantes=nomes)
     except (ValueError, OSError) as e:
-        console.print(f"  [{PR}]{escape(str(e))}[/{PR}]")
+        console.print(f"  [{PR}]{escape(_erro_no_idioma(e))}[/{PR}]")
         _pause(); return
     for r in linhas:
         resto = f"erro: {r['erro']}" if r.get("erro") else f"LOD={r.get('lod') or '-'}  RMSECV={r.get('rmsecv') or '-'}  VLs={r.get('n_lv') or '-'}"
@@ -7148,7 +7527,7 @@ def _pares_rodar(cfg: Config) -> None:
             for txt in qp.relatorio_iodo(linhas, v["iodo_especies"], v["iodo_adulterantes"], v["saida"], cfg, nomes):
                 console.print(f"  {escape(txt)}")
         except (ValueError, OSError, KeyError) as e:
-            console.print(f"  [{PR}]{escape(str(e))}[/{PR}]")
+            console.print(f"  [{PR}]{escape(_erro_no_idioma(e))}[/{PR}]")
     _pause()
 
 
@@ -7255,7 +7634,7 @@ def _menu_relatorios(cfg: Optional[Config] = None) -> None:
         tf.Campo("pasta", ("Pasta da execucao", "Run folder"), "pasta", padrao=ultima if os.path.isdir(ultima) else "",
                  exemplo="resultados/.../PLSDA_OE_...", obrigatorio=True,
                  ajuda=("A pasta de uma execucao que ja' terminou (a que tem Graficos, Tabelas e Relatorios).",
-                        "The folder of a run that already finished (the one with Graficos, Tabelas and Relatorios).")),
+                        "The folder of a run that already finished (the one with Figures, Tables and Reports).")),
         tf.Campo("formato", ("Formatos", "Formats"), "texto", padrao="pdf", exemplo="pdf,xlsx  (pdf, docx, xlsx, tex, pptx ou todos)",
                  obrigatorio=True,
                  ajuda=("Quais arquivos gerar, separados por virgula: pdf, docx, xlsx, tex, pptx, ou todos.",
@@ -7378,7 +7757,7 @@ def _menu_exemplo(cfg: Config) -> None:
                         return
                     console.print(f"  [g]✓ {'Carregado. Use [R] para rodar.' if L == 0 else 'Loaded. Use [R] to run.'}[/g]")
                 except (RuntimeError, FileNotFoundError, ValueError) as e:
-                    console.print(f"  [{PR}]{escape(str(e))}[/{PR}]")
+                    console.print(f"  [{PR}]{escape(_erro_no_idioma(e))}[/{PR}]")
         _pause()
 
 
@@ -7422,6 +7801,15 @@ def _item_da_tela(tid: str) -> Dict[str, Tuple[str, str]]:
     return out
 
 
+def _aviso_modo_imagem(cfg: Config, objetivo: str, en: bool) -> str:
+    """O perfil de imagem troca o modo de entrada e os outros nao o trocam de volta (os dados podem mesmo
+    ser fotos): quem sai dele para espectros precisa saber que o modo continua 'imagem'."""
+    if str(getattr(cfg, "mode", "")) != "imagem" or objetivo == "imagem":
+        return ""
+    return ("The input mode is still 'imagem' (photos). If your data are spectra, change it in [2.4]." if en else
+            "O modo de entrada continua 'imagem' (fotos). Se os seus dados sao espectros, mude em [2.4].")
+
+
 def _caso_perfil(cfg: Config, chave: str, objetivo: Optional[str] = None) -> str:
     """"No seu caso" de um item da tela de perfis: o que muda na configuracao atual se voce escolher
     o item, o que fica sem efeito e o que o assistente diz da configuracao resultante."""
@@ -7436,8 +7824,8 @@ def _caso_perfil(cfg: Config, chave: str, objetivo: Optional[str] = None) -> str
         return (f"{n} configuracao(oes) gravada(s)." if not en else f"{n} saved configuration(s).")
     if chave not in _cat.PERFIS_OBJETIVO and chave not in _cat.PERFIS_RIGOR:
         return ""
-    if _cat.PERFIS_OBJETIVO.get(chave, {}).get("comando"):
-        return "a sua configuracao nao muda." if not en else "your configuration does not change."
+    if _cat.PERFIS_OBJETIVO.get(chave, {}).get("tela"):
+        return "a sua configuracao nao muda ao abrir a tela." if not en else "opening the screen does not change your configuration."
     previa = copy.deepcopy(cfg)
     if chave in _cat.PERFIS_RIGOR:
         if not objetivo:
@@ -7458,6 +7846,9 @@ def _caso_perfil(cfg: Config, chave: str, objetivo: Optional[str] = None) -> str
                      "exploratorio": ("exploratorio", "exploratory")}
         o = nomes_obj.get(ctx.objetivo, (ctx.objetivo, ctx.objetivo))[1 if en else 0]
         partes.append((f"Objetivo efetivo: {o}." if not en else f"Effective goal: {o}."))
+        aviso_modo = _aviso_modo_imagem(previa, chave, en)
+        if aviso_modo:
+            partes.append(aviso_modo)
         if ctx.objetivo == "quantificacao":
             if ctx.modo_entrada == "csv" and not ctx.tem_concentracao:
                 partes.append(("No modo CSV falta `coluna_concentracao` (a coluna do teor), em [2.3] Dados; sem ela a "
@@ -7535,11 +7926,8 @@ def _menu_profiles(cfg: Config) -> None:
             return
         obj_escolhido[0] = obj
         po = _cat.PERFIS_OBJETIVO[obj]
-        if po.get("comando"):                      # transferir: e' um comando, nao uma configuracao
-            console.print(Panel(f"{escape(po['faz'][L])}\n\n  {escape(po['comando'])}\n  "
-                                f"{'(exemplo: guaraci exemplo transferir --rodar)' if is_pt else '(example: guaraci exemplo transferir --rodar)'}",
-                                border_style=PA, box=rbox.ROUNDED, padding=(1, 2), width=_W()))
-            _pause()
+        if po.get("tela"):                         # objetivo com tela propria: abrir, nao configurar
+            _abrir_tela(po["tela"], cfg)
             continue
         rig = _escolher(2, "quanto rigor" if is_pt else "how much rigour",
                         [(k, _cat.PERFIS_RIGOR[k]["nome"][L], _cat.PERFIS_RIGOR[k]["faz"][L]) for k in rig_ids])
@@ -7556,6 +7944,9 @@ def _menu_profiles(cfg: Config) -> None:
                       f"{'Com seus dados o tempo cresce com o numero de amostras e de variaveis.' if is_pt else 'With your data the time grows with the number of samples and variables.'}[/{PM}]")
     for k, antes, depois in mud:
         console.print(f"    {escape(_nome_campo(k))}: {escape(_fmt_yaml(antes))} -> [{PA}]{escape(_fmt_yaml(depois))}[/{PA}]")
+    aviso_modo = _aviso_modo_imagem(previa, obj, not is_pt)
+    if aviso_modo:
+        console.print(f"  [{PR}]! {escape(aviso_modo)}[/{PR}]")
     if not mud:
         console.print(f"  [{PM}]{'Nada muda: a configuracao atual ja e esta.' if is_pt else 'Nothing changes: the current configuration is already this one.'}[/{PM}]")
     if _input(f"  {'Aplicar? [S/n]' if is_pt else 'Apply? [Y/n]'} ").strip().lower() in ("n", "nao", "no"):
@@ -7944,107 +8335,185 @@ def _menu_about(cfg: Optional[Config] = None) -> None:
 # AJUDA INTERATIVA
 # ---------------------------------------------------------------------------
 def _manual_interativo(cfg: Optional[Config] = None) -> None:
-    """[6.2] 0 -- o manual empacotado (mesmo texto de `guaraci manual`): lista os topicos e abre um."""
+    """[6.2] 0 -- os documentos que acompanham o programa: cada um abre em resumo curto; o texto
+    inteiro so' aparece se pedido."""
     from guaraci import docs_pacote as dp
-    is_pt = _lang() == "PT"
     while True:
+        lang = _lang()
+        en = lang == "EN"
         _cabecalho_tela("ajuda", cfg or Config())
-        console.print(Text(dp.lista(_lang()), style=PW))
+        console.print(Text(dp.lista(lang), style=PW))
         _rodape_tela()
-        alvo = _ask(f"  [{PA}]{'Topico ou secao (Enter = voltar)' if is_pt else 'Topic or section (Enter = back)'}:[/{PA}] ").strip()
+        alvo = _ask(f"  [{PA}]{'Topic or section (Enter = back)' if en else 'Topico ou secao (Enter = voltar)'}:[/{PA}] ").strip()
         if not alvo or _tecla_comum(alvo, "ajuda", cfg or Config()) == "voltar":
             return
         a = alvo.lower()
-        texto = dp.ler(a) if a in dp.TOPICOS else dp.secao_do_manual(a)
-        if texto is None:
-            console.print(f"  [{PM}]{'Nao encontrado.' if is_pt else 'Not found.'}[/{PM}]")
+        if a in dp.TOPICOS:
+            console.print(Panel(Text(dp.resumo(a, lang), style=PW), border_style=PD, box=rbox.ROUNDED, padding=(0, 1)))
+            console.print(f"  [{PM}]{'Full file' if en else 'Arquivo completo'}: {escape(dp.caminho(a, lang))}[/{PM}]")
+            console.print(f"  [{PA}][1][/{PA}] {'Show the full text here' if en else 'Mostrar o texto completo aqui'}")
+            if _ask(f"  [{PA}]{'Option (Enter = back)' if en else 'Opcao (Enter = voltar)'}:[/{PA}] ").strip() != "1":
+                continue
+            console.print(Text(dp.ler(a, lang), style=PW))
         else:
-            console.print(Text(texto, style=PW))
+            texto = dp.secao_do_manual(a, lang)
+            if texto is None:
+                console.print(f"  [{PM}]{'Not found.' if en else 'Nao encontrado.'}[/{PM}]")
+            else:
+                console.print(Text(texto, style=PW))
         _pause()
 
 
-def _menu_help(cfg: Optional[Config] = None) -> None:
-    """Ajuda navegavel — lista todos os campos de cara; numero abre a ajuda."""
-    lang = _lang()
-    # Lista unificada a partir do _CONFIG_SPEC (todos os campos editaveis).
-    keys = [s["key"] for s in _CONFIG_SPEC] if _CONFIG_SPEC else list(_HELP_DB.keys())
-    # Remove duplicatas mantendo ordem
-    keys = list(dict.fromkeys(keys))
-
+def _menu_termos(cfg: Optional[Config] = None) -> None:
+    """Ajuda > T: o que e' cada termo da pre-interpretacao, como ler e o que ele nao diz."""
+    from guaraci.pre_interpretacao_guia import TERMOS
+    cfg = cfg or Config()
     while True:
+        lang = _lang()
+        i = 1 if lang == "EN" else 0
+        _cabecalho_tela("ajuda", cfg)
+        t = Table(show_header=True, header_style=PM, box=rbox.SIMPLE, padding=(0, 1))
+        t.add_column("N", style=PA, width=4, no_wrap=True)
+        t.add_column("Termo" if i == 0 else "Term", width=34)
+        t.add_column("O que e" if i == 0 else "What it is", style=PM)
+        for n, termo in enumerate(TERMOS, 1):
+            t.add_row(str(n), escape(termo.nome[i]), escape(termo.o_que_e[i]))
+        console.print(Panel(
+            t, title=f"[bold {PA}]{'Termos dos resultados' if i == 0 else 'Result terms'}[/bold {PA}]",
+            subtitle=f"[{PM}]{'Numero = explicacao completa · V volta' if i == 0 else 'Number = full explanation · V goes back'}[/{PM}]",
+            border_style=PA, box=rbox.ROUNDED, padding=(0, 1)))
+        _rodape_tela()
+        _definir_ajuda("ajuda", [
+            ("N", "Numero do termo" if i == 0 else "Term number",
+             "Abre o que e, como ler e o que o termo nao diz." if i == 0 else "Opens what it is, how to read it and what it does not say.")])
+        raw = _input(f"\n  {_t('opcao')}: ").strip()
+        r = _tecla_comum(raw, "ajuda", cfg)
+        if r == "voltar":
+            return
+        if r == "tratada":
+            continue
+        if raw.isdigit() and 1 <= int(raw) <= len(TERMOS):
+            termo = TERMOS[int(raw) - 1]
+            _cabecalho_tela("ajuda", cfg)
+            blocos = (("O que e", "What it is", termo.o_que_e), ("Como ler", "How to read it", termo.como_ler),
+                      ("O que nao diz", "What it does not say", termo.nao_diz))
+            console.print(Panel(
+                "\n\n".join(f"[bold {PA}]{(rp, re_)[i]}[/bold {PA}]\n{escape(par[i])}" for rp, re_, par in blocos),
+                title=f"[bold {PA}]{escape(termo.nome[i])}[/bold {PA}]", border_style=PA, box=rbox.ROUNDED, padding=(0, 1)))
+            _pause()
+        else:
+            console.print(f"  [{PM}]{_t('invalido')}[/{PM}]")
+            _pause()
+
+
+def _categorias_de_ajuda() -> List[Tuple[str, List[str]]]:
+    """(tela, campos) na ordem do menu: a ajuda dos campos e' separada pela tela onde se muda cada um."""
+    keys = [s["key"] for s in _CONFIG_SPEC] if _CONFIG_SPEC else list(_HELP_DB.keys())
+    grupos: Dict[str, List[str]] = {}
+    for k in dict.fromkeys(keys):
+        grupos.setdefault(_cat.opcao(k)["tela"] if k in _cat.OPCOES else "avancado", []).append(k)
+    return sorted(grupos.items(), key=lambda g: _cat.tela(g[0])["tecla"])
+
+
+def _procurar_campos(texto: str) -> List[str]:
+    """Campos cujo nome, chave ou descricao (no idioma atual) contem o texto."""
+    t = texto.lower()
+    return [k for _tela, campos in _categorias_de_ajuda() for k in campos
+            if t in k.lower() or t in _nome_campo(k).lower() or t in _desc_curta(k, 200).lower()]
+
+
+def _lista_de_campos_da_ajuda(cfg: Optional[Config], titulo: str, keys: List[str]) -> None:
+    """Uma categoria (ou o resultado de uma busca): numero abre a ajuda completa; Enter ou V volta."""
+    while True:
+        en = _lang() == "EN"
+        _cabecalho_tela("ajuda", cfg)
+        t = Table(show_header=True, header_style=PM, box=rbox.SIMPLE, padding=(0, 1))
+        t.add_column("N", style=PA, width=4, no_wrap=True)
+        t.add_column("Field" if en else "Campo", min_width=22, max_width=34, overflow="fold")
+        t.add_column("Does" if en else "Faz", style=PM, overflow="fold")
+        for i, key in enumerate(keys, 1):
+            t.add_row(str(i), escape(_nome_campo(key)), escape(_desc_curta(key, 80)))
+        console.print(Panel(t, title=f"[bold {PA}]{escape(titulo)}[/bold {PA}]", border_style=PA, box=rbox.ROUNDED,
+                            subtitle=f"[{PM}]{'Number = full help - Enter goes back' if en else 'Numero = ajuda completa - Enter volta'}[/{PM}]",
+                            padding=(0, 1)))
+        raw = _input(f"\n  {_t('opcao')}: ", ajuda=False).strip()
+        if raw.isdigit() and 1 <= int(raw) <= len(keys):
+            _mostrar_ajuda(keys[int(raw) - 1])
+        elif not raw or _tecla_comum(raw, "ajuda", cfg) == "voltar":
+            return
+        else:
+            console.print(f"  [{PM}]{_t('invalido')}[/{PM}]"); _pause()
+
+
+def _menu_help(cfg: Optional[Config] = None) -> None:
+    """Ajuda navegavel: primeiro as categorias (as telas onde cada campo se muda), depois os campos
+    da categoria e so' entao a ajuda completa. Tambem busca por palavra."""
+    while True:
+        lang = _lang()
+        en = lang == "EN"
+        L = 1 if en else 0
+        categorias = _categorias_de_ajuda()
         _cabecalho_tela("ajuda", cfg)
 
         t = Table(show_header=True, header_style=PM, box=rbox.SIMPLE, padding=(0, 1))
         t.add_column("N", style=PA, width=4, no_wrap=True)
-        t.add_column("Campo" if lang=="PT" else "Field", width=24, no_wrap=True)
-        t.add_column("Tipo" if lang=="PT" else "Risk", width=11, no_wrap=True)
-        t.add_column("Descricao" if lang=="PT" else "Description", style=PM)
-        for i, key in enumerate(keys, 1):
-            r_hex = _risco_hex(key)
-            t.add_row(
-                str(i),
-                escape(_nome_campo(key)),
-                Text(_risco_icon(key) + " " + (_RISK_CLASS.get(key, "—") if _lang() == "PT" else
-                     {"ANALITICO": "ANALYTICAL", "AVANCADO": "ADVANCED"}.get(_RISK_CLASS.get(key, "—"), _RISK_CLASS.get(key, "—"))),
-                     style=r_hex),
-                escape(_desc_curta(key, 40)),
-            )
+        t.add_column("Category" if en else "Categoria", min_width=20, max_width=28, overflow="fold")
+        t.add_column("Fields" if en else "Campos", width=7, justify="right")
+        t.add_column("About" if en else "Trata de", style=PM, overflow="fold")
+        for i, (tela, campos) in enumerate(categorias, 1):
+            d = _cat.tela(tela)
+            t.add_row(str(i), f"{d['nome'][L]} [{d['tecla']}]".replace("[", "\\["), str(len(campos)), escape(d["faz"][L]))
 
-        sub = ("Numero do campo = ajuda completa · 0 = manual do GUARACI · V volta · ou busque por nome."
-               if lang=="PT" else
-               "Field number = full help · 0 = GUARACI manual · V goes back · or search by name.")
-        console.print(Panel(
-            t,
-            title=f"[bold {PA}]{_t('t_ajuda')}[/bold {PA}]",
-            subtitle=f"[{PM}]{sub}[/{PM}]",
-            border_style=PA, box=rbox.ROUNDED, padding=(0, 1)
-        ))
+        sub = ("Numero = campos da categoria - digite uma palavra para buscar - 0 = manual - T = termos dos resultados - V volta"
+               if not en else
+               "Number = fields of the category - type a word to search - 0 = manual - T = result terms - V goes back")
+        console.print(Panel(t, title=f"[bold {PA}]{_t('t_ajuda')}[/bold {PA}]", subtitle=f"[{PM}]{sub}[/{PM}]",
+                            border_style=PA, box=rbox.ROUNDED, padding=(0, 1)))
+        console.print(f"  [{PM}]" + escape(
+            "Help about one screen: open that screen and type ?" if en else
+            "Ajuda de uma tela: abra a tela e digite ?") + f"[/{PM}]")
         _rodape_tela()
 
         _definir_ajuda("ajuda", [
-            ("N", "Numero do campo" if lang == "PT" else "Field number",
-             "Abre a ajuda completa do campo (faz, quando usar, impacto, padrao, faixa e exemplos)." if lang == "PT"
-             else "Opens the field's full help (does, when to use, impact, default, range and examples)."),
-            ("0", "Manual" if lang == "PT" else "Manual", "Abre o manual do GUARACI por topico ou secao." if lang == "PT"
-             else "Opens the GUARACI manual by topic or section."),
-            ("txt", "Busca por nome" if lang == "PT" else "Search by name", "Parte do nome do campo abre o primeiro que combinar." if lang == "PT"
-             else "Part of a field name opens the first match.")])
+            ("N", "Field category" if en else "Categoria de campos",
+             "Lists only the fields of that screen." if en else "Lista so' os campos daquela tela."),
+            ("0", "Manual", "Opens the GUARACI manual by topic or section." if en
+             else "Abre o manual do GUARACI por topico ou secao."),
+            ("T", "Result terms" if en else "Termos dos resultados",
+             "Explains each term of the preliminary interpretation: what it is, how to read it and what it does not say." if en
+             else "Explica cada termo da pre-interpretacao: o que e, como ler e o que nao diz."),
+            ("txt", "Search by word" if en else "Busca por palavra",
+             "Lists the fields whose name or description has the word." if en
+             else "Lista os campos cujo nome ou descricao tem a palavra.")])
         raw = _input(f"\n  {_t('opcao')}: ").strip()
         if raw == "0":     # antes de _tecla_comum, onde 0 = voltar
             _manual_interativo(cfg)
             continue
+        if raw.upper() == "T":   # antes da busca por nome, que casaria "t" com o primeiro campo
+            _menu_termos(cfg)
+            continue
         r = _tecla_comum(raw, "ajuda", cfg)
         if r == "voltar":
             break
-        if r == "tratada":
-            lang = _lang()
-        elif raw.lower().startswith("help "):
-            campo = raw[5:].strip()
-            found = [k for k in keys if campo.lower() in k.lower() or campo.lower() in _nome_campo(k).lower()]
-            if found:
-                _mostrar_ajuda(found[0])
-            else:
-                console.print(f"  [{PM}]{'Nao encontrado.' if lang=='PT' else 'Not found.'}[/{PM}]")
-                _pause()
-        elif raw.isdigit():
-            idx = int(raw) - 1
-            if 0 <= idx < len(keys):
-                _mostrar_ajuda(keys[idx])
+        if r == "tratada" or not raw:
+            continue
+        if raw.isdigit():
+            if 1 <= int(raw) <= len(categorias):
+                tela, campos = categorias[int(raw) - 1]
+                _lista_de_campos_da_ajuda(cfg, _cat.tela(tela)["nome"][L], campos)
             else:
                 console.print(f"  [{PM}]{_t('invalido')}[/{PM}]"); _pause()
-        elif raw in keys:
+            continue
+        palavra = raw[5:].strip() if raw.lower().startswith("help ") else raw
+        achados = _procurar_campos(palavra)
+        if raw in achados:
             _mostrar_ajuda(raw)
+        elif achados:
+            _lista_de_campos_da_ajuda(cfg, f"{'Search' if en else 'Busca'}: {palavra}", achados)
         else:
-            found = [k for k in keys if raw.lower() in k.lower() or raw.lower() in _nome_campo(k).lower()]
-            if found:
-                _mostrar_ajuda(found[0])
-            else:
-                console.print(f"  [{PM}]{_t('invalido')}[/{PM}]"); _pause()
+            console.print(f"  [{PM}]{'Not found.' if en else 'Nao encontrado.'}[/{PM}]"); _pause()
 
 
-# ---------------------------------------------------------------------------
-# CHECKLIST PRE-EXECUCAO
-# ---------------------------------------------------------------------------
 def _estimar_tempo(cfg: Config, n_amostras: int) -> Optional[str]:
     """Estimativa de ORDEM DE GRANDEZA do tempo de execucao, em texto.
 
@@ -8304,7 +8773,7 @@ def _print_resumo(cfg: Config) -> None:
             t.add_row(lbl, Text.from_markup(texto) if "[" in texto
                             else Text(texto, style=PS))
 
-    row(_t("res_tecnica"),  _TECNICA_SELECIONADA.get("nome", "FT-NIR"))
+    row(_t("res_tecnica"),  _rotulo_tecnica_efetivo(cfg))
     row(_t("res_preproc"),  _cfgv(cfg, "pre_processamento", "—"))
     _fex = _cfgv(cfg, "faixas_excluir", ()) or ()
     if _fex:
@@ -8377,6 +8846,8 @@ def _montar_painel_execucao(texto_log: str, elapsed: float,
     modulo para ser testavel isoladamente (ver test_guaraci_cli.py) sem
     precisar rodar o pipeline de verdade nem simular entrada interativa."""
     frac, label = _progresso_do_log(texto_log, len(plano_figuras) or None)
+    if _lang() == "PT":
+        label = _etapa_em_portugues(label)
     figs = _figures_completed(texto_log)
     avisos = _avisos_do_log(texto_log)
     if _lang() == "EN":
@@ -8412,7 +8883,9 @@ def _montar_painel_execucao(texto_log: str, elapsed: float,
         Text(f"{_t('exec_eta')}: {eta_txt}   |   "
              f"{_fmt_time(elapsed)}", style=PW),
         Rule(style=PD),
-        Text(f"{_t('exec_figuras')} ({len(figs)}/{len(plano_figuras)} "
+        # o plano e' uma previsao: quando saem mais figuras que ele, "10/3 planejadas" confunde.
+        Text(f"{_t('exec_figuras')} ({len(figs)}):" if len(figs) > len(plano_figuras) else
+             f"{_t('exec_figuras')} ({len(figs)}/{len(plano_figuras)} "
              f"{'planejadas' if _lang() == 'PT' else 'planned'}):", style=f"bold {PM}"),
         # overflow="ellipsis" + no_wrap corta na largura; as figuras mais
         # recentes ficam visiveis e a linha nunca cresce em altura.
@@ -8561,10 +9034,10 @@ def _rodar_pipeline_perguntas_finais(cfg: Config, lang: str) -> None:
                      f"[/{PR}] {'(s/N)' if lang == 'PT' else '(y/N)'} ").strip().lower()
         if _resp not in ("s", "y", "sim", "yes"):
             console.print(f"  [{PM}]{_t('cancelado')}[/{PM}]"); _pause(); return
-    _rodar_pipeline_execucao(cfg, lang, _dados_pv)
+    _rodar_pipeline_execucao(cfg, lang, _dados_pv, _achados_pv)
 
 
-def _rodar_pipeline_execucao(cfg: Config, lang: str, _dados_pv: Any) -> None:
+def _rodar_pipeline_execucao(cfg: Config, lang: str, _dados_pv: Any, achados_pre: Optional[List[Any]] = None) -> None:
     """Parte do [R] depois das perguntas: prepara, roda com o painel e mostra o resultado."""
     # Mesclar codigos usuario
     try:
@@ -8649,10 +9122,17 @@ def _rodar_pipeline_execucao(cfg: Config, lang: str, _dados_pv: Any) -> None:
 
     def _run():
         try:
+            from guaraci import coleta_avisos
             from guaraci import idioma_console as _ic
-            with contextlib.redirect_stdout(_logger), \
-                 contextlib.redirect_stderr(_logger), _ic.saida_traduzida():
-                _executar(cfg)
+            antes = str(getattr(cfg, "output_folder", "") or "")
+            avisos: List[str] = []
+            try:
+                with contextlib.redirect_stdout(_logger), \
+                     contextlib.redirect_stderr(_logger), _ic.saida_traduzida(), coleta_avisos.coletar() as avisos:
+                    _executar(cfg)
+            finally:   # tambem quando a rodada falha: e' quando os avisos mais fazem falta
+                if str(getattr(cfg, "output_folder", "") or "") != antes:
+                    coleta_avisos.gravar(str(cfg.output_folder), [f"{a.mensagem} {a.fazer}" for a in achados_pre or []] + avisos)
         except KeyboardInterrupt:
             _done["error"] = _t("exec_interrompido")
         except Exception as e:  # noqa: BLE001 -- boundary de topo da thread de
@@ -8660,7 +9140,7 @@ def _rodar_pipeline_execucao(cfg: Config, lang: str, _dados_pv: Any) -> None:
             # executar()) precisa ser capturada aqui para nao matar a
             # thread silenciosamente -- e' reportada em _done["error"] e
             # exibida ao usuario, nunca perdida.
-            _done["error"] = str(e)
+            _done["error"] = _erro_no_idioma(e)
             _done["exc"] = e      # o painel de falha mostra o codigo GUA-E (assistente_erros)
         finally:
             _done["ok"] = True
@@ -8785,11 +9265,19 @@ def _rodar_pipeline_execucao(cfg: Config, lang: str, _dados_pv: Any) -> None:
         # Assistente depois de rodar: ficha anti-vazamento ao lado do
         # resumo_modelo.txt e os achados de resultado (falha so' avisa).
         _pos = _assistente_pos_execucao(cfg, _dados_pv, lang)
-        if _pos:
-            _mostrar_achados(_pos[1], lang, titulo=("Leitura do resultado (regras do assistente)" if lang == "PT"
-                                                    else "Result check (assistant rules)"))
-            console.print(f"  [{PM}]{'Ficha anti-vazamento' if lang == 'PT' else 'Leakage sheet'}: {escape(_pos[0])}[/{PM}]")
         _pre = _pre_interpretacao_pos_execucao(cfg, lang)
+        if _pos:
+            _titulo = "Leitura do resultado (regras do assistente)" if lang == "PT" else "Result check (assistant rules)"
+            if _pre and not _pos[1]:
+                # sem isto, "nenhum problema" aparecia logo acima de "utilizavel com ressalvas"
+                console.print(f"  [{PA}]{_titulo}[/{PA}]")
+                console.print(f"  [{PW}]" + ("Os alertas automáticos não dispararam. Isso não aprova o resultado: veja a pré-interpretação abaixo."
+                                             if lang == "PT" else
+                                             "No automatic alert was raised. That does not approve the result: see the preliminary interpretation below.")
+                              + f"[/{PW}]")
+            else:
+                _mostrar_achados(_pos[1], lang, titulo=_titulo)
+            console.print(f"  [{PM}]{'Ficha anti-vazamento' if lang == 'PT' else 'Leakage sheet'}: {escape(_pos[0])}[/{PM}]")
         if _pre:
             console.print()
             for _ln in _texto_pre_interpretacao(_pre, lang).splitlines():
@@ -8816,7 +9304,7 @@ def _salvar_yaml(cfg: Config) -> None:
         _lbl = "Salvo" if _lang() == "PT" else "Saved"
         console.print(f"  [g]✓ {_lbl}: {escape(str(path))}[/g]")
     except OSError as e:
-        console.print(f"  [err]{escape(str(e))}[/err]")
+        console.print(f"  [err]{escape(_erro_no_idioma(e))}[/err]")
     _pause()
 
 
@@ -8869,7 +9357,7 @@ def _carregar_yaml(cfg: Config, apagar: bool = False) -> None:
             _lbl = "Carregado" if _lang() == "PT" else "Loaded"
             console.print(f"  [g]✓ {_lbl}: {escape(path.stem)}[/g]")
         except (RuntimeError, FileNotFoundError, ValueError) as e:
-            console.print(f"  [err]{escape(str(e))}[/err]")
+            console.print(f"  [err]{escape(_erro_no_idioma(e))}[/err]")
     else:
         console.print(f"  [{PM}]{_t('cancelado')}[/{PM}]")
     _pause()
@@ -8893,7 +9381,7 @@ def _apagar_perfil(arquivos: List[Path], n: int) -> None:
         alvo.unlink()
         console.print(f"  [g]✓ {'Apagado' if is_pt else 'Deleted'}: {escape(alvo.stem)}[/g]")
     except OSError as e:
-        console.print(f"  [err]{escape(str(e))}[/err]")
+        console.print(f"  [err]{escape(_erro_no_idioma(e))}[/err]")
     _pause()
 
 
@@ -9166,7 +9654,7 @@ def _comando_doctor() -> None:
         destino.write_text("\n".join(linhas), encoding="utf-8")
         console.print(f"  [{PM}]" + t("Relatorio salvo em: ", "Report saved to: ") + f"{escape(str(destino))}[/{PM}]")
     except OSError as e:
-        console.print("  [err]" + t("Nao foi possivel salvar o relatorio: ", "Could not save the report: ") + f"{escape(str(e))}[/err]")
+        console.print("  [err]" + t("Nao foi possivel salvar o relatorio: ", "Could not save the report: ") + f"{escape(_erro_no_idioma(e))}[/err]")
 
 
 def _doctor_instalar(sim: bool = False) -> None:
@@ -9292,7 +9780,7 @@ def _comando_run(caminho_config: Optional[str]) -> None:
             "Check the indentation, the colons and the brackets, or start again from config.example.yaml.") + "\n", file=sys.stderr)
         raise SystemExit(2) from e
     except (RuntimeError, FileNotFoundError, ValueError) as e:
-        print(f"{rotulo_erro}: " + (f"config invalido em {caminho}: {e}" if lang == "pt" else f"invalid config in {caminho}: {e}") + "\n",
+        print(f"{rotulo_erro}: " + (f"config invalido em {caminho}: {e}" if lang == "pt" else f"invalid config in {caminho}: {_erro_en(e)}") + "\n",
               file=sys.stderr)
         raise SystemExit(2) from e
     if cfg.mode == "dx" and cfg.input_folder and not os.path.exists(cfg.input_folder):
@@ -9330,9 +9818,16 @@ def _comando_run(caminho_config: Optional[str]) -> None:
                               "--sem-preflight: running despite the critical finding(s) above."), file=sys.stderr)
     pq.resetar_falhas_etapa()
     try:
+        from guaraci import coleta_avisos
         from guaraci import idioma_console as _ic
-        with _ic.saida_traduzida():
-            pq.executar(cfg)
+        antes = str(getattr(cfg, "output_folder", "") or "")
+        avisos: List[str] = []
+        try:
+            with _ic.saida_traduzida(), coleta_avisos.coletar() as avisos:
+                pq.executar(cfg)
+        finally:
+            if str(getattr(cfg, "output_folder", "") or "") != antes:
+                coleta_avisos.gravar(str(cfg.output_folder), [f"{a.mensagem} {a.fazer}" for a in achados_pv] + avisos)
         _figuras_pos_execucao(cfg)
     except Exception as e:  # noqa: BLE001 -- `run` e' o caminho nao-interativo/
         # script: precisa devolver uma mensagem legivel + codigo de saida
@@ -9368,25 +9863,17 @@ def _comando_run(caminho_config: Optional[str]) -> None:
 #: confundimento fica para a v1.1). Sem numero fixo: a acuracia muda com a versao e a semente.
 _QUADRO_FINAL_DEMO: Tuple[str, ...] = (
     "",
-    "  O que os 2 avisos [AUDITORIA][CRITICO] acima significam",
-    "  - Neste dado sintetico cada especie foi 'medida' em UMA unica sessao de coleta.",
-    "    Assim o modelo pode estar distinguindo a sessao e nao a especie (confundimento",
-    "    entre classe e sessao), e as replicas de uma mesma sessao nao sao amostras independentes.",
-    "  - Por isso nenhuma acuracia deste demo prova desempenho: ela e consequencia desse desenho,",
-    "    nao uma qualidade do modelo. O demo serve para mostrar o fluxo e as saidas.",
-    "  - No seu estudo, o mesmo aviso pede que cada classe apareca em varias sessoes",
-    "    (por exemplo, coletar cada especie em dias diferentes) antes de confiar no numero.",
+    "  Como ler esta demonstracao",
+    "  - Os espectros sao inventados pelo programa: nenhum numero daqui prova o desempenho do metodo.",
+    "  - Cada amostra simulada tem a sua propria sessao de medida. No seu estudo, meca as amostras em",
+    "    varios dias e nunca deixe um dia inteiro com uma classe so'.",
 )
 _QUADRO_FINAL_DEMO_EN: Tuple[str, ...] = (
     "",
-    "  What the 2 [AUDIT][CRITICAL] warnings above mean",
-    "  - In this synthetic data each species was 'measured' in ONE single collection session.",
-    "    So the model may be telling the session apart, not the species (class and session are",
-    "    confounded), and the replicates of one session are not independent samples.",
-    "  - That is why no accuracy from this demo proves performance: it follows from this design,",
-    "    not from a quality of the model. The demo shows the workflow and the outputs.",
-    "  - In your study, the same warning asks for each class to appear in several sessions",
-    "    (for example, collect each species on different days) before trusting the number.",
+    "  How to read this demo",
+    "  - The spectra are made up by the program: no number here proves the performance of the method.",
+    "  - Each simulated sample has its own measuring session. In your study, measure the samples on",
+    "    several days and never let a whole day hold a single class.",
 )
 
 
@@ -9406,6 +9893,7 @@ def _comando_demo() -> None:
         output_root_folder=str(saida),
         mode="sintetico",
         tag="demo",
+        synthetic_scenario="demonstracao",
         level="N2",       # DD-SIMCA (sensibilidade LOGO) — diferencial central do projeto
         objective="auto",
         n_per_class=15,
@@ -9437,7 +9925,7 @@ def _comando_demo() -> None:
         with _ic.saida_traduzida():
             pq.executar(cfg)
     except Exception as e:  # noqa: BLE001 -- demo deve reportar erro legivel, nao stack trace cru
-        console.print(f"  [err]✗ {_tt('A demo falhou', 'The demo failed')}: {escape(str(e))}[/err]")
+        console.print(f"  [err]✗ {_tt('A demo falhou', 'The demo failed')}: {escape(_erro_no_idioma(e))}[/err]")
         console.print(f"  [{PM}]{_tt('Rode', 'Run')} 'guaraci doctor' {_tt('para checar o ambiente.', 'to check the environment.')}[/{PM}]")
         raise SystemExit(1) from e
 
@@ -9612,12 +10100,14 @@ def _lang_cli() -> str:
 def main(argv: Optional[List[str]] = None) -> None:
     """Ponto de entrada GUARACI. Comandos de linha (run, demo, exemplo, anova...) passam a saida pelo tradutor
     do console (idioma_console): numa sessao em ingles o log do nucleo, gravado em portugues, sai em ingles.
-    As telas interativas (sem argumentos) tem os proprios textos nos dois idiomas e ficam de fora."""
+    As telas interativas (sem argumentos) tem os proprios textos nos dois idiomas; nelas so' as mensagens dos
+    leitores de dados sao traduzidas (`menu_no_idioma`)."""
     _args = list(sys.argv[1:]) if argv is None else list(argv)
-    if not _args:
-        _main(argv)
-        return
     from guaraci import idioma_console as _ic_main
+    if not _args:
+        with _ic_main.menu_no_idioma():
+            _main(argv)
+        return
     _sincronizar_idioma()
     desfazer = _ic_main.ativar()
     try:

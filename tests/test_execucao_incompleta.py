@@ -79,7 +79,9 @@ def test_classificacao_de_uma_classe_so_termina_incompleta(tmp_path, monkeypatch
             ad.check_classe_unica(rotulos[:1], cfg)]
     monkeypatch.setattr(ad, "run_audit", _uma_classe)
     monkeypatch.setattr(pl, "should_generate", lambda cfg, nome: False)
-    pl.executar(_cfg(tmp_path))
+    cfg = _cfg(tmp_path)
+    cfg.level = "N1"   # em N2 com DD-SIMCA em puros, uma especie so' e' autenticacao legitima
+    pl.executar(cfg)
     assert any("uma unica classe" in f for f in pl.obter_falhas_etapa())
     assert list((tmp_path / "saida").rglob(pl.NOME_MARCADOR_FALHA_ETAPA))
 

@@ -256,6 +256,13 @@ def resetar_falhas_etapa() -> None:
     _FALHAS_ETAPA.clear()
 
 
+def _autentica_uma_especie(cfg: Any, rotulos: Any) -> bool:
+    """N2 com DD-SIMCA de uma classe (treino so' em puros) sobre uma unica especie."""
+    return (len(np.unique(rotulos)) == 1 and str(getattr(cfg, "level", "N1")) == "N2"
+            and bool(getattr(cfg, "run_ddsimca", False))
+            and str(getattr(cfg, "ddsimca_train_on", "")).lower() == "puros")
+
+
 def _registrar_falha_etapa(descricao: str) -> None:
     """Guarda a falha para o resumo final e o codigo de saida."""
     _FALHAS_ETAPA.append(descricao)
@@ -556,7 +563,8 @@ from guaraci.classificadores import (   # noqa: E402
 from guaraci.resultados_io import (   # noqa: F401
     alerta_holdout_regressao,
     pls_model_metrics, save_identifiers, save_identifiers_pca, generate_pca_model_card, _NOTAS_METODOLOGICAS,
-    save_model_summary, append_regression_summary, _md_tabela,
+    sem_lod_em_modelo_fraco, motivo_lod_nao_estimavel,
+    save_model_summary, sem_bloco_de_classificacao, append_regression_summary, _md_tabela,
     generate_model_card, append_regression_model_card, append_heatmap_summary,
     append_identification_model_card, append_purity_model_card,
     append_linearity_robustness_model_card,
@@ -1399,6 +1407,9 @@ def pls_regression_by_species(
             pipe_final.named_steps["pls"], _X_cal_proc, _grupos_rep,
             y_cal=np.ravel(Yc), grupos_cal=mae_c[ic] if mae_c is not None else None,
             erro_referencia=cfg.erro_referencia)
+        _r2cv_esp = (float(r2_score(np.ravel(Yc), np.ravel(preds_cv_reg[n_opt_reg - 1])))
+                     if len(np.unique(Yc)) > 1 else float("nan"))
+        _fom = sem_lod_em_modelo_fraco(_fom, _r2cv_esp)
 
         # T1 (rodada multiagente 2026-09-10): margem de predicao conforme
         # para o teor de adulterante, fechando a lacuna #10 (Quantificacao
@@ -1434,7 +1445,7 @@ def pls_regression_by_species(
             "especie": str(cls), "n_lv": n_opt_reg,
             "n_cal": int(len(ic)), "n_val": int(len(iv)),
             "rmsecv": float(erros_reg[n_opt_reg - 1]),
-            "rmsep": rmsep_c, "r2val": r2v_c,
+            "rmsep": rmsep_c, "r2val": r2v_c, "r2cv": _r2cv_esp,
             "lod": _fom["lod"], "loq": _fom["loq"],
             "lod_min": _fom["lod_min"], "loq_min": _fom["loq_min"],
             "erro_referencia": _fom["erro_referencia"],
@@ -1461,11 +1472,14 @@ def pls_regression_by_species(
             # junto com o pipeline -- sem isso, `quantify_sample` (que so
             # recebe UMA amostra nova, sem dado de calibracao/replicas) nao
             # teria como categorizar o teor predito em faixa de decisao.
-            "lod": _fom["lod"], "loq": _fom["loq"], "lod_min": _fom["lod_min"],
+            # sem LOD estimavel o pacote nao leva limite: a predicao nao declara faixa de decisao
+            **{k: (None if _fom.get("lod_nao_estimavel") else _fom[k]) for k in ("lod", "loq", "lod_min")},
             # T1: margem de predicao conforme persistida junto com o
             # pipeline -- `quantify_sample` so' recebe UMA amostra nova,
             # sem dado de calibracao, entao a margem precisa vir pronta.
             "conformal": _conformal_reg,
+            # Faixa de teor da calibracao: amostra nova com teor fora dela e' extrapolacao.
+            "teor_min": float(np.min(Yc)), "teor_max": float(np.max(Yc)),
         }
 
         # keep the RMSECV curve of the species with most samples (for panel a)
@@ -1726,7 +1740,7 @@ def pls_regressao_pooled(
     _razoes_pooled = rpd_rer(Yv, Yv_hat)
     _faixa_pooled = interpret_rpd(_razoes_pooled["rpd"])
     log.info(f"  SEP    : {_razoes_pooled['sep']:.3f}  "
-             f"|  RPD: {_razoes_pooled['rpd']:.2f}  "
+             f"|  RPD (validacao interna, otimista): {_razoes_pooled['rpd']:.2f}  "
              f"|  RER: {_razoes_pooled['rer']:.1f}  ->  {_faixa_pooled}")
 
     # Figuras de merito analiticas (Valderrama, Braga & Poppi, 2009):
@@ -1741,6 +1755,7 @@ def pls_regressao_pooled(
         pipe_final.named_steps["pls"], _X_cal_proc_reg, _grupos_rep_reg,
         y_cal=np.ravel(Yc), grupos_cal=mae_id[ic] if mae_id is not None else None,
         erro_referencia=cfg.erro_referencia)
+    _fom_reg = sem_lod_em_modelo_fraco(_fom_reg, r2cv)
     # Figura de merito dedicada (auditoria jul/2026, item 5): caminho
     # single-especie so' tem 1 modelo pooled, entao a "tabela" tem 1 linha.
     _especies_unicas_reg = np.unique(rotulos)
@@ -1778,6 +1793,8 @@ def pls_regressao_pooled(
                 f"({rmsep:.2f}): esse LOD e' "
                 f"irreal. NAO o cite como limite de deteccao; use o RMSEP como "
                 f"piso do que o modelo distingue.")
+    elif _fom_reg.get("lod_nao_estimavel"):
+        log.warning(f"  LOD/LOQ: {motivo_lod_nao_estimavel(r2cv)}")
     else:
         log.info("  LOD/LOQ: N/A (sem replicas fisicas suficientes para "
               "estimar ruido instrumental)")
@@ -1803,6 +1820,7 @@ def pls_regressao_pooled(
                               and len(mae_holdout) == len(_ch) else _ch[_ok])
                 _ho_pooled = {
                     "n": int(_ok.sum()), "n_sem_modelo": 0,
+                    "n_amostras": int(len(np.unique(_grupos_ho))),
                     "rmsep": rmse_flat(_ch[_ok], _yh),
                     "r2": (float(r2_score(_ch[_ok], _yh))
                            if len(np.unique(_ch[_ok])) > 1 else float("nan")),
@@ -1863,7 +1881,8 @@ def pls_regressao_pooled(
         # `exportar` (dict do chamador) recebe o pipeline ajustado no formato de `regressao_por_especie`, para o
         # pacote de modelo poder quantificar amostra nova (antes o modelo unico so' gerava metricas).
         exportar.update({"pipeline": pipe_final, "n_lv": n_opt_reg, "rmsep": rmsep, "r2val": r2v,
-                         "lod": _fom_reg["lod"], "loq": _fom_reg["loq"]})
+                         **{k: (None if _fom_reg.get("lod_nao_estimavel") else _fom_reg[k]) for k in ("lod", "loq")},
+                         "teor_min": float(np.min(Yc)), "teor_max": float(np.max(Yc))})
     return resultado_pooled
 
 
@@ -2214,6 +2233,7 @@ def _construir_cv_interno(y_int_sub: np.ndarray, grupos_sub: Optional[np.ndarray
 def avaliar_quantificacao_holdout(
         pipelines_especie: Dict[str, Dict[str, Any]], X_holdout: np.ndarray,
         rotulos_usados: np.ndarray, conc_holdout: np.ndarray,
+        grupos: Optional[np.ndarray] = None,
         ) -> Optional[Dict[str, Any]]:
     """RMSEP no HOLDOUT.
 
@@ -2232,6 +2252,9 @@ def avaliar_quantificacao_holdout(
     linhas: List[Dict[str, Any]] = []
     Ys: List[np.ndarray] = []
     Yh: List[np.ndarray] = []
+    Gs: List[np.ndarray] = []
+    # amostra fisica de cada espectro; sem ela, o teor identifica a mistura
+    amostra = np.asarray(grupos) if grupos is not None and len(grupos) == len(conc) else conc
     for cls, info in pipelines_especie.items():
         m = rot == str(cls)
         if int(m.sum()) < 2:
@@ -2246,11 +2269,13 @@ def avaliar_quantificacao_holdout(
             "bias": float(np.mean(yhat - y))})
         Ys.append(y)
         Yh.append(yhat)
+        Gs.append(amostra[m])
     if not Ys:
         return None
     y_all, yh_all = np.concatenate(Ys), np.concatenate(Yh)
     return {
         "n": int(len(y_all)),
+        "n_amostras": int(len(np.unique(np.concatenate(Gs)))),
         "n_sem_modelo": int(len(rot) - len(y_all)),
         "rmsep": rmse_flat(y_all, yh_all),
         "r2": (float(r2_score(y_all, yh_all)) if len(np.unique(y_all)) > 1
@@ -2433,6 +2458,14 @@ def _quant_treina_com_classe_verdadeira(cfg: "Config", modo_rotulo: str) -> bool
     return escolha == "verdadeiro" and modo_rotulo == "cego"
 
 
+def _erro_de_classe_por_prevista(rotulos: np.ndarray, pred_lab: np.ndarray) -> Dict[str, Dict[str, int]]:
+    """Para cada classe PREVISTA na validacao cruzada: quantos espectros cairam nela (`n`) e quantos eram de outra
+    classe (`n_errada`). Vai no pacote do modelo: e' o risco de a amostra nova usar o modelo de teor errado."""
+    verdade, previsto = np.asarray(rotulos, dtype=str), np.asarray(pred_lab, dtype=str)
+    return {str(c): {"n": int(np.sum(previsto == c)), "n_errada": int(np.sum((previsto == c) & (verdade != c)))}
+            for c in np.unique(previsto)}
+
+
 def _avisar_roteamento_da_quantificacao(*, pasta_logs: str, rotulos: np.ndarray, pred_lab: np.ndarray,
                                         modo_rotulo: str, treino_verdadeiro: bool,
                                         reg_esp: Dict[str, Any]) -> None:
@@ -2589,7 +2622,7 @@ def _etapa_regressao_pls(*, X_holdout, X_raw, _G, _conc_holdout, cam_modelo, cfg
                                     _rot_ho_q = rotulos_holdout
                                 reg_esp["holdout"] = avaliar_quantificacao_holdout(
                                     reg_esp["pipelines_especie"], X_holdout,
-                                    _rot_ho_q, _conc_holdout)
+                                    _rot_ho_q, _conc_holdout, grupos=mae_holdout)
                                 if reg_esp["holdout"] is not None:
                                     _h = reg_esp["holdout"]
                                     log.info(
@@ -2624,6 +2657,8 @@ def _etapa_regressao_pls(*, X_holdout, X_raw, _G, _conc_holdout, cam_modelo, cfg
                             try:
                                 pacote_modelo["regressao_por_especie"] = (
                                     reg_esp["pipelines_especie"])
+                                pacote_modelo["erro_de_classe_no_treino"] = _erro_de_classe_por_prevista(
+                                    rotulos, pred_lab)
                                 joblib.dump(pacote_modelo, cam_modelo)
                                 save_manifest(cam_modelo, pacote_modelo)
                                 log.info(
@@ -2668,6 +2703,8 @@ def _etapa_regressao_pls(*, X_holdout, X_raw, _G, _conc_holdout, cam_modelo, cfg
                                       f"[{t['validacao_teor_min']:.2f}, "
                                       f"{t['validacao_teor_max']:.2f}]  "
                                       f"DP={t['validacao_teor_dp']:.2f}")
+                            elif t.get("r2cv") is not None and t["r2cv"] < 0.5:
+                                log.warning(f"      LOD/LOQ: {motivo_lod_nao_estimavel(t['r2cv'])}")
                             else:
                                 log.info("      LOD/LOQ: N/A (sem replicas fisicas "
                                       "suficientes para estimar ruido instrumental)")
@@ -3413,7 +3450,12 @@ def _etapa_resumo_e_relatorios(*, Q, T2, T_pls, X_holdout, X_raw, _G, _achados_a
     for cls, rec_c in zip(lb.classes_, np.asarray(rec_por_classe)):
         resumo[f"  Acc {cls}"] = float(rec_c)
 
-    save_model_summary(pasta_logs, resumo)
+    # Quantificacao de UM material: o PLS-DA nao separa nada -- o resumo e o model card saem sem o bloco de classificacao.
+    if objetivo == QUANTIFICACAO and len(classes_unicas) < 2:
+        resumo = sem_bloco_de_classificacao(resumo)
+        resumo["Nivel"] = f"N3 ({_NIVEL_NOME['N3']})"
+
+    save_model_summary(pasta_logs, resumo, cfg)
     log.info(f"  -> {os.path.join(pasta_logs, 'resumo_modelo.txt')}")
 
     # Model Card (Mitchell et al. 2019) -- mesmo ponto/dados do resumo acima.
@@ -3671,7 +3713,7 @@ def _etapa_analise_exploratoria(*, X_raw, X_processed, preproc_full, cfg, conc, 
         resumo[f"  T2-outliers {cls}"] = (f"{n_out_c}/{len(idx_cls)} ({frac_c * 100:.1f}%)"
                                           + ("  <-- ANOMALO (>30%)" if frac_c > 0.30 else ""))
 
-    save_model_summary(pasta_logs, resumo)
+    save_model_summary(pasta_logs, resumo, cfg)
     log.info(f"  -> {os.path.join(pasta_logs, 'resumo_modelo.txt')}")
     generate_pca_model_card(pasta_logs, cfg, resumo, _hw, classes_unicas)
     log.info(f"  -> {os.path.join(pasta_logs, 'model_card.md')}")
@@ -3981,6 +4023,10 @@ def _etapa_diagnosticos_e_figuras(*, P_pls, T_pls, X_processed, X_raw, Y_bin, Y_
                        if n_adult_c > 0 else float("nan"))
             else:
                 esp = float("nan")
+            # o resumo conta AMOSTRAS fisicas (replicas da mesma amostra nao sao amostras a mais)
+            if mae_id is not None:
+                n_puro_c = int(len(np.unique(_G(mae_id)[idx_puro_c])))
+                n_adult_c = int(len(np.unique(_G(mae_id)[idx_adult_c])))
             ddsimca_sens_esp[cls] = (sens, esp, n_puro_c, n_adult_c,
                                      n_grupos_c, aviso_sens)
             sens_txt = f"{sens*100:.1f}%" if sens == sens else "n/a"
@@ -5314,10 +5360,15 @@ def _executar_impl(cfg: Config):
 
     # --- 7b. R²X, R²Y, Q² ---------------------------------------------------
     r2x, r2y, q2 = pls_model_metrics(pls_final, X_processed, Y_bin, Y_cv_reg)
-    log.info(f"\n[5b/7] R2X = {r2x:.4f}  |  R2Y = {r2y:.4f}  |  Q2 = {q2:.4f}")
+    if len(classes_unicas) >= 2:
+        log.info(f"\n[5b/7] R2X = {r2x:.4f}  |  R2Y = {r2y:.4f}  |  Q2 = {q2:.4f}")
 
     # --- 8. Figuras --------------------------------------------------------
     Q, T2, _dmodx_res, _martens_n_folds, _martens_n_sig, _opls_n_ortho, aucs_roc, ddsimca_pcv_esp, ddsimca_res, ddsimca_sens_esp, etapa4_res, modo_dd, out_q, out_t2, q_lim, simca_pred, t2_lim = _etapa_diagnosticos_e_figuras(P_pls=P_pls, T_pls=T_pls, X_processed=X_processed, X_raw=X_raw, Y_bin=Y_bin, Y_cv=Y_cv, _G=_G, _fig_explor_on=_fig_explor_on, cfg=cfg, classes_unicas=classes_unicas, cm_mat=cm_mat, conc=conc, cv_indices=cv_indices, erros_rmsecv=erros_rmsecv, grupos_cv=grupos_cv, lb=lb, lv_cap=lv_cap, mae_id=mae_id, mapa_cores=mapa_cores, mapa_marcadores=mapa_marcadores, metricas_por_lv=metricas_por_lv, n_opt=n_opt, pasta=pasta, pasta_dados=pasta_dados, pca=pca, pls_final=pls_final, pred_lab=pred_lab, rotulos=rotulos, scores_pca=scores_pca, var_lv_pls=var_lv_pls, var_pca=var_pca, vip=vip, wavenumbers=wavenumbers, wold_res=wold_res, y_int=y_int)
+
+    # Autenticacao de UMA especie: o resultado e' o DD-SIMCA. Sem modelo dele, a rodada nao entregou nada.
+    if _autentica_uma_especie(cfg, rotulos) and not ddsimca_res:
+        _registrar_falha_etapa("autenticacao de uma unica classe: o DD-SIMCA nao foi calibrado")
 
     # --- 8b. Avaliacao em holdout independente ----------------------------
     bca_holdout, conformal_classificacao, metricas_holdout = _etapa_avaliar_holdout(X_holdout=X_holdout, _mae_id_holdout=_mae_id_holdout, cfg=cfg, lb=lb, metricas_finais=metricas_finais, metricas_funcoes=metricas_funcoes, n_holdout=n_holdout, pasta=pasta, pls_final=pls_final, preproc_full=preproc_full, rotulos_holdout=rotulos_holdout)

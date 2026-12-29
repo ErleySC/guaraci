@@ -68,7 +68,7 @@ _PREFIXOS_IGNORADOS = ("docs/revisao_pares_", "docs/cientifico/referencias.md", 
 # Arquivos historicos/de auditoria que CITAM DOIs errados como achados; os DOIs
 # errados conhecidos ficam em `conhecidos_incorretos` no registro.
 _RX_DOI = re.compile(
-    r"(?i:10\.1002/\(SICI\)[^\s\"']+)|10\.\d{4,9}/[^\s\"'<>\[\]{},;|`\\]+")
+    r"(?i:10\.1002/(?:\(SICI\)|1099-128X\()[^\s\"'`|]+)|10\.\d{4,9}/[^\s\"'<>\[\]{},;|`\\]+")
 
 
 def _limpar_doi(d: str) -> str:

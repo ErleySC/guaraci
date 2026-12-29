@@ -295,6 +295,10 @@ _ACHADOS_EN: List[Tuple[str, str]] = [
      r"valem as de regressao\.",
      "A single class (quantification of one material): classification metrics do not apply; regression "
      "metrics do."),
+    (r"Uma unica classe \(autenticacao de uma especie\): o resultado e' o DD-SIMCA; as metricas de "
+     r"classificacao \(accuracy, kappa, F1, permutacao\) nao se aplicam e nao devem ser citadas\.",
+     "A single class (authentication of one species): the result is DD-SIMCA; classification metrics (accuracy, "
+     "kappa, F1, permutation) do not apply and must not be cited."),
     (r"Apenas UMA classe presente: accuracy, balanced accuracy, kappa e F1 sao degeneradas \(1,0 por "
      r"construcao\) e NAO medem desempenho\. Nao cite esses numeros; use outro nivel/objetivo ou traga mais "
      r"classes\.",
@@ -718,6 +722,10 @@ def valor_resumo(v: Any, lang: Optional[str] = None) -> str:
 _LINHAS_RESUMO: List[Tuple[str, str, str]] = [
     (r"^(\s*)PLS Regression — Analytical Figures of Merit$",
      r"\1Regressao PLS — figuras de merito analiticas", r"\g<0>"),
+    *((rf"^(\s*RPD \.+: \S+\s+)\({pt}\)$", r"\g<0>", rf"\1({en})") for pt, en in (
+        ("nao utilizavel", "not usable"), ("triagem grosseira", "rough screening"), ("triagem", "screening"),
+        ("controle de qualidade", "quality control"),
+        ("controle de processo / quantificacao", "process control / quantification"))),
     (r"^(\s*)Pooled metrics:$", r"\1Metricas do modelo unico (todas as especies):", r"\1Pooled metrics:"),
     (r"^(\s*)\(RMSEP acima = validacao INTERNA: split 70/30 dos dados de$",
      r"\1(RMSEP acima = validacao INTERNA: divisao 70/30 dos dados de",

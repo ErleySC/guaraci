@@ -23,15 +23,19 @@ ASCII por convencao do projeto (as frases do nucleo vem sem acento, salvo as lis
 """
 from __future__ import annotations
 
+import builtins
+import contextlib
 import io
+import logging
 import re
 import sys
-from typing import Any, Callable, Dict, List, Optional, Pattern, Tuple, Union
+from typing import Any, Callable, Dict, Iterator, List, Optional, Pattern, Tuple, Union
 
+from guaraci import idioma_mensagens as _im
 from guaraci import idioma_relatorio as _ir
 
 __all__ = ["traduzir_linha", "traduzir_texto", "FRASES_CONSOLE", "saida_traduzida", "TradutorSaida", "ativar",
-           "ativo", "descricao_perfil"]
+           "ativo", "descricao_perfil", "menu_no_idioma"]
 
 _Repl = Union[str, Callable[["re.Match[str]"], str]]
 
@@ -322,6 +326,11 @@ _TABELA: List[Tuple[str, _Repl]] = [
     (r"^(\s*)CV interna: GroupKFold n_splits=(\d+) \((\d+) grupos na calibracao\)$",
      r"\1Inner CV: GroupKFold n_splits=\2 (\3 groups in calibration)"),
     (r"->  controle de processo / quantificacao$", "->  process control / quantification"),
+    (r"->  controle de qualidade$", "->  quality control"),
+    (r"->  triagem grosseira$", "->  rough screening"),
+    (r"->  triagem$", "->  screening"),
+    (r"->  nao utilizavel$", "->  not usable"),
+    (r"RPD \(validacao interna, otimista\):", "RPD (internal validation, optimistic):"),
     (r"\(unidade do teor; aproximado: so' o ruido de replica; sem leverage nem erro de referencia -> tende a "
      r"SUBestimar\)",
      "(unit of the response; approximate: replicate noise only; no leverage nor reference error -> tends to "
@@ -559,7 +568,27 @@ FRASES_CONSOLE: List[Tuple[str, str]] = [
      r"bootstrap nao e confiavel neste regime\. Interpretar como exploratoria\.",
      r"[AVISO] \1: Sensitivity estimated by LOGO with only \2 replicate groups. High uncertainty; the bootstrap CI "
      r"is not reliable in this regime. Read it as exploratory."),
-    (r"\[AVISO\] alpha=(.*?) NAO e' alcancavel com (\d+) (amostra\(s\) de calibracao|grupo\(s\) de calibracao) "
+    (r"n=(\d+) amostra\(s\) registrada\(s\), abaixo do minimo \((\d+)\) para testar deriva com poder estatistico -- "
+     r"continue registrando predicoes\.",
+     r"n=\1 sample(s) recorded, below the minimum (\2) to test for drift with statistical power -- keep recording "
+     r"predictions."),
+    (r"DERIVA PROVAVEL: taxa de rejeicao observada \((.*?)\) significativamente acima da (?:taxa de rejeicao da propria "
+     r"calibracao em validacao cruzada|nominal) \((.*?)\), p=(\S+) < (\S+)\. Recomenda-se investigar "
+     r"\(instrumento/matriz/processo\) e considerar recalibracao do modelo\.",
+     r"PROBABLE DRIFT: observed rejection rate (\1) significantly above the reference (\2), p=\3 < \4. Investigate "
+     r"(instrument/matrix/process) and consider recalibrating the model."),
+    (r"Sem evidencia de deriva: taxa de rejeicao observada \((.*?)\) nao difere significativamente da "
+     r"(?:taxa de rejeicao da propria calibracao em validacao cruzada|nominal) \((.*?)\), p=([^ ]+?)\.(?= |$)",
+     r"No evidence of drift: observed rejection rate (\1) does not differ significantly from the reference (\2), p=\3."),
+    (r"\[teste LEGADO contra o nominal: este modelo nao guarda a referencia de calibracao -- falso alarme inflado em "
+     r"espectros reais; retreine o modelo para o teste calibrado\]",
+     r"[LEGACY test against the nominal rate: this model does not store the calibration reference -- inflated false "
+     r"alarms on real spectra; retrain the model for the calibrated test]"),
+    (r"\[Conformal\] alpha=(.*?) NAO e' alcancavel com (\d+) grupo\(s\) de calibracao independentes: exigiria massa "
+     r"k=(\d+), ha' (\d+)\. Menor alpha garantivel: (.*?) \(precisa de n>=(\d+)\)\.",
+     r"[Conformal] alpha=\1 is NOT reachable with \2 independent calibration groups: it would need mass k=\3, "
+     r"there are \4. Smallest guaranteed alpha: \5 (needs n>=\6)."),
+    (r"\[(?:AVISO|Conformal)\] alpha=(.*?) NAO e' alcancavel com (\d+) (amostra\(s\) de calibracao|grupo\(s\) de calibracao) "
      r"independentes: exigiria k=(\d+) escores ordenados, mas so' ha' (\d+)\. Menor alpha garantivel: (.*?) "
      r"\(precisa de n>=(\d+) para alpha=(.*?)\)\. Limiar NAO definido -- reportar como nao-estimavel, nunca como "
      r"'aceita tudo'\.",
@@ -704,6 +733,32 @@ def traduzir_linha(linha: str, lang: Optional[str] = None, painel: bool = False)
         return linha
     if painel and _INTOCAVEIS.search(linha):
         return linha
+    saida = _pelas_tabelas(linha)
+    if saida == linha or _resto_em_portugues(saida):
+        frase = _im.traduzir(linha)                # erros e avisos com par proprio (idioma_mensagens)
+        if frase != linha:
+            frase = _pelas_tabelas(frase)          # os valores dentro da frase (objetivo, motivo...)
+            if saida == linha or _resto_em_portugues(frase) < _resto_em_portugues(saida):
+                saida = frase
+    if painel:
+        for rx_e, pt_e in _ETIQUETAS_PT:
+            saida = rx_e.sub(pt_e, saida)
+    return saida
+
+
+_PORTUGUES = re.compile(r"(?i)\b(nao|não|para|com|sem|uma|que|arquivo|amostras?|coluna|erro|pasta|esta|sao|são|foi|cada|pelo|"
+                        r"pela|precisa|deve|falta|valor|dados|modelo|linhas?|nenhuma?|apenas|teor|grupos?|aviso|de|em|"
+                        r"replicas|classe|quantificacao|classificacao|salvo|gravado|invalido|ausente|faixa|das|dos|fora|sinal|figura|eixo|"
+                        r"pontos|desconhecid[oa]|opcao|invalida|chave)\b")
+
+
+def _resto_em_portugues(texto: str) -> int:
+    """Quantas palavras em portugues sobraram (para escolher entre a tabela e o par proprio da frase)."""
+    return len(_PORTUGUES.findall(texto))
+
+
+def _pelas_tabelas(linha: str) -> str:
+    """A linha por FRASES_CONSOLE, _TRECHOS e _TABELA."""
     ind = linha[: len(linha) - len(linha.lstrip())]
     corpo = linha[len(ind):]
     for rx, en in _RE:
@@ -716,9 +771,6 @@ def traduzir_linha(linha: str, lang: Optional[str] = None, painel: bool = False)
     saida = ind + corpo
     for padrao, repl in _TABELA_RE:
         saida = padrao.sub(repl, saida)
-    if painel:
-        for rx_e, pt_e in _ETIQUETAS_PT:
-            saida = rx_e.sub(pt_e, saida)
     return saida
 
 
@@ -771,6 +823,35 @@ class TradutorSaida(io.TextIOBase):
 
     def writable(self) -> bool:
         return True
+
+
+@contextlib.contextmanager
+def menu_no_idioma() -> Iterator[None]:
+    """No menu interativo, numa sessao em ingles, traduz o que os leitores de dados escrevem com `print` e com
+    `logging` (os modulos deles sao do nucleo e continuam gravando em portugues). Nao troca `sys.stdout`: as
+    telas em Rich e os campos de digitacao ficam como estao. O idioma e' lido a cada mensagem."""
+    print_antigo = builtins.print
+    fabrica_antiga = logging.getLogRecordFactory()
+
+    def _print(*args: Any, **kw: Any) -> None:
+        if (args and kw.get("file") is None and _ir.idioma() == "en" and all(isinstance(a, str) for a in args)):
+            sep = kw.pop("sep", " ")
+            args = (traduzir_texto((" " if sep is None else sep).join(args), "en"),)
+        print_antigo(*args, **kw)
+
+    def _registro(*args: Any, **kw: Any) -> logging.LogRecord:
+        r = fabrica_antiga(*args, **kw)
+        if r.name.startswith("guaraci") and _ir.idioma() == "en":
+            r.msg, r.args = traduzir_texto(r.getMessage(), "en"), ()
+        return r
+
+    builtins.print = _print
+    logging.setLogRecordFactory(_registro)
+    try:
+        yield
+    finally:
+        builtins.print = print_antigo
+        logging.setLogRecordFactory(fabrica_antiga)
 
 
 def ativar() -> Callable[[], None]:

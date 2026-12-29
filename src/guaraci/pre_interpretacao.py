@@ -27,16 +27,20 @@ from __future__ import annotations
 import csv
 import json
 import math
+import logging
 import os
 import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
+from guaraci.pre_interpretacao_guia import AVISOS_AUDITORIA, orientar, orientar_aviso, termos_dos_itens
+
 __all__ = ["NIVEIS", "Leitura", "PreInterpretacao", "interpretar_execucao", "formatar_markdown",
-           "formatar_terminal", "gravar_pre_interpretacao", "NOME_ARQUIVO", "NOME_RESUMO_PCA",
+           "formatar_terminal", "proximos_passos", "gravar_pre_interpretacao", "NOME_ARQUIVO", "NOME_RESUMO_PCA",
            "resumo_pca", "gravar_resumo_pca"]
 
 NOME_ARQUIVO = "pre_interpretacao.md"
+_NOME_RESUMO_CURTO = "pre_interpretacao_resumo.md"
 NOME_RESUMO_PCA = "pca_resumo.json"
 
 #: nivel -> (simbolo, rotulo PT, rotulo EN). Ordem = do pior para o melhor (a manchete usa o pior).
@@ -212,7 +216,10 @@ def explicar(ident: str, pt: bool) -> str:
 
 #: acentos que faltam na tabela de `reports._ACENTOS_PT` e aparecem nas regras de resultado.
 _ACENTOS_EXTRA = {"critico": "crítico", "metrica": "métrica", "Nao": "Não", "selecao": "seleção", "sessao": "sessão",
-                  "calibracao": "calibração", "preve": "prevê", "heuristico": "heurístico", "grafico": "gráfico"}
+                  "calibracao": "calibração", "sessoes": "sessões", "sao": "são", "entao": "então", "rejeicao": "rejeição",
+                  "atipica": "atípica", "deteccao": "detecção", "diferencas": "diferenças", "diluicoes": "diluições",
+                  "possivel": "possível", "estimavel": "estimável", "compativel": "compatível", "estatisticos": "estatísticos",
+                  "replicas": "réplicas", "Dominio": "Domínio", "dominio": "domínio", "padroes": "padrões", "nivel": "nível", "fisicas": "físicas", "preve": "prevê", "heuristico": "heurístico", "grafico": "gráfico"}
 
 
 def _acentos(texto: str) -> str:
@@ -235,6 +242,18 @@ class Leitura:
     texto: str                     # leitura em uma ou duas frases
     figuras: List[str] = field(default_factory=list)   # caminhos relativos a pasta da rodada
     porque: str = ""               # por que este item recebeu esta marca, em uma frase
+    pode_indicar: str = ""         # explicacoes possiveis, que o programa nao testou (pre_interpretacao_guia)
+    nao_permite: str = ""          # o que este numero nao deixa concluir
+    fazer: str = ""                # proximo passo
+
+
+@dataclass
+class Aviso:
+    """Um aviso do programa, como foi emitido, com o que pode indicar e o que fazer (vazios = sem orientacao)."""
+    origem: str
+    mensagem: str
+    pode_indicar: str = ""
+    fazer: str = ""
 
 
 @dataclass
@@ -247,6 +266,7 @@ class PreInterpretacao:
     conversas: List[str]           # leituras que cruzam dois graficos/resultados
     limites: List[str]             # o que esta leitura nao faz
     lang: str = "PT"
+    avisos: List[Aviso] = field(default_factory=list)   # tudo que o programa avisou na rodada
 
 
 # ------------------------------------------------------------------ leitura da rodada
@@ -376,13 +396,13 @@ def _wilson(p: float, n: int) -> Tuple[float, float]:
 def _de_achado(a: Any, pt: bool, secao: str, figuras: List[str]) -> Leitura:
     from guaraci.assistente_regras import citar
     nivel = {"critico": "ruim", "aviso": "medio"}.get(a.severidade, "info")
-    mensagem, texto = a.mensagem, f"{a.causa} {a.fazer}"
+    mensagem, causa, fazer = a.mensagem, a.causa, a.fazer
     if pt:   # o registro de regras escreve sem acentos (console); no relatorio sai acentuado, como nos demais
-        mensagem, texto = _acentos(mensagem), _acentos(texto)
+        mensagem, causa, fazer = _acentos(mensagem), _acentos(causa), _acentos(fazer)
     crit = _t(pt, f"regra `{a.id}` do assistente (a mesma da Leitura do resultado no terminal)",
               f"assistant rule `{a.id}` (the same as the Result check in the terminal)")
     return Leitura(f"regra:{a.id}", secao, nivel, mensagem, "", crit,
-                   "; ".join(citar(r) for r in a.refs), texto, figuras, porque=mensagem)
+                   "; ".join(citar(r) for r in a.refs), mensagem, figuras, porque=mensagem, pode_indicar=causa, fazer=fazer)
 
 
 def _leituras_classificacao(r: Dict[str, Any], resumo: str, figs: List[str], pt: bool) -> List[Leitura]:
@@ -521,6 +541,8 @@ def _leituras_quantificacao(resumo: str, csv_merito: List[Dict[str, str]], figs:
     alerta = alerta_holdout_regressao(dict(hold) if hold else None, pooled.get("rmsecv"), "pt" if pt else "en")
     if hold and hold.get("rmsep") is not None:
         r2h = hold.get("r2")
+        k = hold.get("n_amostras")
+        _am, _am_en = ("", "") if k is None else (f" de {k} amostras", f" from {k} samples")
         if alerta:
             nivel = "ruim" if (r2h is not None and r2h < 0) else "medio"
         else:
@@ -528,8 +550,8 @@ def _leituras_quantificacao(resumo: str, csv_merito: List[Dict[str, str]], figs:
         out.append(Leitura(
             "holdout_vs_cv", "quantificacao", nivel,
             _t(pt, "Erro no teste (holdout) comparado à validação cruzada", "Test (holdout) error against cross-validation"),
-            _t(pt, f"RMSEP do teste {_fmt(hold['rmsep'], pt, 3)} (n = {hold['n']}, R² {_fmt(r2h, pt)}); RMSECV {_fmt(pooled.get('rmsecv'), pt, 3)}",
-               f"test RMSEP {_fmt(hold['rmsep'], pt, 3)} (n = {hold['n']}, R² {_fmt(r2h, pt)}); RMSECV {_fmt(pooled.get('rmsecv'), pt, 3)}"),
+            _t(pt, f"RMSEP do teste {_fmt(hold['rmsep'], pt, 3)} (n = {hold['n']} espectros{_am}, R² {_fmt(r2h, pt)}); RMSECV {_fmt(pooled.get('rmsecv'), pt, 3)}",
+               f"test RMSEP {_fmt(hold['rmsep'], pt, 3)} (n = {hold['n']} spectra{_am_en}, R² {_fmt(r2h, pt)}); RMSECV {_fmt(pooled.get('rmsecv'), pt, 3)}"),
             _t(pt, "RMSEP do teste até 2× o RMSECV e R² do teste ≥ 0 (corte heurístico do Guaraci, o mesmo alerta do resumo_modelo.txt; a referência é do princípio de validar com teste)",
                "test RMSEP up to 2× the RMSECV and test R² ≥ 0 (Guaraci heuristic cut, the same alert as resumo_modelo.txt; the reference supports test-set validation)"),
             _ref("esbensen2010"),
@@ -582,7 +604,10 @@ def _leituras_quantificacao(resumo: str, csv_merito: List[Dict[str, str]], figs:
         rpd, de_onde = min(v for _m, v in especies_rpd), _t(pt, "validação cruzada, pior espécie", "cross-validation, worst species")
     if rpd is not None:
         faixa = _faixa_rpd(rpd, pt)
-        nivel = "ruim" if rpd < 2.0 else ("medio" if rpd < 3.0 else "ok")
+        # ✓ so' para RPD medido no teste: validacao interna e cruzada tambem escolheram o modelo.
+        no_teste = csvp.get("rpd_holdout") is not None
+        nivel = "ruim" if rpd < 2.0 else ("medio" if rpd < 3.0 or not no_teste else "ok")
+        otimista = bool(alerta) and de_onde != _t(pt, "teste", "test")
         detalhe = ("; " + ", ".join(f"{m} {_fmt(v, pt, 1)}" for m, v in especies_rpd)) if especies_rpd else ""
         out.append(Leitura(
             "rpd", "quantificacao", nivel,
@@ -595,10 +620,26 @@ def _leituras_quantificacao(resumo: str, csv_merito: List[Dict[str, str]], figs:
             _t(pt, "Compare também o RMSEP com o erro aceito pelo seu método oficial: a faixa do RPD é só orientação.",
                "Also compare the RMSEP with the error your official method accepts: the RPD band is guidance only."),
             f_merito,
-            porque=_t(pt, f"A variação dos teores é {_fmt(rpd, pt, 1)} vezes o erro do modelo; essa marca começa em "
+            porque=_t(pt, f"O RPD não foi medido no teste ({de_onde}), então não recebe ✓.",
+                      f"This RPD was not measured on the test set ({de_onde}), so it gets no ✓.")
+            if not no_teste and rpd >= 3.0 else
+            _t(pt, f"A variação dos teores é {_fmt(rpd, pt, 1)} vezes o erro do modelo; essa marca começa em "
                           + {"ruim": "menos de 2.", "medio": "2 e vai até 3.", "ok": "3."}[nivel],
                       f"The spread of the contents is {_fmt(rpd, pt, 1)} times the model error; this mark is for "
                       + {"ruim": "less than 2.", "medio": "2 up to 3.", "ok": "3 or more."}[nivel])))
+        if otimista:
+            aviso_rpd = _t(pt, "Este RPD não vem do teste, e no teste o erro passou do dobro do da validação cruzada: não o cite como desempenho.",
+                           "This RPD does not come from the test set, and there the error was more than twice the cross-validation one: it may be optimistic, do not cite it as performance.")
+            if nivel == "medio" and rpd >= 3.0:
+                out[-1].id = "rpd_otimista"   # fora da conversa R² × RPD, que fala de RPD baixo
+                out[-1].nao_permite = _t(pt, "Não dá para dizer que o método serve para controle de processo com base neste RPD.",
+                                         "This RPD does not support saying the method is fit for process control.")
+                out[-1].porque = aviso_rpd
+                out[-1].pode_indicar = _t(pt, "O erro real do modelo pode ser bem maior do que este RPD sugere.",
+                                          "The real error of the model may be much larger than this RPD suggests.")
+                out[-1].fazer = _t(pt, "Informe o RMSEP do teste junto do RPD, ou no lugar dele.", "Report the test RMSEP next to the RPD, or instead of it.")
+            else:
+                out[-1].porque += " " + aviso_rpd
     # 4) LOQ contra a faixa validada e contra o erro observado, por especie
     # O LOQ atual vem so' do ruido entre replicas (10 * delta_x * ||b||): nao ve o erro do modelo. Um LOQ menor que
     # o erro tipico fora da amostra nao se sustenta, e nao pode sair como "proximo do indicado".
@@ -922,10 +963,95 @@ def _conversas(tipo: str, leituras: List[Leitura], r: Dict[str, Any], pca: Optio
             and not por["fora_DModX"].id.endswith("_discorda"):
         out.append(_t(pt, "Acerto alto com muitas amostras fora do DModX: o modelo classifica bem, mas parte das amostras tem espectro que ele não descreve; em amostras novas parecidas com essas, a classe prevista merece conferência.",
                       "High hit rate with many samples outside DModX: the model classifies well, but part of the samples have spectra it does not describe; for new samples like these, the predicted class deserves checking."))
-    if tipo == "quantificacao" and por.get("r2") is not None and por.get("rpd") is not None and por["r2"].nivel == "ok" and por["rpd"].nivel in ("ruim", "medio"):
+    if tipo == "quantificacao" and por.get("r2") is not None and por.get("rpd") is not None and por["r2"].nivel == "ok" and por["rpd"].nivel in ("ruim", "medio") and not por["rpd"].porque.startswith(("Este RPD", "This RPD")):
         out.append(_t(pt, "R² × RPD: o R² é bom, mas o RPD fica na faixa de triagem ou abaixo; R² alto com faixa larga de teores não garante erro pequeno para o seu uso.",
                       "R² × RPD: R² is good, but RPD is in the screening band or below; a high R² with a wide content range does not guarantee a small error for your use."))
     return out
+
+
+# ------------------------------------------------------------------ avisos da rodada
+def _avisos_do_resumo(resumo: str) -> List[str]:
+    """Linhas [AVISO]/[ALERTA] do resumo_modelo.txt, com as continuacoes mais recuadas."""
+    out: List[str] = []
+    linhas = resumo.splitlines()
+    for i, ln in enumerate(linhas):
+        m = re.match(r"^(\s*)\[(?:AVISO|ALERTA)\]\s*(.*)$", ln)
+        if not m:
+            continue
+        partes = [m.group(2).strip()]
+        for seg in linhas[i + 1:]:
+            if not seg.strip() or len(seg) - len(seg.lstrip()) <= len(m.group(1)) or seg.lstrip().startswith("["):
+                break
+            partes.append(seg.strip())
+        out.append(" ".join(p for p in partes if p))
+    return out
+
+
+def _sem_codigos(texto: str, pt: bool) -> str:
+    """Troca o codigo interno de garantia (medium, none) pelo nome no idioma."""
+    return re.sub(r"(agrupamento|grouping)(: )(high|medium|none)\b",
+                  lambda m: m.group(1) + m.group(2) + _GARANTIA[m.group(3)][0 if pt else 1], texto)
+
+
+def _avisos_da_rodada(rel: str, resumo: str, achados_aud: List[Dict[str, str]], pt: bool) -> List[Aviso]:
+    from guaraci import coleta_avisos, idioma_console
+    from guaraci.idioma_relatorio import achado as traduz
+    from guaraci.idioma_relatorio import vazamentos
+    out: List[Aviso] = []
+    vistos: List[str] = []
+
+    def chave(t: str) -> str:
+        return re.sub(r"\W+", "", re.sub(r"\[[^\]]*\]", "", t)).lower()[:80]
+
+    nomes_aud = tuple(f"{a.get('nome')}:" for a in achados_aud)
+    for a in achados_aud:
+        if str(a.get("severidade", "")).lower() not in ("aviso", "warning", "critico", "critical"):
+            continue
+        nome, msg = str(a.get("nome")), str(a.get("mensagem", ""))
+        vistos.append(chave(msg))
+        par = AVISOS_AUDITORIA.get(nome)
+        out.append(Aviso(_t(pt, "auditoria", "audit") + f": {_checagem(nome, pt)}",
+                         _sem_codigos(_acentos(msg), pt) if pt else traduz(msg, "en"), "", par[0 if pt else 1] if par else ""))
+    for origem, mensagens in ((_t(pt, "durante a rodada", "during the run"), coleta_avisos.ler(rel)),
+                              (_t(pt, "resumo do modelo", "model summary"), _avisos_do_resumo(resumo))):
+        for msg in mensagens:
+            # a auditoria ja' entrou acima, item por item; "Grouping guarantee: X" so' remete ao resumo
+            sem_marca = re.sub(r"^\s*(\[[^\]]*\]\s*)+", "", msg)
+            if (achados_aud and ("[AUDITORIA]" in msg or sem_marca.startswith(nomes_aud))) or "Grouping guarantee:" in msg:
+                continue
+            limpa = " ".join(re.sub(r"^\s*(\[[^\]]*\]\s*)+", "", msg).split())
+            k = chave(limpa)
+            if not k or any(k in v or v in k for v in vistos if v):
+                continue
+            vistos.append(k)
+            pode, fazer = orientar_aviso(msg, pt)
+            if pt:
+                texto = _acentos(limpa)
+            else:   # o que o programa ainda nao traduz sai no original, marcado
+                texto = idioma_console.traduzir_texto(limpa, "en")
+                if vazamentos(texto, "en"):
+                    texto = f"(message in Portuguese) {texto}"
+            out.append(Aviso(origem, texto, pode, fazer))
+    return out
+
+
+def _leituras_ddsimca(resumo: str, pt: bool) -> List[Leitura]:
+    """Os numeros do DD-SIMCA. So' marca ✗ abaixo de 50 % (heuristica do Guaraci: nao ha' corte publicado)."""
+    from guaraci.cartao_resultado import _DDSIMCA
+
+    def _nivel(numeros: str) -> str:
+        v = [float(x) for x in re.findall(r"(\d+(?:\.\d+)?)%", numeros.split("(")[0])]
+        return "ruim" if any(x < 50.0 for x in v) else "info"
+
+    return [Leitura(
+        f"ddsimca:{classe.strip()}", "classificacao", _nivel(numeros),
+        _t(pt, f"DD-SIMCA: {classe.strip()}", f"DD-SIMCA: {classe.strip()}"), numeros.strip(),
+        _t(pt, "sensibilidade (amostras puras aceitas) e especificidade (adulteradas recusadas); ✗ abaixo de 50 % (heurístico do Guaraci)",
+           "sensitivity (pure samples accepted) and specificity (adulterated samples rejected); ✗ below 50 % (Guaraci heuristic)"), "",
+        _t(pt, "Com poucas amostras puras ou adulteradas estes números variam muito; confira as contagens ao lado.",
+           "With few pure or adulterated samples these numbers vary widely; check the counts beside them."), [],
+        porque=_t(pt, "Uma única espécie: o resultado é o DD-SIMCA.", "A single species: the result is DD-SIMCA."))
+        for classe, numeros in _DDSIMCA.findall(resumo)]
 
 
 # ------------------------------------------------------------------ ponto de entrada
@@ -948,7 +1074,11 @@ def interpretar_execucao(pasta: str, lang: str = "PT") -> PreInterpretacao:
     falhas = ler_falhas_etapa(pasta)
     leituras: List[Leitura] = [_leitura_falhas(falhas, pt)] if falhas else []
     leituras += _leituras_delineamento(achados_aud, r, pt, valida=tipo != "exploratorio") if resumo else []
-    if tipo == "classificacao":
+    # autenticacao de uma especie: acerto, permutacao e afins nao existem; o que se le e' o DD-SIMCA
+    uma_classe = tipo == "classificacao" and _num(r.get("Total classes")) == 1 and "sens(LOGO)/" in resumo
+    if uma_classe:
+        leituras += _leituras_ddsimca(resumo, pt)
+    elif tipo == "classificacao":
         leituras += _leituras_classificacao(r, resumo, figs, pt)
     elif tipo == "quantificacao":
         leituras += _leituras_quantificacao(resumo, _ler_csv_merito(pasta), figs, pt)
@@ -962,7 +1092,8 @@ def interpretar_execucao(pasta: str, lang: str = "PT") -> PreInterpretacao:
         f_val = _figs(figs, "fig_extra_holdout", "fig_extra_wold", "figS1_selecao_lvs")
         leituras += [_de_achado(a, pt, "validacao", f_val)
                      for a in ar.avaliar(cfg, None, r, "PT" if pt else "EN", momentos=["resultado"])
-                     if a.id != "auditoria_critica"]   # a auditoria ja' entra item por item acima
+                     if a.id != "auditoria_critica"   # a auditoria ja' entra item por item acima
+                     and not (uma_classe and a.id.startswith(("acuracia", "permutacao", "r2y", "q2")))]
     if not resumo:
         leituras.append(Leitura(
             "sem_resumo", "geral", "inconclusivo", _t(pt, "Resumo da rodada", "Run summary"), "-",
@@ -970,6 +1101,9 @@ def interpretar_execucao(pasta: str, lang: str = "PT") -> PreInterpretacao:
             _t(pt, "Sem o resumo não há números para interpretar.", "Without the summary there are no numbers to interpret."), [],
             porque=_t(pt, "Falta o arquivo com os números.", "The file with the numbers is missing.")))
     _teto_critico(leituras, pt)
+    for x in leituras:
+        pode, nao, fazer = orientar(x.id, x.nivel, pt)
+        x.pode_indicar, x.nao_permite, x.fazer = x.pode_indicar or pode, x.nao_permite or nao, x.fazer or fazer
     leituras.sort(key=lambda x: _ORDEM.get(x.nivel, 9))
     manchete, pior = _manchete(resumo, achados_aud, leituras, pt, tipo)
     limites = [
@@ -983,7 +1117,7 @@ def interpretar_execucao(pasta: str, lang: str = "PT") -> PreInterpretacao:
            "Cuts marked as heuristic have no published norm; the others cite their source."),
     ]
     return PreInterpretacao(pasta, tipo, manchete, pior, leituras, _conversas(tipo, leituras, r, pca, pt), limites,
-                            "PT" if pt else "EN")
+                            "PT" if pt else "EN", _avisos_da_rodada(rel, resumo, achados_aud, pt))
 
 
 # ------------------------------------------------------------------ saida
@@ -998,15 +1132,27 @@ _ROT_SECAO = {
 }
 
 
+def proximos_passos(pi: PreInterpretacao, maximo: int = 5) -> List[str]:
+    """O que fazer agora: as acoes dos itens que nao sairam como proximo do indicado, do mais grave ao menos."""
+    passos: List[str] = []
+    for x in pi.leituras:           # ja' ordenadas do pior para o melhor
+        if x.nivel in ("ruim", "inconclusivo", "medio") and x.fazer and x.fazer not in passos:
+            passos.append(x.fazer)
+    return passos[:maximo]
+
+
 def formatar_markdown(pi: PreInterpretacao) -> str:
     pt = pi.lang != "EN"
+    i = 0 if pt else 1
     L = 1 if pt else 2
-    rot = (("Número", "Critério", "Fonte", "Gráficos", "O que indica", "O que é isso?", "Por que esta marca"),
-           ("Number", "Criterion", "Source", "Plots", "What it indicates", "What is this?", "Why this mark"))[0 if pt else 1]
+    rot_item = (("O que significa", "O que pode indicar", "O que não permite concluir", "O que fazer", "Por que esta marca"),
+                ("What it means", "What it may indicate", "What it does not allow you to conclude", "What to do", "Why this mark"))[i]
+    rot_conf = (("Número", "Critério", "Fonte", "Gráficos"), ("Number", "Criterion", "Source", "Plots"))[i]
     linhas = [_t(pt, "# Pré-interpretação dos resultados", "# Preliminary interpretation of the results"), "",
-              f"**{pi.manchete}**", "",
-              _t(pt, "## O que significam as marcas", "## What the marks mean"), ""]
-    linhas += [f"- **{s} {NIVEIS[k][L]}:** {SIGNIFICADO_NIVEL[k][0 if pt else 1]}" for k, (s, _a, _b) in NIVEIS.items()] + [""]
+              f"**{pi.manchete}**", ""]
+    passos = proximos_passos(pi)
+    if passos:
+        linhas += [_t(pt, "## O que fazer agora", "## What to do now"), ""] + [f"{n}. {p}" for n, p in enumerate(passos, 1)] + [""]
     if pi.conversas:
         linhas += [_t(pt, "## O que os gráficos dizem juntos", "## What the plots say together"), ""]
         linhas += [f"- {c}" for c in pi.conversas] + [""]
@@ -1015,49 +1161,150 @@ def formatar_markdown(pi: PreInterpretacao) -> str:
         if x.secao not in vistos:
             vistos.append(x.secao)
     for sec in vistos:
-        linhas += [f"## {_ROT_SECAO.get(sec, (sec, sec))[0 if pt else 1]}", ""]
+        linhas += [f"## {_ROT_SECAO.get(sec, (sec, sec))[i]}", ""]
         for x in (y for y in pi.leituras if y.secao == sec):
             simb, rp, re_ = NIVEIS.get(x.nivel, ("-", x.nivel, x.nivel))
-            linhas.append(f"### {simb} {x.titulo}")
-            linhas.append(f"*{rp if pt else re_}*")
-            linhas.append("")
-            oque = explicar(x.id, pt)
-            if oque:
-                linhas.append(f"- **{rot[5]}** {oque}")
-            if x.porque:
-                linhas.append(f"- **{rot[6]}:** {x.porque}")
-            if x.numero:
-                linhas.append(f"- **{rot[0]}:** {x.numero}")
-            if x.criterio:
-                linhas.append(f"- **{rot[1]}:** {x.criterio}")
-            if x.fonte:
-                linhas.append(f"- **{rot[2]}:** {x.fonte}")
-            if x.texto:
-                linhas.append(f"- **{rot[4]}:** {x.texto}")
-            if x.figuras:
-                linhas.append(f"- **{rot[3]}:** " + ", ".join(f"`{f}`" for f in x.figuras))
-            linhas.append("")
+            linhas += [f"### {simb} {x.titulo}", f"*{rp if pt else re_}*", ""]
+            porque = x.porque if x.porque != x.titulo else ""
+            for rotulo, valor in zip(rot_item, (x.texto, x.pode_indicar, x.nao_permite, x.fazer, porque)):
+                if valor and not (rotulo == rot_item[0] and valor == x.titulo):
+                    linhas.append(f"- **{rotulo}:** {valor}")
+            conferido = [(rot_conf[0], x.numero), (rot_conf[1], x.criterio), (rot_conf[2], x.fonte),
+                         (rot_conf[3], ", ".join(f"`{f}`" for f in x.figuras))]
+            linhas += [f"- {rotulo}: {valor}" for rotulo, valor in conferido if valor] + [""]
+    if pi.avisos:
+        linhas += [_t(pt, "## Avisos que o programa emitiu nesta rodada", "## Warnings the program raised in this run"), "",
+                   _t(pt, "Guardados para consulta. Quando não há orientação abaixo de um aviso, o programa não acrescenta palpite ao que a mensagem diz.",
+                      "Kept for later reference. Where no guidance follows a warning, the program adds no guess to what the message says."), ""]
+        for n, a in enumerate(pi.avisos, 1):
+            linhas.append(f"{n}. **{a.origem}:** {a.mensagem}")
+            if a.pode_indicar:
+                linhas.append(f"   - {_t(pt, 'Pode indicar', 'May indicate')}: {a.pode_indicar}")
+            if a.fazer:
+                linhas.append(f"   - {_t(pt, 'O que fazer', 'What to do')}: {a.fazer}")
+        linhas.append("")
+    linhas += [_t(pt, "## Termos usados nesta rodada", "## Terms used in this run"), ""]
+    for t in termos_dos_itens([x.id for x in pi.leituras]):
+        linhas.append(f"- **{t.nome[i]}:** {t.o_que_e[i]} {t.como_ler[i]} {t.nao_diz[i]}")
+    linhas += ["", _t(pt, "## O que significam as marcas", "## What the marks mean"), ""]
+    linhas += [f"- **{s} {NIVEIS[k][L]}:** {SIGNIFICADO_NIVEL[k][i]}" for k, (s, _a, _b) in NIVEIS.items()] + [""]
     linhas += [_t(pt, "## Limites desta leitura", "## Limits of this reading"), ""] + [f"- {l}" for l in pi.limites]
     return "\n".join(linhas) + "\n"
 
 
+def _agrupar_iguais(leituras: List[Leitura]) -> List[Tuple[Leitura, str, str]]:
+    """Junta itens que so' diferem na especie (mesma marca e mesmo motivo): (item, titulo, numero)."""
+    grupos: Dict[Tuple[str, str, str], List[Leitura]] = {}
+    for x in leituras:
+        base = re.sub(r"\s*\([^()]*\)$", "", x.titulo)
+        grupos.setdefault((x.nivel, base, x.porque), []).append(x)
+    out = []
+    for (_nivel, base, _porque), itens in grupos.items():
+        if len(itens) == 1:
+            out.append((itens[0], itens[0].titulo, itens[0].numero))
+            continue
+        nomes = ", ".join(m.group(1) for m in (re.search(r"\(([^()]*)\)$", x.titulo) for x in itens) if m)
+        numeros = dict.fromkeys(x.numero for x in itens)
+        out.append((itens[0], f"{base} ({nomes})", next(iter(numeros)) if len(numeros) == 1 else ""))
+    return out
+
+
 def formatar_terminal(pi: PreInterpretacao, maximo: int = 8) -> str:
-    """Versao curta para o fim da rodada: manchete, os itens mais graves e onde esta' o arquivo."""
+    """Resumo do fim da rodada, em blocos: conclusao, ressalvas, o que passou e o que fazer. O texto
+    completo (o que cada item pode indicar e nao permite concluir) fica no arquivo."""
     pt = pi.lang != "EN"
-    linhas = [_t(pt, "Pré-interpretação:", "Preliminary interpretation:") + f" {pi.manchete}"]
-    for x in [y for y in pi.leituras if y.nivel != "info"][:maximo]:
-        linhas.append(f"  {NIVEIS[x.nivel][0]} {x.titulo}" + (f": {x.numero}" if x.numero else ""))
-        if x.nivel != "ok" and x.porque and x.porque != x.titulo:
-            linhas.append(f"      {_t(pt, 'por quê', 'why')}: {x.porque}")
-    for c in pi.conversas[:2]:
-        linhas.append(f"  » {c}")
-    linhas.append(_t(pt, "  O que é cada termo e o significado das marcas estão no arquivo abaixo.",
-                     "  What each term is and what the marks mean are in the file below."))
+    contagem = _manchete_propria(pi.leituras, pt)[1]
+    conclusao = pi.manchete.replace(f" ({contagem})", "") if contagem else pi.manchete
+    linhas = [_t(pt, "Pré-interpretação (resumo)", "Preliminary interpretation (summary)"), f"  {conclusao}"]
+    julgados = [x for x in pi.leituras if x.nivel != "info"]
+    ressalvas = _agrupar_iguais([x for x in julgados if x.nivel != "ok"])
+    passaram = _agrupar_iguais([x for x in julgados if x.nivel == "ok"])
+    if ressalvas or pi.conversas:
+        linhas += ["", _t(pt, "Antes de citar os números:", "Before citing the numbers:")]
+        for x, titulo, numero in ressalvas:      # nunca cortadas: sao o que muda a leitura
+            linhas.append(f"  {NIVEIS[x.nivel][0]} {titulo}")
+            if len(numero) > 25:   # numero curto ("media", "3 grupos") so' repete o motivo
+                linhas.append(f"      {numero}")
+            if x.porque and x.porque != x.titulo:
+                linhas.append(f"      {x.porque}")
+        linhas += [f"  » {c}" for c in pi.conversas[:2]]
+    if passaram:
+        linhas += ["", _t(pt, "Dentro do critério:", "Within the criterion:")]
+        linhas += [f"  {NIVEIS['ok'][0]} {titulo}" + (f": {numero}" if numero else "") for _x, titulo, numero in passaram[:maximo]]
+        if len(passaram) > maximo:
+            linhas.append(_t(pt, f"  e mais {len(passaram) - maximo} no arquivo", f"  and {len(passaram) - maximo} more in the file"))
+    ddsimca = [x for x in pi.leituras if x.id.startswith("ddsimca:") and x.nivel == "info"]
+    if ddsimca:   # e' o RESULTADO da autenticacao de uma especie: aparece mesmo sem julgamento
+        linhas += ["", _t(pt, "Resultado do DD-SIMCA (sensibilidade / especificidade):", "DD-SIMCA result (sensitivity / specificity):")]
+        linhas += [f"  {x.titulo.replace('DD-SIMCA: ', '')}: {x.numero if pt else x.numero.replace('nao validado', 'not validated').replace('grupos_LOGO', 'LOGO groups').replace('puros', 'pure').replace('adult=', 'adulterated=')}" for x in ddsimca]
+    passos = proximos_passos(pi, 3)
+    if passos:
+        linhas += ["", _t(pt, "O que fazer agora:", "What to do now:")]
+        linhas += [f"  {n}. {p}" for n, p in enumerate(passos, 1)]
+    linhas.append("")
+    if pi.avisos:
+        linhas.append(_t(pt, f"{len(pi.avisos)} aviso(s) da rodada guardados no arquivo abaixo, com o que fazer.",
+                         f"{len(pi.avisos)} warning(s) of this run saved in the file below, with what to do."))
+    linhas.append(_t(pt, "Termos explicados em Ajuda > T (Termos dos resultados).",
+                     "Terms are explained in Help > T (Result terms)."))
     return "\n".join(linhas)
 
 
+def _formatar_resumo(pi: PreInterpretacao) -> str:
+    """O arquivo de uma pagina: conclusao, ressalvas, o que passou e o que fazer."""
+    pt = pi.lang != "EN"
+    contagem = _manchete_propria(pi.leituras, pt)[1]
+    conclusao = pi.manchete.replace(f" ({contagem})", "") if contagem else pi.manchete
+    julgados = [x for x in pi.leituras if x.nivel != "info"]
+    ressalvas = _agrupar_iguais([x for x in julgados if x.nivel != "ok"])
+    passaram = _agrupar_iguais([x for x in julgados if x.nivel == "ok"])
+    linhas = [_t(pt, "# Resumo da pré-interpretação", "# Preliminary interpretation: summary"), "", f"**{conclusao}**", ""]
+    if ressalvas or pi.conversas:
+        linhas += [_t(pt, "## Antes de citar os números", "## Before citing the numbers"), ""]
+        for x, titulo, numero in ressalvas:
+            linhas += [f"### {NIVEIS[x.nivel][0]} {titulo}", ""]
+            if len(numero) > 25:
+                linhas += [numero, ""]
+            if x.porque and x.porque != x.titulo:
+                linhas += [x.porque, ""]
+        linhas += [f"- {c}" for c in pi.conversas] + ([""] if pi.conversas else [])
+    if passaram:
+        linhas += [_t(pt, "## Dentro do critério", "## Within the criterion"), "",
+                   _t(pt, "| Item | Valor |", "| Item | Value |"), "|---|---|"]
+        linhas += [f"| {NIVEIS['ok'][0]} {t.replace('|', '/')} | {n.replace('|', '/')} |" for _x, t, n in passaram] + [""]
+    ddsimca = [x for x in pi.leituras if x.id.startswith("ddsimca:") and x.nivel == "info"]
+    if ddsimca:
+        linhas += [_t(pt, "## Resultado do DD-SIMCA (sensibilidade / especificidade)", "## DD-SIMCA result (sensitivity / specificity)"), ""]
+        linhas += [f"- {x.titulo.replace('DD-SIMCA: ', '')}: {x.numero if pt else x.numero.replace('nao validado', 'not validated').replace('grupos_LOGO', 'LOGO groups').replace('puros', 'pure').replace('adult=', 'adulterated=')}" for x in ddsimca] + [""]
+    passos = proximos_passos(pi)
+    if passos:
+        linhas += [_t(pt, "## O que fazer agora", "## What to do now"), ""] + [f"{n}. {p}" for n, p in enumerate(passos, 1)] + [""]
+    linhas += ["---", ""]
+    if pi.avisos:
+        linhas += [_t(pt, f"A rodada emitiu {len(pi.avisos)} aviso(s); estão no arquivo completo, com o que fazer.",
+                      f"The run emitted {len(pi.avisos)} warning(s); they are in the full file, with what to do."), ""]
+    linhas += [_t(pt, f"Interpretação completa, item por item: `{NOME_ARQUIVO}`, nesta pasta.",
+                  f"Full interpretation, item by item: `{NOME_ARQUIVO}`, in this folder."), "",
+               _t(pt, "É uma leitura preliminar feita por regras fixas: confira os gráficos antes de concluir.",
+                  "This is a preliminary reading made by fixed rules: check the plots before concluding.")]
+    return "\n".join(linhas) + "\n"
+
+
+def _acentuar_arquivo(caminho: str) -> None:
+    """Acentua um .md que o nucleo grava sem acento (o model_card); o programa nao le' numero dele."""
+    from guaraci.reports import _acentuar
+    try:
+        with open(caminho, encoding="utf-8") as fh:
+            texto = fh.read()
+        with open(caminho, "w", encoding="utf-8") as fh:
+            fh.write(_acentuar(texto))
+    except (OSError, UnicodeDecodeError):
+        return      # sem model_card (ou ilegivel) nao ha' o que acentuar
+
+
 def gravar_pre_interpretacao(pasta: str, lang: str = "PT") -> Tuple[str, PreInterpretacao]:
-    """Grava <rodada>/Relatorios/pre_interpretacao.md e devolve (caminho, objeto)."""
+    """Grava <rodada>/Relatorios/pre_interpretacao.md (completo) e pre_interpretacao_resumo.md (uma
+    pagina); devolve (caminho do completo, objeto)."""
     from guaraci.config import NOME_RELATORIOS
     pi = interpretar_execucao(pasta, lang)
     rel = _subpasta(pasta, NOME_RELATORIOS)
@@ -1065,4 +1312,13 @@ def gravar_pre_interpretacao(pasta: str, lang: str = "PT") -> Tuple[str, PreInte
     destino = os.path.join(rel, NOME_ARQUIVO)
     with open(destino, "w", encoding="utf-8") as fh:
         fh.write(formatar_markdown(pi))
+    if str(lang).upper() != "EN":
+        _acentuar_arquivo(os.path.join(rel, "model_card.md"))
+    with open(os.path.join(rel, _NOME_RESUMO_CURTO), "w", encoding="utf-8") as fh:
+        fh.write(_formatar_resumo(pi))
+    from guaraci.resumo_legivel import gravar_resumo_legivel
+    try:
+        gravar_resumo_legivel(rel, lang)
+    except (OSError, ValueError) as e:   # complemento: sem ele a interpretacao continua valendo
+        logging.getLogger("guaraci").warning("resumo organizado nao gravado: %s", e)
     return destino, pi

@@ -19,7 +19,7 @@ __all__ = ["texto_ajuda", "SUBCOMANDOS", "subcomando"]
 
 #: Subcomandos tratados aqui (com argumentos proprios, antes da extracao de
 #: `--chave=valor` do main). `run`, `demo`, `perfis`, `doctor` e `web` seguem em guaraci.py.
-SUBCOMANDOS = ("anova", "vip", "monitorar", "relatorio", "transferir", "exemplo", "confianca", "assistente", "ajuda", "buscar", "manual", "checar", "pares")
+SUBCOMANDOS = ("anova", "vip", "monitorar", "relatorio", "transferir", "exemplo", "confianca", "assistente", "ajuda", "buscar", "manual", "checar", "pares", "curva", "prever")
 
 _OPCOES_PT = """Opcoes (valem para os comandos de analise):
   --perfil=NOME     perfil da matriz analisada (padrao: generico). Define
@@ -140,6 +140,10 @@ def _cmd_exemplo(args: Sequence[str]) -> int:
         print(f"\n{_rodar_txt}:\n  cd {r['pasta']}\n  {ex.COMANDO_PARES}")
         if rodar:
             return _rodar_pares_exemplo(r["pasta"])
+    elif cenario == "curva":
+        print(f"\n{_rodar_txt}:\n  cd {r['pasta']}\n  {ex.COMANDO_CURVA}")
+        if rodar:
+            return _rodar_curva_exemplo(r["pasta"])
     elif cenario == "transferir":
         print(f"\n{_rodar_txt}:\n  cd {r['pasta']}\n  {ex.COMANDO_TRANSFERIR}")
         if rodar:
@@ -171,6 +175,11 @@ def _rodar_monitorar_exemplo(pasta: str) -> int:
                                    "--saida", pasta_execucao(pasta, "resultados_monitoramento")])
 
 
+def _rodar_curva_exemplo(pasta: str) -> int:
+    from guaraci import curva_cli
+    return curva_cli.executar([os.path.join(pasta, "curva.csv"), "--unidade", "mg/L"])
+
+
 def _rodar_pares_exemplo(pasta: str) -> int:
     from guaraci import quantificacao_pares
     return quantificacao_pares.executar([os.path.join(pasta, "dados"), "--saida", pasta_execucao(pasta, "resultados_pares")])
@@ -199,7 +208,7 @@ def _transferir_com_figura(args: Sequence[str]) -> int:
 
 # Exemplos rodados por comando proprio (sem config.yaml): a tela [1.1] do menu usa os mesmos.
 EXECUTORES_SEM_CONFIG = {"comparar": _rodar_anova_exemplo, "vip": _rodar_vip_exemplo, "monitorar": _rodar_monitorar_exemplo,
-                         "pares": _rodar_pares_exemplo, "transferir": _rodar_transferir_exemplo}
+                         "pares": _rodar_pares_exemplo, "curva": _rodar_curva_exemplo, "transferir": _rodar_transferir_exemplo}
 
 
 def _legenda_selos() -> str:
@@ -274,16 +283,18 @@ def _cmd_ajuda(args: Sequence[str]) -> int:
 
 def _cmd_manual(args: Sequence[str]) -> int:
     from guaraci import docs_pacote as dp
+    idioma = _pt("PT", "EN")
     if not args:
-        print(dp.lista())
+        print(dp.lista(idioma))
         return 0
     alvo = " ".join(args).strip().lower()
     if alvo in dp.TOPICOS:
-        print(dp.ler(alvo))
+        print(dp.ler(alvo, idioma))
         return 0
-    texto = dp.secao_do_manual(alvo)
+    texto = dp.secao_do_manual(alvo, idioma)
     if texto is None:
-        print(f"Erro: {alvo!r} nao e' topico nem secao do manual. Rode `guaraci manual` para ver a lista.", file=sys.stderr)
+        print(_pt(f"Erro: {alvo!r} nao e' topico nem secao do manual. Rode `guaraci manual` para ver a lista.",
+                  f"Error: {alvo!r} is not a topic or manual section. Run `guaraci manual` to see the list."), file=sys.stderr)
         return 2
     print(texto)
     return 0
@@ -347,6 +358,12 @@ def subcomando(nome: str, args: Sequence[str]) -> int:
         return _cmd_manual(list(args))
     if nome == "assistente":
         return _cmd_assistente(list(args))
+    if nome == "curva":
+        from guaraci import curva_cli
+        return curva_cli.executar(list(args))
+    if nome == "prever":
+        from guaraci import prever_cli
+        return prever_cli.executar(list(args))
     if nome == "pares":
         from guaraci import quantificacao_pares
         return quantificacao_pares.executar(list(args))
