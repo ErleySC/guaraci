@@ -338,7 +338,9 @@ def cv_anova_eriksson(Y: np.ndarray, Y_cv: np.ndarray, n_components: int
     Tests whether PRESS (CV residual) is significantly smaller than SS_total
     (variance around the mean of Y). H0: model does not improve prediction.
 
-    F = ((SS_total - PRESS) / df_model) / (PRESS / df_residual)
+    F = ((SS_total - PRESS) / df_model) / (PRESS / df_residual), com
+    df_model = 2*A e df_residual = n - 1 - 2*A (A = numero de variaveis latentes),
+    como no artigo. Ate a versao 1.0.1 usava A e n - A, o que dava p otimista.
     """
     Y = np.asarray(Y, dtype=float)
     Y_cv = np.asarray(Y_cv, dtype=float)
@@ -356,7 +358,7 @@ def cv_anova_eriksson(Y: np.ndarray, Y_cv: np.ndarray, n_components: int
     if press >= ss_total:
         return {"F": 0.0, "p_value": 1.0,
                 "Q2": 1.0 - press / ss_total,
-                "df_model": n_components * m, "df_resid": max(n * m - n_components * m, 1)}
+                "df_model": 2 * n_components, "df_resid": max(n - 1 - 2 * n_components, 0)}
 
     # Eriksson et al. (2008) derivation assumes scalar Y (m=1).
     # With one-hot Y_bin (m=K classes), columns are NOT independent (row-sums = 1),
@@ -364,8 +366,8 @@ def cv_anova_eriksson(Y: np.ndarray, Y_cv: np.ndarray, n_components: int
     # an artificially small p-value. Correction: use m_eff=1 for df calculation,
     # equivalent to reporting the test on the pooled univariate residual.
     m_eff    = 1
-    df_model = n_components * m_eff
-    df_resid = n * m_eff - df_model
+    df_model = 2 * n_components * m_eff
+    df_resid = n * m_eff - 1 - df_model
     if df_resid <= 0:
         return {"F": float("nan"), "p_value": 1.0,
                 "Q2": 1.0 - press / ss_total,
@@ -467,6 +469,10 @@ def wold_test(pipeline_factory: Callable[[], Pipeline],
     4(1):81-89 (doi:10.1007/s11306-007-0099-6):
     tracks R2Y and Q2Y for each permutation as a function of the similarity
     of the permuted Y with the original. Fits a line and reports intercepts.
+
+    "Similarity" here is the fraction of samples that keep their label. The
+    usual plot (SIMCA/Eriksson) uses the correlation between original and
+    permuted y instead; in simulations the intercepts differed by up to 0.03.
 
     Classic model validity criteria (one-hot Y):
         R2Y intercept < 0.4

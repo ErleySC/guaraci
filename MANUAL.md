@@ -2635,7 +2635,9 @@ re-executada nesta sessão).
   independente de verdade. LOD/LOQ abaixo do RMSEP é irreal (o log avisa).
 - **CV-ANOVA é conservador e o teste de Wilcoxon entre modelos é fraco (S-1/S-2).**
   Sob H0 simulada o CV-ANOVA rejeitou só 0,25% das vezes (nominal 5%): quase
-  nunca dá falso positivo, mas perde poder. Wilcoxon sobre 5 folds tem p
+  nunca dá falso positivo, mas perde poder. Essa medida é da versão com menos
+  graus de liberdade; desde a correção para 2A e n−1−2A (Eriksson et al., 2008)
+  o p só aumenta, e o p-valor de rodadas antigas sai menor que o de agora. Wilcoxon sobre 5 folds tem p
   mínimo 0,0625 e **nunca** é significativo a 5%. Trate ambos como
   indicativos; o teste de permutação (Y-randomization) é o principal. O t
   corrigido de Nadeau-Bengio foi acrescentado ao benchmark (coluna própria,

@@ -1132,18 +1132,25 @@ def clear_old_results(pasta_base: str,
 
 def _agrupar_replicas_processadas(X_raw_subset: np.ndarray,
                                    mae_subset: Optional[np.ndarray],
-                                   preproc_ajustado) -> List[np.ndarray]:
+                                   preproc_ajustado,
+                                   y_subset: Optional[np.ndarray] = None) -> List[np.ndarray]:
     """Agrupa espectros por mae_id (fisicas T1/T2/T3 do mesmo ponto, >=2
     replicas) e aplica o pre-processador JA AJUSTADO (so .transform(), nunca
     reajusta) a cada grupo — usado para estimar ruido instrumental/
-    repetibilidade nas figuras de merito (Valderrama et al. 2009)."""
+    repetibilidade nas figuras de merito (Valderrama et al. 2009).
+
+    Replica e' o MESMO grupo com o MESMO teor (`y_subset`): um grupo que junta
+    teores diferentes (mesmo animal, lote ou sessao) poria a diferenca de teor
+    dentro do ruido e inflaria o LOD."""
     if mae_subset is None:
         return []
     grupos: List[np.ndarray] = []
     for g in np.unique(mae_subset):
-        idxg = np.where(mae_subset == g)[0]
-        if len(idxg) >= 2:
-            grupos.append(np.asarray(preproc_ajustado.transform(X_raw_subset[idxg])))
+        do_grupo = np.where(mae_subset == g)[0]
+        teores = None if y_subset is None else np.round(np.ravel(y_subset)[do_grupo].astype(float), 6)
+        for idxg in ([do_grupo] if teores is None else [do_grupo[teores == t] for t in np.unique(teores)]):
+            if len(idxg) >= 2:
+                grupos.append(np.asarray(preproc_ajustado.transform(X_raw_subset[idxg])))
     return grupos
 
 
@@ -1402,7 +1409,7 @@ def pls_regression_by_species(
         _preproc_ajustado = pipe_final.named_steps["preproc"]
         _X_cal_proc = np.asarray(_preproc_ajustado.transform(Xc))
         _grupos_rep = _agrupar_replicas_processadas(
-            Xc, mae_c[ic] if mae_c is not None else None, _preproc_ajustado)
+            Xc, mae_c[ic] if mae_c is not None else None, _preproc_ajustado, Yc)
         _fom = regression_figures_of_merit(
             pipe_final.named_steps["pls"], _X_cal_proc, _grupos_rep,
             y_cal=np.ravel(Yc), grupos_cal=mae_c[ic] if mae_c is not None else None,
@@ -1750,7 +1757,7 @@ def pls_regressao_pooled(
     _X_cal_proc_reg = np.asarray(_preproc_ajustado_reg.transform(Xc_raw))
     _grupos_rep_reg = _agrupar_replicas_processadas(
         Xc_raw, mae_id[ic] if mae_id is not None else None,
-        _preproc_ajustado_reg)
+        _preproc_ajustado_reg, Yc)
     _fom_reg = regression_figures_of_merit(
         pipe_final.named_steps["pls"], _X_cal_proc_reg, _grupos_rep_reg,
         y_cal=np.ravel(Yc), grupos_cal=mae_id[ic] if mae_id is not None else None,

@@ -8,6 +8,7 @@ pipeline+CV e são cobertas pelos testes end-to-end 'slow').
 """
 import numpy as np
 import pytest
+from scipy.stats import f as f_dist
 from sklearn.metrics import accuracy_score
 from sklearn.cross_decomposition import PLSRegression
 from sklearn.pipeline import Pipeline
@@ -443,3 +444,15 @@ def test_compativel_com_cross_val_predict_do_sklearn():
     pred = cross_val_predict(LogisticRegression(max_iter=500), X, y,
                              cv=cv.split(X, y, groups))
     assert pred.shape == y.shape
+
+
+def test_cv_anova_graus_de_liberdade_de_eriksson():
+    """2 graus de liberdade por variavel latente e n-1-2A no residuo (Eriksson, Trygg & Wold, 2008);
+    mesma conta de `process_improve` 2.9.0 (CV_ANOVA_DF_PER_COMPONENT = 2)."""
+    Y = np.arange(20.0)
+    Y_cv = Y + np.tile([1.0, -1.0], 10)
+    r = cv_anova_eriksson(Y, Y_cv, n_components=3)
+    assert (r["df_model"], r["df_resid"]) == (6, 13)
+    q2 = 1 - 20 / np.sum((Y - Y.mean()) ** 2)
+    assert r["F"] == pytest.approx(q2 / (1 - q2) * 13 / 6)
+    assert r["p_value"] == pytest.approx(f_dist.sf(r["F"], 6, 13))

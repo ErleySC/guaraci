@@ -32,6 +32,25 @@ Nenhum número calculado muda.
 - Comentários do código, um teste e `validacao_numerica.md` ainda atribuíam o limite de resíduos Q a
   Jackson-Mudholkar; passam a citar Box (1954) e Nomikos e MacGregor (1995), como o manual.
 
+### Conferência dos métodos contra referências independentes (2026-12-29)
+
+**Cinco números mudam.**
+- **LOD/LOQ:** o ruído vinha de todas as leituras de um mesmo grupo. Se o grupo juntava teores diferentes (animal,
+  lote, sessão), a diferença de teor contava como ruído: num caso medido o LOD saía mais de dez vezes maior que o erro do modelo.
+  Só leituras do mesmo grupo **e** mesmo teor contam como réplica (depois da correção, da ordem do erro). Quem agrupa uma
+  amostra com um único teor não vê diferença.
+- **CV-ANOVA:** usava A e n−A graus de liberdade; passa a usar 2A e n−1−2A, como no artigo (Eriksson et al., 2008).
+  O p-valor antigo era otimista. Q2 não muda.
+- **OSC:** a variação removida podia correlacionar com y (até 0,64 em dado sintético). Passa ao algoritmo direto de
+  Fearn (2000), em que ela é ortogonal a y no treino. Muda o resultado de quem usa `OSC`.
+- **N-PLS (imagem hiperespectral):** y era regredido um componente por vez, sobre escores que não são ortogonais, e o
+  número de componentes era limitado pela menor dimensão do tensor. Agora segue Bro (1996). Muda a predição com 2 ou
+  mais componentes.
+- **GLSW:** faltava a raiz no peso. Era `1/(λ/α+1)`; passa a `1/√(λ/α+1)`, como na fórmula publicada. Com o mesmo
+  `alpha`, a atenuação fica mais fraca que antes (o peso antigo equivalia a aplicar o filtro duas vezes).
+- Testes novos contra bibliotecas e código independentes (prospectr, EMSC, multiway, airPLS dos autores,
+  scikit-posthocs, pingouin, statsmodels, astartes, pyMCR): ver `docs/cientifico/validacao_numerica.md`.
+
 ### Teor de amostra nova na predição (2026-12-27)
 
 Nenhum número de treino ou validação muda; a predição passa a dar um número onde antes não dava.

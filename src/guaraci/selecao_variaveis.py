@@ -670,6 +670,11 @@ def ga_selection(X_proc: np.ndarray, Y_bin: np.ndarray, y_int: np.ndarray,
 #  modulo: o criterio de "melhor iteracao" e' balanced_accuracy via CV
 #  (`_avaliar_subset_cv`), nao RMSECV bruto. Direcao da otimizacao e'
 #  equivalente (ambos escolhem o subconjunto que generaliza melhor).
+#
+#  SEGUNDA DIFERENCA: o artigo corta em dois passos (remocao forcada pela
+#  curva exponencial e depois o sorteio ARS). Aqui ha' um sorteio so', sem
+#  reposicao, ponderado por |coeficiente|, com o tamanho dado pela curva.
+#  E' uma variante do CARS, nao uma reproducao dele.
 # =========================================================================
 
 def _edf_contagens(p: int, n_iteracoes: int) -> np.ndarray:
@@ -776,6 +781,10 @@ def uve_selecao(X_proc: np.ndarray, Y_bin: np.ndarray, n_lv: int,
     O corte e' o MAIOR |c_j| entre as variaveis de RUIDO: uma variavel
     real com |c_j| <= corte e' estatisticamente indistinguivel do ruido
     artificial e e' eliminada.
+
+    Diferenca para o artigo: os coeficientes vem de subamostras sorteadas
+    (variante Monte Carlo), nao de leave-one-out, e com y de varias colunas
+    a estabilidade usa a norma do coeficiente de cada variavel.
 
     Retorna (dict de diagnostico com c_scores/corte, mascara das
     variaveis reais mantidas)."""
