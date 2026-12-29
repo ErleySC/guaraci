@@ -24,7 +24,7 @@ def _dados(semente, n, sinal=True):
         teor = float(r.uniform(1, 15))
         corpo = (_g(5200, 300) + .6 * _g(7600, 400)) * (1 + r.normal(0, .01)) + (0.012 * teor * _g(6900, 180) if sinal else 0)
         for _ in range(3):
-            linhas.append(["Soja", round(teor, 3), f"M{k:03d}", *(corpo + r.normal(0, .001, WN.size) + r.normal(0, .002))])
+            linhas.append(["ClasseA", round(teor, 3), f"M{k:03d}", *(corpo + r.normal(0, .001, WN.size) + r.normal(0, .002))])
     return pd.DataFrame(linhas, columns=["classe", "teor", "amostra_id", *[f"{v:.3f}" for v in WN]])
 
 
@@ -58,7 +58,7 @@ def sem_sinal(tmp_path_factory):
 
 def test_um_material_o_resumo_nao_tem_bloco_de_classificacao(bom):
     _, _, resumo, card = bom
-    for proibido in ("PLS-DA Model Summary", "Accuracy", "R2X", "R2Y", "Q2  ", "Acc Soja", "Kappa", "CV-ANOVA", "SHAP",
+    for proibido in ("PLS-DA Model Summary", "Accuracy", "R2X", "R2Y", "Q2  ", "Acc ClasseA", "Kappa", "CV-ANOVA", "SHAP",
                      "Benchmark hyperparameters", "classe_unica: Only"):
         assert proibido not in resumo, proibido
     assert "PLS-R Model Summary" in resumo and "N3" in resumo and "RMSEP" in resumo
@@ -92,7 +92,7 @@ def test_sem_sinal_o_lod_nao_e_um_numero_e_o_rpd_do_teste_vem_primeiro(sem_sinal
     assert resumo.index("RPD (holdout)") < resumo.index("RPD .......")
     assert "estim" in card
     import joblib
-    info = joblib.load(modelo)["regressao_por_especie"]["Soja"]
+    info = joblib.load(modelo)["regressao_por_especie"]["ClasseA"]
     assert info["lod"] is None and info["loq"] is None
 
 
