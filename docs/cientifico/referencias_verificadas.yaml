@@ -690,6 +690,41 @@ referencias:
   ano: 2020
   titulo: procrustes cross validation a bridge between cross validation and independent validation sets
   conferido: 2026-11-05 contra Crossref via api.crossref.org (titulo/autor/ano lidos)
+- doi: 10.1002/cem.1180020207
+  autor1: Næs
+  ano: 1988
+  titulo: principal component regression in nir analysis
+  conferido: 2026-12-29 contra Crossref (titulo/autor/ano do registro oficial lidos junto ao contexto de cada uso)
+- doi: 10.1186/1471-2164-7-142
+  autor1: van den Berg
+  ano: 2006
+  titulo: centering scaling and transformations
+  conferido: 2026-12-29 contra Crossref (titulo/autor/ano do registro oficial lidos junto ao contexto de cada uso)
+- doi: 10.1016/0031-3203(76)90014-5
+  autor1: Wold
+  ano: 1976
+  titulo: disjoint principal components models
+  conferido: 2026-12-29 contra Crossref (titulo/autor/ano do registro oficial lidos junto ao contexto de cada uso)
+- doi: 10.1080/01621459.1927.10502953
+  autor1: Wilson
+  ano: 1927
+  titulo: probable inference the law of succession
+  conferido: 2026-12-29 contra Crossref (titulo/autor/ano do registro oficial lidos junto ao contexto de cada uso)
+- doi: 10.2307/3002019
+  autor1: Satterthwaite
+  ano: 1946
+  titulo: approximate distribution of estimates of variance
+  conferido: 2026-12-29 contra Crossref (titulo/autor/ano do registro oficial lidos junto ao contexto de cada uso)
+- doi: 10.1016/s0039-9140(98)00271-9
+  autor1: González
+  ano: 1999
+  titulo: testing of method accuracy from recovery assays
+  conferido: 2026-12-29 contra Crossref (titulo/autor/ano do registro oficial lidos junto ao contexto de cada uso)
+- doi: 10.1016/j.ecolmodel.2008.05.006
+  autor1: Piñeiro
+  ano: 2008
+  titulo: observed vs predicted or predicted vs observed
+  conferido: 2026-12-29 contra Crossref (titulo/autor/ano do registro oficial lidos junto ao contexto de cada uso)
 conhecidos_incorretos:
 - 10.1016/j.aca.2011.11.026
 - 10.1016/j.foodchem.2022.135181

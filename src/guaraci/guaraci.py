@@ -2656,7 +2656,7 @@ _YAML_TOCADO = [False]   # 1.4/1.5 gravaram ou leram o YAML: o menu refaz a foto
 
 #: Telas de passos (pedem caminho, rodam e mostram o resultado). Antes, depois de rodar ou de um erro
 #: (arquivo nao encontrado), voltavam sozinhas para o grupo; agora a tela reabre e so' o voltar sai dela.
-_TELAS_DE_PASSOS = {"planejamento", "selecao_amostras", "pares", "predicao", "comparar", "monitorar", "vies", "validacao_metodo", "sensibilidade", "biblioteca", "experimentos", "hsi", "relatorios", "hardware"}
+_TELAS_DE_PASSOS = {"planejamento", "selecao_amostras", "pares", "predicao", "comparar", "monitorar", "vies", "validacao_metodo", "sensibilidade", "basicos", "biblioteca", "experimentos", "hsi", "relatorios", "hardware"}
 _VOLTOU = [False]     # o ultimo prompt de tela recebeu a tecla de voltar
 
 
@@ -6794,6 +6794,47 @@ def _menu_validacao_metodo(cfg: Optional[Config] = None) -> None:
         if v.get(chave) not in (None, ""):
             args += [f"--{chave}", str(v[chave])]
     _vm.executar(args)
+    _pause()
+
+
+def _menu_basicos(cfg: Optional[Config] = None) -> None:
+    """[4.6] PCR, kNN, SIMCA e PLS comparados nas mesmas dobras: formulario que chama `comparacao_basica.executar`
+    -- a mesma logica de `guaraci basicos`."""
+    from guaraci import comparacao_basica as _cb
+    from guaraci import tela_formulario as tf
+    cfg = cfg or Config()
+    campos = [
+        tf.Campo("tabela", ("CSV de calibracao", "Calibration CSV"), "arquivo", exemplo="calibracao.csv",
+                 obrigatorio=True, ajuda=("Uma linha por espectro; cabecalhos numericos sao o eixo.",
+                                          "One row per spectrum; numeric headers are the axis.")),
+        tf.Campo("alvo", ("Coluna do teor ou da classe", "Content or class column"), "texto", exemplo="teor",
+                 obrigatorio=True, ajuda=("So' numeros: teor. Texto: classe.", "Only numbers: content. Text: class.")),
+        tf.Campo("amostra", ("Coluna da amostra fisica", "Physical sample column"), "texto", exemplo="amostra",
+                 obrigatorio=True, ajuda=("Replicas com o mesmo nome ficam na mesma dobra.",
+                                          "Replicates with the same name stay in the same fold.")),
+        tf.Campo("escala", ("Escala das variaveis", "Variable scaling"), "texto", exemplo="centrar",
+                 ajuda=("centrar, autoescalar (cada variavel com o mesmo peso) ou pareto (meio-termo).",
+                        "centrar (mean centre), autoescalar (equal weight per variable) or pareto (in between).")),
+        tf.Campo("teste", ("CSV separado de validacao", "Separate validation CSV"), "arquivo", exemplo="validacao.csv",
+                 ajuda=("Opcional: amostras que nao entraram na calibracao.",
+                        "Optional: samples that were not in the calibration.")),
+        tf.Campo("saida", ("Arquivo CSV das predicoes", "CSV file for the predictions"), "texto",
+                 exemplo="predicoes.csv", ajuda=("Opcional.", "Optional.")),
+    ]
+    acoes = [("Comparar", "Compare", "Ajusta e compara os metodos.", "Fits and compares the methods."),
+             ("Comparar com SNV", "Compare with SNV", "Aplica SNV a cada espectro antes.",
+              "Applies SNV to each spectrum first.")]
+    res = _formulario("basicos", cfg, campos, acoes, chave="basicos")
+    if res is None:
+        return
+    acao, v = res
+    args = [v["tabela"], "--alvo", v["alvo"], "--amostra", v["amostra"]]
+    for chave in ("escala", "teste", "saida"):
+        if v.get(chave) not in (None, ""):
+            args += [f"--{chave}", str(v[chave])]
+    if acao == 1:
+        args.append("--snv")
+    _cb.executar(args)
     _pause()
 
 

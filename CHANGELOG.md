@@ -9,6 +9,14 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 
 ## Não publicado
 
+### PCR, kNN, SIMCA clássico e escalas comparados com o PLS (`guaraci basicos`, tela `[4.6]` "Comparar modelos")
+
+- Validação cruzada aninhada por amostra física, ou validação num CSV separado (`--teste`). Escalas centrar,
+  autoescalar e Pareto. Nenhum modelo é gravado; o núcleo congelado não mudou.
+- Limites: com poucas amostras por classe o SIMCA recusa mais amostras da própria classe que os 5 % nominais; só há
+  uma coluna de agrupamento (a amostra física), então várias amostras de um mesmo lote ou animal não são mantidas
+  juntas nas dobras.
+
 ### Sensibilidade e especificidade por amostra (`guaraci sensibilidade`, tela `[4.5]` "Acerto por classe")
 
 - Taxas por classe contando amostras físicas (maioria das leituras; empate contra o modelo), com intervalo de

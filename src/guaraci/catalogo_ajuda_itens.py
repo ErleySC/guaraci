@@ -243,6 +243,7 @@ _EX_USE: Dict[str, T] = {
     "biblioteca": ("tiver espectros de referencia de materiais e quiser triar um desconhecido.", "you have reference spectra of materials and want to screen an unknown."),
     "experimentos": ("quiser otimizar extracao, formulacao ou uma corrida cromatografica.", "you want to optimise an extraction, a formulation or a chromatographic run."),
     "sensibilidade": ("tiver a classe verdadeira e a classe que o modelo deu a amostras de teste.", "you have the true class and the model's class for test samples."),
+    "basicos": ("tiver espectros com teor ou classe e quiser comparar metodos.", "you have spectra with content or class and want to compare methods."),
     "vies": ("tiver predicoes e o valor de referencia das mesmas amostras.", "you have predictions and the reference value of the same samples."),
     "monitorar": ("quiser acompanhar lotes de um processo ao longo do tempo.", "you want to follow process lots over time."),
     "pares": ("quiser um modelo por par especie x adulterante, como no exemplo `pares`.", "you want one model per species x adulterant pair, as in the `pares` example."),

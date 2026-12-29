@@ -2960,6 +2960,40 @@
         "forma": "funcao"
       }
     },
+    "comparacao_basica": {
+      "Escala": {
+        "bases": [
+          "BaseEstimator",
+          "TransformerMixin"
+        ],
+        "forma": "classe",
+        "init": "(self, modo: str = 'centrar') -> None",
+        "metodos_publicos": [
+          "fit",
+          "transform"
+        ]
+      },
+      "ajustar_e_prever": {
+        "assinatura": "(metodo: str, X: numpy.ndarray, y: numpy.ndarray, Xn: numpy.ndarray, parametro: int, escala: str) -> numpy.ndarray",
+        "forma": "funcao"
+      },
+      "avaliar_basicos": {
+        "assinatura": "(X: numpy.ndarray, y: numpy.ndarray, grupos: numpy.ndarray, classe: bool, escala: str = 'centrar', max_componentes: int = 10, dobras: int = 5, semente: int = 42) -> dict[str, dict[str, Any]]",
+        "forma": "funcao"
+      },
+      "avaliar_simca": {
+        "assinatura": "(X: numpy.ndarray, y: numpy.ndarray, grupos: numpy.ndarray, escala: str = 'centrar', max_componentes: int = 10, dobras: int = 5, semente: int = 42) -> dict[str, Any]",
+        "forma": "funcao"
+      },
+      "executar": {
+        "assinatura": "(args: Sequence[str]) -> int",
+        "forma": "funcao"
+      },
+      "simca_aceita": {
+        "assinatura": "(X_classe: numpy.ndarray, Xn: numpy.ndarray, componentes: int, escala: str, alfa: float = 0.05) -> numpy.ndarray",
+        "forma": "funcao"
+      }
+    },
     "confianca": {
       "buscar_entrada": {
         "assinatura": "(termo: str) -> Union[None, tuple[str, str]]",

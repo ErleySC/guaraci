@@ -108,4 +108,11 @@ A auditoria independente do commit final corrigiu DS/PDS, Selectivity Ratio, o v
 - **`guaraci vies`.** As duas regiões conjuntas usam mínimos quadrados comuns; nenhuma modela o erro dos dois lados. Pedir que ambas rejeitem reduz o alarme falso e também o poder: um erro proporcional de 25 % foi acusado pelas duas em 82 % das simulações com 30 amostras. Regressão com erro nas duas variáveis (Deming) não está implementada e exigiria o erro do método de referência.
 - **`guaraci validar-metodo`.** Dia e analista entram juntos, sem separar o efeito de cada um. Com poucas sessões o intervalo de s_ip é largo; com o dia cruzado ele é conservador (cobertura simulada de 93 % a 99 % para um nominal de 95 %). O intervalo do viés com dia cruzado cobriu de 92 % a 96 % nas mesmas simulações.
 - **`guaraci sensibilidade`.** O intervalo de Wilson supõe amostras independentes e não cobre troca de instrumento, lote ou dia. Classificadores que aceitam mais de uma classe por amostra não são representados.
-- Nenhum dos três foi testado com dado real.
+- Nenhum dos três foi testado com dado real do laboratório.
+
+## 10. PCR, kNN, SIMCA e escalas (`guaraci basicos`)
+
+- **SIMCA.** O limite de 5 % é teórico. Com poucas amostras por classe, a recusa de amostras da própria classe costuma passar disso, porque os resíduos do treino são menores que os de amostras novas. Leia a sensibilidade medida e o intervalo.
+- **Agrupamento.** Só a amostra física é mantida na mesma dobra. Se várias amostras vêm do mesmo lote, animal ou dia, a validação cruzada fica otimista; use `--teste` com lotes separados.
+- **Comparação.** Diferença pequena entre métodos com poucas amostras não mostra que um é melhor, e o programa não faz teste estatístico entre eles.
+- **Uso.** Serve para comparar; não grava modelo nem classifica amostra desconhecida.
