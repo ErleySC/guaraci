@@ -83,3 +83,51 @@ def test_comando_julga_so_pelo_criterio_declarado(tmp_path, capsys, monkeypatch)
     assert vm.executar(base + ["--aceite-vies", "2", "--saida", str(saida), "--limite-deteccao", "1"]) == 0
     assert len(pd.read_csv(saida)) == 2
     assert vm.executar(base[:-1] + ["nao_existe"]) == 2
+
+
+def _estudo(rng, cruzado, dias=6, amostras=5, sd_r=0.3, sd_dia=0.4):
+    comum = rng.normal(0, sd_dia, dias)
+    linhas = []
+    for a in range(amostras):
+        efeito = comum if cruzado else rng.normal(0, sd_dia, dias)
+        for d in range(dias):
+            for _ in range(2):
+                linhas.append((f"A{a}", 5.0, 5 + efeito[d] + rng.normal(0, sd_r), d if cruzado else f"{a}-{d}"))
+    return pd.DataFrame(linhas, columns=["amostra", "ref", "pred", "dia"])
+
+
+@pytest.mark.parametrize("cruzado", [True, False])
+def test_variancias_conhecidas_sao_recuperadas_e_os_intervalos_cobrem(cruzado):
+    """Componentes simulados: repetibilidade 0,3, dia 0,4; s_ip^2 verdadeiro = 0,25."""
+    rng = np.random.default_rng(7)
+    s2, cobre_sip, cobre_vies, repeticoes = [], 0, 0, 300
+    for _ in range(repeticoes):
+        linha = vm.avaliar(_estudo(rng, cruzado), "ref", "pred", "amostra", "dia")[0]
+        s2.append(linha["s_ip"] ** 2)
+        cobre_sip += linha["ic_s_ip"][0] <= 0.5 <= linha["ic_s_ip"][1]
+        cobre_vies += linha["ic_vies"][0] <= 0 <= linha["ic_vies"][1]
+    assert np.mean(s2) == pytest.approx(0.25, rel=0.10)
+    assert cobre_sip / repeticoes > 0.90 and cobre_vies / repeticoes > 0.91
+
+
+def test_dia_cruzado_nao_ganha_graus_de_liberdade_com_mais_amostras():
+    rng = np.random.default_rng(1)
+    t = _estudo(rng, True, dias=3, amostras=10)
+    r = vm.componentes_de_precisao(t.pred, t.amostra, t.dia)
+    assert (r["n_sessoes"], r["gl_entre"], r["gl_sessao"]) == (3, 20, 2)
+
+
+def test_dia_e_analista_viram_uma_sessao_por_combinacao(tmp_path, capsys, monkeypatch):
+    monkeypatch.setenv("GUARACI_IDIOMA", "en")
+    t = _tabela()
+    t["analista"] = np.where(np.arange(len(t)) % 8 < 4, "x", "y")
+    f = tmp_path / "v.csv"
+    t.to_csv(f, index=False)
+    base = [str(f), "--ref", "ref", "--pred", "pred", "--amostra", "amostra", "--sessao"]
+    saida = tmp_path / "t.csv"
+    assert vm.executar(base + ["dia,analista", "--saida", str(saida)]) == 0
+    assert "few sessions" in capsys.readouterr().out
+    assert list(pd.read_csv(saida)["n_sessoes"]) == [4, 4]
+    t.loc[0, "analista"] = None
+    t.to_csv(f, index=False)
+    assert vm.executar(base + ["dia,analista"]) == 2      # sessao vazia nao some calada

@@ -4292,6 +4292,16 @@
         "forma": "funcao"
       }
     },
+    "desempenho_classes": {
+      "avaliar_classes": {
+        "assinatura": "(tabela: pandas.DataFrame, real: str, pred: str, amostra: str, positiva: Union[None, str] = None, alfa: float = 0.05) -> list[dict[str, Any]]",
+        "forma": "funcao"
+      },
+      "executar": {
+        "assinatura": "(args: Sequence[str]) -> int",
+        "forma": "funcao"
+      }
+    },
     "design_tokens": {
       "TOKENS": {
         "forma": "constante",
@@ -9975,7 +9985,7 @@
         "forma": "funcao"
       },
       "componentes_de_precisao": {
-        "assinatura": "(valores: Sequence[float], amostras: Sequence[Any], sessoes: Sequence[Any]) -> dict[str, Any]",
+        "assinatura": "(valores: Sequence[float], amostras: Sequence[Any], sessoes: Sequence[Any], alfa: float = 0.05) -> dict[str, Any]",
         "forma": "funcao"
       },
       "executar": {

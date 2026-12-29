@@ -6,12 +6,19 @@ compara a predicao com o valor do metodo de referencia em amostras de conferenci
 
 - vies medio e teste t (H0: vies = 0), com intervalo e o menor vies que o teste enxergaria com este n;
 - inclinacao da reta referencia x predito e teste t (H0: inclinacao = 1);
+- regiao de confianca conjunta de intercepto e inclinacao (EJCR) nas DUAS direcoes (ver abaixo);
 - SEP (desvio dos residuos sem o vies);
 - cartas EWMA (Roberts, 1959) e CUSUM tabular (Page, 1954) das diferencas, contra o SEP da validacao que o
   usuario declara.
 
 Uma linha por amostra fisica: replicas da mesma amostra nao sao conferencias independentes.
 "Nao significativo" nao prova ausencia de vies; com poucas amostras o teste enxerga pouco.
+
+Por que duas regioes conjuntas. A EJCR da literatura ajusta predito = a + b * referencia e supoe a referencia sem
+erro. Um modelo que encolhe as predicoes para a media (o PLS com ruido faz isso) e' reprovado por ela mesmo quando
+a referencia, dado o predito, nao tem desvio nenhum. A regiao inversa (referencia = a + b * predito) tem o
+problema oposto: reprova um modelo sem encolhimento e ruidoso. Sem saber qual lado carrega o ruido, so' ha' erro
+sistematico demonstrado quando o vies medio ou as duas regioes acusam; uma so' vira [ATENCAO] com a explicacao.
 """
 from __future__ import annotations
 
@@ -54,9 +61,10 @@ def vies_e_inclinacao(referencia: Sequence[float], predito: Sequence[float], *, 
         "vies_detectavel": detectavel, "rmsep": float(np.sqrt(np.mean(d ** 2))), "alfa": alfa,
         "inclinacao": None, "intercepto": None, "p_inclinacao": None, "ic_inclinacao": None,
         "conjunta": regiao_conjunta(y, p, alfa=alfa),
+        "conjunta_inversa": regiao_conjunta(p, y, alfa=alfa) if np.ptp(y) > 0 else None,
     }
     sxx = float(np.sum((p - p.mean()) ** 2))
-    if sxx > 0:
+    if sxx > 0 and np.ptp(y) > 0:       # um teor so' nao define reta
         b = float(np.sum((p - p.mean()) * (y - y.mean())) / sxx)
         a = float(y.mean() - b * p.mean())
         s2 = float(np.sum((y - a - b * p) ** 2) / (n - 2))
@@ -65,6 +73,19 @@ def vies_e_inclinacao(referencia: Sequence[float], predito: Sequence[float], *, 
                    p_inclinacao=float(2 * stats.t.sf(abs(b - 1) / eb, n - 2)) if eb > 0
                    else (1.0 if b == 1 else 0.0))
     return res
+
+
+def veredito_conjunto(r: Dict[str, Any]) -> str:
+    """'erro' (as duas regioes rejeitam), 'predito' (so' predito x referencia), 'inversa' (so' referencia x
+    predito), 'nada' ou 'sem' (nao calculavel)."""
+    d, i = r.get("conjunta"), r.get("conjunta_inversa")
+    if d is None and i is None:
+        return "sem"
+    rd = d is not None and d["p"] < r["alfa"]
+    ri = i is not None and i["p"] < r["alfa"]
+    if d is None or i is None:      # um lado constante: nao ha' como cruzar
+        return "predito" if rd else ("inversa" if ri else "nada")
+    return "erro" if rd and ri else ("predito" if rd else ("inversa" if ri else "nada"))
 
 
 def regiao_conjunta(referencia: Any, predito: Any, *,
@@ -203,31 +224,46 @@ def _relatorio(r: Dict[str, Any], sep_ref: Optional[float], ewma: Any, cusum: An
                   f"  no bias detected. With {n} samples a bias below ~{r['vies_detectavel']:.3g} would go "
                   "unnoticed: this does not prove there is none."))
     if r["inclinacao"] is None:
-        print(_pt("  inclinacao: nao calculada (todas as predicoes iguais).",
-                  "  slope: not computed (all predictions equal)."))
+        print(_pt("  inclinacao e regioes conjuntas: nao calculadas (um so' valor de referencia ou de predicao). "
+                  "Confira amostras em mais de um teor.",
+                  "  slope and joint regions: not computed (a single reference or predicted value). "
+                  "Check samples at more than one content level."))
     else:
         print(_pt(f"  inclinacao (referencia x predito): {r['inclinacao']:.4g}  p(=1) = {r['p_inclinacao']:.3g}",
                   f"  slope (reference vs predicted): {r['inclinacao']:.4g}  p(=1) = {r['p_inclinacao']:.3g}"))
-        if r["p_inclinacao"] < r["alfa"]:
-            alarme = True
-            print(_pt("  [ALERTA] a inclinacao difere de 1: o erro muda com o teor.",
-                      "  [ALERT] the slope differs from 1: the error changes with the content."))
-    conj = r.get("conjunta")
+    conj, inv = r.get("conjunta"), r.get("conjunta_inversa")
     if conj is not None:
-        dentro = conj["p"] >= r["alfa"]
         (a0, a1), (b0, b1) = conj["faixa_intercepto"], conj["faixa_inclinacao"]
-        print(_pt(f"  exatidao, teste conjunto (EJCR, predito x referencia): intercepto {conj['intercepto']:.4g}, "
+        print(_pt(f"  teste conjunto (EJCR, predito x referencia): intercepto {conj['intercepto']:.4g}, "
                   f"inclinacao {conj['inclinacao']:.4g}, p = {conj['p']:.3g}",
-                  f"  accuracy, joint test (EJCR, predicted vs reference): intercept {conj['intercepto']:.4g}, "
+                  f"  joint test (EJCR, predicted vs reference): intercept {conj['intercepto']:.4g}, "
                   f"slope {conj['inclinacao']:.4g}, p = {conj['p']:.3g}"))
         print(_pt(f"    a elipse aceita intercepto de {a0:.3g} a {a1:.3g} e inclinacao de {b0:.3g} a {b1:.3g}; "
                   "elipse larga passa mesmo com modelo ruim",
                   f"    the ellipse allows intercept {a0:.3g} to {a1:.3g} and slope {b0:.3g} to {b1:.3g}; "
                   "a wide ellipse passes even with a poor model"))
-        if not dentro:
-            alarme = True
-            print(_pt("  [ALERTA] o ponto (0, 1) esta' fora da elipse: ha' erro sistematico.",
-                      "  [ALERT] the point (0, 1) is outside the ellipse: there is systematic error."))
+    if inv is not None:
+        print(_pt(f"  teste conjunto inverso (referencia x predito): intercepto {inv['intercepto']:.4g}, "
+                  f"inclinacao {inv['inclinacao']:.4g}, p = {inv['p']:.3g}",
+                  f"  inverse joint test (reference vs predicted): intercept {inv['intercepto']:.4g}, "
+                  f"slope {inv['inclinacao']:.4g}, p = {inv['p']:.3g}"))
+    veredito = veredito_conjunto(r)
+    if veredito == "erro":
+        alarme = True
+        print(_pt("  [ALERTA] os dois testes conjuntos rejeitam (0, 1): ha' erro sistematico que muda com o teor.",
+                  "  [ALERT] both joint tests reject (0, 1): there is systematic error that changes with content."))
+    elif veredito == "predito":
+        print(_pt("  [ATENCAO] so' o teste predito x referencia rejeita. Pode ser o encolhimento normal de um modelo "
+                  "com ruido (teores baixos saem altos e altos saem baixos). Se o erro do metodo de referencia for "
+                  "bem menor que o SEP, esse desvio por teor e' real: confira com `guaraci validar-metodo`.",
+                  "  [WARNING] only the predicted vs reference test rejects. This can be the normal shrinkage of a "
+                  "noisy model (low contents come out high, high come out low). If the reference method error is much "
+                  "smaller than the SEP, that level-dependent bias is real: check with `guaraci validar-metodo`."))
+    elif veredito == "inversa":
+        print(_pt("  [ATENCAO] so' o teste inverso (referencia x predito) rejeita. Pode ser ruido da predicao ou da "
+                  "referencia; os dados nao separam as duas causas. Amostras em faixa de teor mais larga ajudam.",
+                  "  [WARNING] only the inverse test (reference vs predicted) rejects. It may come from noise in the "
+                  "prediction or in the reference; the data cannot separate the two. A wider content range helps."))
     if n < N_RECOMENDADO:
         print(_pt(f"  [ATENCAO] menos de {N_RECOMENDADO} amostras: os testes enxergam pouco.",
                   f"  [WARNING] fewer than {N_RECOMENDADO} samples: the tests have little power."))

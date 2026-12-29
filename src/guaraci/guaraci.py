@@ -2656,7 +2656,7 @@ _YAML_TOCADO = [False]   # 1.4/1.5 gravaram ou leram o YAML: o menu refaz a foto
 
 #: Telas de passos (pedem caminho, rodam e mostram o resultado). Antes, depois de rodar ou de um erro
 #: (arquivo nao encontrado), voltavam sozinhas para o grupo; agora a tela reabre e so' o voltar sai dela.
-_TELAS_DE_PASSOS = {"planejamento", "selecao_amostras", "pares", "predicao", "comparar", "monitorar", "vies", "validacao_metodo", "biblioteca", "experimentos", "hsi", "relatorios", "hardware"}
+_TELAS_DE_PASSOS = {"planejamento", "selecao_amostras", "pares", "predicao", "comparar", "monitorar", "vies", "validacao_metodo", "sensibilidade", "biblioteca", "experimentos", "hsi", "relatorios", "hardware"}
 _VOLTOU = [False]     # o ultimo prompt de tela recebeu a tecla de voltar
 
 
@@ -6768,8 +6768,11 @@ def _menu_validacao_metodo(cfg: Optional[Config] = None) -> None:
         tf.Campo("amostra", ("Coluna da amostra fisica", "Physical sample column"), "texto", exemplo="amostra",
                  obrigatorio=True, ajuda=("Replicas da mesma amostra tem o mesmo nome: nao contam como amostras novas.",
                                           "Replicates of a sample share the name: they are not new samples.")),
-        tf.Campo("sessao", ("Coluna do dia ou sessao", "Day or session column"), "texto", exemplo="dia",
-                 ajuda=("Sem ela nao ha' precisao intermediaria.", "Without it there is no intermediate precision.")),
+        tf.Campo("sessao", ("Coluna do dia ou sessao", "Day or session column"), "texto", exemplo="dia,analista",
+                 ajuda=("Sem ela nao ha' precisao intermediaria. Para dia e analista, separe as colunas por virgula. "
+                        "O mesmo nome em duas amostras e' a mesma sessao.",
+                        "Without it there is no intermediate precision. For day and analyst, comma-separate the columns. "
+                        "The same name in two samples is the same session.")),
         tf.Campo("limite-deteccao", ("Limite de deteccao (predicao)", "Detection limit (prediction)"), "numero",
                  exemplo="1.0", ajuda=("Opcional. Predicao acima dele conta como detectada.",
                                        "Optional. A prediction above it counts as detected.")),
@@ -6791,6 +6794,42 @@ def _menu_validacao_metodo(cfg: Optional[Config] = None) -> None:
         if v.get(chave) not in (None, ""):
             args += [f"--{chave}", str(v[chave])]
     _vm.executar(args)
+    _pause()
+
+
+def _menu_sensibilidade(cfg: Optional[Config] = None) -> None:
+    """[4.5] Sensibilidade e especificidade: formulario que chama `desempenho_classes.executar` -- a mesma logica de
+    `guaraci sensibilidade`."""
+    from guaraci import desempenho_classes as _dc
+    from guaraci import tela_formulario as tf
+    cfg = cfg or Config()
+    campos = [
+        tf.Campo("tabela", ("CSV das leituras", "CSV of the readings"), "arquivo", exemplo="teste.csv", obrigatorio=True,
+                 ajuda=("Uma linha por leitura: amostra, classe verdadeira e classe que o modelo deu.",
+                        "One row per reading: sample, true class and the class the model gave.")),
+        tf.Campo("real", ("Coluna da classe verdadeira", "True class column"), "texto", exemplo="classe",
+                 obrigatorio=True, ajuda=("A classe conhecida da amostra.", "The known class of the sample.")),
+        tf.Campo("pred", ("Coluna da classe atribuida", "Assigned class column"), "texto", exemplo="classe_predita",
+                 obrigatorio=True, ajuda=("A classe que o modelo deu.", "The class the model gave.")),
+        tf.Campo("amostra", ("Coluna da amostra fisica", "Physical sample column"), "texto", exemplo="amostra",
+                 obrigatorio=True, ajuda=("Replicas da mesma amostra tem o mesmo nome: contam uma vez, pela maioria.",
+                                          "Replicates of a sample share the name: they count once, by majority.")),
+        tf.Campo("classe", ("Avaliar so' esta classe", "Evaluate only this class"), "texto", exemplo="autentica",
+                 ajuda=("Para autenticacao: tudo que nao for ela conta como recusado. Vazio: todas as classes.",
+                        "For authentication: anything else counts as rejected. Empty: all classes.")),
+        tf.Campo("saida", ("Arquivo CSV da tabela", "CSV file for the table"), "texto", exemplo="por_classe.csv",
+                 ajuda=("Opcional.", "Optional.")),
+    ]
+    acoes = [("Calcular", "Compute", "Calcula a tabela por classe.", "Computes the table by class.")]
+    res = _formulario("sensibilidade", cfg, campos, acoes, chave="sensibilidade")
+    if res is None:
+        return
+    v = res[1]
+    args = [v["tabela"], "--real", v["real"], "--pred", v["pred"], "--amostra", v["amostra"]]
+    for chave in ("classe", "saida"):
+        if v.get(chave) not in (None, ""):
+            args += [f"--{chave}", str(v[chave])]
+    _dc.executar(args)
     _pause()
 
 

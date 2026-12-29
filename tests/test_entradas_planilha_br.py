@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-from guaraci import biblioteca_espectral, controle_resultados, planejamento_experimentos, validacao_metodo
+from guaraci import biblioteca_espectral, controle_resultados, desempenho_classes, planejamento_experimentos, validacao_metodo
 
 
 def test_biblioteca_le_virgula_decimal(tmp_path, capsys):
@@ -21,6 +21,7 @@ def test_biblioteca_le_virgula_decimal(tmp_path, capsys):
 @pytest.mark.parametrize("chamar", [
     lambda v: controle_resultados.executar([v, "--ref", "r", "--pred", "p"]),
     lambda v: validacao_metodo.executar([v, "--ref", "r", "--pred", "p", "--amostra", "a"]),
+    lambda v: desempenho_classes.executar([v, "--real", "r", "--pred", "p", "--amostra", "a"]),
     lambda v: biblioteca_espectral.executar([v, v, "--material", "m"]),
     lambda v: planejamento_experimentos.executar(["analisar", v, "--fatores", "a:1:2", "--resposta", "y"]),
 ])

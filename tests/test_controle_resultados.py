@@ -120,3 +120,59 @@ def test_elipse_pega_erro_proporcional_e_fixo_que_se_cancelam():
     assert abs(r["vies"]) < 0.1 and r["p_vies"] > 0.05
     assert r["conjunta"]["p"] < 1e-6
     assert cr.regiao_conjunta(np.ones(10), y[:10]) is None
+
+
+def _rejeicoes(gera, n=30, repeticoes=600):
+    """Fracao das simulacoes em que cada regra acusa, para um gerador (rng, n) -> (referencia, predito)."""
+    rng = np.random.default_rng(11)
+    conta = np.zeros(3)
+    for _ in range(repeticoes):
+        r = cr.vies_e_inclinacao(*gera(rng, n))
+        ver = cr.veredito_conjunto(r)
+        conta += [r["conjunta"]["p"] < 0.05, ver == "erro", r["p_vies"] < 0.05 or ver == "erro"]
+    return conta / repeticoes
+
+
+def _encolhido(rng, n):       # referencia = predito + erro: o que um modelo calibrado com ruido entrega
+    p = rng.normal(10, 3 * np.sqrt(0.8), n)
+    return p + rng.normal(0, 3 * np.sqrt(0.2), n), p
+
+
+def _ruidoso(rng, n):         # predito = teor + erro, sem encolher
+    y = rng.normal(10, 3, n)
+    return y, y + rng.normal(0, 1.2, n)
+
+
+def _deslocado(rng, n):
+    y, p = _ruidoso(rng, n)
+    return y, p + 1.0
+
+
+@pytest.mark.parametrize("modelo_bom", [_encolhido, _ruidoso])
+def test_modelo_sem_erro_sistematico_nao_dispara_alerta(modelo_bom):
+    _classica, erro, alerta = _rejeicoes(modelo_bom)
+    assert erro < 0.08 and alerta < 0.10
+
+
+def test_so_a_elipse_classica_reprova_o_modelo_encolhido():
+    """O motivo de cruzar as duas regioes: a EJCR sozinha acusa o modelo encolhido na maioria das vezes."""
+    assert _rejeicoes(_encolhido)[0] > 0.5
+
+
+def test_vies_simulado_continua_sendo_pego():
+    assert _rejeicoes(_deslocado)[2] > 0.95
+
+
+def test_so_um_lado_vira_atencao_e_nao_alerta(tmp_path, capsys, monkeypatch):
+    monkeypatch.setenv("GUARACI_IDIOMA", "en")
+    y, p = _encolhido(np.random.default_rng(3), 200)
+    linhas = [f"A{i};{a:.5f};{b:.5f}\n" for i, (a, b) in enumerate(zip(y, p))]
+    assert cr.executar([_csv(tmp_path, linhas), "--ref", "ref", "--pred", "pred"]) == 0
+    saida = capsys.readouterr().out
+    assert "[WARNING] only the predicted vs reference test rejects" in saida and "[ALERT]" not in saida
+
+
+def test_um_so_teor_nao_inventa_reta():
+    r = cr.vies_e_inclinacao([5.0] * 6, [5.1, 5.2, 5.0, 5.15, 5.05, 5.1])
+    assert r["inclinacao"] is None and r["conjunta"] is None and r["conjunta_inversa"] is None
+    assert cr.veredito_conjunto(r) == "sem"

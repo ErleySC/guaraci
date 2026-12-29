@@ -2124,13 +2124,16 @@ guaraci vies conferencias.csv --ref referencia --pred predito --amostra amostra 
 - **Viés** (predito − referência) com intervalo de confiança e teste t. Quando não há alerta, o programa informa
   o menor viés que o teste enxergaria com aquele número de amostras: abaixo dele, "não detectado" não quer dizer
   nada.
-- **Inclinação** da reta referência × predito, testada contra 1.
-- **Teste conjunto de exatidão (EJCR)**: ajusta predito = a + b × referência e testa (a, b) = (0, 1) de uma vez.
-  Pega um erro fixo e um proporcional que se compensam e deixam o viés médio perto de zero. O programa mostra
-  também a faixa de intercepto e inclinação que a elipse aceita: faixa larga quer dizer que passar no teste prova
-  pouco. Usa mínimos quadrados comuns, ou seja, supõe o erro do método de referência desprezível; se ele não for,
-  o teste pode reprovar um modelo bom. O teste F é conferido contra a
-  comparação de modelos aninhados.
+- **Inclinação** da reta referência × predito, testada contra 1 (informativa; o alerta vem das linhas abaixo).
+- **Região conjunta de intercepto e inclinação (EJCR)**, nas duas direções: predito = a + b × referência (a
+  convenção da literatura) e referência = a + b × predito. Cada uma testa (a, b) = (0, 1) de uma vez. O programa
+  mostra a faixa que a primeira elipse aceita: faixa larga quer dizer que passar no teste prova pouco.
+- **Por que as duas.** A primeira supõe a referência sem erro e reprova um modelo que apenas encolhe as predições
+  para a média, como o PLS com ruído faz. A segunda reprova um modelo ruidoso que não encolhe. Só há `[ALERTA]`
+  quando as duas rejeitam (ou quando o viés médio é significativo); uma só vira `[ATENCAO]`, com a explicação. Em
+  simulação com 30 amostras e um modelo encolhido sem viés, a primeira elipse sozinha acusou em 63 % das vezes, e a
+  regra das duas em cerca de 5 %. O preço é poder menor: um erro proporcional de 25 % foi acusado pelas duas em
+  82 % das vezes, contra mais de 99 % só pela inversa.
 - **Cartas EWMA (Roberts) e CUSUM tabular (Page)** das diferenças, só com `--sep`, o erro da validação do modelo.
   Limites tirados das próprias conferências esconderiam o desvio. `--figura cartas.png` grava o gráfico.
 - Use uma linha por amostra física (`--amostra` faz a média das réplicas). Com menos de 20 amostras o programa
@@ -2155,8 +2158,17 @@ guaraci validar-metodo validacao.csv --ref referencia --pred predito --amostra a
 | rec. % | média predita sobre o nível |
 | s_r | repetibilidade: leituras da mesma amostra na mesma sessão |
 | s_ip | precisão intermediária: s_r mais a variação entre sessões (ANOVA de um fator por amostra, somada no nível) |
+| sessões, IC de s_ip | sessões distintas no nível e intervalo de 95 % de s_ip (qui-quadrado, graus de liberdade de Satterthwaite) |
 | erro total | raiz(viés² + s_ip²) |
 | detectadas | amostras com predição acima de `--limite-deteccao`, com intervalo de Wilson |
+
+**Dia e analista.** `--sessao dia,analista` trata cada combinação como uma sessão; os dois efeitos entram juntos em
+s_ip, sem separar quanto é de cada um. O mesmo nome de sessão em duas amostras é a mesma sessão (dia cruzado com
+amostra): nesse caso o efeito do dia não some com mais amostras, e tanto o intervalo do viés quanto o de s_ip
+contam os dias, não as amostras. Use a data como rótulo; rótulos repetidos como 1, 2, 3 em dias diferentes são
+lidos como o mesmo dia e alargam o intervalo. Em simulação (6 dias, 5 amostras, dia cruzado) o intervalo de 95 % do
+viés cobriu o valor verdadeiro em 95 % das vezes; contando só as amostras, cobria 44 %. Com menos de 6 sessões o
+programa avisa. O critério de aceitação usa o valor pontual, não o intervalo.
 
 Sem `--aceite-vies` ou `--aceite-erro` o programa não julga: critério de aceitação é do laboratório e da norma
 que ele segue. Isto **não** é incerteza de medição no sentido do GUM (falta a incerteza do método de referência)
@@ -2165,7 +2177,28 @@ nem perfil de exatidão com intervalo de tolerância. Num delineamento desbalanc
 
 ---
 
-### 5.15 Com que material este espectro se parece (`guaraci biblioteca`, tela `[3.8]`)
+### 5.15 Quantas amostras o modelo acerta (`guaraci sensibilidade`, tela `[4.5]`, "Acerto por classe")
+
+```text
+guaraci sensibilidade teste.csv --real classe --pred classe_predita --amostra amostra
+guaraci sensibilidade teste.csv --real classe --pred decisao --amostra amostra --classe autentica
+```
+
+Entra um CSV com uma linha por leitura, de amostras **fora do treino**. Para cada classe:
+
+- **sensibilidade**: amostras da classe atribuídas a ela, sobre as amostras da classe;
+- **especificidade**: amostras de outras classes não atribuídas a ela, sobre as amostras de outras classes.
+
+A unidade é a **amostra física**, não a leitura: a amostra vale para a classe que mais da metade das leituras dela
+indica. Empate conta contra o modelo nos dois sentidos. Cada taxa vem com o intervalo de Wilson de 95 % (Wilson,
+1927), conferido contra o SciPy e o statsmodels. Com 3 acertos em 3 amostras o intervalo vai de 44 % a 100 %: é o
+intervalo que se relata, não o "100 %". `--classe` avalia uma classe só (autenticação): qualquer outro valor na
+coluna atribuída conta como recusa. O programa não sabe se as amostras ficaram mesmo fora do treino, e o intervalo
+não cobre troca de instrumento, lote ou dia.
+
+---
+
+### 5.16 Com que material este espectro se parece (`guaraci biblioteca`, tela `[3.8]`)
 
 ```text
 guaraci biblioteca biblioteca.csv amostras.csv --material material
@@ -2186,7 +2219,7 @@ amostras no mesmo instrumento.
 
 ---
 
-### 5.16 Quais ensaios fazer e o que eles dizem (`guaraci doe`, tela `[3.9]`)
+### 5.17 Quais ensaios fazer e o que eles dizem (`guaraci doe`, tela `[3.9]`)
 
 ```text
 guaraci doe gerar --fatores temperatura:20:60,tempo:5:30 --resposta rendimento --saida plano.csv

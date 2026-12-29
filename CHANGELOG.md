@@ -9,6 +9,12 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 
 ## Não publicado
 
+### Sensibilidade e especificidade por amostra (`guaraci sensibilidade`, tela `[4.5]` "Acerto por classe")
+
+- Taxas por classe contando amostras físicas (maioria das leituras; empate contra o modelo), com intervalo de
+  Wilson. `--classe` para autenticação de uma classe.
+- Limite: o programa não verifica se as amostras ficaram fora do treino.
+
 ### Planejamento de experimentos (`guaraci doe`, tela `[3.9]`)
 
 - Gera fatorial de dois níveis com centrais ou composto central (face centrada por padrão) em ordem sorteada, e
@@ -34,6 +40,9 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 - Na unidade do teor: viés por amostra com intervalo e recuperação, repetibilidade, precisão intermediária
   (componentes de variância), erro total e taxa de detecção por nível com intervalo de Wilson. Aprova ou reprova
   só pelo critério que o usuário declarar.
+- `--sessao dia,analista` junta os dois fatores. A tabela mostra o número de sessões e o intervalo de 95 % de
+  s_ip; com o dia cruzado com as amostras, o intervalo do viés passa a contar os dias (contando só amostras, cobria
+  44 % em simulação, em vez de 95 %). Sessão vazia é recusada em vez de sumir.
 - Limites: não é incerteza no sentido do GUM nem perfil de exatidão com intervalo de tolerância; o programa não
   verifica se as amostras são independentes da calibração.
 
@@ -42,8 +51,10 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 - Compara a predição com o método de referência: viés (teste t, intervalo e o menor viés que o teste enxergaria com
   aquele número de amostras), inclinação contra 1, SEP e, com o erro da validação em `--sep`, cartas EWMA e CUSUM.
   O `monitorar` olha só o espectro e deixa passar um desvio pequeno na direção do analito.
-- Teste conjunto de intercepto e inclinação (elipse EJCR, predito × referência), com a faixa que a elipse aceita.
-  Fora da elipse é alerta (código 1). Supõe o erro da referência desprezível.
+- Região conjunta de intercepto e inclinação nas duas direções (EJCR, predito × referência, com a faixa que a
+  elipse aceita; e referência × predito). Alerta (código 1) só quando as duas rejeitam ou o viés médio é
+  significativo: a EJCR sozinha acusava em 63 % das simulações um modelo sem viés que encolhe para a média
+  (n = 30). Com isso um erro proporcional pode sair só como atenção.
 - Limites: "não detectado" não prova ausência de viés; sem `--sep` não há cartas; réplicas entram como média.
 
 ### Pacote reprodutível `.eln`
