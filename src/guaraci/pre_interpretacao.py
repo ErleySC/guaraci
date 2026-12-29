@@ -1235,8 +1235,8 @@ def formatar_terminal(pi: PreInterpretacao, maximo: int = 8) -> str:
             linhas.append(_t(pt, f"  e mais {len(passaram) - maximo} no arquivo", f"  and {len(passaram) - maximo} more in the file"))
     ddsimca = [x for x in pi.leituras if x.id.startswith("ddsimca:") and x.nivel == "info"]
     if ddsimca:   # e' o RESULTADO da autenticacao de uma especie: aparece mesmo sem julgamento
-        linhas += ["", _t(pt, "Resultado do DD-SIMCA:", "DD-SIMCA result:")]
-        linhas += [f"  {x.titulo.replace('DD-SIMCA: ', '')}: {x.numero}" for x in ddsimca]
+        linhas += ["", _t(pt, "Resultado do DD-SIMCA (sensibilidade / especificidade):", "DD-SIMCA result (sensitivity / specificity):")]
+        linhas += [f"  {x.titulo.replace('DD-SIMCA: ', '')}: {x.numero if pt else x.numero.replace('nao validado', 'not validated').replace('grupos_LOGO', 'LOGO groups').replace('puros', 'pure').replace('adult=', 'adulterated=')}" for x in ddsimca]
     passos = proximos_passos(pi, 3)
     if passos:
         linhas += ["", _t(pt, "O que fazer agora:", "What to do now:")]
@@ -1274,8 +1274,8 @@ def _formatar_resumo(pi: PreInterpretacao) -> str:
         linhas += [f"| {NIVEIS['ok'][0]} {t.replace('|', '/')} | {n.replace('|', '/')} |" for _x, t, n in passaram] + [""]
     ddsimca = [x for x in pi.leituras if x.id.startswith("ddsimca:") and x.nivel == "info"]
     if ddsimca:
-        linhas += [_t(pt, "## Resultado do DD-SIMCA", "## DD-SIMCA result"), ""]
-        linhas += [f"- {x.titulo.replace('DD-SIMCA: ', '')}: {x.numero}" for x in ddsimca] + [""]
+        linhas += [_t(pt, "## Resultado do DD-SIMCA (sensibilidade / especificidade)", "## DD-SIMCA result (sensitivity / specificity)"), ""]
+        linhas += [f"- {x.titulo.replace('DD-SIMCA: ', '')}: {x.numero if pt else x.numero.replace('nao validado', 'not validated').replace('grupos_LOGO', 'LOGO groups').replace('puros', 'pure').replace('adult=', 'adulterated=')}" for x in ddsimca] + [""]
     passos = proximos_passos(pi)
     if passos:
         linhas += [_t(pt, "## O que fazer agora", "## What to do now"), ""] + [f"{n}. {p}" for n, p in enumerate(passos, 1)] + [""]
