@@ -383,6 +383,17 @@ _NOTAS_METODOLOGICAS_PT: List[Tuple[str, str]] = [
 _SEVERIDADE_EN = {"CRITICO": "CRITICAL", "AVISO": "WARNING", "OK": "OK", "INFO": "INFO"}
 
 
+#: metricas de classificacao que, com uma classe so', sao 1,0 (ou 0) por construcao
+_METRICAS_1CLASSE = re.compile(r"(Holdout (accuracy|balanced acc|F1|Cohen)|BCa |Permutation p-value|  Acc )")
+
+
+def _sem_metricas_de_uma_classe(info: Dict[str, object]) -> Dict[str, object]:
+    """Classificacao de uma classe: acerto no teste, IC, permutacao e acerto por classe viram 'n/a'."""
+    if info.get("Total classes") != 1 or info.get("Method") == "PCA":
+        return info
+    return {k: ("n/a (uma unica classe)" if _METRICAS_1CLASSE.match(k) else v) for k, v in info.items()}
+
+
 def _texto_resumo(info: Dict[str, object], lang: Optional[str] = None) -> str:
     """Texto do resumo. `lang=None` = canonico (chaves fixas do pipeline, o formato que os leitores
     por regex conhecem); 'pt'/'en' = o resumo_modelo.txt legivel, num idioma so'."""
@@ -401,6 +412,7 @@ def _texto_resumo(info: Dict[str, object], lang: Optional[str] = None) -> str:
             return f"{v:.4f}" if isinstance(v, float) else str(v)
         return _i.valor_resumo(v, lang)
 
+    info = _sem_metricas_de_uma_classe(info)
     so_pca = info.get("Method") == "PCA"
     linhas: List[str] = ["=" * 60,
                          T("  Resumo da PCA", "  PCA Summary", "  PCA Summary") if so_pca else
@@ -1172,6 +1184,7 @@ def generate_model_card(pasta: str, cfg: "Config", resumo: Dict[str, object],
     `append_regression_summary`), pois so' fica disponivel mais tarde em
     executar() -- ver `append_regression_model_card`.
     """
+    resumo = _sem_metricas_de_uma_classe(resumo)
     from guaraci import idioma_relatorio as _i18n
     lang = _i18n.idioma()
 

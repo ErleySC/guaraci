@@ -1076,9 +1076,11 @@ def formatar_terminal(pi: PreInterpretacao, maximo: int = 8) -> str:
     """Versao curta para o fim da rodada: manchete, os itens mais graves e onde esta' o arquivo."""
     pt = pi.lang != "EN"
     linhas = [_t(pt, "Pré-interpretação:", "Preliminary interpretation:") + f" {pi.manchete}"]
-    for x in [y for y in pi.leituras if y.nivel != "info"][:maximo]:
+    julgados = [y for y in pi.leituras if y.nivel != "info"][:maximo]
+    # o DD-SIMCA e' o RESULTADO da autenticacao de uma especie: aparece mesmo sem julgamento
+    for x in julgados + [y for y in pi.leituras if y.nivel == "info" and y.id.startswith("ddsimca:")]:
         linhas.append(f"  {NIVEIS[x.nivel][0]} {x.titulo}" + (f": {x.numero}" if x.numero else ""))
-        if x.nivel != "ok" and x.porque and x.porque != x.titulo:
+        if x.nivel not in ("ok", "info") and x.porque and x.porque != x.titulo:
             linhas.append(f"      {_t(pt, 'por quê', 'why')}: {x.porque}")
     for c in pi.conversas[:2]:
         linhas.append(f"  » {c}")

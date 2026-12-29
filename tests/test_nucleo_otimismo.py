@@ -35,3 +35,14 @@ def test_uma_especie_so_nao_e_critica_quando_o_dd_simca_e_o_resultado():
                   pq.Config(level="N2", run_ddsimca=True, ddsimca_train_on="todos")):
         assert check_classe_unica(r, outro).severidade == "critico"
         assert not pq._autentica_uma_especie(outro, r)
+
+
+def test_resumo_de_uma_classe_nao_mostra_acerto():
+    from guaraci.resultados_io import _texto_resumo
+    info = {"Total classes": 1, "Method": "PLS-DA", "Holdout accuracy": 1.0, "BCa Holdout Accuracy": "1.0 [1, 1]",
+            "  Acc CLA": 1.0, "Holdout n": 2}
+    for lang in (None, "pt", "en"):
+        assert "1.0" not in "\n".join(l for l in _texto_resumo(info, lang).splitlines() if "Holdout" in l or "Acc" in l
+                                      or "Acur" in l)
+    info["Total classes"] = 3
+    assert "1.0000" in _texto_resumo(info)
