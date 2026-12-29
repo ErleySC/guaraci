@@ -935,6 +935,20 @@ Input: CSV with columns = wavenumber (no class column). Output: predicted class,
 - **Few variables**: with as many components as variables (or as the rank of the data) no residual is left: Q is zero and the domain decides by T² alone. A sample with something the model does not know cannot be detected there.
 - **Raw signal** (column `sinal_fora_do_treino`): checked before preprocessing, which would remove scale and offset. The spectrum is left out (`aceito = False`, `AD_dentro_dominio = False`, no content) when it is constant, inverted, of intensity below half or above double the training range, or with a mean level farther from it than the training variation itself or the standard deviation of the mean spectrum. It is a GUARACI heuristic for gross errors (unit, file, signal); a small deviation passes. Inversion and scale are checked only when the training spectra share a common shape. Only in models saved from this version on.
 
+**From the command line.** `guaraci prever MODEL.joblib NEW.csv [--saida FILE.csv]` does the same as screen 3.3,
+without menus (default output `predicao_resultados.csv`, with `;` and a decimal comma). The same model manifest check
+applies; since you type the command yourself, it does not ask "load?": only use a model you built or one from someone
+you trust. In the web tab the content also comes out when the model is the full `.joblib`; the portable model
+(`.portatil.json`) gives the class only.
+
+**When LOD/LOQ is not given.** If the content model does not hold up in cross-validation (R²cv below 0.5), the
+summary, the report and the model package say "not estimable" instead of LOD/LOQ. The 0.5 cut is a choice made by
+GUARACI, not by a standard: an R²cv above it does not guarantee a good LOD. When there is a holdout, the test RPD is
+shown first and the internal-validation one is marked as optimistic.
+
+**A single material.** Quantification with one class only is PLS-R: the summary has no classification block
+(accuracy, PLS-DA R2X/R2Y/Q2, per-class accuracy), and the method notes mention only what ran.
+
 **Names in spreadsheets.** A class, sample or file whose name starts with `=` or `@` (or with `+`/`-` followed by a call) is written with an apostrophe in the CSVs, so the spreadsheet does not run it as a formula. This applies to all tables.
 
 **Content of a new sample.** There are two paths. If the model has adulterant identification (blind flow, below), the content is given only for identified samples with validated coverage; with no validated combination, it is always blocked. In quantification models without that identification, the content comes from the content model of the **predicted class**, which nothing checks: if the class is wrong, so is the content. The CSV has:

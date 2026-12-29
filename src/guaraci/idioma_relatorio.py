@@ -722,6 +722,10 @@ def valor_resumo(v: Any, lang: Optional[str] = None) -> str:
 _LINHAS_RESUMO: List[Tuple[str, str, str]] = [
     (r"^(\s*)PLS Regression — Analytical Figures of Merit$",
      r"\1Regressao PLS — figuras de merito analiticas", r"\g<0>"),
+    *((rf"^(\s*RPD \.+: \S+\s+)\({pt}\)$", r"\g<0>", rf"\1({en})") for pt, en in (
+        ("nao utilizavel", "not usable"), ("triagem grosseira", "rough screening"), ("triagem", "screening"),
+        ("controle de qualidade", "quality control"),
+        ("controle de processo / quantificacao", "process control / quantification"))),
     (r"^(\s*)Pooled metrics:$", r"\1Metricas do modelo unico (todas as especies):", r"\1Pooled metrics:"),
     (r"^(\s*)\(RMSEP acima = validacao INTERNA: split 70/30 dos dados de$",
      r"\1(RMSEP acima = validacao INTERNA: divisao 70/30 dos dados de",

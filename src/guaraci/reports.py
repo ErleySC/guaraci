@@ -30,6 +30,7 @@ from guaraci import idioma_relatorio as _i18n
 from guaraci.config import NOME_TABELAS, pasta_execucao
 # Parsing do resumo_modelo.txt centralizado (item 19): _ex e o dicionario de
 # metricas eram duplicados nos 5 geradores; agora vem de resumo_parse.
+from guaraci.chemometric_stats import interpret_rpd
 from guaraci.resultados_io import motivo_teste_nao_publicavel
 from guaraci.resumo_parse import (MODO_QUANTIFICACAO, avisos_do_modelo, extract_metric, modo_do_resumo,
                                   parse_model_metrics, parse_regressao)
@@ -289,9 +290,16 @@ def _sumario_executivo(resumo_raw: str, default: str = "-") -> Dict[str, Any]:
         for chave, rot, nd in (("sep", "SEP", 3), ("rer", "RER", 1)):
             if po.get(chave) is not None:
                 L.append((rot, _fmt_num(po[chave], nd), b_int))
+        rpd_ho = ho.get("rpd") if ho else None
+        if rpd_ho is not None:
+            L.append((_T("RPD (holdout)", "RPD (holdout)"), _fmt_num(rpd_ho, 2), b_ho))
         if po.get("rpd") is not None:
-            L.append(("RPD", _fmt_num(po["rpd"], 2), b_int))
-            faixa = _FAIXA_RPD.get(str(reg.get("rpd_faixa_txt") or ""))
+            L.append((_T("RPD (validação interna, otimista)", "RPD (internal validation, optimistic)"),
+                      _fmt_num(po["rpd"], 2), b_int))
+        if rpd_ho is not None or po.get("rpd") is not None:
+            # a faixa de uso e' a do RPD que se pode citar (o do teste); sem teste, a do interno
+            _faixa_txt = interpret_rpd(float(rpd_ho)) if rpd_ho is not None else str(reg.get("rpd_faixa_txt") or "")
+            faixa = _FAIXA_RPD.get(_faixa_txt)
             if faixa:
                 L.append((_T("Faixa de uso do RPD (convenção NIR agrícola)", "RPD range of use (agricultural-NIR convention)"),
                           _T(*faixa), ""))
@@ -300,8 +308,12 @@ def _sumario_executivo(resumo_raw: str, default: str = "-") -> Dict[str, Any]:
             L.append((_T("Amostras fora do DModY", "Samples outside DModY"),
                       str(int(po.get("n_fora_dmody") or 0)), ""))
         fom = reg.get("fom_pooled") or {}
+        _fraca = po.get("r2cv") is not None and po["r2cv"] < 0.5   # mesmo corte do "nao publicavel"
         for chave, rot in (("lod", "LOD"), ("loq", "LOQ")):
-            if fom.get(chave) is not None:
+            if fom and _fraca:
+                L.append((_T(f"{rot} (modelo único)", f"{rot} (single pooled model)"),
+                          _T("não estimável", "not estimable"), ""))
+            elif fom.get(chave) is not None:
                 L.append((_T(f"{rot} (modelo único)", f"{rot} (single pooled model)"),
                           _fmt_num(fom[chave], 2) + " %", ""))
         _rm_ref = ho["rmsep"] if ho else po.get("rmsep")

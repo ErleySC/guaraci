@@ -326,6 +326,11 @@ _TABELA: List[Tuple[str, _Repl]] = [
     (r"^(\s*)CV interna: GroupKFold n_splits=(\d+) \((\d+) grupos na calibracao\)$",
      r"\1Inner CV: GroupKFold n_splits=\2 (\3 groups in calibration)"),
     (r"->  controle de processo / quantificacao$", "->  process control / quantification"),
+    (r"->  controle de qualidade$", "->  quality control"),
+    (r"->  triagem grosseira$", "->  rough screening"),
+    (r"->  triagem$", "->  screening"),
+    (r"->  nao utilizavel$", "->  not usable"),
+    (r"RPD \(validacao interna, otimista\):", "RPD (internal validation, optimistic):"),
     (r"\(unidade do teor; aproximado: so' o ruido de replica; sem leverage nem erro de referencia -> tende a "
      r"SUBestimar\)",
      "(unit of the response; approximate: replicate noise only; no leverage nor reference error -> tends to "
@@ -563,7 +568,27 @@ FRASES_CONSOLE: List[Tuple[str, str]] = [
      r"bootstrap nao e confiavel neste regime\. Interpretar como exploratoria\.",
      r"[AVISO] \1: Sensitivity estimated by LOGO with only \2 replicate groups. High uncertainty; the bootstrap CI "
      r"is not reliable in this regime. Read it as exploratory."),
-    (r"\[AVISO\] alpha=(.*?) NAO e' alcancavel com (\d+) (amostra\(s\) de calibracao|grupo\(s\) de calibracao) "
+    (r"n=(\d+) amostra\(s\) registrada\(s\), abaixo do minimo \((\d+)\) para testar deriva com poder estatistico -- "
+     r"continue registrando predicoes\.",
+     r"n=\1 sample(s) recorded, below the minimum (\2) to test for drift with statistical power -- keep recording "
+     r"predictions."),
+    (r"DERIVA PROVAVEL: taxa de rejeicao observada \((.*?)\) significativamente acima da (?:taxa de rejeicao da propria "
+     r"calibracao em validacao cruzada|nominal) \((.*?)\), p=(\S+) < (\S+)\. Recomenda-se investigar "
+     r"\(instrumento/matriz/processo\) e considerar recalibracao do modelo\.",
+     r"PROBABLE DRIFT: observed rejection rate (\1) significantly above the reference (\2), p=\3 < \4. Investigate "
+     r"(instrument/matrix/process) and consider recalibrating the model."),
+    (r"Sem evidencia de deriva: taxa de rejeicao observada \((.*?)\) nao difere significativamente da "
+     r"(?:taxa de rejeicao da propria calibracao em validacao cruzada|nominal) \((.*?)\), p=([^ ]+?)\.(?= |$)",
+     r"No evidence of drift: observed rejection rate (\1) does not differ significantly from the reference (\2), p=\3."),
+    (r"\[teste LEGADO contra o nominal: este modelo nao guarda a referencia de calibracao -- falso alarme inflado em "
+     r"espectros reais; retreine o modelo para o teste calibrado\]",
+     r"[LEGACY test against the nominal rate: this model does not store the calibration reference -- inflated false "
+     r"alarms on real spectra; retrain the model for the calibrated test]"),
+    (r"\[Conformal\] alpha=(.*?) NAO e' alcancavel com (\d+) grupo\(s\) de calibracao independentes: exigiria massa "
+     r"k=(\d+), ha' (\d+)\. Menor alpha garantivel: (.*?) \(precisa de n>=(\d+)\)\.",
+     r"[Conformal] alpha=\1 is NOT reachable with \2 independent calibration groups: it would need mass k=\3, "
+     r"there are \4. Smallest guaranteed alpha: \5 (needs n>=\6)."),
+    (r"\[(?:AVISO|Conformal)\] alpha=(.*?) NAO e' alcancavel com (\d+) (amostra\(s\) de calibracao|grupo\(s\) de calibracao) "
      r"independentes: exigiria k=(\d+) escores ordenados, mas so' ha' (\d+)\. Menor alpha garantivel: (.*?) "
      r"\(precisa de n>=(\d+) para alpha=(.*?)\)\. Limiar NAO definido -- reportar como nao-estimavel, nunca como "
      r"'aceita tudo'\.",

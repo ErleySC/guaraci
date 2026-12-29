@@ -1110,6 +1110,20 @@ confiabilidade:
   (unidade, arquivo, sinal); desvio pequeno passa. A inversão e a escala só são conferidas quando os espectros de treino
   têm forma comum. Só em modelos salvos a partir desta versão.
 
+**Por comando.** `guaraci prever MODELO.joblib NOVAS.csv [--saida ARQUIVO.csv]` faz o mesmo que a tela 3.3, sem
+menu (o padrão de saída é `predicao_resultados.csv`, com `;` e vírgula decimal). Vale a mesma conferência do manifesto
+do modelo; como o comando é digitado por você, ele não pergunta "carregar?": só use modelo que você mesmo gerou ou de
+quem você confia. Na aba web, o teor também sai quando o modelo é o `.joblib` completo; o modelo portátil
+(`.portatil.json`) só dá a classe.
+
+**Quando o LOD/LOQ não sai.** Se o modelo de teor não se sustenta na validação cruzada (R²cv abaixo de 0,5), o
+resumo, o relatório e o pacote do modelo trazem "não estimável" no lugar do LOD/LOQ. O corte de 0,5 é uma escolha do
+GUARACI, não de norma: um R²cv acima dele não garante que o LOD seja bom. Quando há holdout, o RPD do teste aparece
+primeiro e o da validação interna vem marcado como otimista.
+
+**Um material só.** Quantificação com uma única classe é PLS-R: o resumo não tem bloco de classificação (acurácia,
+R2X/R2Y/Q2 do PLS-DA, acurácia por classe), e as notas metodológicas citam só o que rodou.
+
 **Nomes nas planilhas.** Classe, amostra ou arquivo cujo nome começa com `=` ou `@` (ou com `+`/`-` seguido de
 chamada) é gravado com um apóstrofo nos CSV, para a planilha não o executar como fórmula. Vale para todas as tabelas.
 

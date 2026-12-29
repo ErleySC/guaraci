@@ -22,9 +22,13 @@ from guaraci.predicao import (
     anexar_colunas_fluxo_cego as _anexar_colunas_cego,
     validate_model_package as _validar_pacote_modelo,
     load_prediction_csv as _carregar_csv_predicao,
+    quantificar_por_classe as _quantificar_por_classe,
 )
 from guaraci import web_seguranca as _ws
 from guaraci import model_export as _me
+
+
+from guaraci.idioma_console import traduzir_linha
 
 
 def render(upload_bloqueado: bool, tok: Callable[[], Dict[str, str]],
@@ -199,6 +203,7 @@ def render(upload_bloqueado: bool, tok: Callable[[], Dict[str, str]],
                 st.session_state["pred_resultados_cego"] = None
                 st.session_state["pred_modelo_caminho"] = ""
                 st.success(T("Prediction complete: {n} samples.").format(n=len(df_res)))
+                st.info(T("This portable model gives only the class. To get the content, use the full model (.joblib) on your own computer, or `guaraci prever`."))
                 if "AD_dentro_dominio" in df_res.columns:
                     _fora = int((~df_res["AD_dentro_dominio"].astype(bool)).sum())
                     if _fora:
@@ -226,6 +231,8 @@ def render(upload_bloqueado: bool, tok: Callable[[], Dict[str, str]],
                         _anexar_colunas_cego(df_res, resultados_cego)
                     else:
                         df_res = _predizer(pkg_pred, X_pred_raw, wn_pred)
+                        # Teor pelo modelo da classe prevista (o mesmo da tela 3.3 do terminal).
+                        df_res = _quantificar_por_classe(pkg_pred, X_pred_raw, wn_pred, df_res)
                     # Re-attach metadata (sample names) if available
                     meta_df = st.session_state.get("pred_amostras")
                     if meta_df is not None and len(meta_df) == len(df_res):
@@ -280,6 +287,9 @@ def render(upload_bloqueado: bool, tok: Callable[[], Dict[str, str]],
             st.dataframe(_estilo, use_container_width=True)
         else:
             st.dataframe(df_show, use_container_width=True)
+
+        if "teor_estimado" in df_show.columns and "teor_classe_usada" in df_show.columns:
+            st.info(T("Content comes from the model of the PREDICTED class; the class is not checked. Read 'teor_alerta', 'classe_errada_no_treino' and 'teor_se_outra_classe' before using a value."))
 
         # Download CSV
         csv_bytes = _ps.tabela(df_show).to_csv(index=False, sep=";", decimal=",").encode("utf-8")
@@ -350,7 +360,7 @@ def render(upload_bloqueado: bool, tok: Callable[[], Dict[str, str]],
                         cam_modelo_sent, df_show)
                     if alerta_sent is not None:
                         _msg_sent = T("🛰 Drift sentinel (n={n}): {msg}").format(
-                            n=alerta_sent.n, msg=alerta_sent.mensagem)
+                            n=alerta_sent.n, msg=traduzir_linha(alerta_sent.mensagem))
                         st.warning(_msg_sent) if alerta_sent.alerta \
                             else st.caption(_msg_sent)
                 except Exception as _e_sent:  # noqa: BLE001 -- diagnostico

@@ -1131,6 +1131,8 @@ MENSAGENS: List[Tuple[str, str]] = [
      'Model not found: {}'),
     ('Nao foi possivel criar a chave local de assinatura em {}.',
      'Could not create the local signing key in {}.'),
+    (" Se voce mesmo treinou ou conferiu a origem deste arquivo, assine-o com `guaraci.predicao.assinar_modelo(caminho)`; caso contrario nao o carregue (use o modelo portatil .portatil.json, que nao executa codigo).",
+     " If you trained it yourself or checked where the file came from, sign it with `guaraci.predicao.assinar_modelo(path)`; otherwise do not load it (use the portable model .portatil.json, which runs no code)."),
     ("'{}' nao tem manifesto de integridade ('{}'): carregamento BLOQUEADO antes de executar o pickle.{}",
      "'{}' has no integrity manifest ('{}'): loading BLOCKED before running the pickle.{}"),
     ("Manifesto '{}' sem o campo sha256: carregamento BLOQUEADO.{}",

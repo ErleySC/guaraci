@@ -9,6 +9,20 @@ Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 
 ## Não publicado (depois da 1.0.1)
 
+### Nove falhas encontradas no uso da 1.0.1 (2026-12-29)
+
+- A aba web passa a dar o teor da amostra nova (o menu já dava, na entrada acima). Comando novo:
+  `guaraci prever MODELO.joblib NOVAS.csv`.
+- Quantificação de um material: saem o bloco de classificação zerado ou 1,0000 e o alerta crítico de "uma classe só";
+  o resumo passa a dizer PLS-R.
+- Notas metodológicas só dos métodos que rodaram.
+- **Muda o que é exibido:** RPD do teste em primeiro lugar e o interno marcado como otimista; LOD/LOQ viram "não
+  estimável" quando R²cv < 0,5 (resumo, relatório, model card e pacote do modelo).
+- Teor escrito entre aspas com vírgula decimal (`"0,00"`) é aceito.
+- `guaraci demo` usa o cenário novo `demonstracao` (cada amostra numa sessão própria) e não abre mais com alertas
+  críticos. Isso é propriedade do dado inventado, não evidência sobre o método.
+- Trechos em português que ainda apareciam na saída em inglês foram traduzidos.
+
 ### Referências sem uso saem do registro (2026-12-29)
 
 Nenhum número calculado muda.

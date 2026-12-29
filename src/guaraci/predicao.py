@@ -52,6 +52,8 @@ _CHAVES_PACOTE_REQUERIDAS = {
 # predicao continua funcionando normalmente (so' sem as colunas AD_*).
 _CHAVES_AD = {"pca", "ad_var_t", "ad_h0", "ad_q0", "ad_Nh", "ad_Nq", "ad_f_crit"}
 
+from guaraci.idioma_relatorio import t as _tt
+
 __all__ = [
     "NOTA_CONFIANCA_RELATIVA",
     "NOTA_CONFIANCA_RELATIVA_EN",
@@ -74,7 +76,7 @@ __all__ = [
     "predict_blind",
     "anexar_colunas_fluxo_cego",
     "carregar_pasta_predicao",
-    "quantificar_por_classe",
+    "quantificar_por_classe", "prever_tudo",
     "resumir_erro_herdado",
 ]
 
@@ -701,7 +703,7 @@ def predict_samples(pkg: Dict, X_new_raw: np.ndarray,
         "amostra":    [f"S{i+1:03d}" for i in range(n)],
         "classe_pred": classe_pred,
         "confianca_%": np.round(confianca * 100, 1),
-        "confianca_nota": NOTA_CONFIANCA_RELATIVA,
+        "confianca_nota": _tt(NOTA_CONFIANCA_RELATIVA, NOTA_CONFIANCA_RELATIVA_EN),
         "T2":          np.round(T2_new, 3),
         "T2_ucl":      round(t2_ucl, 3),
         "Q":           np.round(Q_new, 6),
@@ -1252,6 +1254,16 @@ def quantificar_por_classe(pkg: Dict[str, Any], X_new_raw: np.ndarray, wn_new: n
     for col in ("teor_estimado", "rmsep_da_classe", "lod", "loq", "intervalo_baixo", "intervalo_alto"):
         novas[col] = pd.to_numeric(novas[col])
     return pd.concat([df, novas], axis=1)
+
+
+def prever_tudo(pkg: Dict[str, Any], X_new_raw: np.ndarray, wn_new: np.ndarray) -> pd.DataFrame:
+    """O fluxo da tela de predicao: com ensemble de identificacao, Detectar -> Identificar -> Quantificar; sem ele,
+    classe e teor pelo modelo da classe prevista."""
+    if pkg.get("identification_ensemble"):
+        df, cego = predict_blind(pkg, X_new_raw, wn_new)
+        anexar_colunas_fluxo_cego(df, cego)
+        return df
+    return quantificar_por_classe(pkg, X_new_raw, wn_new, predict_samples(pkg, X_new_raw, wn_new))
 
 
 def _texto_erro_de_classe(pkg: Dict[str, Any], especie: str) -> str:

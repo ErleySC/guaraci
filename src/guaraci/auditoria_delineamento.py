@@ -237,7 +237,7 @@ def check_classe_unica(rotulos: np.ndarray, cfg: "Any") -> AuditFinding:
     n = len(set(np.asarray(rotulos, dtype=str).tolist()))
     if n >= 2:
         return AuditFinding("classe_unica", "ok", f"{n} classes presentes.")
-    if str(getattr(cfg, "level", "N1")) == "N3":
+    if str(getattr(cfg, "level", "N1")) == "N3" or str(getattr(cfg, "objective", "")) == "quantificacao":
         return AuditFinding(
             "classe_unica", "ok",
             "Uma unica classe (quantificacao de um so' material): as metricas "

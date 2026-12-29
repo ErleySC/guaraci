@@ -38,6 +38,9 @@ __all__ = [
     "save_identifiers_pca",
     "generate_pca_model_card",
     "save_model_summary",
+    "sem_bloco_de_classificacao",
+    "motivo_lod_nao_estimavel",
+    "sem_lod_em_modelo_fraco",
     "append_regression_summary",
     "anexar_bloco_modelo",
     "append_heatmap_summary",
@@ -107,6 +110,30 @@ def motivo_teste_nao_publicavel(holdout: Optional[Mapping[str, Any]], r2cv: Any 
         motivos.append(_t(f"a validacao cruzada nao sustenta o modelo (R2cv = {cv:.2f})",
                           f"cross-validation does not support the model (R2cv = {cv:.2f})", lang))
     return "; ".join(motivos)
+
+
+def sem_lod_em_modelo_fraco(fom: Dict[str, Any], r2cv: Any) -> Dict[str, Any]:
+    """LOD/LOQ de um modelo que a validacao cruzada nao sustenta (R2cv abaixo do mesmo corte do "nao publicavel")
+    nao e' um numero: troca por NaN. Sem isso saia "nao publicavel" e, logo abaixo, "LOD 5,20"."""
+    try:
+        cv = float(r2cv)
+    except (TypeError, ValueError):
+        return fom
+    if not np.isfinite(cv) or cv >= _R2CV_MINIMO:
+        return fom
+    novo = dict(fom)
+    for chave in ("lod", "loq", "lod_min", "loq_min", "lod_ic_baixo", "lod_ic_alto", "loq_ic_baixo", "loq_ic_alto"):
+        if chave in novo:
+            novo[chave] = float("nan")
+    novo["lod_nao_estimavel"] = True
+    return novo
+
+
+def motivo_lod_nao_estimavel(r2cv: Any, lang: Optional[str] = None) -> str:
+    """A frase que vai no lugar do LOD/LOQ."""
+    from guaraci.idioma_relatorio import t as _t
+    return _t(f"nao estimavel: o modelo nao se sustenta na validacao cruzada (R2cv = {float(r2cv):.2f})",
+              f"not estimable: cross-validation does not support the model (R2cv = {float(r2cv):.2f})", lang)
 
 
 def alerta_holdout_regressao(holdout: Optional[Dict[str, Any]], rmsecv: Any = None,
@@ -304,7 +331,7 @@ _NOTAS_MODEL_CARD: List[Tuple[str, str, Optional[str]]] = [
      "da literatura, sem ajuste por validacao cruzada: a comparacao indica ordem "
      "de grandeza, nao diferencas finas.", "run_benchmark"),
     ("Bootstrap do VIP", "Reamostra amostras fisicas (replicas juntas) quando ha' "
-     "mae_id; bootstrap por espectro superestimaria a estabilidade.", None),
+     "mae_id; bootstrap por espectro superestimaria a estabilidade.", "n_bootstrap_vip"),
 ]
 
 
@@ -348,7 +375,7 @@ _NOTAS_MODEL_CARD_EN: List[Tuple[str, str, Optional[str]]] = [
      "heuristics, without cross-validated tuning: the comparison shows order of "
      "magnitude, not fine differences.", "run_benchmark"),
     ("VIP bootstrap", "Resamples physical samples (replicates together) when "
-     "there is a mae_id; per-spectrum bootstrap would overestimate stability.", None),
+     "there is a mae_id; per-spectrum bootstrap would overestimate stability.", "n_bootstrap_vip"),
 ]
 
 
@@ -387,14 +414,48 @@ _SEVERIDADE_EN = {"CRITICO": "CRITICAL", "AVISO": "WARNING", "OK": "OK", "INFO":
 _METRICAS_1CLASSE = re.compile(r"(Holdout (accuracy|balanced acc|F1|Cohen)|BCa |Permutation p-value|  Acc )")
 
 
+#: linhas do resumo que so' existem com 2+ classes; numa quantificacao de um material elas nao sao escritas
+_SO_CLASSIFICACAO = re.compile(
+    r"(Accuracy \(CV\)|Balanced accuracy|F1 \(macro\)|Cohen's kappa|R2X$|R2Y$|Q2$|ROC |--- ROC|  AUC |"
+    r"--- Accuracy p(er|or) (class|classe)|  Acc |Holdout (accuracy|balanced acc|F1|Cohen|classes)|BCa |Permutation |Wold |"
+    r"CV-ANOVA |Optimal LVs|LVs at the ceiling|Imbalance ratio|Largest class|Smallest class|Classes missing)")
+
+
+def sem_bloco_de_classificacao(info: Dict[str, object]) -> Dict[str, object]:
+    """Quantificacao de UM material: o PLS-DA nao separa nada, entao nenhum campo de classificacao e' escrito (saiam
+    como R2X/R2Y/Q2 = 0,0000 e acuracia 1,0000 por classe). O metodo passa a ser o que de fato mede: PLS-R."""
+    novo = {k: v for k, v in info.items() if not _SO_CLASSIFICACAO.match(k)}
+    novo["Method"] = "PLS-R"
+    return novo
+
+
 def _sem_metricas_de_uma_classe(info: Dict[str, object]) -> Dict[str, object]:
     """Classificacao de uma classe: acerto no teste, IC, permutacao e acerto por classe viram 'n/a'."""
-    if info.get("Total classes") != 1 or info.get("Method") == "PCA":
+    if info.get("Total classes") != 1 or info.get("Method") in ("PCA", "PLS-R"):
         return info
     return {k: ("n/a (uma unica classe)" if _METRICAS_1CLASSE.match(k) else v) for k, v in info.items()}
 
 
-def _texto_resumo(info: Dict[str, object], lang: Optional[str] = None) -> str:
+#: titulo de cada nota do resumo -> chave que liga o metodo (as listas seguem a ordem de _NOTAS_MODEL_CARD).
+_CHAVE_DA_NOTA: Dict[str, Optional[str]] = {
+    nota[0]: flag for lista in (_NOTAS_METODOLOGICAS, _NOTAS_METODOLOGICAS_PT)
+    for nota, (_t, _n, flag) in zip(lista, _NOTAS_MODEL_CARD)}
+
+
+def _rodou(flag: str, info: Dict[str, object], cfg: Any) -> bool:
+    """O metodo da nota rodou nesta execucao? O CV-ANOVA deixa numero no resumo (so' roda em classificacao); SHAP e
+    benchmark seguem a chave que os liga, como no model card."""
+    if flag == "run_cv_anova":
+        return "CV-ANOVA F" in info
+    if cfg is None:
+        return True
+    if flag == "n_bootstrap_vip":   # o bootstrap do VIP so' roda com a figura de VIP do objetivo
+        from guaraci.modos_analise import should_generate
+        return int(getattr(cfg, flag, 0) or 0) > 0 and should_generate(cfg, "vip")
+    return bool(getattr(cfg, flag, False))
+
+
+def _texto_resumo(info: Dict[str, object], lang: Optional[str] = None, cfg: Any = None) -> str:
     """Texto do resumo. `lang=None` = canonico (chaves fixas do pipeline, o formato que os leitores
     por regex conhecem); 'pt'/'en' = o resumo_modelo.txt legivel, num idioma so'."""
     from guaraci import idioma_relatorio as _i
@@ -414,8 +475,11 @@ def _texto_resumo(info: Dict[str, object], lang: Optional[str] = None) -> str:
 
     info = _sem_metricas_de_uma_classe(info)
     so_pca = info.get("Method") == "PCA"
+    so_teor = info.get("Method") == "PLS-R"
     linhas: List[str] = ["=" * 60,
                          T("  Resumo da PCA", "  PCA Summary", "  PCA Summary") if so_pca else
+                         T("  Resumo do modelo PLS-R (teor)", "  PLS-R Model Summary (content)",
+                           "  PLS-R Model Summary (content)") if so_teor else
                          T("  Resumo do modelo PLS-DA", "  PLS-DA Model Summary", "  PLS-DA Model Summary"),
                          "=" * 60, ""]
     # R5-S3/M-19(b) (revisao cega 2026-09-26): o que importa para NAO citar
@@ -512,6 +576,9 @@ def _texto_resumo(info: Dict[str, object], lang: Optional[str] = None) -> str:
         notas = _NOTAS_PCA_PT if (not canonico and not en) else _NOTAS_PCA
     else:
         notas = _NOTAS_METODOLOGICAS_PT if (not canonico and not en) else _NOTAS_METODOLOGICAS
+        # So' a nota do que rodou (a lista segue a ordem de _NOTAS_MODEL_CARD, que diz a chave de cada uma).
+        notas = [n for n in notas
+                 if _CHAVE_DA_NOTA.get(n[0]) is None or _rodou(_CHAVE_DA_NOTA[n[0]], info, cfg)]
     for title, note in notas:
         linhas.append("")
         linhas.append(f"  [{title}]")
@@ -545,13 +612,13 @@ def _gravar_canonico(pasta: str, texto: str, anexar: bool = False) -> None:
                   f, ensure_ascii=False, indent=1)
 
 
-def save_model_summary(pasta: str, info: Dict[str, object]) -> None:
+def save_model_summary(pasta: str, info: Dict[str, object], cfg: Any = None) -> None:
     """resumo_modelo.txt no idioma da sessao (para ler) + resumo_modelo.json com o texto canonico
     (chaves fixas, para os leitores por regex: relatorios, assistente, app)."""
     from guaraci.idioma_relatorio import idioma
     with open(os.path.join(pasta, "resumo_modelo.txt"), "w", encoding="utf-8") as f:
-        f.write(_texto_resumo(info, idioma()))
-    _gravar_canonico(pasta, _texto_resumo(info, None))
+        f.write(_texto_resumo(info, idioma(), cfg))
+    _gravar_canonico(pasta, _texto_resumo(info, None, cfg))
 
 
 def _anexar_ao_resumo(pasta: str, linhas: List[str], o_que: str) -> None:
@@ -728,13 +795,15 @@ def append_regression_summary(
         # exagerada em texto (Williams 2014; AACC 39-00.01).
         if pooled.get('rpd') is not None:
             linhas.append(f"    SEP .......: {_fmt(pooled.get('sep'), 3)}")
+            if holdout is not None and holdout.get("rpd") is not None:
+                _nao = motivo_teste_nao_publicavel(holdout, pooled.get('r2cv'))
+                linhas.append(f"    RPD (holdout) : {_fmt(holdout.get('rpd'), 2)}"
+                              + (_texto("  (NAO publicavel)", "  (NOT publishable)") if _nao else ""))
             linhas.append(f"    RPD .......: {_fmt(pooled.get('rpd'), 2)}"
                           f"  ({pooled.get('rpd_faixa', '-')})")
             linhas.append("      " + _texto(
-                "(validacao interna, a mesma divisao que escolheu os VLs: otimista, nao cite)",
-                "(internal validation, the same split that chose the LVs: optimistic, do not quote)"))
-            if holdout is not None and holdout.get("rpd") is not None:
-                linhas.append(f"    RPD (holdout) : {_fmt(holdout.get('rpd'), 2)}")
+                "(RPD interno: a mesma divisao que escolheu os VLs; otimista, nao cite)",
+                "(internal RPD: the same split that chose the LVs; optimistic, do not quote)"))
             linhas.append(f"    RER .......: {_fmt(pooled.get('rer'), 1)}")
         if pooled.get('dmody_crit') is not None:
             linhas.append(f"    DModY critico (SIMCA): "
@@ -781,6 +850,8 @@ def append_regression_summary(
                     f"{_origem_erro(t, 'pt')}",
                     f"LOD range over sample background: {_fmt(t.get('lod_min'), 2)} to {_fmt(t.get('lod'), 2)}; "
                     f"{_origem_erro(t, 'en')}"))
+            if t.get("r2cv") is not None and np.isfinite(float(str(t["r2cv"]))) and float(str(t["r2cv"])) < _R2CV_MINIMO:
+                linhas.append(f"      [!] LOD/LOQ {motivo_lod_nao_estimavel(t['r2cv'])}")
             _ressalva = ressalva_lod(t.get("lod"), t.get("rmsecv"), t.get("rmsep"))
             if _ressalva:
                 linhas.append(f"      [!] {_ressalva}")
@@ -803,9 +874,12 @@ def append_regression_summary(
         linhas.append("")
         linhas.append("  Figures of merit (single pooled model):")
         linhas.append(f"    LOD .......: {_fmt(fom_pooled.get('lod'), 2)}")
-        linhas.append("    " + _texto(f"LOD minimo: {_fmt(fom_pooled.get('lod_min'), 2)}  ({_origem_erro(fom_pooled, 'pt')})",
-                                      f"Lower LOD: {_fmt(fom_pooled.get('lod_min'), 2)}  ({_origem_erro(fom_pooled, 'en')})"))
         linhas.append(f"    LOQ .......: {_fmt(fom_pooled.get('loq'), 2)}")
+        if fom_pooled.get("lod_nao_estimavel"):
+            linhas.append(f"    [!] LOD/LOQ {motivo_lod_nao_estimavel((pooled or {}).get('r2cv'))}")
+        else:
+            linhas.append("    " + _texto(f"LOD minimo: {_fmt(fom_pooled.get('lod_min'), 2)}  ({_origem_erro(fom_pooled, 'pt')})",
+                                          f"Lower LOD: {_fmt(fom_pooled.get('lod_min'), 2)}  ({_origem_erro(fom_pooled, 'en')})"))
         linhas.append(f"    SEN .......: {_fmtg(fom_pooled.get('sensibilidade'))}")
         linhas.append(f"    gamma .....: {_fmt(fom_pooled.get('sensibilidade_analitica'), 2)}")
         linhas.append(f"    SEL .......: {_fmt(fom_pooled.get('seletividade_media'), 3)}")
@@ -1194,7 +1268,8 @@ def generate_model_card(pasta: str, cfg: "Config", resumo: Dict[str, object],
     def R(chave: str) -> str:
         return _i18n.rotulo_resumo(chave, lang)
 
-    nivel = cfg.level
+    so_teor = resumo.get("Method") == "PLS-R"   # quantificacao de um material: nao ha' classificacao a descrever
+    nivel = "N3" if so_teor else cfg.level
     nivel_nome = T(_NIVEL_NOME.get(nivel, nivel), _NIVEL_NOME_EN.get(nivel, nivel))
     agora = datetime.now().strftime("%Y-%m-%d %H:%M")
 
@@ -1375,7 +1450,8 @@ def generate_model_card(pasta: str, cfg: "Config", resumo: Dict[str, object],
             (T("Algoritmo principal", "Main algorithm"),
              T("PLS-DA (analise discriminante por minimos quadrados parciais)",
                "PLS-DA (Partial Least Squares Discriminant Analysis)") if nivel != "N3" else
-             T("PLS-DA + PLS-R por especie", "PLS-DA + PLS-R per species")),
+             T("PLS-DA + PLS-R por especie", "PLS-DA + PLS-R per species") if not so_teor else
+             T("PLS-R (regressao por minimos quadrados parciais)", "PLS-R (partial least squares regression)")),
             (T("Pre-processamento", "Pre-processing"),
              _i18n.preprocessamento(resumo.get("Pre-processamento", "-"), lang)),
             (T("Perfil de tecnica", "Technique profile"),
@@ -1418,10 +1494,12 @@ def generate_model_card(pasta: str, cfg: "Config", resumo: Dict[str, object],
             (R("Group-aware (mae_id)"),
              _i18n.valor(resumo.get("Group-aware (mae_id)", "-"), lang)),
             (R("N grupos mae_id"), str(resumo.get("N grupos mae_id", "-"))),
-            (R("Imbalance ratio"), f"{resumo.get('Imbalance ratio', 'n/a')}"),
+            *([] if so_teor else [(R("Imbalance ratio"), f"{resumo.get('Imbalance ratio', 'n/a')}")]),
         ]),
         "",
         *_bloco_amostras_excluidas(cfg, T),
+        T("## 4. Limites de diagnostico (o desempenho do teor esta' no fim)",
+          "## 4. Diagnostic limits (content performance is at the end)") if so_teor else
         T("## 4. Metricas de Desempenho (validacao cruzada)",
           "## 4. Performance Metrics (cross-validation)"),
         "",
@@ -1445,15 +1523,18 @@ def generate_model_card(pasta: str, cfg: "Config", resumo: Dict[str, object],
             for k in ("Total samples", "Total variables", "Total classes", "NaN integrity",
                       "Integridade Inf", "Constant variables", "Exact duplicates")
         ]),
-        "",
-        T("## 6. Acuracia por classe (validacao cruzada)",
-          "## 6. Accuracy per class (cross-validation)"),
-        "",
-        _md_tabela([
-            (k.replace("  Acc ", ""), f"{v:.4f}" if isinstance(v, float) else str(v))
-            for k, v in resumo.items() if k.startswith("  Acc ")
-        ], cabecalho=(T("Classe", "Class"), T("Acuracia", "Accuracy"))),
     ]
+    if not so_teor:
+        linhas += [
+            "",
+            T("## 6. Acuracia por classe (validacao cruzada)",
+              "## 6. Accuracy per class (cross-validation)"),
+            "",
+            _md_tabela([
+                (k.replace("  Acc ", ""), f"{v:.4f}" if isinstance(v, float) else str(v))
+                for k, v in resumo.items() if k.startswith("  Acc ")
+            ], cabecalho=(T("Classe", "Class"), T("Acuracia", "Accuracy"))),
+        ]
 
     # DD-SIMCA por classe (N2), se disponivel
     ddsimca_linhas = [(k.replace("DD-SIMCA ", "").replace(" sens/esp", ""), str(v))
@@ -1526,7 +1607,7 @@ def generate_model_card(pasta: str, cfg: "Config", resumo: Dict[str, object],
         "",
     ]
     for titulo, nota, flag in (_NOTAS_MODEL_CARD_EN if lang == "en" else _NOTAS_MODEL_CARD):
-        if flag is None or bool(getattr(cfg, flag, False)):
+        if flag is None or _rodou(flag, resumo, cfg):
             linhas.append(f"- **{titulo}:** {nota}")
     # M-03: parametros EFETIVOS (o que de fato rodou) e ajustes de extras por
     # RAM -- o rodape antigo afirmava "nao afeta os resultados" enquanto a RAM
@@ -1564,12 +1645,12 @@ def generate_model_card(pasta: str, cfg: "Config", resumo: Dict[str, object],
         "",
         T(f"*Hardware da execucao: RAM {_ram_txt}, "
           f"CPU {hw.get('cpu_fisicos', '?')} fisicos/{hw.get('cpu_logicos', '?')} "
-          f"logicos. O hardware nao altera parametros cientificos; so' extras "
-          f"(SHAP, benchmark, Monte Carlo), e cada ajuste aparece acima.*",
+          f"logicos. O hardware nao altera parametros cientificos; so' modulos "
+          f"opcionais, e cada ajuste aparece acima.*",
           f"*Run hardware: RAM {_ram_txt}, "
           f"CPU {hw.get('cpu_fisicos', '?')} physical/{hw.get('cpu_logicos', '?')} "
-          f"logical. Hardware does not change scientific parameters; only extras "
-          f"(SHAP, benchmark, Monte Carlo), and every adjustment is listed above.*"),
+          f"logical. Hardware does not change scientific parameters; only "
+          f"optional modules, and every adjustment is listed above.*"),
     ]
 
     caminho = os.path.join(pasta, "model_card.md")
@@ -1693,9 +1774,10 @@ def append_regression_model_card(
                        for t in tabela_especie
                    ], cabecalho=(T("Especie", "Species"), T("Valor", "Value")))]
     if fom_pooled is not None:
+        _sem = T("nao estimavel", "not estimable") if fom_pooled.get("lod_nao_estimavel") else None
         linhas.append(_md_tabela([
-            ("LOD", _fmt(fom_pooled.get('lod'), 2)),
-            ("LOQ", _fmt(fom_pooled.get('loq'), 2)),
+            ("LOD", _sem or _fmt(fom_pooled.get('lod'), 2)),
+            ("LOQ", _sem or _fmt(fom_pooled.get('loq'), 2)),
             (T("Sensibilidade (SEN)", "Sensitivity (SEN)"), _fmt(fom_pooled.get("sensibilidade"), 3)),
         ]))
 
@@ -1705,6 +1787,12 @@ def append_regression_model_card(
         r = ressalva_lod(fom_pooled.get("lod"), (pooled or {}).get("rmsecv"), (pooled or {}).get("rmsep"),
                          (holdout or {}).get("rmsep"))
         avisos += [r] if r else []
+    _fracos = [(t.get("especie", ""), t.get("r2cv")) for t in (tabela_especie or [])]
+    if fom_pooled is not None and fom_pooled.get("lod_nao_estimavel"):
+        _fracos.append(("", (pooled or {}).get("r2cv")))
+    for _nome, _cv in _fracos:
+        if _cv is not None and np.isfinite(float(str(_cv))) and float(str(_cv)) < _R2CV_MINIMO:
+            avisos.append(f"{str(_nome) + ': ' if _nome else ''}LOD/LOQ {motivo_lod_nao_estimavel(_cv)}")
     linhas += ["", *(f"**[!]** {a}" for a in avisos)] if avisos else []
 
     try:

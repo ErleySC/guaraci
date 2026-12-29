@@ -563,7 +563,8 @@ from guaraci.classificadores import (   # noqa: E402
 from guaraci.resultados_io import (   # noqa: F401
     alerta_holdout_regressao,
     pls_model_metrics, save_identifiers, save_identifiers_pca, generate_pca_model_card, _NOTAS_METODOLOGICAS,
-    save_model_summary, append_regression_summary, _md_tabela,
+    sem_lod_em_modelo_fraco, motivo_lod_nao_estimavel,
+    save_model_summary, sem_bloco_de_classificacao, append_regression_summary, _md_tabela,
     generate_model_card, append_regression_model_card, append_heatmap_summary,
     append_identification_model_card, append_purity_model_card,
     append_linearity_robustness_model_card,
@@ -1406,6 +1407,9 @@ def pls_regression_by_species(
             pipe_final.named_steps["pls"], _X_cal_proc, _grupos_rep,
             y_cal=np.ravel(Yc), grupos_cal=mae_c[ic] if mae_c is not None else None,
             erro_referencia=cfg.erro_referencia)
+        _r2cv_esp = (float(r2_score(np.ravel(Yc), np.ravel(preds_cv_reg[n_opt_reg - 1])))
+                     if len(np.unique(Yc)) > 1 else float("nan"))
+        _fom = sem_lod_em_modelo_fraco(_fom, _r2cv_esp)
 
         # T1 (rodada multiagente 2026-09-10): margem de predicao conforme
         # para o teor de adulterante, fechando a lacuna #10 (Quantificacao
@@ -1441,7 +1445,7 @@ def pls_regression_by_species(
             "especie": str(cls), "n_lv": n_opt_reg,
             "n_cal": int(len(ic)), "n_val": int(len(iv)),
             "rmsecv": float(erros_reg[n_opt_reg - 1]),
-            "rmsep": rmsep_c, "r2val": r2v_c,
+            "rmsep": rmsep_c, "r2val": r2v_c, "r2cv": _r2cv_esp,
             "lod": _fom["lod"], "loq": _fom["loq"],
             "lod_min": _fom["lod_min"], "loq_min": _fom["loq_min"],
             "erro_referencia": _fom["erro_referencia"],
@@ -1468,7 +1472,8 @@ def pls_regression_by_species(
             # junto com o pipeline -- sem isso, `quantify_sample` (que so
             # recebe UMA amostra nova, sem dado de calibracao/replicas) nao
             # teria como categorizar o teor predito em faixa de decisao.
-            "lod": _fom["lod"], "loq": _fom["loq"], "lod_min": _fom["lod_min"],
+            # sem LOD estimavel o pacote nao leva limite: a predicao nao declara faixa de decisao
+            **{k: (None if _fom.get("lod_nao_estimavel") else _fom[k]) for k in ("lod", "loq", "lod_min")},
             # T1: margem de predicao conforme persistida junto com o
             # pipeline -- `quantify_sample` so' recebe UMA amostra nova,
             # sem dado de calibracao, entao a margem precisa vir pronta.
@@ -1735,7 +1740,7 @@ def pls_regressao_pooled(
     _razoes_pooled = rpd_rer(Yv, Yv_hat)
     _faixa_pooled = interpret_rpd(_razoes_pooled["rpd"])
     log.info(f"  SEP    : {_razoes_pooled['sep']:.3f}  "
-             f"|  RPD: {_razoes_pooled['rpd']:.2f}  "
+             f"|  RPD (validacao interna, otimista): {_razoes_pooled['rpd']:.2f}  "
              f"|  RER: {_razoes_pooled['rer']:.1f}  ->  {_faixa_pooled}")
 
     # Figuras de merito analiticas (Valderrama, Braga & Poppi, 2009):
@@ -1750,6 +1755,7 @@ def pls_regressao_pooled(
         pipe_final.named_steps["pls"], _X_cal_proc_reg, _grupos_rep_reg,
         y_cal=np.ravel(Yc), grupos_cal=mae_id[ic] if mae_id is not None else None,
         erro_referencia=cfg.erro_referencia)
+    _fom_reg = sem_lod_em_modelo_fraco(_fom_reg, r2cv)
     # Figura de merito dedicada (auditoria jul/2026, item 5): caminho
     # single-especie so' tem 1 modelo pooled, entao a "tabela" tem 1 linha.
     _especies_unicas_reg = np.unique(rotulos)
@@ -1787,6 +1793,8 @@ def pls_regressao_pooled(
                 f"({rmsep:.2f}): esse LOD e' "
                 f"irreal. NAO o cite como limite de deteccao; use o RMSEP como "
                 f"piso do que o modelo distingue.")
+    elif _fom_reg.get("lod_nao_estimavel"):
+        log.warning(f"  LOD/LOQ: {motivo_lod_nao_estimavel(r2cv)}")
     else:
         log.info("  LOD/LOQ: N/A (sem replicas fisicas suficientes para "
               "estimar ruido instrumental)")
@@ -1873,7 +1881,7 @@ def pls_regressao_pooled(
         # `exportar` (dict do chamador) recebe o pipeline ajustado no formato de `regressao_por_especie`, para o
         # pacote de modelo poder quantificar amostra nova (antes o modelo unico so' gerava metricas).
         exportar.update({"pipeline": pipe_final, "n_lv": n_opt_reg, "rmsep": rmsep, "r2val": r2v,
-                         "lod": _fom_reg["lod"], "loq": _fom_reg["loq"],
+                         **{k: (None if _fom_reg.get("lod_nao_estimavel") else _fom_reg[k]) for k in ("lod", "loq")},
                          "teor_min": float(np.min(Yc)), "teor_max": float(np.max(Yc))})
     return resultado_pooled
 
@@ -2695,6 +2703,8 @@ def _etapa_regressao_pls(*, X_holdout, X_raw, _G, _conc_holdout, cam_modelo, cfg
                                       f"[{t['validacao_teor_min']:.2f}, "
                                       f"{t['validacao_teor_max']:.2f}]  "
                                       f"DP={t['validacao_teor_dp']:.2f}")
+                            elif t.get("r2cv") is not None and t["r2cv"] < 0.5:
+                                log.warning(f"      LOD/LOQ: {motivo_lod_nao_estimavel(t['r2cv'])}")
                             else:
                                 log.info("      LOD/LOQ: N/A (sem replicas fisicas "
                                       "suficientes para estimar ruido instrumental)")
@@ -3440,7 +3450,12 @@ def _etapa_resumo_e_relatorios(*, Q, T2, T_pls, X_holdout, X_raw, _G, _achados_a
     for cls, rec_c in zip(lb.classes_, np.asarray(rec_por_classe)):
         resumo[f"  Acc {cls}"] = float(rec_c)
 
-    save_model_summary(pasta_logs, resumo)
+    # Quantificacao de UM material: o PLS-DA nao separa nada -- o resumo e o model card saem sem o bloco de classificacao.
+    if objetivo == QUANTIFICACAO and len(classes_unicas) < 2:
+        resumo = sem_bloco_de_classificacao(resumo)
+        resumo["Nivel"] = f"N3 ({_NIVEL_NOME['N3']})"
+
+    save_model_summary(pasta_logs, resumo, cfg)
     log.info(f"  -> {os.path.join(pasta_logs, 'resumo_modelo.txt')}")
 
     # Model Card (Mitchell et al. 2019) -- mesmo ponto/dados do resumo acima.
@@ -3698,7 +3713,7 @@ def _etapa_analise_exploratoria(*, X_raw, X_processed, preproc_full, cfg, conc, 
         resumo[f"  T2-outliers {cls}"] = (f"{n_out_c}/{len(idx_cls)} ({frac_c * 100:.1f}%)"
                                           + ("  <-- ANOMALO (>30%)" if frac_c > 0.30 else ""))
 
-    save_model_summary(pasta_logs, resumo)
+    save_model_summary(pasta_logs, resumo, cfg)
     log.info(f"  -> {os.path.join(pasta_logs, 'resumo_modelo.txt')}")
     generate_pca_model_card(pasta_logs, cfg, resumo, _hw, classes_unicas)
     log.info(f"  -> {os.path.join(pasta_logs, 'model_card.md')}")
@@ -5345,7 +5360,8 @@ def _executar_impl(cfg: Config):
 
     # --- 7b. R²X, R²Y, Q² ---------------------------------------------------
     r2x, r2y, q2 = pls_model_metrics(pls_final, X_processed, Y_bin, Y_cv_reg)
-    log.info(f"\n[5b/7] R2X = {r2x:.4f}  |  R2Y = {r2y:.4f}  |  Q2 = {q2:.4f}")
+    if len(classes_unicas) >= 2:
+        log.info(f"\n[5b/7] R2X = {r2x:.4f}  |  R2Y = {r2y:.4f}  |  Q2 = {q2:.4f}")
 
     # --- 8. Figuras --------------------------------------------------------
     Q, T2, _dmodx_res, _martens_n_folds, _martens_n_sig, _opls_n_ortho, aucs_roc, ddsimca_pcv_esp, ddsimca_res, ddsimca_sens_esp, etapa4_res, modo_dd, out_q, out_t2, q_lim, simca_pred, t2_lim = _etapa_diagnosticos_e_figuras(P_pls=P_pls, T_pls=T_pls, X_processed=X_processed, X_raw=X_raw, Y_bin=Y_bin, Y_cv=Y_cv, _G=_G, _fig_explor_on=_fig_explor_on, cfg=cfg, classes_unicas=classes_unicas, cm_mat=cm_mat, conc=conc, cv_indices=cv_indices, erros_rmsecv=erros_rmsecv, grupos_cv=grupos_cv, lb=lb, lv_cap=lv_cap, mae_id=mae_id, mapa_cores=mapa_cores, mapa_marcadores=mapa_marcadores, metricas_por_lv=metricas_por_lv, n_opt=n_opt, pasta=pasta, pasta_dados=pasta_dados, pca=pca, pls_final=pls_final, pred_lab=pred_lab, rotulos=rotulos, scores_pca=scores_pca, var_lv_pls=var_lv_pls, var_pca=var_pca, vip=vip, wavenumbers=wavenumbers, wold_res=wold_res, y_int=y_int)

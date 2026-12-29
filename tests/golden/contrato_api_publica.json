@@ -1084,7 +1084,8 @@
         "classico",
         "nir",
         "raman",
-        "rmn"
+        "rmn",
+        "demonstracao"
       ],
       "tipo": "choice"
     },
@@ -8805,6 +8806,10 @@
         "assinatura": "(pkg: dict, X_new_raw: numpy.ndarray, wn_new: Union[None, numpy.ndarray]) -> pandas.DataFrame",
         "forma": "funcao"
       },
+      "prever_tudo": {
+        "assinatura": "(pkg: dict[str, Any], X_new_raw: numpy.ndarray, wn_new: numpy.ndarray) -> pandas.DataFrame",
+        "forma": "funcao"
+      },
       "quantificar_por_classe": {
         "assinatura": "(pkg: dict[str, Any], X_new_raw: numpy.ndarray, wn_new: numpy.ndarray, df: pandas.DataFrame) -> pandas.DataFrame",
         "forma": "funcao"
@@ -9007,6 +9012,12 @@
         "forma": "funcao"
       }
     },
+    "prever_cli": {
+      "executar": {
+        "assinatura": "(argv: Sequence[str]) -> int",
+        "forma": "funcao"
+      }
+    },
     "quantificacao_pares": {
       "COLUNAS_COMPARACAO": {
         "forma": "constante",
@@ -9206,6 +9217,10 @@
         "assinatura": "(pasta: str) -> list[dict[str, str]]",
         "forma": "funcao"
       },
+      "motivo_lod_nao_estimavel": {
+        "assinatura": "(r2cv: Any, lang: Union[None, str] = None) -> str",
+        "forma": "funcao"
+      },
       "pls_model_metrics": {
         "assinatura": "(modelo: sklearn.PLSRegression, X: numpy.ndarray, Y: numpy.ndarray, Y_cv: numpy.ndarray) -> tuple[float, float, float]",
         "forma": "funcao"
@@ -9223,7 +9238,15 @@
         "forma": "funcao"
       },
       "save_model_summary": {
-        "assinatura": "(pasta: str, info: dict[str, object]) -> None",
+        "assinatura": "(pasta: str, info: dict[str, object], cfg: Any = None) -> None",
+        "forma": "funcao"
+      },
+      "sem_bloco_de_classificacao": {
+        "assinatura": "(info: dict[str, object]) -> dict[str, object]",
+        "forma": "funcao"
+      },
+      "sem_lod_em_modelo_fraco": {
+        "assinatura": "(fom: dict[str, Any], r2cv: Any) -> dict[str, Any]",
         "forma": "funcao"
       }
     },

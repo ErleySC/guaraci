@@ -612,6 +612,12 @@ def _erro_no_idioma(erro: Any) -> str:
     return traduzir(str(erro))
 
 
+def _erro_en(erro: Any) -> str:
+    """O erro em ingles, para os comandos que escolhem o idioma por `GUARACI_IDIOMA` (fora do menu)."""
+    from guaraci.idioma_mensagens import traduzir
+    return traduzir(str(erro))
+
+
 def _set_lang(l: str) -> None:
     _STATE["lang"] = l
     # Relatorios (model_card.md, PDF, Word, Excel, PPTX) saem no idioma da sessao: o pipeline e os
@@ -9774,7 +9780,7 @@ def _comando_run(caminho_config: Optional[str]) -> None:
             "Check the indentation, the colons and the brackets, or start again from config.example.yaml.") + "\n", file=sys.stderr)
         raise SystemExit(2) from e
     except (RuntimeError, FileNotFoundError, ValueError) as e:
-        print(f"{rotulo_erro}: " + (f"config invalido em {caminho}: {e}" if lang == "pt" else f"invalid config in {caminho}: {e}") + "\n",
+        print(f"{rotulo_erro}: " + (f"config invalido em {caminho}: {e}" if lang == "pt" else f"invalid config in {caminho}: {_erro_en(e)}") + "\n",
               file=sys.stderr)
         raise SystemExit(2) from e
     if cfg.mode == "dx" and cfg.input_folder and not os.path.exists(cfg.input_folder):
@@ -9857,25 +9863,17 @@ def _comando_run(caminho_config: Optional[str]) -> None:
 #: confundimento fica para a v1.1). Sem numero fixo: a acuracia muda com a versao e a semente.
 _QUADRO_FINAL_DEMO: Tuple[str, ...] = (
     "",
-    "  O que os 2 avisos [AUDITORIA][CRITICO] acima significam",
-    "  - Neste dado sintetico cada especie foi 'medida' em UMA unica sessao de coleta.",
-    "    Assim o modelo pode estar distinguindo a sessao e nao a especie (confundimento",
-    "    entre classe e sessao), e as replicas de uma mesma sessao nao sao amostras independentes.",
-    "  - Por isso nenhuma acuracia deste demo prova desempenho: ela e consequencia desse desenho,",
-    "    nao uma qualidade do modelo. O demo serve para mostrar o fluxo e as saidas.",
-    "  - No seu estudo, o mesmo aviso pede que cada classe apareca em varias sessoes",
-    "    (por exemplo, coletar cada especie em dias diferentes) antes de confiar no numero.",
+    "  Como ler esta demonstracao",
+    "  - Os espectros sao inventados pelo programa: nenhum numero daqui prova o desempenho do metodo.",
+    "  - Cada amostra simulada tem a sua propria sessao de medida. No seu estudo, meca as amostras em",
+    "    varios dias e nunca deixe um dia inteiro com uma classe so'.",
 )
 _QUADRO_FINAL_DEMO_EN: Tuple[str, ...] = (
     "",
-    "  What the 2 [AUDIT][CRITICAL] warnings above mean",
-    "  - In this synthetic data each species was 'measured' in ONE single collection session.",
-    "    So the model may be telling the session apart, not the species (class and session are",
-    "    confounded), and the replicates of one session are not independent samples.",
-    "  - That is why no accuracy from this demo proves performance: it follows from this design,",
-    "    not from a quality of the model. The demo shows the workflow and the outputs.",
-    "  - In your study, the same warning asks for each class to appear in several sessions",
-    "    (for example, collect each species on different days) before trusting the number.",
+    "  How to read this demo",
+    "  - The spectra are made up by the program: no number here proves the performance of the method.",
+    "  - Each simulated sample has its own measuring session. In your study, measure the samples on",
+    "    several days and never let a whole day hold a single class.",
 )
 
 
@@ -9895,6 +9893,7 @@ def _comando_demo() -> None:
         output_root_folder=str(saida),
         mode="sintetico",
         tag="demo",
+        synthetic_scenario="demonstracao",
         level="N2",       # DD-SIMCA (sensibilidade LOGO) — diferencial central do projeto
         objective="auto",
         n_per_class=15,
