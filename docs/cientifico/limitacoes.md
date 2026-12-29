@@ -113,6 +113,7 @@ A auditoria independente do commit final corrigiu DS/PDS, Selectivity Ratio, o v
 ## 10. PCR, kNN, SIMCA e escalas (`guaraci basicos`)
 
 - **SIMCA.** O limite de 5 % é teórico. Com poucas amostras por classe, a recusa de amostras da própria classe costuma passar disso, porque os resíduos do treino são menores que os de amostras novas. Leia a sensibilidade medida e o intervalo.
+- **SIMCA com classe heterogênea.** Uma classe que junta materiais diferentes (por exemplo, "todo o resto") gera um modelo largo, que aceita quase qualquer amostra: a especificidade desaba. SIMCA só faz sentido para classes homogêneas.
 - **Agrupamento.** Só a amostra física é mantida na mesma dobra. Se várias amostras vêm do mesmo lote, animal ou dia, a validação cruzada fica otimista; use `--teste` com lotes separados.
 - **Comparação.** Diferença pequena entre métodos com poucas amostras não mostra que um é melhor, e o programa não faz teste estatístico entre eles.
 - **Uso.** Serve para comparar; não grava modelo nem classifica amostra desconhecida.

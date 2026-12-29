@@ -2256,6 +2256,7 @@ numéricos são o eixo. Alvo só com números é teor (**PLS** e **PCR**); alvo 
 - **PCR** (Næs e Martens, 1988): regressão sobre os componentes principais. **kNN** (Cover e Hart, 1967): classe mais
   frequente entre os vizinhos mais próximos. **SIMCA clássico** (Wold, 1976): um PCA por classe; a amostra é aceita
   quando o T² e o resíduo Q ficam dentro dos limites de 95 %, e pode ser aceita por várias classes ou por nenhuma.
+  Uma classe que mistura materiais diferentes gera um modelo largo, que aceita quase tudo.
 
 PCR, kNN e as escalas foram conferidos contra o R; as distâncias do SIMCA, contra o pacote mdatools. O limite de T²
 usado aqui é o de observação nova, um pouco maior que o do mdatools (fator (n+1)/n). Nenhum modelo é gravado, e este
