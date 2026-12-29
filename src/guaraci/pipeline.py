@@ -4010,7 +4010,7 @@ def _etapa_diagnosticos_e_figuras(*, P_pls, T_pls, X_processed, X_raw, Y_bin, Y_
                 esp = float("nan")
             # o resumo conta AMOSTRAS fisicas (replicas da mesma amostra nao sao amostras a mais)
             if mae_id is not None:
-                n_puro_c = int(len(np.unique(_G(mae_id)[idx_cls])))
+                n_puro_c = int(len(np.unique(_G(mae_id)[idx_puro_c])))
                 n_adult_c = int(len(np.unique(_G(mae_id)[idx_adult_c])))
             ddsimca_sens_esp[cls] = (sens, esp, n_puro_c, n_adult_c,
                                      n_grupos_c, aviso_sens)

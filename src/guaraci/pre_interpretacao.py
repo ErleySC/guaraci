@@ -1233,6 +1233,10 @@ def formatar_terminal(pi: PreInterpretacao, maximo: int = 8) -> str:
         linhas += [f"  {NIVEIS['ok'][0]} {titulo}" + (f": {numero}" if numero else "") for _x, titulo, numero in passaram[:maximo]]
         if len(passaram) > maximo:
             linhas.append(_t(pt, f"  e mais {len(passaram) - maximo} no arquivo", f"  and {len(passaram) - maximo} more in the file"))
+    ddsimca = [x for x in pi.leituras if x.id.startswith("ddsimca:") and x.nivel == "info"]
+    if ddsimca:   # e' o RESULTADO da autenticacao de uma especie: aparece mesmo sem julgamento
+        linhas += ["", _t(pt, "Resultado do DD-SIMCA:", "DD-SIMCA result:")]
+        linhas += [f"  {x.titulo.replace('DD-SIMCA: ', '')}: {x.numero}" for x in ddsimca]
     passos = proximos_passos(pi, 3)
     if passos:
         linhas += ["", _t(pt, "O que fazer agora:", "What to do now:")]
@@ -1268,6 +1272,10 @@ def _formatar_resumo(pi: PreInterpretacao) -> str:
         linhas += [_t(pt, "## Dentro do critério", "## Within the criterion"), "",
                    _t(pt, "| Item | Valor |", "| Item | Value |"), "|---|---|"]
         linhas += [f"| {NIVEIS['ok'][0]} {t.replace('|', '/')} | {n.replace('|', '/')} |" for _x, t, n in passaram] + [""]
+    ddsimca = [x for x in pi.leituras if x.id.startswith("ddsimca:") and x.nivel == "info"]
+    if ddsimca:
+        linhas += [_t(pt, "## Resultado do DD-SIMCA", "## DD-SIMCA result"), ""]
+        linhas += [f"- {x.titulo.replace('DD-SIMCA: ', '')}: {x.numero}" for x in ddsimca] + [""]
     passos = proximos_passos(pi)
     if passos:
         linhas += [_t(pt, "## O que fazer agora", "## What to do now"), ""] + [f"{n}. {p}" for n, p in enumerate(passos, 1)] + [""]
