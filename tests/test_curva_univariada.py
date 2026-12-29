@@ -325,3 +325,14 @@ def test_muitas_amostras_e_adicoes_nao_travam(tmp_path):
 def test_numeros_absurdos_sao_recusados_sem_estourar():
     with pytest.raises(cu.ErroCurva):
         cu.ajustar_reta([1, 2, 3], [1e200, 2e200, 3.1e200])
+
+
+def test_ponto_suspeito_com_dispersao_crescente_manda_testar_o_peso(tmp_path):
+    """Ruido proporcional e nenhum erro grosseiro: sem peso o topo "destoa"; a mensagem aponta o peso, que resolve."""
+    z = np.random.default_rng(0).standard_normal((5, 4))
+    linhas = [(x, 2.0 * x * (1 + 0.08 * z[i, k])) for i, x in enumerate((1, 5, 25, 100, 500)) for k in range(4)]
+    p = tmp_path / "c.csv"
+    p.write_text("tipo,concentracao,sinal,amostra\n" + "".join(f"padrao,{x},{y},\n" for x, y in linhas), encoding="utf-8")
+    sem_peso = {c for c, _ in cc.analisar(str(p))["avisos"]}
+    assert {"heterocedastico", "ponto_suspeito_disperso"} <= sem_peso and "ponto_suspeito" not in sem_peso
+    assert not {"ponto_suspeito", "ponto_suspeito_disperso"} & {c for c, _ in cc.analisar(str(p), "1/x2")["avisos"]}

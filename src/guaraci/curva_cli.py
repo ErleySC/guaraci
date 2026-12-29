@@ -124,6 +124,12 @@ _AVISOS = {
                        "digitacao. Nada foi removido.",
                        "{onde}: the point (concentration {x:g}, signal {y:g}) disagrees with the others (p = {p:.3g}). Check its "
                        "preparation and typing. Nothing was removed."),
+    "ponto_suspeito_disperso": (
+        "{onde}: o ponto (concentracao {x:g}, sinal {y:g}) destoa dos demais (p = {p:.3g}). A dispersao cresce com a "
+        "concentracao, e isso sozinho produz esse aviso: rode com --peso 1/x ou 1/x2 antes de desconfiar do ponto. Nada foi removido.",
+        "{onde}: the point (concentration {x:g}, signal {y:g}) disagrees with the others (p = {p:.3g}). The scatter grows "
+        "with concentration, which alone can raise this warning: run with --peso 1/x or 1/x2 before doubting the point. "
+        "Nothing was removed."),
     "brancos_dispersos": ("Os brancos variam muito mais que os padroes: um deles pode estar contaminado, e o LOD fica alto.",
                           "The blanks scatter far more than the standards: one may be contaminated, and the LOD is inflated."),
     "figuras_limitadas": ("So' as primeiras {n} figuras de adicao de padrao foram desenhadas; os numeros de todas estao no CSV.",
@@ -313,6 +319,8 @@ def analisar(caminho: str, peso: str = "nenhum", alpha: float = 0.05) -> Dict[st
             baixo, alto = dp[min(dp)], dp[max(dp)]
             if baixo > 0 and alto / baixo > 5:
                 avisos.append(("heterocedastico", dict(razao=alto / baixo)))
+                avisos[:] = [("ponto_suspeito_disperso", d) if c == "ponto_suspeito" and d["onde"][0] == "Curva externa" else (c, d)
+                             for c, d in avisos]
         reprovada = _reprovada(r, lof)
         if (lim.lod_branco is not None and lim.lod_residuo is not None and len(brancos) >= 3
                 and lim.lod_branco > 3 * lim.lod_residuo):

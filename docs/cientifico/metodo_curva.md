@@ -12,7 +12,7 @@
 | adição de padrão | `x_E = a/b`; intervalo por inversão (Fieller): os `x` em que `(a − x·b)² = t²·[s²·(1/n + (x̄+x)²/Sxx) + s_br²/n_br]`; `ep` é o erro linearizado | `adicao_padrao` |
 | LOD e LOQ | `3,3·σ/b` e `10·σ/b` (definição do guia ICH Q2); σ = desvio residual ou dos brancos; com os dois, o maior | `limites` |
 | linearidade | teste de falta de ajuste (Draper & Smith, *Applied Regression Analysis*), que exige réplica, e teste de Mandel (termo em x²), que não exige | `falta_de_ajuste`, `teste_curvatura` |
-| ponto que destoa | maior resíduo estudentizado externo, com correção de Bonferroni; só avisa (p < 0,01), nada é removido | `ponto_suspeito` |
+| ponto que destoa | maior resíduo estudentizado externo, com correção de Bonferroni; só avisa (p < 0,01), nada é removido. Sem peso e com dispersão que cresce, o aviso manda testar 1/x antes (a dispersão sozinha o produz) | `ponto_suspeito` |
 | preparações da amostra | teste F da dispersão delas contra o ruído da curva (1 %) | `preparacoes_discordam` |
 
 A unidade da conta é uma preparação independente. Releituras marcadas com a mesma `preparo` viram a média.
