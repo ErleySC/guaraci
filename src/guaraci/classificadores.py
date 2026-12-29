@@ -45,7 +45,7 @@ log = logging.getLogger(__name__)
 # de liberdade entre as nc amostras centradas foram consumidos). Isso nao
 # e' ruido numerico: e' uma propriedade exata de PCA quando n_comp se
 # aproxima de nc-1. q_residuals_limit() estima o UCL a partir de
-# media/variancia de Q_train (Jackson & Mudholkar) -- com Q_train ~= 0
+# media/variancia de Q_train (Box, 1954) -- com Q_train ~= 0
 # para todas as amostras, a variancia colapsa e o UCL colapsa junto,
 # rejeitando qualquer amostra nova/retida por um fator de ordens de
 # magnitude (achado de auditoria adversarial, 2026-07-19: sensibilidade
@@ -70,13 +70,13 @@ class DDSimca:
                     'theoretical': Tracy-Young-Mason (F-distribution)
                     'chi2'       : chi2(1-alpha, n_components)
                   ('ucl_method' controla so' o T2_UCL exibido; Q_UCL e'
-                  sempre chi2 Jackson-Mudholkar via mean/var, como antes.)
+                  sempre chi2 por momentos via media/variancia.)
 
         f, f_crit — a DISTANCIA COMBINADA de fato usada em predict():
                     h0, q0 = media de T2_train, Q_train (respectivamente)
                     Nh, Nq = graus de liberdade estimados DOS DADOS via
-                             metodo dos momentos (Jackson & Mudholkar
-                             1979): N = 2*(media/desvio)^2 -- o "data-
+                             metodo dos momentos (Box, 1954;
+                             Nomikos & MacGregor, 1995): N = 2*(media/desvio)^2 -- o "data-
                              driven" que da nome ao metodo, aplicado aos
                              DOIS eixos, nao so' a Q.
                     f       = (T2/h0)*Nh + (Q/q0)*Nq

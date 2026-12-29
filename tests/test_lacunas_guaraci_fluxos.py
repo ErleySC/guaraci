@@ -269,12 +269,15 @@ def test_perfis_aplica_mostra_o_resumo_e_so_roda_com_confirmacao(cli, monkeypatc
     assert rodadas == [1]
 
 
-def test_perfis_transferir_mostra_o_comando_em_vez_de_configurar(cli):
+def test_perfis_transferir_abre_a_tela_em_vez_de_configurar(cli, monkeypatch):
     from guaraci import catalogo as cat
+    abertas = []
+    monkeypatch.setattr(g, "_abrir_tela", lambda tid, cfg: abertas.append(tid))
     n = list(cat.PERFIS_OBJETIVO).index("transferir") + 1
-    cli.dizer(str(n), "")
-    g._menu_profiles(g.Config())
-    assert "guaraci transferir" in cli.saida()
+    cli.dizer(str(n), "0")
+    cfg = g.Config()
+    g._menu_profiles(cfg)
+    assert abertas == ["tecnicas_avancadas"] and cfg == g.Config()
 
 
 def test_perfis_navega_pelo_menu_grava_carrega_idioma_lixo_e_voltar(cli):

@@ -107,7 +107,7 @@ número (os números podem mudar — vá pelo **nome**, não pelo número):
 - para `csv`: **Arquivo CSV** (caminho do arquivo: `.csv`/`.txt`, Excel
   `.xlsx` ou matriz MATLAB/NumPy/HDF5 `.mat`/`.npz`/`.h5`) e **Coluna de classe**
   (nome da coluna que diz a classe; padrão `classe`);
-- para os demais, a **pasta de entrada** está na tela **`[1]` Projeto**;
+- para os demais, a **pasta de entrada** está na tela **`[2.2]` Projeto**;
 - **Sinal de entrada** (`sinal_entrada`): se o instrumento exportou
   transmitância, reflectância ou intensidade bruta, o Guaraci converte em
   absorbância antes de tudo — `transmitancia` (A = −log₁₀T),
@@ -155,10 +155,10 @@ modelo faz, com o que não faz.
   não está em nenhum menu — só via código.
 - *Dual-sPLS*: aparece no benchmark de regressão; pode melhorar em alguns
   ajustes e ser neutro em outros — não é substituto automático do PLS.
-- *Técnicas avançadas (`[T]`)*: são ferramentas de exploração; resultados
+- *Técnicas especiais (`[3.5]`)*: são ferramentas de exploração; resultados
   delas ajudam a **entender** os dados, não substituem a validação do
   modelo principal.
-- *Imageamento hiperespectral (`[X]`)* é só no terminal e ainda é
+- *Imageamento hiperespectral (`[3.6]`)* é só no terminal e ainda é
   protótipo.
 
 Detalhes de cada item estão nas seções seguintes e na seção 9.
@@ -483,7 +483,7 @@ conteúdo por categoria:
 ```
 
 - **`<Amostra>`** — identificador do conjunto de dados. Vem do rótulo livre
-  `tag` (chave `tag` do `config.yaml`; na CLI, tecla `[N]`) quando preenchido; senão é derivado
+  `tag` (chave `tag` do `config.yaml`; na CLI, tela `[2.2]` Projeto) quando preenchido; senão é derivado
   automaticamente do mode de entrada (nome do arquivo CSV, nome da pasta de
   espectros, ou `"sintetico"` para dados de teste).
 - **`<Modo>`** — rótulo amigável do objetivo científico resolvido:
@@ -506,7 +506,7 @@ conteúdo por categoria:
   onde estava). `false` mantém a árvore completa, útil para comparar pastas de execuções diferentes.
 - **`Tabelas/`** — dados tabulares em CSV (identificadores de amostra,
   metadados, teste de Martens, comparação de *pipelines*, benchmarks).
-- **`Relatorios/`** — `resumo_modelo.txt`, `model_card.md`, `ficha_vazamento.md` e `pre_interpretacao.md`
+- **`Relatorios/`** — `resumo_modelo.txt`, `model_card.md`, `resumo_modelo_legivel.md` (o mesmo resumo em tabelas; o `.txt` não muda), `ficha_vazamento.md`, `pre_interpretacao_resumo.md` e `pre_interpretacao.md`
   (leitura preliminar que liga os gráficos aos números, §5.4b).
 - **`Modelos/`** — modelo final exportado (`modelo_plsda.joblib`, mais `.portatil.json` e manifesto). O nome
   vem do classificador PLS-DA, que está em todo pacote (na quantificação ele escolhe a espécie); na quantificação o
@@ -712,19 +712,19 @@ Limites: cubo de `.mat` é carregado inteiro na memória; o objeto `DataSet` do 
 
 `run_hsi_pipeline` usa o caminho genérico para qualquer pasta de cubos; a explicabilidade cruzada por tabela de atribuição química e a partição por dia de medição exigem metadados que uma pasta genérica não tem.
 
-Extras, no fim da tela `[X]` (só CLI): `[D]` domínio de
+Extras, no fim da tela `[3.6]` (só CLI): `[D]` domínio de
 aplicabilidade (calibra em objetos de treino, avalia objetos de teste),
 `[R]` reamostragem de classes minoritárias (duplica objetos — equaliza
 pixels, não cria objetos novos) e `[M]` comparação N-PLS multiway ×
 PLS-DA por pixel (exploratória; precisa de ≥~5 objetos por classe). O HSI não tem página no aplicativo web (ver seção 9).
 
-Acessível pela tecla **`[X]`** do menu principal da CLI. Orquestrado
+Acessível pela tela **`[3.6]`** da CLI. Orquestrado
 por `hsi_pipeline.run_hsi_pipeline`, não por `pipeline.executar()` — a
 forma de dado (por pixel, agregação por objeto) é fundamentalmente
 diferente da matriz amostras×variáveis que os demais modes
-compartilham. Por isso o modo `hsi` vale só enquanto a tela `[X]` está
+compartilham. Por isso o modo `hsi` vale só enquanto a tela `[3.6]` está
 aberta: ao sair, o modo de entrada anterior volta, e `[R]` continua
-rodando os dados configurados em `[2]`. Versões antigas deixavam o modo
+rodando os dados configurados em `[2.3]`. Versões antigas deixavam o modo
 gravado, e o `[R]` falhava depois de uma simples visita à tela.
 
 Com classes muito desbalanceadas o desempenho em HSI tende a ser modesto. Rodar em cubo próprio funciona mecanicamente; como qualquer perfil novo, o desempenho na SUA técnica é não testado até você testar.
@@ -1113,12 +1113,35 @@ confiabilidade:
 **Nomes nas planilhas.** Classe, amostra ou arquivo cujo nome começa com `=` ou `@` (ou com `+`/`-` seguido de
 chamada) é gravado com um apóstrofo nos CSV, para a planilha não o executar como fórmula. Vale para todas as tabelas.
 
+**Teor de amostra nova.** Há dois caminhos. Se o modelo tem identificação de adulterante (fluxo cego, abaixo), o
+teor só sai para as amostras identificadas com cobertura validada; sem nenhuma combinação validada, sai sempre
+bloqueado. Nos modelos de quantificação sem essa identificação, o teor sai do modelo de teor da **classe prevista**, que nada confere: se a classe estiver errada, o teor também está. O CSV traz:
+
+| Coluna | O que é |
+|---|---|
+| `teor_estimado` | teor pelo modelo da classe prevista (`teor_classe_usada`) |
+| `classe_errada_no_treino` | na validação cruzada do treino, quantos espectros previstos nessa classe eram de outra ("8 de 74") |
+| `teor_se_outra_classe` | o teor que cada um dos outros modelos de classe daria |
+| `rmsep_da_classe` | erro de validação do modelo de teor **supondo a classe certa**; não inclui o erro de classificação |
+| `teor_alerta` | classe incerta, fora do ajuste ou do domínio, teor fora da faixa calibrada |
+| `faixa_decisao`, `lod`, `loq`, `intervalo_baixo/alto` | como no fluxo cego, quando o modelo os traz |
+
+**`teor_alerta` vazio não quer dizer que a classe está certa**: um espectro atribuído à classe errada costuma parecer
+normal para todos os diagnósticos. Espectro saturado ou com sinal bruto fora do treino não recebe teor. Um modelo de
+uma classe só trata toda amostra como dessa classe. A taxa de erro por classe e a faixa calibrada só existem em modelos
+treinados a partir desta versão.
+
+**Pasta de `.dx`.** No lugar do CSV, a tela aceita uma pasta com um arquivo por amostra (subpastas por classe também
+valem). Se os arquivos (`##TITLE` no padrão do GUARACI, ou o nome da subpasta) ou o CSV (colunas de classe e de teor
+da configuração) trouxerem a resposta certa, a tela mostra quantas classes saíram erradas e o erro do teor separado
+entre classe certa e errada.
+
 Disponível em dois lugares, com a **mesma lógica científica**
 (`predicao.py`, compartilhado, sem duplicação):
 - **Aplicativo web** — aba 🔮 *Prediction*.
-- **CLI** — menu principal, tecla `[B]` *Predição em Lote*: pede o caminho
-  do modelo, do CSV de espectros novos e do CSV de saída (Enter = mesmo
-  nome do CSV de entrada mais `_predicao.csv`), e imprime um resumo por
+- **CLI** — tela `[3.3]` *Predição em lote*: pede o caminho
+  do modelo, do CSV ou da pasta `.dx` de espectros novos e do CSV de saída (Enter = mesmo
+  nome da entrada mais `_predicao.csv`), e imprime um resumo por
   classe mais os dois diagnósticos acima. Útil para automação/*scripts* e
   integração com LIMS sem precisar do navegador.
 
@@ -1229,7 +1252,7 @@ pelo ponto mais distante do centroide, e o conjunto escolhido diferia do
 algoritmo de livro em cerca de 1 de cada 4 dados
 (`tests/test_kennard_stone_exato.py`).
 
-**CLI** — menu principal, tecla `[K]` *Seleção de Amostras* (ao
+**CLI** — tela `[2.8]` *Seleção de amostras* (ao
 lado do planejamento de coleta): pede um CSV com os espectros (1 amostra
 por linha; separador `,` ou `;` detectado sozinho — `;` implica vírgula
 decimal, como no Excel em português), opcionalmente uma coluna de
@@ -1277,7 +1300,7 @@ e **como** distribuir a coleta sem introduzir confundimentos evitáveis:
   (`export_pdf`, `fpdf2` — já dependência do projeto via `reports.py`,
   usa `FPDF.table()` nativo), mesmo conteúdo, layout imprimível para
   levar ao laboratório.
-- **CLI** — menu principal, tecla `[J]` *Planejamento de Coleta*: pede
+- **CLI** — tela `[2.7]` *Planejamento de coleta*: pede
   classes, número de sessões, e o alvo estatístico (conformal ou
   DD-SIMCA); gera Markdown+Excel sempre, e pergunta se também quer PDF
   (opcional, `(s/N)`); mostra o resumo + alertas na tela.
@@ -1304,7 +1327,7 @@ não-vazia — a checagem silenciada continua aparecendo no relatório
 sem deixar rastro. Resultado integrado ao `model_card.md` (seção
 "Auditoria de Delineamento").
 
-**CLI** — menu principal, tecla `[U]` *Auditoria de Delineamento*: roda
+**CLI** — tela `[2.6]` *Auditoria de delineamento*: roda
 `run_audit` isoladamente sobre o dataset já configurado em `[2] Dados`,
 sem exigir rodar o pipeline de classificação/quantificação inteiro (ex.:
 auditar antes de decidir se vale a pena treinar). Reaproveita
@@ -1320,7 +1343,9 @@ vez de quebrar.
 Ao fim de cada rodada (terminal, `guaraci run` e web), o programa grava `Relatorios/pre_interpretacao.md`: uma leitura
 preliminar que diz, item por item, o que cada gráfico mostra em números e se aquilo está **próximo do indicado** (✓),
 **intermediário** (~, nem bom nem ruim), **fora do indicado** (✗) ou se **não dá para concluir** (?). O terminal mostra
-um resumo dos itens; a tela Validação da web mostra o texto inteiro. Para uma rodada antiga:
+só um resumo, em blocos (conclusão; antes de citar os números; dentro do critério; o que fazer agora) e o caminho do
+arquivo com a interpretação completa; a tela Validação da web mostra o texto inteiro. Junto vai\n`pre_interpretacao_resumo.md`, de uma página (ressalvas, o que passou e o que fazer); critérios, fontes, avisos e\ntermos ficam só no completo. Quando o erro no teste passa do
+dobro do da validação cruzada, um RPD que não vem do teste deixa de sair como ✓ e leva essa ressalva. Para uma rodada antiga:
 `guaraci checar CONFIG --resultado PASTA_DA_RODADA --interpretar`.
 
 **Idioma e explicações.** O texto segue o idioma em uso: o do menu ou de `GUARACI_IDIOMA` no terminal e no `guaraci run`,
@@ -1337,6 +1362,16 @@ sem norma publicada aparece marcado como heurístico.
 **LOQ e erro do modelo.** O LOQ do Guaraci é calculado só com o ruído entre réplicas. Quando o erro no teste (RMSEP; sem
 teste, o RMSECV) não é menor que o próprio LOQ, a pré-interpretação marca **não dá para concluir** e avisa que o LOQ está
 provavelmente baixo demais. É uma conferência de coerência, não a correção do cálculo do LOD/LOQ.
+
+**O que cada item traz.** O que o número **significa**, o que **pode indicar** (explicações possíveis que o programa não
+testou), o que **não permite concluir** e **o que fazer**, seguidos do número, do critério, da fonte e dos gráficos. O
+relatório abre com **o que fazer agora** e termina com os **termos usados**. Os mesmos termos estão no terminal em
+**Ajuda > T (Termos dos resultados)**.
+
+**Avisos da rodada.** Os avisos que o programa emite enquanto roda (tela, resumo e auditoria) ficam guardados em
+`Relatorios/avisos_execucao.json` e aparecem numa seção do relatório, também quando a rodada termina em erro e a pasta
+já existia. Há orientação só para os avisos que a sustentam; os demais saem como foram emitidos. Mensagens que o
+programa ainda não traduz saem no original, marcadas, no relatório em inglês.
 
 | Item | Critério | Fonte |
 |---|---|---|
@@ -1429,7 +1464,7 @@ permitem que a sentinela sobreviva entre execuções — uso real (LIMS
 chamando o pipeline ao longo de dias/semanas) não mantém um processo
 Python vivo o tempo todo. Orquestração unificada em
 `sentinela_deriva.hook_apos_predicao` (carregar → registrar → salvar →
-checar deriva), chamada dos DOIS pontos de predição — CLI (menu `[B]`
+checar deriva), chamada dos DOIS pontos de predição — CLI (tela `[3.3]`
 *Predição em Lote*) **e a aba web Predição** (antes,
 só o CLI atualizava a sentinela) — atualizam automaticamente a sentinela
 persistida ao lado do modelo (`<modelo>.joblib.sentinela.json`) a cada
@@ -1502,7 +1537,7 @@ conforme (esses continuam só no `.joblib`).
 
 Quatro técnicas exploratórias/diagnósticas, **não integradas ao pipeline de
 treino automático** (rodam à parte, sob demanda) — acessíveis pela tecla
-**`[T]`** da CLI ou pela página **Advanced Techniques** (grupo Analisar) do
+**`[3.5]`** da CLI ou pela página **Advanced Techniques** (grupo Analisar) do
 aplicativo web. ASCA/EPO-GLSW/MCR-ALS usam o dataset já configurado na
 aba/menu Dados; fusão multibloco pede 2 pastas/arquivos na hora (é a única
 que estruturalmente precisa de 2 datasets).
@@ -1812,6 +1847,19 @@ os grupos e as teclas, e `A` abre o índice de todos os campos.
 Em telas de fluxo (planejamento, seleção, auditoria, predição, HSI), `?` vale em qualquer
 pergunta e mostra o painel da tela sem perder a resposta em andamento.
 
+**Ajuda (`6.2`).** Primeiro as categorias (as telas onde cada campo se muda), depois os campos da categoria e só
+então a ajuda completa. Digitar uma palavra busca nos nomes e descrições. A opção `0` abre os documentos em resumo;
+o texto inteiro aparece só se pedido, e o caminho do arquivo no computador é mostrado.
+
+**Ao editar um campo.** O programa não supõe que você conhece os termos. Antes de perguntar, mostra
+*O que é*, *Atual* (campo vazio diz o que o programa faz nesse caso), *Como mudar*, *Quando usar*, *Efeito* e
+*Palavras* (o que significam amostra, réplica, lote, sessão, grupo e outras usadas ali). Listas numeradas
+explicam cada opção. Nos campos de **nome de coluna** (classe, teor, grupo, colunas ICP), o programa lê o
+arquivo CSV/Excel já informado e lista as colunas com exemplos: digite o número ou o nome. "Lote" ou "fazenda"
+só existem se a sua tabela tiver essas colunas; o nome é livre. Quanto mais linhas a coluna junta (um lote
+junta mais que uma amostra), mais difícil é o teste e o resultado costuma cair. `unidade_agrupamento` é outra
+coisa: escolhe entre a amostra e a sessão de coleta.
+
 **Listas de escolha e perguntas soltas.** Em qualquer campo que mostra uma lista numerada
 (pré-processamento, nível, modo de entrada, sim/não...), `?` pergunta qual item explicar:
 digite o número (ou parte do nome) e aparece o que **aquele valor** faz; Enter mostra o campo
@@ -1829,28 +1877,27 @@ Modo Básico, mas a tecla continua funcionando):
 
 | Grupo do menu | Telas |
 |---|---|
-| Começar | `R` Rodar análise · `E` Exemplo guiado · `P` Perfis prontos · `G` Assistente |
-| Planejar e preparar dados | `F` Planejar, selecionar e auditar · `J` Planejamento de coleta (avançado) · `1` Projeto · `2` Dados · `8` Técnica analítica · `9` Codificação DX (avançado) · `3` Pré-processamento · `K` Seleção de amostras (avançado) · `U` Auditoria de delineamento (avançado) |
-| Explorar | `T` Técnicas especiais (avançado): ASCA, EPO/GLSW, MCR-ALS, fusão multibloco, PARAFAC, COW |
-| Classificar ou quantificar | `4` Modelagem · `5` Validação · `6` Benchmark e Monte Carlo (avançado) · `B` Predição em lote |
-| Comparar grupos | `W` Comparar grupos (ANOVA) |
-| Monitorar processos | `D` Monitorar lotes |
-| Imagens | `X` Imageamento hiperespectral (avançado) |
-| Gráficos e relatórios | `7` Visualização · `Z` Relatórios de uma execução |
-| Qualidade e confiança | `C` Assistente de confiança |
-| Ajuda | `?` Ajuda · `O` Sobre · `H` Hardware (avançado) |
+| 1. Comecar | `1.1` Exemplo guiado · `1.2` Perfis prontos · `1.3` Assistente Guaraci · `1.4` Salvar configuracao · `1.5` Carregar configuracao |
+| 2. Planejar e preparar dados | `2.1` Planejar, selecionar e auditar · `2.2` Projeto · `2.3` Dados · `2.4` Tecnica analitica · `2.5` Pre-processamento · `2.6` Auditoria de delineamento · `2.7` Planejamento de coleta (avançado) · `2.8` Selecao de amostras (avançado) · `2.9` Codificacao DX (avançado) |
+| 3. Explorar, classificar ou quantificar | `3.1` Modelagem · `3.2` Validacao · `3.3` Predicao em lote · `3.4` Benchmark e Monte Carlo (avançado) · `3.5` Tecnicas especiais (avançado) · `3.6` Imageamento hiperespectral (avançado) · `3.7` Quantificacao por par (avançado) |
+| 4. Comparar grupos e monitorar processos | `4.1` Comparar grupos (ANOVA) · `4.2` Monitorar lotes |
+| 5. Graficos e relatorios | `5.1` Visualizacao · `5.2` Relatorios de uma execucao |
+| 6. Qualidade, confianca e sistema | `6.1` Assistente de confianca · `6.2` Ajuda · `6.3` Sobre · `6.4` Hardware (avançado) · `6.5` Checar antes e depois (avançado) |
 
-**Perfis prontos (`P`)**: duas escolhas, objetivo (explorar, classificar, quantificar...) e rigor
-(rápido, padrão, publicação...); o programa mostra o que vai mudar e o tempo medido no exemplo
-sintético, e pergunta antes de aplicar. A tela `F` encadeia planejar a coleta → selecionar
-amostras → auditar o delineamento (`p` pula uma etapa).
+No menu principal, `R` roda a análise, `G` (ou `A`) abre o assistente, `C` a confiança, `M` troca Básico/Avançado, `I` o idioma, `?` a ajuda e `Q` sai.
 
-Mudanças de tecla: Sobre passou de `A` para `O`; em Dados, fundir perfis passou de `C`
-para `F`; em Perfis, salvar passou de `S` para `W`; em Visualização, transparência passou
-de `A` para `T`; mostrar opções avançadas passou de `V` para `+`; em Codificação DX e
-Sobre os painéis agora são `1` a `4`. O Modo Básico esconde as telas avançadas do menu
-(as teclas continuam funcionando) e o modo de entrada esconde as opções que não se aplicam
-a ele (`+` mostra todas).
+**Perfis prontos (`1.2`)**: o primeiro passo é o objetivo. Explorar, autenticar, discriminar,
+quantificar e analisar imagens mudam a configuração: o segundo passo é o rigor (rápido, padrão,
+publicação, máximo), e o programa mostra o que vai mudar e o tempo medido no exemplo sintético e
+pergunta antes de aplicar. Cada rigor redefine as mesmas opções, então escolher "padrão" depois de
+"máximo" desliga o que o máximo tinha ligado. O perfil de imagem troca o modo de entrada para fotos;
+os outros não o trocam de volta e avisam. Transferir entre instrumentos, quantificar por par,
+comparar grupos, monitorar lotes, imagem hiperespectral e técnicas especiais têm tela própria: o
+perfil só abre a tela, sem mudar a configuração. A tela `2.1` encadeia planejar a coleta → escolher
+as amostras → auditar o delineamento (`2` pula um passo).
+
+O Modo Básico esconde as telas avançadas do menu (o caminho direto, como `3.7`, continua
+funcionando) e o modo de entrada esconde as opções que não se aplicam a ele (`+` mostra todas).
 
 **Comandos novos** (`guaraci --help` lista todos, agrupados como o menu):
 - `guaraci anova TABELA.csv --resposta COL --grupo COL --unidade COL`: ANOVA sobre a unidade
@@ -1862,7 +1909,7 @@ a ele (`+` mostra todas).
   (`--rodar` faz os dois).
 - `guaraci monitorar --referencia REF.csv --novos NOVOS.csv --lote COL`: monitoramento
   multivariado (T² e Q com limites por PCA calibrados na referência; julgamento por lote). Alarme
-  diz que o processo mudou, não a causa. Tela `D`.
+  diz que o processo mudou, não a causa. Tela `4.2`.
 - `guaraci transferir --mestre M.csv --escravo E.csv --novos N.csv [--metodo pds|ds]`: transfere
   espectros do instrumento escravo para o espaço do mestre (amostras de transferência medidas nos
   dois); mostra o erro antes e depois. O `--alpha` (regularização do ridge) é escolhido por
@@ -1873,7 +1920,7 @@ a ele (`+` mostra todas).
   predição: o DS com menos amostras que variáveis pode diminuir essa diferença e piorar muito a
   predição. Compare `ds` e `pds` em amostras com valor de referência antes de usar.
 - `guaraci relatorio PASTA_DA_EXECUCAO [--formato pdf,docx,xlsx,tex,pptx | todos]`: relatório de uma
-  execução já feita (extras `[reports]`). Tela `Z`.
+  execução já feita (extras `[reports]`). Tela `5.2`.
 - `guaraci confianca [METODO]`: selo (`validado`, `em validação`, `limitado`, `sem validação
   pública`, `informativo`), evidência, limites e como reproduzir; texto gerado do registro.
 - `guaraci manual [TOPICO|SECAO]`: mostra, sem precisar do repositório, os documentos que acompanham o
@@ -2101,6 +2148,49 @@ sintéticos de IMS mostraram** (RIP + produtos, ganho de injeção variável de 
   o analito. A janela do SG padrão (25 pontos, 1,25 ms a 20 kHz) é bem mais larga que os picos (0,16 a
   0,26 ms); se o modelo bater no teto de variáveis latentes, `SNV+MC` é a alternativa sem derivada.
 
+### 5.13 Curva de calibração univariada e adição de padrão
+
+Para quem tem **um sinal por amostra** (altura ou área de pico, absorbância num comprimento de onda) e padrões
+de concentração conhecida. No menu do terminal é a tela **[3.8]** (modo avançado, tecla M); na linha de comando, `guaraci curva`.
+A tela mostra os requisitos e limites antes de rodar.
+
+```
+guaraci exemplo curva
+guaraci curva GUARACI_Exemplo/curva/curva.csv --unidade mg/L
+```
+
+Opções: `--peso nenhum|1/x|1/x2`, `--alpha 0.05`, `--saida PASTA`, `--sem-figuras`, `--idioma en`.
+
+O CSV tem uma linha por leitura:
+
+```
+tipo,concentracao,sinal,amostra
+branco,,0.0041,
+padrao,1,0.0571,
+amostra,,0.1602,agua_A
+adicao,0,0.1053,extrato_C
+adicao,2,0.1849,extrato_C
+```
+
+- `tipo`: `padrao`, `branco`, `amostra` ou `adicao`. Em `adicao`, a concentração é a **adicionada**, na
+  solução medida.
+- Colunas opcionais: `preparo` (releituras da mesma solução viram uma média) e `diluicao` (fator da amostra).
+- Curva externa: 3 ou mais concentrações (5 ou mais recomendado). Para testar a linearidade, 2 ou mais
+  soluções por concentração. Adição de padrão: 3 ou mais adições por amostra, incluindo zero.
+
+Saem `resumo_curva.txt`, `amostras.csv`, `parametros.json` e as figuras da reta com os resíduos. Cada amostra
+vem com o intervalo de confiança e uma situação: `ok`, abaixo do LOD, abaixo do LOQ, fora da faixa dos padrões
+ou não confiável (reta reprovada).
+
+Na adição de padrão o intervalo é **assimétrico** (o valor não fica no meio), porque o resultado é uma
+extrapolação. O programa avisa quando a estimativa passa de 5 vezes a maior adição, quando o resultado sai
+negativo além do erro (confira o branco) e quando os pontos caem exatamente na reta (não há ruído para estimar).
+
+Nas duas, avisa **curvatura** (teste de Mandel), **ponto que destoa** dos outros e, na curva externa,
+**preparações da amostra que discordam** (o resultado sai como não confiável). Nada é removido sozinho. Na adição
+de padrão faça 6 ou mais adições com réplica: uma curva leve já leva o resultado para longe do valor verdadeiro.
+Contas, conferência e limites em `docs/cientifico/metodo_curva.md` (só na cópia do repositório).
+
 ## 6 Fluxo típico na interface web
 
 A navegação é uma **barra lateral** (versões antigas tinham 8 abas
@@ -2200,7 +2290,7 @@ como desempenho, e a tela diz isso no topo.
 Quatro gráficos ligados por uma seleção só:
 
 - **Scores** (escolha os componentes de cada eixo; cor por classe ou por grupo);
-- **T² × Q** (influência), com os limites de 95 % (T² pela distribuição F, Q pelo ajuste de Jackson–Mudholkar
+- **T² × Q** (influência), com os limites de 95 % (T² pela distribuição F, Q pelo ajuste g·χ²(h) por momentos (Box, 1954; Nomikos e MacGregor, 1995)
   com recuo ao percentil empírico; as mesmas funções do pipeline). Um espectro com pico estreito anômalo pode não
   aparecer em PC1 × PC2 e só sair no Q: por isso os dois gráficos ficam lado a lado;
 - **Espectros** (pré-processados ou brutos), com os marcados em destaque;
@@ -2250,7 +2340,7 @@ auditoria aparecem listados no cartão, e a ficha anti-vazamento abre num quadro
 ### 6.1b Telas de formulário
 
 As telas que pedem caminhos e valores (planejamento de coleta 2.7, seleção de amostras 2.8, auditoria 2.6,
-predição em lote 3.3, as dez técnicas especiais de 3.5 (ASCA, EPO/GLSW, MCR-ALS, fusão multibloco, PARAFAC, COW, teste de correção, modelo único × por espécie, VIP e transferência), imageamento hiperespectral 3.6, os três itens de 3.7, comparar grupos 4.1, monitorar lotes 4.2,
+predição em lote 3.3, as dez técnicas especiais de 3.5 (ASCA, EPO/GLSW, MCR-ALS, fusão multibloco, PARAFAC, COW, teste de correção, modelo único × por espécie, VIP e transferência), imageamento hiperespectral 3.6, os três itens de 3.7, curva de calibração 3.8, comparar grupos 4.1, monitorar lotes 4.2,
 relatórios 5.2, checagem 6.5 e o estilo das figuras de 5.1) têm todas o mesmo desenho: uma tabela com os **campos
 numerados**, o valor atual e um exemplo, e, depois dos campos, as **ações** numeradas.
 
@@ -2413,6 +2503,7 @@ alteração, não importa em qual arquivo `X` esteja implementado de fato.
 | `pre_interpretacao.py` | Pré-interpretação da rodada (§5.4b): lê o que a rodada gravou e escreve `Relatorios/pre_interpretacao.md`; não calcula métrica nova do modelo (fora do núcleo congelado) |
 | `resultados_io.py` | Escrita dos artefatos de uma corrida: `resumo_modelo.txt`, `model_card.md`, identificadores CSV, notas metodológicas, métricas PLS |
 | `config.py` | *dataclass* `Config`, fonte única de `__version__`/`_NIVEL_NOME` e das constantes de nome de pasta (`NOME_GRAFICOS`/`NOME_TABELAS`/`NOME_RELATORIOS`/`NOME_MODELOS`, seção 3) |
+| `pre_interpretacao.py`, `pre_interpretacao_guia.py`, `coleta_avisos.py` | Pré-interpretação da rodada, seus textos e termos, e o registro dos avisos emitidos |
 | `chemometric_stats.py` | VIP, Selectivity Ratio, teste de incerteza de Martens, Hotelling T², Q-resíduos, variância explicada, figuras de mérito (LOD/LOQ/SEN/SEL), domínio de aplicabilidade |
 | `paleta_cores.py` | Paleta e marcadores de máxima distintividade por classe |
 | `dados_io.py` | *Parsing* JCAMP-DX/ASDF, CSV e modo sintético; metadados do `TITLE`; seleção de amostras Kennard-Stone, Duplex e SPXY (com variantes *group-aware*); despacha a leitura via `io_registry.py` |
@@ -2448,7 +2539,7 @@ alteração, não importa em qual arquivo `X` esteja implementado de fato.
 | `resumo_parse.py` | *Parsing* puro do `resumo_modelo.txt`: `parse_model_metrics` e `parse_accuracy_by_class` |
 | `spectra_preview.py` | Carregamento/plotagem de amostra de espectros para prévia (abas Data e Preprocessing) |
 | `app_tabs/` | Um módulo por tela do aplicativo web (`inicio`, `visualizacao`, `projeto`, `dados`, `preprocessamento`, `modelo`, `validacao`, `predicao`, `tecnicas`, `relatorios`, `sobre`) |
-| `tecnicas_avancadas.py` | Orquestração testável (sem Rich/Streamlit) de ASCA/EPO-GLSW/MCR-ALS/fusão multibloco — fonte única entre CLI (`[T]`) e web (`app_tabs/tecnicas.py`) |
+| `tecnicas_avancadas.py` | Orquestração testável (sem Rich/Streamlit) de ASCA/EPO-GLSW/MCR-ALS/fusão multibloco — fonte única entre CLI (`[3.5]`) e web (`app_tabs/tecnicas.py`) |
 | `leitores_avancados.py` | Registra no `io_registry` os leitores de formato de instrumento (`opus`/`spc`/`sp`/`rmn`/`hplc`/`gcms`/`eem`) |
 
 Os módulos acima vivem no pacote `src/guaraci/`. Interfaces de usuário:
@@ -2499,7 +2590,7 @@ re-executada nesta sessão).
 - **Cenários e telas (CLI).** A matriz `scripts/matriz_cenarios.py` (só na cópia do repositório) executa
   os cenários pelo CLI. Das 27 telas, 18 existem só no CLI (o web não tem,
   por exemplo, imageamento hiperespectral, monitoramento e comparação de grupos). A
-  **priorização por amostragem ativa** (tela `J`, "refinar") só tem o que priorizar com
+  **priorização por amostragem ativa** (tela `2.7`, "refinar") só tem o que priorizar com
   modelo treinado sobre `mae_id` no formato que codifica sessão e adulterante (modo
   `dx`: código da espécie, data da coleta e token de teor, ex. `ABC-03-01-2099-A1.05`); com
   outros dados o programa responde "nada a priorizar". Selo `limitado`: provado pelo CLI com
@@ -2576,7 +2667,7 @@ re-executada nesta sessão).
   cobertura-alvo mais exigente, só o gate conformal (`identificacao.py`/
   `conformal.py`, `ConformalOneClass`) tem garantia formal
   *distribution-free*, sem esse piso assintótico. Este achado motivou a
-  reformulação do planejamento de coleta (tecla `[J]`): a orientação de
+  reformulação do planejamento de coleta (tela `[2.7]`): a orientação de
   tamanho amostral para DD-SIMCA não promete atingir qualquer cobertura
   aumentando `n`.
 
@@ -2765,7 +2856,7 @@ re-executada nesta sessão).
   contagem de colunas, não por conteúdo informativo. Compare sempre
   contra cada bloco treinado isoladamente antes de adotar a fusão.
 
-- **HSI é só CLI** (tecla `[X]`): o aplicativo web não tem página HSI
+- **HSI é só CLI** (tela `[3.6]`): o aplicativo web não tem página HSI
   (só o campo da pasta na aba Dados). Os extras HSI (domínio de
   aplicabilidade, reamostragem, multiway) herdam isso; a identificação por objeto e câmera não está exposta.
 
@@ -2948,6 +3039,10 @@ ARAÚJO, M. C. U. et al. The successive projections algorithm for variable
 selection in spectroscopic multicomponent analysis. **Chemometrics and
 Intelligent Laboratory Systems**, v. 57, n. 2, p. 65-73, 2001.
 
+BOX, G. E. P. Some theorems on quadratic forms applied in the study of
+analysis of variance problems, I. **The Annals of Mathematical
+Statistics**, v. 25, n. 2, p. 290-302, 1954.
+
 ERIKSSON, L.; TRYGG, J.; WOLD, S. CV-ANOVA for significance testing of PLS
 and OPLS models. **Journal of Chemometrics**, v. 22, n. 11-12, p. 594-600,
 2008.
@@ -2974,6 +3069,9 @@ uncertainty in bilinear modelling by partial least squares regression
 MITCHELL, M. et al. Model cards for model reporting. In: CONFERENCE ON
 FAIRNESS, ACCOUNTABILITY, AND TRANSPARENCY (FAT*), 2019, Atlanta.
 **Proceedings [...]**. New York: ACM, 2019. p. 220-229.
+
+NOMIKOS, P.; MACGREGOR, J. F. Multivariate SPC charts for monitoring batch
+processes. **Technometrics**, v. 37, n. 1, p. 41-59, 1995.
 
 VALDERRAMA, P.; BRAGA, J. W. B.; POPPI, R. J. Estado da arte de figuras de
 mérito em calibração multivariada. **Química Nova**, v. 32, n. 5,

@@ -2938,6 +2938,24 @@
         "forma": "funcao"
       }
     },
+    "coleta_avisos": {
+      "NOME_ARQUIVO": {
+        "forma": "constante",
+        "tipo": "str"
+      },
+      "coletar": {
+        "assinatura": "() -> Iterator[list[str]]",
+        "forma": "funcao"
+      },
+      "gravar": {
+        "assinatura": "(pasta: str, avisos: list[str]) -> None",
+        "forma": "funcao"
+      },
+      "ler": {
+        "assinatura": "(pasta_relatorios: str) -> list[str]",
+        "forma": "funcao"
+      }
+    },
     "confianca": {
       "buscar_entrada": {
         "assinatura": "(termo: str) -> Union[None, tuple[str, str]]",
@@ -2953,6 +2971,14 @@
       },
       "pagina": {
         "assinatura": "(tipo: str, ident: str, lang: str = 'PT', ascii_only: bool = False) -> str",
+        "forma": "funcao"
+      },
+      "resumo_por_nivel": {
+        "assinatura": "(itens: list[tuple[str, str, str, str]], lang: str = 'PT', ascii_only: bool = False) -> list[tuple[str, str, int, str]]",
+        "forma": "funcao"
+      },
+      "selo": {
+        "assinatura": "(estado: str, lang: str = 'PT', ascii_only: bool = False) -> str",
         "forma": "funcao"
       }
     },
@@ -4090,6 +4116,188 @@
         "forma": "funcao"
       }
     },
+    "curva_cli": {
+      "REQUISITOS": {
+        "forma": "constante",
+        "tipo": "dict"
+      },
+      "analisar": {
+        "assinatura": "(caminho: str, peso: str = 'nenhum', alpha: float = 0.05) -> dict[str, Any]",
+        "forma": "funcao"
+      },
+      "executar": {
+        "assinatura": "(argv: Sequence[str]) -> int",
+        "forma": "funcao"
+      },
+      "gerar_exemplo": {
+        "assinatura": "(pasta: str, seed: int = 5) -> str",
+        "forma": "funcao"
+      }
+    },
+    "curva_univariada": {
+      "ErroCurva": {
+        "bases": [
+          "ValueError"
+        ],
+        "forma": "classe",
+        "init": "(self, codigo: str, **dados: object) -> None",
+        "metodos_publicos": []
+      },
+      "Estimativa": {
+        "campos": [
+          {
+            "nome": "conc",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "ep",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "ic_inf",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "ic_sup",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "m",
+            "tem_default": false,
+            "tipo": "int"
+          },
+          {
+            "nome": "gl",
+            "tem_default": false,
+            "tipo": "float"
+          }
+        ],
+        "forma": "dataclass"
+      },
+      "PESOS": {
+        "forma": "constante",
+        "tipo": "dict"
+      },
+      "Reta": {
+        "campos": [
+          {
+            "nome": "a",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "b",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "s",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "n",
+            "tem_default": false,
+            "tipo": "int"
+          },
+          {
+            "nome": "gl",
+            "tem_default": false,
+            "tipo": "int"
+          },
+          {
+            "nome": "peso",
+            "tem_default": false,
+            "tipo": "str"
+          },
+          {
+            "nome": "x",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          },
+          {
+            "nome": "y",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          },
+          {
+            "nome": "w",
+            "tem_default": false,
+            "tipo": "np.ndarray"
+          },
+          {
+            "nome": "escala_w",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "xm",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "ym",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "sxx",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "ep_a",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "ep_b",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "r2",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "g",
+            "tem_default": false,
+            "tipo": "float"
+          },
+          {
+            "nome": "alpha",
+            "tem_default": false,
+            "tipo": "float"
+          }
+        ],
+        "forma": "dataclass"
+      },
+      "adicao_padrao": {
+        "assinatura": "(x: Sequence[float], y: Sequence[float], brancos: Sequence[float] = (), diluicao: float = 1.0, alpha: float = 0.05) -> tuple[guaraci.Reta, guaraci.Estimativa]",
+        "forma": "funcao"
+      },
+      "ajustar_reta": {
+        "assinatura": "(x: Sequence[float], y: Sequence[float], peso: str = 'nenhum', alpha: float = 0.05) -> guaraci.Reta",
+        "forma": "funcao"
+      },
+      "estimar_amostra": {
+        "assinatura": "(r: guaraci.Reta, sinais: Sequence[float], diluicao: float = 1.0) -> guaraci.Estimativa",
+        "forma": "funcao"
+      },
+      "falta_de_ajuste": {
+        "assinatura": "(r: guaraci.Reta) -> guaraci.FaltaDeAjuste",
+        "forma": "funcao"
+      },
+      "limites": {
+        "assinatura": "(r: guaraci.Reta, brancos: Sequence[float] = ()) -> guaraci.Limites",
+        "forma": "funcao"
+      }
+    },
     "dados_imagem": {
       "SEGMENTACOES_IMAGEM": {
         "forma": "constante",
@@ -4317,16 +4525,24 @@
         "forma": "constante",
         "tipo": "dict"
       },
+      "caminho": {
+        "assinatura": "(topico: str, idioma: str = 'PT') -> str",
+        "forma": "funcao"
+      },
       "ler": {
-        "assinatura": "(topico: str) -> str",
+        "assinatura": "(topico: str, idioma: str = 'PT') -> str",
         "forma": "funcao"
       },
       "lista": {
         "assinatura": "(idioma: str = 'PT') -> str",
         "forma": "funcao"
       },
+      "resumo": {
+        "assinatura": "(topico: str, idioma: str = 'PT') -> str",
+        "forma": "funcao"
+      },
       "secao_do_manual": {
-        "assinatura": "(numero: str) -> Union[None, str]",
+        "assinatura": "(numero: str, idioma: str = 'PT') -> Union[None, str]",
         "forma": "funcao"
       }
     },
@@ -7081,6 +7297,10 @@
         "assinatura": "(descricao: str, lang: Union[None, str] = None) -> str",
         "forma": "funcao"
       },
+      "menu_no_idioma": {
+        "assinatura": "() -> Iterator[None]",
+        "forma": "funcao"
+      },
       "saida_traduzida": {
         "bases": [],
         "forma": "classe",
@@ -7110,6 +7330,16 @@
         "forma": "funcao"
       },
       "virgula_decimal": {
+        "assinatura": "(texto: str) -> str",
+        "forma": "funcao"
+      }
+    },
+    "idioma_mensagens": {
+      "MENSAGENS": {
+        "forma": "constante",
+        "tipo": "list"
+      },
+      "traduzir": {
         "assinatura": "(texto: str) -> str",
         "forma": "funcao"
       }
@@ -8234,6 +8464,21 @@
             "nome": "porque",
             "tem_default": true,
             "tipo": "str"
+          },
+          {
+            "nome": "pode_indicar",
+            "tem_default": true,
+            "tipo": "str"
+          },
+          {
+            "nome": "nao_permite",
+            "tem_default": true,
+            "tipo": "str"
+          },
+          {
+            "nome": "fazer",
+            "tem_default": true,
+            "tipo": "str"
           }
         ],
         "forma": "dataclass"
@@ -8291,6 +8536,11 @@
             "nome": "lang",
             "tem_default": true,
             "tipo": "str"
+          },
+          {
+            "nome": "avisos",
+            "tem_default": true,
+            "tipo": "List[Aviso]"
           }
         ],
         "forma": "dataclass"
@@ -8315,8 +8565,50 @@
         "assinatura": "(pasta: str, lang: str = 'PT') -> guaraci.PreInterpretacao",
         "forma": "funcao"
       },
+      "proximos_passos": {
+        "assinatura": "(pi: guaraci.PreInterpretacao, maximo: int = 5) -> list[str]",
+        "forma": "funcao"
+      },
       "resumo_pca": {
         "assinatura": "(scores: Any, var_pct: Any, rotulos: Any) -> dict[str, Any]",
+        "forma": "funcao"
+      }
+    },
+    "pre_interpretacao_guia": {
+      "AVISOS": {
+        "forma": "constante",
+        "tipo": "list"
+      },
+      "AVISOS_AUDITORIA": {
+        "forma": "constante",
+        "tipo": "dict"
+      },
+      "GUIA": {
+        "forma": "constante",
+        "tipo": "dict"
+      },
+      "TERMOS": {
+        "forma": "constante",
+        "tipo": "list"
+      },
+      "Termo": {
+        "bases": [
+          "tuple"
+        ],
+        "forma": "classe",
+        "init": null,
+        "metodos_publicos": []
+      },
+      "orientar": {
+        "assinatura": "(ident: str, nivel: str, pt: bool) -> tuple[str, str, str]",
+        "forma": "funcao"
+      },
+      "orientar_aviso": {
+        "assinatura": "(mensagem: str, pt: bool) -> tuple[str, str]",
+        "forma": "funcao"
+      },
+      "termos_dos_itens": {
+        "assinatura": "(ids: list[str]) -> list[guaraci.Termo]",
         "forma": "funcao"
       }
     },
@@ -8485,6 +8777,10 @@
         "assinatura": "(caminho: str) -> str",
         "forma": "funcao"
       },
+      "carregar_pasta_predicao": {
+        "assinatura": "(pasta: str) -> tuple[list[tuple[numpy.ndarray, numpy.ndarray, pandas.DataFrame]], list[tuple[str, str]]]",
+        "forma": "funcao"
+      },
       "detect_purity": {
         "assinatura": "(pkg: dict[str, Any], especie: Union[None, str], X_proc_amostra: numpy.ndarray) -> guaraci.PurityResult",
         "forma": "funcao"
@@ -8509,8 +8805,16 @@
         "assinatura": "(pkg: dict, X_new_raw: numpy.ndarray, wn_new: Union[None, numpy.ndarray]) -> pandas.DataFrame",
         "forma": "funcao"
       },
+      "quantificar_por_classe": {
+        "assinatura": "(pkg: dict[str, Any], X_new_raw: numpy.ndarray, wn_new: numpy.ndarray, df: pandas.DataFrame) -> pandas.DataFrame",
+        "forma": "funcao"
+      },
       "quantify_sample": {
         "assinatura": "(pkg: dict[str, Any], X_interp_amostra: numpy.ndarray, identificacao: guaraci.IdentificationResult) -> guaraci.QuantificationResult",
+        "forma": "funcao"
+      },
+      "resumir_erro_herdado": {
+        "assinatura": "(df: pandas.DataFrame, classe_referencia = None, teor_referencia = None) -> Union[None, dict[str, Any]]",
         "forma": "funcao"
       },
       "save_manifest": {
