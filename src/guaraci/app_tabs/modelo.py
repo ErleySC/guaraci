@@ -83,7 +83,15 @@ def _rodar_worker(pq, cfg, logger: _LogThreadSafe, estado: Dict, lang: str = "EN
     try:
         with contextlib.redirect_stdout(logger), \
              contextlib.redirect_stderr(logger):
-            pq.executar(cfg)
+            from guaraci import coleta_avisos
+            antes = str(getattr(cfg, "output_folder", "") or "")
+            avisos: list = []
+            try:
+                with coleta_avisos.coletar() as avisos:
+                    pq.executar(cfg)
+            finally:   # tambem quando a rodada falha: e' quando os avisos mais fazem falta
+                if str(getattr(cfg, "output_folder", "") or "") != antes:
+                    coleta_avisos.gravar(str(cfg.output_folder), avisos)
             try:   # leitura preliminar ao lado do resumo (a tela Validacao mostra); falha so' nao grava
                 from guaraci.pre_interpretacao import gravar_pre_interpretacao
                 _pasta = str(getattr(cfg, "output_folder", "") or "")

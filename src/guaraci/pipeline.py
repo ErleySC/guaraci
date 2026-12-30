@@ -1124,18 +1124,25 @@ def clear_old_results(pasta_base: str,
 
 def _agrupar_replicas_processadas(X_raw_subset: np.ndarray,
                                    mae_subset: Optional[np.ndarray],
-                                   preproc_ajustado) -> List[np.ndarray]:
+                                   preproc_ajustado,
+                                   y_subset: Optional[np.ndarray] = None) -> List[np.ndarray]:
     """Agrupa espectros por mae_id (fisicas T1/T2/T3 do mesmo ponto, >=2
     replicas) e aplica o pre-processador JA AJUSTADO (so .transform(), nunca
     reajusta) a cada grupo — usado para estimar ruido instrumental/
-    repetibilidade nas figuras de merito (Valderrama et al. 2009)."""
+    repetibilidade nas figuras de merito (Valderrama et al. 2009).
+
+    Replica e' o MESMO grupo com o MESMO teor (`y_subset`): um grupo que junta
+    teores diferentes (mesmo animal, lote ou sessao) poria a diferenca de teor
+    dentro do ruido e inflaria o LOD."""
     if mae_subset is None:
         return []
     grupos: List[np.ndarray] = []
     for g in np.unique(mae_subset):
-        idxg = np.where(mae_subset == g)[0]
-        if len(idxg) >= 2:
-            grupos.append(np.asarray(preproc_ajustado.transform(X_raw_subset[idxg])))
+        do_grupo = np.where(mae_subset == g)[0]
+        teores = None if y_subset is None else np.round(np.ravel(y_subset)[do_grupo].astype(float), 6)
+        for idxg in ([do_grupo] if teores is None else [do_grupo[teores == t] for t in np.unique(teores)]):
+            if len(idxg) >= 2:
+                grupos.append(np.asarray(preproc_ajustado.transform(X_raw_subset[idxg])))
     return grupos
 
 
@@ -1394,7 +1401,7 @@ def pls_regression_by_species(
         _preproc_ajustado = pipe_final.named_steps["preproc"]
         _X_cal_proc = np.asarray(_preproc_ajustado.transform(Xc))
         _grupos_rep = _agrupar_replicas_processadas(
-            Xc, mae_c[ic] if mae_c is not None else None, _preproc_ajustado)
+            Xc, mae_c[ic] if mae_c is not None else None, _preproc_ajustado, Yc)
         _fom = regression_figures_of_merit(
             pipe_final.named_steps["pls"], _X_cal_proc, _grupos_rep,
             y_cal=np.ravel(Yc), grupos_cal=mae_c[ic] if mae_c is not None else None,
@@ -1466,6 +1473,8 @@ def pls_regression_by_species(
             # pipeline -- `quantify_sample` so' recebe UMA amostra nova,
             # sem dado de calibracao, entao a margem precisa vir pronta.
             "conformal": _conformal_reg,
+            # Faixa de teor da calibracao: amostra nova com teor fora dela e' extrapolacao.
+            "teor_min": float(np.min(Yc)), "teor_max": float(np.max(Yc)),
         }
 
         # keep the RMSECV curve of the species with most samples (for panel a)
@@ -1736,7 +1745,7 @@ def pls_regressao_pooled(
     _X_cal_proc_reg = np.asarray(_preproc_ajustado_reg.transform(Xc_raw))
     _grupos_rep_reg = _agrupar_replicas_processadas(
         Xc_raw, mae_id[ic] if mae_id is not None else None,
-        _preproc_ajustado_reg)
+        _preproc_ajustado_reg, Yc)
     _fom_reg = regression_figures_of_merit(
         pipe_final.named_steps["pls"], _X_cal_proc_reg, _grupos_rep_reg,
         y_cal=np.ravel(Yc), grupos_cal=mae_id[ic] if mae_id is not None else None,
@@ -1863,7 +1872,8 @@ def pls_regressao_pooled(
         # `exportar` (dict do chamador) recebe o pipeline ajustado no formato de `regressao_por_especie`, para o
         # pacote de modelo poder quantificar amostra nova (antes o modelo unico so' gerava metricas).
         exportar.update({"pipeline": pipe_final, "n_lv": n_opt_reg, "rmsep": rmsep, "r2val": r2v,
-                         "lod": _fom_reg["lod"], "loq": _fom_reg["loq"]})
+                         "lod": _fom_reg["lod"], "loq": _fom_reg["loq"],
+                         "teor_min": float(np.min(Yc)), "teor_max": float(np.max(Yc))})
     return resultado_pooled
 
 
@@ -2433,6 +2443,14 @@ def _quant_treina_com_classe_verdadeira(cfg: "Config", modo_rotulo: str) -> bool
     return escolha == "verdadeiro" and modo_rotulo == "cego"
 
 
+def _erro_de_classe_por_prevista(rotulos: np.ndarray, pred_lab: np.ndarray) -> Dict[str, Dict[str, int]]:
+    """Para cada classe PREVISTA na validacao cruzada: quantos espectros cairam nela (`n`) e quantos eram de outra
+    classe (`n_errada`). Vai no pacote do modelo: e' o risco de a amostra nova usar o modelo de teor errado."""
+    verdade, previsto = np.asarray(rotulos, dtype=str), np.asarray(pred_lab, dtype=str)
+    return {str(c): {"n": int(np.sum(previsto == c)), "n_errada": int(np.sum((previsto == c) & (verdade != c)))}
+            for c in np.unique(previsto)}
+
+
 def _avisar_roteamento_da_quantificacao(*, pasta_logs: str, rotulos: np.ndarray, pred_lab: np.ndarray,
                                         modo_rotulo: str, treino_verdadeiro: bool,
                                         reg_esp: Dict[str, Any]) -> None:
@@ -2624,6 +2642,8 @@ def _etapa_regressao_pls(*, X_holdout, X_raw, _G, _conc_holdout, cam_modelo, cfg
                             try:
                                 pacote_modelo["regressao_por_especie"] = (
                                     reg_esp["pipelines_especie"])
+                                pacote_modelo["erro_de_classe_no_treino"] = _erro_de_classe_por_prevista(
+                                    rotulos, pred_lab)
                                 joblib.dump(pacote_modelo, cam_modelo)
                                 save_manifest(cam_modelo, pacote_modelo)
                                 log.info(

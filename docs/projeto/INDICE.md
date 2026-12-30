@@ -18,6 +18,12 @@ Todo documento versionado aparece uma vez, no destino a que pertence (menos os `
 
 | documento | o que é |
 |---|---|
+| [`docs/usuario/en/limitations.md`](../usuario/en/limitations.md) | Tradução para o inglês de docs/cientifico/limitacoes.md, entregue no pacote. |
+| [`docs/usuario/en/manual.md`](../usuario/en/manual.md) | Tradução para o inglês do MANUAL.md, entregue no pacote. |
+| [`docs/usuario/en/privacy.md`](../usuario/en/privacy.md) | Tradução para o inglês de docs/usuario/privacidade.md, entregue no pacote. |
+| [`docs/usuario/en/security.md`](../usuario/en/security.md) | Tradução para o inglês de SECURITY.md, entregue no pacote. |
+| [`docs/usuario/en/support.md`](../usuario/en/support.md) | Tradução para o inglês de SUPPORT.md, entregue no pacote. |
+| [`docs/usuario/en/terms.md`](../usuario/en/terms.md) | Tradução para o inglês de docs/usuario/termos_de_uso.md, entregue no pacote. |
 | [`docs/usuario/expectativas_teste_usabilidade.md`](../usuario/expectativas_teste_usabilidade.md) | O que se espera aprender com um teste de usabilidade e como interpretar os resultados. |
 | [`docs/usuario/guia_do_testador_externo.md`](../usuario/guia_do_testador_externo.md) | Guia para quem testa o programa sem conhecer o projeto: o que fazer e o que relatar. |
 | [`docs/usuario/instalacao.md`](../usuario/instalacao.md) | Instalação passo a passo no Windows, Linux e WSL, com requisitos mínimos e problemas comuns. |
@@ -32,6 +38,7 @@ Todo documento versionado aparece uma vez, no destino a que pertence (menos os `
 |---|---|
 | [`docs/cientifico/glossario_referencias_no_codigo.md`](../cientifico/glossario_referencias_no_codigo.md) | Glossário único dos rótulos que aparecem em comentários e docstrings (Passo, Bloco, achados). |
 | [`docs/cientifico/limitacoes.md`](../cientifico/limitacoes.md) | O que o projeto não garante, com a evidência de cada limitação. |
+| [`docs/cientifico/metodo_curva.md`](../cientifico/metodo_curva.md) | Curva de calibração univariada e adição de padrão: contas, recusas, conferência e limites. |
 | [`docs/cientifico/metodo_lod.md`](../cientifico/metodo_lod.md) | LOD e LOQ: formula usada, calibracao exigida, cenarios e limitacoes |
 | [`docs/cientifico/numeros_publicos.yaml`](../cientifico/numeros_publicos.yaml) | Contagens próprias do repositório citadas nos READMEs (sem número de conjunto de dados). |
 | [`docs/cientifico/referencias.md`](../cientifico/referencias.md) | Tabela única de referências (fonte, DOI, data de conferência, onde é citada), gerada do registro. |

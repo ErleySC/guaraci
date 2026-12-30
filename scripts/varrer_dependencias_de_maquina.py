@@ -94,6 +94,7 @@ DECISOES.update({
     ("tests/test_suite_sem_tk.py", "ambiente"): ("isolado", "herda o ambiente e sobrescreve TCL_LIBRARY/TK_LIBRARY com pastas inexistentes, para quebrar o Tk de proposito"),
     ("tests/test_verificar_hash_final.py", "ambiente"): ("legitimo", "GUARACI_WSL_DISTRO escolhe a distro do WSL, como no verificador de producao; o padrao e' Ubuntu"),
 })
+DECISOES[("tests/test_curva_univariada.py", "ambiente")] = ("isolado", "o subprocesso da tela 3.8 herda o ambiente com GUARACI_IDIOMA, COLUMNS e PYTHONIOENCODING sobrescritos e roda em tmp_path")
 # Lote 2.2 da vistoria 2026-10 (guarda de dados de terceiros)
 DECISOES.update({
     ("tests/test_guarda_dados_de_terceiros.py", "caminho"): ("legitimo", "le o dossie privado de calibracao (fora do git) so' se existir, para os nomes de conjuntos nunca ficarem no repositorio; sem ele a guarda usa so' os padroes publicos"),

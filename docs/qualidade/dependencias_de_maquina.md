@@ -18,6 +18,7 @@ Todo uso de memória livre, CPU, relógio, caminho de máquina, variável de amb
 | `tests/test_contrato_api_publica.py` | ambiente | legitimo | não era necessário | chave opt-in GUARACI_REGRAVAR_GOLDEN: regravar o golden e' decisao explicita |
 | `tests/test_contrato_saida_tabular.py` | ambiente | legitimo | não era necessário | chave opt-in GUARACI_REGRAVAR_GOLDEN: regravar o golden e' decisao explicita |
 | `tests/test_correcoes_locais_opt_in.py` | ambiente | isolado | não era necessário | herda o ambiente e sobrescreve o que importa (HOME, PYTHONPATH, MPLBACKEND...) ou le uma chave opt-in |
+| `tests/test_curva_univariada.py` | ambiente | isolado | não era necessário | o subprocesso da tela 3.8 herda o ambiente com GUARACI_IDIOMA, COLUMNS e PYTHONIOENCODING sobrescritos e roda em tmp_path |
 | `tests/test_defeitos_dados_publicos.py` | ambiente | isolado | não era necessário | herda o ambiente e sobrescreve o que importa (HOME, PYTHONPATH, MPLBACKEND...) ou le uma chave opt-in |
 | `tests/test_doctor_instalar.py` | ram | legitimo | não era necessário | so' o NOME do modulo psutil como dado do plano de instalacao (find_spec trocado por funcao fixa); nenhuma memoria e' lida |
 | `tests/test_fachada_reexport.py` | ram | legitimo | não era necessário | so' o NOME da funcao na lista de reexports; nenhuma memoria e' lida |

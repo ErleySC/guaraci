@@ -120,6 +120,10 @@ REFS: Dict[str, Ref] = {
     "husermet2011": Ref("The Human Serum Metabolome (HUSERMET) Consortium; Dunn, W. B. et al.", 2011, "Procedures for large-scale metabolic profiling of serum and plasma using gas chromatography and liquid chromatography coupled to mass spectrometry", "10.1038/nprot.2011.335"),
     "wehrens2016": Ref("Wehrens, R. et al.", 2016, "Improved batch correction in untargeted MS-based metabolomics", "10.1007/s11306-016-1015-8"),
     "gama2014": Ref("Gama, J. et al.", 2014, "A survey on concept drift adaptation", "10.1145/2523813"),
+    # -- dados multielementares (conferidas em 2026-12-28 por busca web; Crossref inacessivel no ambiente)
+    "hornung1990": Ref("Hornung, R. W.; Reed, L. D.", 1990, "Estimation of average concentration in the presence of nondetectable values", "10.1080/1047322X.1990.10389587"),
+    "helsel2006": Ref("Helsel, D. R.", 2006, "Fabricating data: how substituting values for nondetects can ruin results, and what can be done about it", "10.1016/j.chemosphere.2006.04.051"),
+    "vandenberg2006": Ref("van den Berg, R. A. et al.", 2006, "Centering, scaling, and transformations: improving the biological information content of metabolomics data", "10.1186/1471-2164-7-142"),
     # -- dados, formatos e relato
     "mcdonald1988": Ref("McDonald, R. S.; Wilks, P. A.", 1988, "JCAMP-DX: a standard form for exchange of infrared spectra in computer readable form", "10.1366/0003702884428734"),
     "mitchell2019": Ref("Mitchell, M. et al.", 2019, "Model cards for model reporting", "10.1145/3287560.3287596"),
@@ -135,6 +139,20 @@ REFS: Dict[str, Ref] = {
     "lundberg2017": Ref("Lundberg, S. M.; Lee, S.-I.", 2017, "A unified approach to interpreting model predictions", "10.48550/arXiv.1705.07874"),
     "olivieri2015": Ref("Olivieri, A. C.", 2015, "Practical guidelines for reporting results in single- and multi-component analytical calibration: a tutorial", "10.1016/j.aca.2015.01.017"),
     "vanderheyden2001": Ref("Vander Heyden, Y. et al.", 2001, "Guidance for robustness/ruggedness tests in method validation", "10.1016/S0731-7085(00)00529-X"),
+    # -- conferidas em 2026-12-28 por busca web; Crossref inacessivel no ambiente
+    "wold1987": Ref("Wold, S.; Esbensen, K.; Geladi, P.", 1987, "Principal component analysis", "10.1016/0169-7439(87)80084-9"),
+    "ward1963": Ref("Ward, J. H.", 1963, "Hierarchical grouping to optimize an objective function", "10.1080/01621459.1963.10500845"),
+    "leardi2000": Ref("Leardi, R.", 2000, "Application of genetic algorithm-PLS for feature selection in spectral data sets", "10.1002/1099-128X(200009/12)14:5/6<643::AID-CEM621>3.0.CO;2-E"),
+    "breiman2001": Ref("Breiman, L.", 2001, "Random forests", "10.1023/A:1010933404324"),
+    "friedman2001": Ref("Friedman, J. H.", 2001, "Greedy function approximation: a gradient boosting machine", "10.1214/aos/1013203451"),
+    "chen2016": Ref("Chen, T.; Guestrin, C.", 2016, "XGBoost: a scalable tree boosting system", "10.1145/2939672.2939785"),
+    "hoerl1970": Ref("Hoerl, A. E.; Kennard, R. W.", 1970, "Ridge regression: biased estimation for nonorthogonal problems", "10.1080/00401706.1970.10488634"),
+    "tibshirani1996": Ref("Tibshirani, R.", 1996, "Regression shrinkage and selection via the lasso", "10.1111/j.2517-6161.1996.tb02080.x"),
+    "zou2005": Ref("Zou, H.; Hastie, T.", 2005, "Regularization and variable selection via the elastic net", "10.1111/j.1467-9868.2005.00503.x"),
+    "box1954": Ref("Box, G. E. P.", 1954, "Some theorems on quadratic forms applied in the study of analysis of variance problems, I. Effect of inequality of variance in the one-way classification", "10.1214/aoms/1177728786"),
+    "nomikos1995": Ref("Nomikos, P.; MacGregor, J. F.", 1995, "Multivariate SPC charts for monitoring batch processes", "10.1080/00401706.1995.10485888"),
+    "kubelka1948": Ref("Kubelka, P.", 1948, "New contributions to the optics of intensely light-scattering materials. Part I", "10.1364/JOSA.38.000448"),
+    "jaworska2005": Ref("Jaworska, J.; Nikolova-Jeliazkova, N.; Aldenberg, T.", 2005, "QSAR applicability domain estimation by projection of the training set in descriptor space: a review", "10.1177/026119290503300508"),
 }
 
 
@@ -142,6 +160,13 @@ _SEM = "Procedimento proprio do GUARACI; as referencias sao das bases que ele us
 
 # (id, nome PT, nome EN, itens)
 TEMAS: List[Tuple[str, str, str, List[Item]]] = [
+    ("exploratoria", "Analise exploratoria e limites", "Exploratory analysis and limits", [
+        Item("PCA", ("wold1987",)),
+        Item("HCA (dendrograma de Ward)", ("ward1963",)),
+        Item("Limite de Q-residuos (g.chi2 por momentos)", ("box1954", "nomikos1995")),
+        Item("Dominio de aplicabilidade", ("jaworska2005",), None,
+             "A referencia e' a base do conceito; o GUARACI usa T2 e Q de uma PCA independente de classe."),
+    ]),
     ("classificacao", "Classificacao e autenticacao", "Classification and authentication", [
         Item("PLS-DA", ("brereton2014", "westerhuis2008"), "pls_da"),
         Item("PLS-LDA (LDA com encolhimento sobre os escores)", ("brereton2014", "ledoit2004"), "pls_lda", _SEM),
@@ -150,6 +175,9 @@ TEMAS: List[Tuple[str, str, str, List[Item]]] = [
         Item("Autenticacao vs. discriminacao", ("rodionova2016",)),
         Item("Identificacao em conjunto aberto", ("pomerantsev2008", "sadinle2018"), "identificacao_conjunto_aberto", _SEM),
         Item("sPLS-DA", ("lecao2011",)),
+        Item("Random Forest (comparacao de modelos)", ("breiman2001",)),
+        Item("Gradient Boosting (comparacao de modelos)", ("friedman2001",)),
+        Item("XGBoost (comparacao de modelos, opcional)", ("chen2016",)),
     ]),
     ("regressao", "Regressao (teor)", "Regression (content)", [
         Item("PLS", ("geladi1986", "wold2001", "andersson2009")),
@@ -158,8 +186,13 @@ TEMAS: List[Tuple[str, str, str, List[Item]]] = [
         Item("Unico vs. por especie", ("nadeau2003",), "pooled_vs_local", _SEM),
         Item("Dual-sPLS", ("alsouki2023",)),
         Item("SVR", ("smola2004",)),
+        Item("Ridge", ("hoerl1970",)),
+        Item("Lasso", ("tibshirani1996",)),
+        Item("Elastic Net", ("zou2005",)),
+        Item("Random Forest para teor", ("breiman2001",)),
     ]),
     ("preproc", "Pre-processamento", "Pre-processing", [
+        Item("Kubelka-Munk (conversao de reflectancia)", ("kubelka1948",)),
         Item("Savitzky-Golay", ("savitzky1964",)),
         Item("MSC", ("geladi1985",)),
         Item("SNV", ("barnes1989",)),
@@ -181,6 +214,7 @@ TEMAS: List[Tuple[str, str, str, List[Item]]] = [
         Item("SPA", ("araujo2001",)),
         Item("CARS", ("li2009",)),
         Item("UVE", ("centner1996",)),
+        Item("Algoritmo genetico (GA-PLS)", ("leardi2000",)),
     ]),
     ("validacao", "Validacao", "Validation", [
         Item("Validacao cruzada (n. de componentes)", ("wold1978",)),
@@ -238,8 +272,10 @@ TEMAS: List[Tuple[str, str, str, List[Item]]] = [
         Item("Deriva de conceito", ("gama2014",)),
     ]),
     ("composicional", "Dados multielementares (ICP)", "Multi-element data (ICP)", [
-        Item("Perfil multielementar", (), "perfil_multielementar",
-             "Procedimento do GUARACI: censurado vira LOD/raiz(2) ou e excluido, e a analise compara os dois.", proprio=True),
+        Item("Perfil multielementar (autoescala e log)", ("vandenberg2006",), "perfil_multielementar",
+             "O fluxo (leitura, unidades, QC) e' do GUARACI; a referencia e' a base do escalonamento."),
+        Item("Valores abaixo do limite: LOD/raiz(2)", ("hornung1990", "helsel2006"), None,
+             "Helsel (2006) recomenda nao substituir valores; o GUARACI substitui ou exclui e mostra se a conclusao muda."),
     ]),
     ("dados", "Dados, perfis e relato", "Data, profiles and reporting", [
         Item("JCAMP-DX", ("mcdonald1988",)),
