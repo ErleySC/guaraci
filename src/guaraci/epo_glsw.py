@@ -117,9 +117,16 @@ class EPO(BaseEstimator, TransformerMixin):
 class GLSW(BaseEstimator, TransformerMixin):
     """Generalized Least Squares Weighting. Versão "suave" de `EPO`: em
     vez de remover as direções do fator de perturbação por completo,
-    ATENUA cada uma proporcionalmente ao seu autovalor na covariância das
-    diferenças -- `alpha` controla a intensidade (menor `alpha` =
-    atenuação mais forte; `alpha` grande tende à identidade, sem efeito).
+    ATENUA cada uma conforme o autovalor dela na covariância das
+    diferenças. O peso de cada direção é `1 / sqrt(autovalor/alpha + 1)`,
+    a forma publicada de pré-branqueamento (GLS); `alpha` controla a
+    intensidade (menor `alpha` = atenuação mais forte; `alpha` grande tende
+    à identidade, sem efeito).
+
+    A covariância aqui é `D'D / n` (n = número de linhas de `D`), para que
+    `alpha` não mude de significado com a quantidade de pares. A
+    documentação da Eigenvector (PLS_Toolbox) usa `D'D`, sem dividir:
+    `alpha` de lá = `n * alpha` daqui.
 
     `fit(D)`: `D` é a matriz de DIFERENÇAS, não os espectros originais.
     """
@@ -135,7 +142,7 @@ class GLSW(BaseEstimator, TransformerMixin):
         C = (D.T @ D) / max(n, 1)
         autovalores, autovetores = np.linalg.eigh(C)
         autovalores = np.clip(autovalores, 0.0, None)
-        pesos = 1.0 / (autovalores / self.alpha + 1.0)
+        pesos = 1.0 / np.sqrt(autovalores / self.alpha + 1.0)
         self.matriz_peso_ = autovetores @ np.diag(pesos) @ autovetores.T
         return self
 

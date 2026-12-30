@@ -20,9 +20,13 @@ de Pearson entre os dois e' calculada. Programacao dinamica escolhe os
 limites que MAXIMIZAM a soma das correlacoes segmento-a-segmento,
 respeitando continuidade (o fim de um segmento e' o inicio do proximo).
 
-LIMITACAO HONESTA: implementacao da formulacao classica (limites
-inteiros na grade de amostragem, slack simetrico, correlacao de
-Pearson como criterio) -- nao implementa as extensões multi-lambda
+DIFERENCA PARA O ARTIGO: aqui a folga limita a POSICAO de cada limite
+em torno da posicao nominal; no artigo ela limita quanto o COMPRIMENTO
+de cada segmento muda, e os deslocamentos podem se acumular ao longo do
+cromatograma. Um desvio que cresce alem da folga nao e' corrigido aqui.
+
+LIMITACAO: limites inteiros na grade de amostragem, folga simetrica,
+correlacao de Pearson como criterio -- nao implementa as extensões multi-lambda
 (multiplos comprimentos de onda simultaneos) nem pesos por segmento do
 artigo original, que este projeto nao precisa (alinhamento de TIC de
 GC-MS, um unico canal por cromatograma)."""

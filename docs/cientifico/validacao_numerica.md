@@ -136,6 +136,39 @@ lista as do Python). Dados sintéticos em todos os casos.
 | Selectivity Ratio | `mdatools` 0.16.0 (`selratio`) | ~1e-15 relativo | `test_oraculo_mdatools.py` |
 | Kennard-Stone | `prospectr` 0.2.11 (`kenStone`) | mesma ordem de seleção; só o par inicial sai em ordem trocada | `test_oraculo_prospectr.py` |
 
+Acrescentados em 2026-12-29:
+
+| Método do Guaraci | Referência | Resultado | Teste |
+|---|---|---|---|
+| SNV, MSC, Savitzky-Golay | `prospectr` 0.2.11 (R) | iguais (SNV difere só pela constante √((p−1)/p); SG no miolo, o `prospectr` corta as bordas) | `test_oraculo_preproc_multiway.py` |
+| EMSC polinomial (ordens 2 e 3) | `EMSC` 0.9.4 (R) | ~1e-9 | idem |
+| PARAFAC não negativo | `multiway` 1.0-7 (R) | fatores a menos de 1 % do máximo, mesmo erro de reconstrução | idem |
+| airPLS | `airPLS.py` dos autores (Zhang et al., 2010) | ~1e-16. O `pybaselines` usa outra variante e difere | `test_oraculo_airpls.py` |
+| Dunn (Holm e BH) | `scikit-posthocs` 0.20.0 | ~1e-15 | `test_oraculo_estatistica.py` |
+| ANOVA, Welch, Tukey, Games-Howell | `statsmodels` 0.15.0, `pingouin` 0.7.0 | ~1e-14 | idem |
+| Falta de ajuste | `statsmodels` `anova_lm` | ~1e-14 | idem |
+| ASCA (somas de quadrados tipo III, desbalanceado) | `statsmodels` `anova_lm` | ~1e-14 | idem |
+| SPXY e Kennard-Stone | `astartes` 1.3.3 | mesmos conjuntos | idem |
+| MCR-ALS | `pyMCR` 0.5.1, mesma partida | mesmo LOF, perfis com correlação > 0,9999 | idem |
+| N-PLS com um canal | PLS1 do scikit-learn (equivalência teórica) | ~1e-8 | `test_oraculo_osc_npls.py` |
+| OSC | propriedade que o define (removido ortogonal a y) | ~1e-9 | idem |
+| PLS-LDA | PLS e LDA do scikit-learn encadeados no teste | ~1e-10 | `test_oraculo_formulas.py` |
+| EPO, PQN, SPA, SEP/RPD/RER | fórmulas escritas no teste por outro caminho | iguais | idem |
+| BCa | `scipy.stats.bootstrap` | até 2 passos de 1/n: convenção de empate diferente (o Guaraci usa a estrita, de Efron e Tibshirani) | idem |
+| GLSW | equações publicadas na documentação da Eigenvector, escritas no teste | iguais (`alpha` de lá = n × `alpha` daqui) | `test_oraculo_glsw.py` |
+| COW | força bruta sobre todos os limites possíveis (mesma restrição de folga) | mesmo ótimo | `test_oraculo_alinhamento_selecao.py` |
+| iPLS (regressão), teste de Wold | dado com resposta conhecida; reta por mínimos quadrados | iguais | idem |
+| UVE, CARS, algoritmo genético | **só propriedade** em dado com resposta conhecida (acha o sinal, repete com a semente) | não são comparados com outra implementação | idem |
+| CV-ANOVA, graus de liberdade | `process_improve` 2.9.0 (conferência manual) e o artigo | 2A e n−1−2A | `test_validacao_estatistica.py` |
+
+Os testes deste repositório usam só dados sintéticos. Conferir contra outra implementação mostra que a conta é a mesma, não que o método serve
+para a sua amostra.
+
+Três métodos são variantes do artigo que citam: o **COW** limita a posição dos limites, não o comprimento dos
+segmentos (desvio acumulado maior que a folga não é corrigido); o **CARS** faz um sorteio só, sem a remoção forçada
+em dois passos; o **UVE** usa subamostras sorteadas em vez de leave-one-out. O **teste de Wold** usa no eixo a fração
+de rótulos mantidos, não a correlação do gráfico usual.
+
 Diferenças achadas, todas registradas nos testes:
 
 - **DD-SIMCA, padrão do Guaraci.** O Q de calibração de cada espectro de treino é leave-one-out

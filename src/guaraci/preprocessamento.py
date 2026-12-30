@@ -372,8 +372,7 @@ class OSC(BaseEstimator, TransformerMixin):
     treino para o `fit` de cada etapa automaticamente -- sem risco de
     vazamento adicional ao ja' existente no restante do pipeline.
 
-    Algoritmo direto de Fearn (2000), *Chemom. Intell. Lab. Syst.* 50:47-52, DOI
-    10.1016/S0169-7439(99)00045-3: o peso `w` e' a 1a direcao principal de X depois
+    Algoritmo direto de Fearn (2000), *Chemom. Intell. Lab. Syst.* 50:47-52: o peso `w` e' a 1a direcao principal de X depois
     de retirada a direcao `X'y`, de modo que o escore removido `t = X w` e'
     exatamente ortogonal a `y` no treino. `max_iter` e `tol` nao sao mais usados
     (ficam para modelos salvos e chamadas antigas). Ate a versao 1.0.1 o metodo

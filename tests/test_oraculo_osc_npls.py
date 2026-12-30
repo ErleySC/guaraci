@@ -11,7 +11,10 @@ def _espectros(semente):
     rng = np.random.default_rng(semente)
     y = rng.normal(size=30)
     x = np.linspace(0, 1, 80)
-    banda = lambda c: np.exp(-((x - c) / 0.1) ** 2)
+
+    def banda(c):
+        return np.exp(-((x - c) / 0.1) ** 2)
+
     X = np.outer(y, banda(0.3)) + np.outer(rng.normal(size=30) * 3, banda(0.35)) + rng.normal(0, 0.05, (30, 80))
     return X, y
 

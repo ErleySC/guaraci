@@ -470,6 +470,10 @@ def wold_test(pipeline_factory: Callable[[], Pipeline],
     tracks R2Y and Q2Y for each permutation as a function of the similarity
     of the permuted Y with the original. Fits a line and reports intercepts.
 
+    "Similarity" here is the fraction of samples that keep their label. The
+    usual plot (SIMCA/Eriksson) uses the correlation between original and
+    permuted y instead; in simulations the intercepts differed by up to 0.03.
+
     Classic model validity criteria (one-hot Y):
         R2Y intercept < 0.4
         Q2Y intercept < 0.05
