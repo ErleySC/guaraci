@@ -5,7 +5,7 @@
 <p>
   <img alt="Python" src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Licença: GPLv3" src="https://img.shields.io/badge/Licen%C3%A7a-GPLv3-2F7A48">
-  <img alt="Versão" src="https://img.shields.io/badge/version-1.0.1-C24A00">
+  <img alt="Versão" src="https://img.shields.io/badge/version-1.1.0-C24A00">
   <img alt="Interface" src="https://img.shields.io/badge/UI-Rich%20CLI%20%2B%20Streamlit-2F7A48">
   <img alt="Idiomas" src="https://img.shields.io/badge/idioma-PT%20%C2%B7%20EN-686868">
 </p>
@@ -334,13 +334,13 @@ Metadados legíveis por máquina em [`CITATION.cff`](CITATION.cff). Não há DOI
 **APA**
 
 > Costa, Erley Silva da. (2026). *GUARACI: Plataforma quimiométrica com validação anti-vazamento por padrão*
-> (v1.0.1) [Software].
+> (v1.1.0) [Software].
 > https://github.com/ErleySC/guaraci
 
 **ABNT (NBR 6023:2018)**
 
 > COSTA, Erley Silva da. **GUARACI: Plataforma quimiométrica com validação anti-vazamento por padrão**.
-> Versão 1.0.1. 2026. Disponível em:
+> Versão 1.1.0. 2026. Disponível em:
 > <https://github.com/ErleySC/guaraci>.
 
 **BibTeX**
@@ -349,7 +349,7 @@ Metadados legíveis por máquina em [`CITATION.cff`](CITATION.cff). Não há DOI
 @software{guaraci_2026,
   author      = {Costa, Erley Silva da},
   title       = {{GUARACI: Plataforma quimiométrica com validação anti-vazamento por padrão}},
-  version     = {1.0.1},
+  version     = {1.1.0},
   year        = {2026},
   url         = {https://github.com/ErleySC/guaraci},
   license     = {GPL-3.0-or-later}

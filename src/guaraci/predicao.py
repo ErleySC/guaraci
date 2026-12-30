@@ -853,6 +853,8 @@ class QuantificationResult:
     intervalo_alto: Optional[float] = None
     intervalo_alcancavel: Optional[bool] = None
     intervalo_alpha_nominal: Optional[float] = None
+    # o que ha a dizer sobre o modelo que produziu o teor (nao validado, sem LOD/LOQ); vazio se nada
+    aviso_modelo: str = ""
 
 
 #: Ressalva da coluna `confianca_%` (A4-04): e' o maior escore PLS-DA
@@ -979,6 +981,22 @@ def quantify_sample(pkg: Dict[str, Any], X_interp_amostra: np.ndarray,
     return _aplicar_modelo_da_classe(info, especie, X_interp_amostra)
 
 
+def aviso_do_modelo_de_teor(info: Dict[str, Any]) -> str:
+    """O que quem le um teor de amostra nova precisa saber sobre o modelo que o produziu; vazio se nada a dizer.
+
+    Pacotes salvos antes da 1.1 nao guardam o R2cv: para eles so' da' para dizer que falta o LOD/LOQ."""
+    from guaraci.idioma_relatorio import t as _t
+    from guaraci.resultados_io import _R2CV_MINIMO
+    r2cv = info.get("r2cv")
+    if r2cv is not None and np.isfinite(r2cv) and r2cv < _R2CV_MINIMO:
+        return _t(f"modelo_de_teor_nao_validado (R2cv = {r2cv:.2f}): nao use este teor",
+                  f"content_model_not_validated (R2cv = {r2cv:.2f}): do not use this content")
+    lod = info.get("lod")
+    if lod is None or not np.isfinite(lod):
+        return _t("sem_LOD_LOQ (motivo no resumo do treino)", "no_LOD_LOQ (reason in the training summary)")
+    return ""
+
+
 def _aplicar_modelo_da_classe(info: Dict[str, Any], especie: str, X_interp_amostra: np.ndarray) -> QuantificationResult:
     """Teor de UMA amostra pelo modelo de regressao de `especie`, com faixa LOD/LOQ e intervalo conforme quando o pacote os traz."""
     X = np.asarray(X_interp_amostra, dtype=float).reshape(1, -1)
@@ -1010,6 +1028,7 @@ def _aplicar_modelo_da_classe(info: Dict[str, Any], especie: str, X_interp_amost
         intervalo_alpha = conf["alpha_nominal"]
 
     return QuantificationResult(
+        aviso_modelo=aviso_do_modelo_de_teor(info),
         teor_estimado=teor, especie_usada=especie,
         faixa_decisao=faixa, lod=lod, loq=loq,
         intervalo_baixo=intervalo_baixo, intervalo_alto=intervalo_alto,
@@ -1221,6 +1240,9 @@ def quantificar_por_classe(pkg: Dict[str, Any], X_new_raw: np.ndarray, wn_new: n
         alertas: List[str] = []
         outras = ""
         if q.teor_estimado is not None:
+            aviso = aviso_do_modelo_de_teor(info or {})
+            if aviso:
+                alertas.append(aviso)
             conjunto = str(linha.get("classes_plausiveis", "NAO_VALIDADO"))
             if n_classes > 1 and conjunto != "NAO_VALIDADO" and conjunto != especie:
                 alertas.append(f"classe_incerta (plausiveis: {conjunto or 'nenhuma'})")

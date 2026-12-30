@@ -85,6 +85,7 @@ def _faixa_do_resultado(resultados_cego) -> Optional[Dict[str, object]]:
         if r.quantificacao.teor_estimado is not None:
             return {
                 "teor": r.quantificacao.teor_estimado,
+                "aviso_modelo": getattr(r.quantificacao, "aviso_modelo", ""),
                 "lod": r.quantificacao.lod,
                 "loq": r.quantificacao.loq,
                 "faixa": r.quantificacao.faixa_decisao,
@@ -309,6 +310,8 @@ def _desenhar_faixa(card, dados: Dict[str, Any], tk: Dict[str, str],
         f"margin-bottom:.35rem'>{T('species used')}: {_ws.escapar_html(especie)}</div>",
         unsafe_allow_html=True)
 
+    if dados.get("aviso_modelo"):
+        card.warning(str(dados["aviso_modelo"]))
     if lod is None or loq is None or not (np.isfinite(lod) and np.isfinite(loq)):
         card.info(T("No LOD/LOQ persisted for this species model, so no "
                     "decision range is drawn — a bar without limits would "

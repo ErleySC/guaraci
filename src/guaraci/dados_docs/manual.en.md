@@ -516,6 +516,17 @@ resultados_guaraci/lote_a/Classificacao/PLSDA_OE_Autenticacao_MSC-SG1-MC_2026070
 > `resumo_modelo.txt`/`model_card.md` from runs generated before this
 > reorganisation (which used the folder `logs/` instead of `Relatorios/`),
 > with no manual migration.
+- **`procedencia_entrada.json`** (at the root of the run folder): SHA-256 of each input file and of the set, taken
+  before the run starts; the model card repeats the fingerprint of the set. To check a file:
+  `sha256sum file` (Linux) or `Get-FileHash file` (PowerShell). In folder mode every file present is included, even
+  those the reader skipped. Only the terminal and the web write this record (the Python API does not, nor does
+  `guaraci pares`).
+- **Reproducible package:** `guaraci pacote RUN_FOLDER` (or the "Reproducible package" field of screen `[5.2]`)
+  writes an `.eln` next to the folder: a ZIP in the ELN Consortium exchange format, with the SHA-256 of each file.
+  `--dados PATH` includes the original data, and is refused if they are not those of the run.
+  `guaraci pacote --conferir FILE.eln` points out a changed, missing or added file. The package is **not signed**:
+  whoever swaps both the file and the list passes the check. It carries sample names and the trained model; check
+  before sharing.
 
 ---
 
@@ -1381,6 +1392,158 @@ In standard addition the interval is **asymmetric** (the value is not in the mid
 extrapolation. The program warns when the estimate exceeds 5 times the largest addition, when the result is
 negative beyond its error (check the blank) and when the points fall exactly on the line (there is no noise to
 estimate). Calculations, checks and limits in `docs/cientifico/metodo_curva.md` (only in the repository copy).
+
+### 5.14 Is the model still right? (`guaraci vies`, screen `[4.3]`)
+
+The drift sentinel (§5.5) and `monitorar` look at the **spectrum**. A small shift in the direction of the analyte
+gets past them. Measure a few samples by the reference method too and compare:
+
+```text
+guaraci vies conferencias.csv --ref referencia --pred predito --amostra amostra --sep 0.45
+```
+
+- **Bias** (predicted minus reference) with a confidence interval and t test. With no alert, the program states the
+  smallest bias the test would see with that number of samples: below it, "not detected" means nothing.
+- **Slope** of the reference × predicted line, tested against 1 (informative; the alert comes from the lines below).
+- **Joint region of intercept and slope (EJCR)**, in both directions: predicted = a + b × reference (the convention
+  in the literature) and reference = a + b × predicted. Each tests (a, b) = (0, 1) at once. The program shows the
+  range the first ellipse accepts: a wide range means passing proves little.
+- **Why both.** The first assumes an error-free reference and fails a model that merely shrinks predictions towards
+  the mean, as noisy PLS does. The second fails a noisy model that does not shrink. `[ALERTA]` appears only when
+  both reject (or the mean bias is significant); one alone gives `[ATENCAO]`, with the explanation. In a simulation
+  with 30 samples and a shrunken unbiased model, the first ellipse alone flagged 63 % of the time and the two-rule
+  about 5 %. The price is lower power: a 25 % proportional error was flagged by both in 82 % of runs, against more
+  than 99 % by the inverse one alone.
+- **EWMA (Roberts) and tabular CUSUM (Page) charts** of the differences, only with `--sep`, the validation error of
+  the model. Limits taken from the checks themselves would hide the drift. `--figura cartas.png` saves the plot.
+- Use one line per physical sample (`--amostra` averages replicates). Below 20 samples the program warns that power
+  is low.
+- The command exits with code 1 when there is an alert. The tests are checked against SciPy; there is no validation
+  of this routine against a real set with known drift, nor against the text of a standard, so far.
+
+---
+
+### 5.15 How much the method errs at each level (`guaraci validar-metodo`, screen `[4.4]`)
+
+From predictions of samples **outside the calibration** that have a reference value:
+
+```text
+guaraci validar-metodo validacao.csv --ref referencia --pred predito --amostra amostra --sessao dia \
+    --limite-deteccao 1.0 --aceite-vies 0.5
+```
+
+| column | what it is |
+|---|---|
+| bias | mean of the level's samples minus the level (the unit is the sample, not the reading) |
+| rec. % | mean predicted over the level |
+| s_r | repeatability: readings of one sample in one session |
+| s_ip | intermediate precision: s_r plus between-session variation (one-factor ANOVA per sample, pooled in the level) |
+| sessions, CI of s_ip | distinct sessions in the level and 95 % interval of s_ip (chi-square, Satterthwaite degrees of freedom) |
+| total error | sqrt(bias² + s_ip²) |
+| detected | samples with a prediction above `--limite-deteccao`, with Wilson interval |
+
+**Day and analyst.** `--sessao dia,analista` treats each combination as a session; both effects enter s_ip together,
+without separating them. The same session name in two samples is the same session (day crossed with sample): then the
+day effect does not vanish with more samples, and both the bias interval and that of s_ip count days, not samples.
+Use the date as the label; labels such as 1, 2, 3 repeated on different days are read as the same day and widen the
+interval. In simulation (6 days, 5 samples, crossed day) the 95 % bias interval covered the true value 95 % of the
+time; counting only samples it covered 44 %. With fewer than 6 sessions the program warns. The acceptance criterion
+uses the point value, not the interval.
+
+Without `--aceite-vies` or `--aceite-erro` the program does not judge: the acceptance criterion belongs to the
+laboratory and the standard it follows. This is **not** measurement uncertainty in the GUM sense (the uncertainty of
+the reference method is missing) nor an accuracy profile with tolerance intervals. In an unbalanced design, s_ip by
+the method of moments (used here) differs somewhat from REML.
+
+---
+
+### 5.16 How many samples the model gets right (`guaraci sensibilidade`, screen `[4.5]`)
+
+```text
+guaraci sensibilidade teste.csv --real classe --pred classe_predita --amostra amostra
+guaraci sensibilidade teste.csv --real classe --pred decisao --amostra amostra --classe autentica
+```
+
+The input is a CSV with one line per reading, from samples **outside training**. For each class:
+
+- **sensitivity**: samples of the class assigned to it, over the samples of the class;
+- **specificity**: samples of other classes not assigned to it, over the samples of other classes.
+
+The unit is the **physical sample**, not the reading: a sample counts for the class that more than half of its
+readings indicate. A tie counts against the model both ways. Each rate has the 95 % Wilson interval (Wilson, 1927),
+checked against SciPy and statsmodels. With 3 hits in 3 samples the interval runs from 44 % to 100 %: report the
+interval, not the "100 %". `--classe` evaluates one class only (authentication): any other assigned value counts as a
+rejection. The program cannot know whether the samples really were outside training, and the interval does not cover
+a change of instrument, batch or day.
+
+---
+
+### 5.17 Which material does this spectrum resemble (`guaraci biblioteca`, screen `[3.9]`)
+
+```text
+guaraci biblioteca biblioteca.csv amostras.csv --material material
+```
+
+The library is a CSV with one line per spectrum (material name, and the axis in the headers). Each spectrum goes
+through a Savitzky-Golay first derivative and SNV; similarity is the Pearson correlation, and the score of a material
+is that of its most similar spectrum.
+
+The limit comes from the library: each spectrum is left out and compared with the others of the same material, and
+the limit is the 0.05 quantile of those scores (`--quantil`). Before the answers the program shows two rates
+estimated on the library itself: how many spectra it **recognises** and how many of an **absent material** would
+still pass under another name. If the second is high, rejection does not work for that library. A material with a
+single spectrum does not contribute to the limit; with no replicate at all, nothing is rejected.
+
+This is screening, not confirmatory identification. It was tested only with synthetic spectra; measure the library
+and the samples on the same instrument.
+
+---
+
+### 5.18 Which runs to do and what they say (`guaraci doe`, screen `[3.10]`)
+
+```text
+guaraci doe gerar --fatores temperatura:20:60,tempo:5:30 --resposta rendimento --saida plano.csv
+guaraci doe analisar plano.csv --fatores temperatura:20:60,tempo:5:30 --resposta rendimento
+```
+
+`gerar` writes the runs in random order (`--semente`). The default is the **face-centred** central composite, which
+stays inside the range you declared; `--alfa rotacional` goes outside it, and the program warns. `--tipo fatorial`
+creates the two-level factorial with centre points.
+
+`analisar` fits by least squares on the coded factors (`--modelo linear|interacoes|quadratico`) and shows each
+coefficient with standard error and p, R², adjusted R² and predicted R² (PRESS), the lack-of-fit test when there are
+repeated runs and, for the quadratic, the stationary point (maximum, minimum or saddle). With significant lack of fit
+or a point outside the region, do not adopt the optimum. The program does not test residuals, and does no fractional
+factorial or mixture designs.
+
+### 5.19 PCR, kNN, SIMCA and scalings, compared with PLS (`guaraci basicos`, screen `[4.6]`)
+
+```text
+guaraci basicos calibracao.csv --alvo teor --amostra amostra
+guaraci basicos calibracao.csv --alvo classe --amostra amostra --escala pareto --snv --teste validacao.csv
+```
+
+The input is a CSV with one line per spectrum: the physical-sample column, the target column and the variables, whose
+numeric headers are the axis. A numeric target is content (**PLS** and **PCR**); a text target is class (**PLS-DA**,
+**kNN** and **SIMCA**).
+
+- **Without `--teste`:** nested cross-validation. Replicates of a sample stay in the same fold, and the number of
+  components or neighbours is chosen on the training part of each fold only.
+- **With `--teste`:** the number is chosen by cross-validation on the calibration, the model is fitted on all of it
+  and applied to the separate CSV. The program warns when a sample name appears in both.
+- **`--escala`:** `centrar` (mean), `autoescalar` (mean and standard deviation) or `pareto` (mean and square root of
+  the standard deviation; van den Berg et al., 2006). The scaling is computed on the training data only.
+- **PCR** (Næs and Martens, 1988): regression on principal components. **kNN** (Cover and Hart, 1967): the most
+  frequent class among the nearest neighbours. **Classical SIMCA** (Wold, 1976): one PCA per class; a sample is
+  accepted when T² and the Q residual are within the 95 % limits, and may be accepted by several classes or none.
+  A class that mixes different materials gives a wide model that accepts almost anything.
+
+PCR, kNN and the scalings were checked against R; SIMCA distances against the mdatools package. The T² limit used
+here is that of a new observation, slightly larger than mdatools' (factor (n+1)/n). No model is saved, and this
+command does not classify unknown samples: it compares methods. It needs at least 10 physical samples and, for
+classification, 3 per class.
+
+---
 
 ## 6 Typical flow in the web interface
 

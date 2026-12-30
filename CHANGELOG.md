@@ -4,10 +4,18 @@
 
 Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). A versão atual vive em
-`guaraci.__version__` (hoje `1.0.1`). A política de compatibilidade está em
+`guaraci.__version__` (hoje `1.1.0`). A política de compatibilidade está em
 `docs/contribuir/compatibilidade_da_api.md`.
 
-## Não publicado (depois da 1.0.1)
+## v1.1.0 — não publicado
+
+### Avisos quando um número não sai (2026-12-30)
+
+- Predição de amostra nova: `teor_alerta` avisa quando o modelo de teor tem R²cv < 0,5 (antes entregava o teor sem
+  ressalva) ou não tem LOD/LOQ. Modelos salvos antes da 1.1.0 não guardam o R²cv e precisam ser treinados de novo.
+- LOD/LOQ ausente passa a dizer o motivo e o que fazer (modelo sem validação, ou treino sem réplicas), no resumo,
+  model card, relatórios e leitura preliminar.
+- "Não publicável" por teste pequeno diz o mínimo de amostras. A tela [4.6] mostra o limite do SIMCA.
 
 ### Nove falhas encontradas no uso da 1.0.1 (2026-12-29)
 

@@ -650,6 +650,19 @@ def _leituras_quantificacao(resumo: str, csv_merito: List[Dict[str, str]], figs:
         faixa = str(esp.get("faixa_validacao") or "")
         m = re.match(r"\s*([-+]?\d+(?:\.\d+)?)\s*[,;]\s*([-+]?\d+(?:\.\d+)?)", faixa)
         loq = esp.get("loq")
+        if loq is None:
+            from guaraci.reports import _acentuar
+            from guaraci.resultados_io import motivo_sem_lod
+            motivo = motivo_sem_lod(None, next((c.get("r2cv") for c in csv_merito if c.get("modelo") == str(esp.get("especie"))), None), "pt" if pt else "en")
+            out.append(Leitura(
+                f"loq_{esp.get('especie')}", "quantificacao", "inconclusivo",
+                _t(pt, f"Limite de detecção e de quantificação ({esp.get('especie')})", f"Detection and quantification limits ({esp.get('especie')})"),
+                _t(pt, "não saiu número", "no number"),
+                _t(pt, "R²cv ≥ 0,5 e leituras replicadas no treino", "R²cv ≥ 0.5 and replicate readings in training"),
+                _ref("olivieri2006"),
+                _t(pt, "Sem LOD/LOQ, não declare o menor teor que o método detecta ou quantifica.",
+                   "Without LOD/LOQ, do not state the lowest content the method detects or quantifies."),
+                f_merito, porque=_acentuar(f"LOD/LOQ {motivo}.") if pt else f"LOD/LOQ {motivo}."))
         if m and loq is not None:
             baixo = float(m.group(1))
             abaixo_do_erro = erro is not None and erro >= loq

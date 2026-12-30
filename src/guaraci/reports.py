@@ -316,6 +316,9 @@ def _sumario_executivo(resumo_raw: str, default: str = "-") -> Dict[str, Any]:
             elif fom.get(chave) is not None:
                 L.append((_T(f"{rot} (modelo único)", f"{rot} (single pooled model)"),
                           _fmt_num(fom[chave], 2) + " %", ""))
+        if fom and _fraca:
+            from guaraci.resultados_io import motivo_lod_nao_estimavel
+            out["avisos"].append(f"LOD/LOQ {motivo_lod_nao_estimavel(po['r2cv'])}.")
         _rm_ref = ho["rmsep"] if ho else po.get("rmsep")
         _lod_p = fom.get("lod")
         if _lod_p is not None and _rm_ref is not None and _lod_p < _rm_ref:
@@ -350,6 +353,10 @@ def _sumario_executivo(resumo_raw: str, default: str = "-") -> Dict[str, Any]:
                                      f"{e['ic_conf']}% CI of LOD [{e['lod_ic']}], of LOQ [{e['loq_ic']}]"))
                     partes.append(_T(f"faixa de validação [{e['faixa_validacao']}] (DP {e['dp_validacao']})",
                                      f"validation range [{e['faixa_validacao']}] (SD {e['dp_validacao']})"))
+                if e.get("lod") is None:
+                    out["avisos"].append(_T(
+                        f"{e['especie']}: sem LOD/LOQ. O motivo e o que fazer estão no resumo_modelo.txt, na linha da espécie.",
+                        f"{e['especie']}: no LOD/LOQ. The reason and what to do are in resumo_modelo.txt, on the species line."))
                 pi = _pi_texto(e)
                 if pi:
                     partes.append(pi)
@@ -436,7 +443,8 @@ for _par in _PARES_SEM_ACENTO.split():
         _ACENTOS_PT.setdefault(_sem.capitalize(), _com.capitalize())
 #: verbos gravados com apostrofo no lugar do acento, e frases em que a palavra solta seria ambigua
 _ACENTOS_PT.update({"na media": "na média", "AGRUPAMENTO: MEDIA": "AGRUPAMENTO: MÉDIA"})
-_APOSTROFOS = {"e'": "é", "E'": "É", "esta'": "está", "Esta'": "Está", "da'": "dá", "ha'": "há", "Ha'": "Há",
+_ACENTOS_PT.update({"codigo": "código", "ruido": "ruído", "meca": "meça", "estimavel": "estimável"})
+_APOSTROFOS = {"de'": "dê", "e'": "é", "E'": "É", "esta'": "está", "Esta'": "Está", "da'": "dá", "ha'": "há", "Ha'": "Há",
                "so'": "só", "So'": "Só", "ja'": "já", "sera'": "será", "esta'o": "estão"}
 _ACENTOS_RE = re.compile(r"(?<![:/\\\w])(" + "|".join(sorted(_ACENTOS_PT, key=len, reverse=True)) + r")(?!\w)")
 _APOSTROFOS_RE = re.compile(r"(?<![\w'])(" + "|".join(re.escape(k) for k in _APOSTROFOS) + r")(?![\w'])")

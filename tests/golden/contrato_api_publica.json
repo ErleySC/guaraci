@@ -8882,6 +8882,11 @@
             "nome": "intervalo_alpha_nominal",
             "tem_default": true,
             "tipo": "Optional[float]"
+          },
+          {
+            "nome": "aviso_modelo",
+            "tem_default": true,
+            "tipo": "str"
           }
         ],
         "forma": "dataclass"
@@ -9347,6 +9352,10 @@
       },
       "motivo_lod_nao_estimavel": {
         "assinatura": "(r2cv: Any, lang: Union[None, str] = None) -> str",
+        "forma": "funcao"
+      },
+      "motivo_sem_lod": {
+        "assinatura": "(lod: Any, r2cv: Any = None, lang: Union[None, str] = None) -> str",
         "forma": "funcao"
       },
       "pls_model_metrics": {

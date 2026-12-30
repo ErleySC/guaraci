@@ -1474,7 +1474,7 @@ def pls_regression_by_species(
         })
         pipelines_especie[str(cls)] = {
             "pipeline": pipe_final, "n_lv": n_opt_reg,
-            "rmsep": rmsep_c, "r2val": r2v_c,
+            "rmsep": rmsep_c, "r2val": r2v_c, "r2cv": _r2cv_esp,
             # Bloco 24: LOD/LOQ (ja calculados acima em `_fom`) persistidos
             # junto com o pipeline -- sem isso, `quantify_sample` (que so
             # recebe UMA amostra nova, sem dado de calibracao/replicas) nao
@@ -1887,7 +1887,7 @@ def pls_regressao_pooled(
     if exportar is not None:
         # `exportar` (dict do chamador) recebe o pipeline ajustado no formato de `regressao_por_especie`, para o
         # pacote de modelo poder quantificar amostra nova (antes o modelo unico so' gerava metricas).
-        exportar.update({"pipeline": pipe_final, "n_lv": n_opt_reg, "rmsep": rmsep, "r2val": r2v,
+        exportar.update({"pipeline": pipe_final, "n_lv": n_opt_reg, "rmsep": rmsep, "r2val": r2v, "r2cv": r2cv,
                          **{k: (None if _fom_reg.get("lod_nao_estimavel") else _fom_reg[k]) for k in ("lod", "loq")},
                          "teor_min": float(np.min(Yc)), "teor_max": float(np.max(Yc))})
     return resultado_pooled

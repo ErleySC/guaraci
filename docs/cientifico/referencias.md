@@ -2,7 +2,7 @@
 
 **Público:** quem confere as fontes · **Estado:** gerado por `scripts/gerar_tabela_referencias.py` a partir de `docs/cientifico/referencias_verificadas.yaml` (não editar à mão) · **Atualizado em:** ver `docs/qualidade/estado_do_projeto.md`
 
-124 referências, todas conferidas contra o registro oficial do DOI (Crossref ou DataCite). Uma referência não conferida é removida, não listada. Para conferir de novo: `python scripts/verificar_citacoes.py`.
+125 referências, todas conferidas contra o registro oficial do DOI (Crossref ou DataCite). Uma referência não conferida é removida, não listada. Para conferir de novo: `python scripts/verificar_citacoes.py`.
 
 | fonte | DOI | conferido | onde é citada |
 |---|---|---|---|
@@ -29,6 +29,7 @@
 | Centner (1996), elimination of uninformative variables for multivariate | `10.1021/ac960321m` | 2026-09-25 contra Crossref | `src/guaraci/catalogo_referencias.py`, `src/guaraci/config.py`, `src/guaraci/selecao_variaveis.py` |
 | Chen (2016), xgboost scalable tree boosting system | `10.1145/2939672.2939785` | 2026-12-28 por busca web | `src/guaraci/catalogo_referencias.py` |
 | Chong (2005), performance of some variable selection methods | `10.1016/j.chemolab.2004.12.011` | 2026-09-25 contra Crossref | `docs/qualidade/anova_blindagem.md`, `scripts/gerar_blindagem_anova.py`, `src/guaraci/catalogo_referencias.py`, `src/guaraci/reports.py` e mais 1 |
+| Cover (1967), nearest neighbor pattern classification | `10.1109/tit.1967.1053964` | 2026-10-06 contra Crossref | `src/guaraci/catalogo_referencias.py` |
 | Dieterle (2006), probabilistic quotient normalization as robust method | `10.1021/ac051632c` | 2026-09-25 contra Crossref | `src/guaraci/catalogo_referencias.py`, `src/guaraci/preprocessamento.py`, `tests/test_pqn.py` |
 | Dunn (1964), multiple comparisons using rank sums | `10.1080/00401706.1964.10490181` | 2026-10-06 contra Crossref | `MANUAL.md`, `docs/qualidade/anova_blindagem.md`, `docs/usuario/en/manual.md`, `scripts/gerar_blindagem_anova.py` e mais 5 |
 | Efron (1987), better bootstrap confidence intervals | `10.1080/01621459.1987.10478410` | 2026-10-15 contra Crossref via api.crossref.org | `src/guaraci/catalogo_referencias.py` |

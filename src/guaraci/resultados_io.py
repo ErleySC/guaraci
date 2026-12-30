@@ -40,6 +40,7 @@ __all__ = [
     "save_model_summary",
     "sem_bloco_de_classificacao",
     "motivo_lod_nao_estimavel",
+    "motivo_sem_lod",
     "sem_lod_em_modelo_fraco",
     "append_regression_summary",
     "anexar_bloco_modelo",
@@ -101,7 +102,8 @@ def motivo_teste_nao_publicavel(holdout: Optional[Mapping[str, Any]], r2cv: Any 
     # a trava e' por AMOSTRA fisica: 18 espectros com 3 replicas sao 6 amostras
     n = holdout.get("n_amostras", holdout.get("n"))
     if n is not None and int(n) < _TESTE_MINIMO:
-        motivos.append(_t(f"o teste tem so {int(n)} amostras", f"the test set has only {int(n)} samples", lang))
+        motivos.append(_t(f"o teste tem so {int(n)} amostras (o minimo e' {_TESTE_MINIMO})",
+                          f"the test set has only {int(n)} samples (the minimum is {_TESTE_MINIMO})", lang))
     try:
         cv = float(r2cv)
     except (TypeError, ValueError):
@@ -132,8 +134,32 @@ def sem_lod_em_modelo_fraco(fom: Dict[str, Any], r2cv: Any) -> Dict[str, Any]:
 def motivo_lod_nao_estimavel(r2cv: Any, lang: Optional[str] = None) -> str:
     """A frase que vai no lugar do LOD/LOQ."""
     from guaraci.idioma_relatorio import t as _t
-    return _t(f"nao estimavel: o modelo nao se sustenta na validacao cruzada (R2cv = {float(r2cv):.2f})",
-              f"not estimable: cross-validation does not support the model (R2cv = {float(r2cv):.2f})", lang)
+    return _t(f"nao estimavel: o modelo nao se sustenta na validacao cruzada (R2cv = {float(r2cv):.2f}; o minimo "
+              f"e' {_R2CV_MINIMO:.2f}). O que fazer: confira os teores de referencia e o codigo das amostras, ou meca "
+              "mais amostras cobrindo a faixa",
+              f"not estimable: cross-validation does not support the model (R2cv = {float(r2cv):.2f}; the minimum "
+              f"is {_R2CV_MINIMO:.2f}). What to do: check the reference contents and sample codes, or measure more "
+              "samples across the range", lang)
+
+
+def motivo_sem_lod(lod: Any, r2cv: Any = None, lang: Optional[str] = None) -> str:
+    """Por que o LOD/LOQ nao saiu e o que fazer; vazio quando ha um numero."""
+    from guaraci.idioma_relatorio import t as _t
+
+    def _num(v: Any) -> float:
+        try:
+            return float(v)
+        except (TypeError, ValueError):
+            return float("nan")
+
+    if np.isfinite(_num(lod)):
+        return ""
+    if np.isfinite(_num(r2cv)) and _num(r2cv) < _R2CV_MINIMO:
+        return motivo_lod_nao_estimavel(r2cv, lang)
+    return _t("nao calculado: o treino nao tem replicas suficientes para medir o ruido. O que fazer: leia cada amostra "
+              "2 vezes ou mais e de' as leituras o mesmo codigo de grupo e o mesmo teor",
+              "not computed: the training data lack enough replicates to measure the noise. What to do: read each "
+              "sample 2 or more times and give the readings the same group code and content", lang)
 
 
 def alerta_holdout_regressao(holdout: Optional[Dict[str, Any]], rmsecv: Any = None,
@@ -850,8 +876,9 @@ def append_regression_summary(
                     f"{_origem_erro(t, 'pt')}",
                     f"LOD range over sample background: {_fmt(t.get('lod_min'), 2)} to {_fmt(t.get('lod'), 2)}; "
                     f"{_origem_erro(t, 'en')}"))
-            if t.get("r2cv") is not None and np.isfinite(float(str(t["r2cv"]))) and float(str(t["r2cv"])) < _R2CV_MINIMO:
-                linhas.append(f"      [!] LOD/LOQ {motivo_lod_nao_estimavel(t['r2cv'])}")
+            _motivo = motivo_sem_lod(t.get("lod"), t.get("r2cv"))
+            if _motivo:
+                linhas.append(f"      [!] LOD/LOQ {_motivo}")
             _ressalva = ressalva_lod(t.get("lod"), t.get("rmsecv"), t.get("rmsep"))
             if _ressalva:
                 linhas.append(f"      [!] {_ressalva}")
@@ -875,8 +902,9 @@ def append_regression_summary(
         linhas.append("  Figures of merit (single pooled model):")
         linhas.append(f"    LOD .......: {_fmt(fom_pooled.get('lod'), 2)}")
         linhas.append(f"    LOQ .......: {_fmt(fom_pooled.get('loq'), 2)}")
-        if fom_pooled.get("lod_nao_estimavel"):
-            linhas.append(f"    [!] LOD/LOQ {motivo_lod_nao_estimavel((pooled or {}).get('r2cv'))}")
+        _motivo = motivo_sem_lod(fom_pooled.get("lod"), (pooled or {}).get("r2cv"))
+        if _motivo:
+            linhas.append(f"    [!] LOD/LOQ {_motivo}")
         else:
             linhas.append("    " + _texto(f"LOD minimo: {_fmt(fom_pooled.get('lod_min'), 2)}  ({_origem_erro(fom_pooled, 'pt')})",
                                           f"Lower LOD: {_fmt(fom_pooled.get('lod_min'), 2)}  ({_origem_erro(fom_pooled, 'en')})"))
@@ -1787,12 +1815,13 @@ def append_regression_model_card(
         r = ressalva_lod(fom_pooled.get("lod"), (pooled or {}).get("rmsecv"), (pooled or {}).get("rmsep"),
                          (holdout or {}).get("rmsep"))
         avisos += [r] if r else []
-    _fracos = [(t.get("especie", ""), t.get("r2cv")) for t in (tabela_especie or [])]
-    if fom_pooled is not None and fom_pooled.get("lod_nao_estimavel"):
-        _fracos.append(("", (pooled or {}).get("r2cv")))
-    for _nome, _cv in _fracos:
-        if _cv is not None and np.isfinite(float(str(_cv))) and float(str(_cv)) < _R2CV_MINIMO:
-            avisos.append(f"{str(_nome) + ': ' if _nome else ''}LOD/LOQ {motivo_lod_nao_estimavel(_cv)}")
+    _sem_numero = [(t.get("especie", ""), t.get("lod"), t.get("r2cv")) for t in (tabela_especie or [])]
+    if fom_pooled is not None:
+        _sem_numero.append(("", fom_pooled.get("lod"), (pooled or {}).get("r2cv")))
+    for _nome, _lod_v, _cv in _sem_numero:
+        _motivo = motivo_sem_lod(_lod_v, _cv)
+        if _motivo:
+            avisos.append(f"{str(_nome) + ': ' if _nome else ''}LOD/LOQ {_motivo}")
     linhas += ["", *(f"**[!]** {a}" for a in avisos)] if avisos else []
 
     try:

@@ -27,7 +27,7 @@ __all__ = [
 # importável por qualquer módulo — pipeline.py e guaraci/__init__.py a
 # reexportam, então `pipeline.__version__` e `from guaraci import __version__`
 # seguem funcionando. Fonte ÚNICA: nunca duplicar um literal "vXX.Y".
-__version__ = "1.0.1"
+__version__ = "1.1.0"
 
 # Identidade do projeto: FORMA UNICA do nome do autor, ORCID e licenca. Usadas por `--version`,
 # pela tela Sobre (CLI e web) e conferidas contra pyproject.toml/CITATION.cff por teste.

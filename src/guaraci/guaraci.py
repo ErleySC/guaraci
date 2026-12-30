@@ -7117,7 +7117,14 @@ def _menu_basicos(cfg: Optional[Config] = None) -> None:
     acoes = [("Comparar", "Compare", "Ajusta e compara os metodos.", "Fits and compares the methods."),
              ("Comparar com SNV", "Compare with SNV", "Aplica SNV a cada espectro antes.",
               "Applies SNV to each spectrum first.")]
-    res = _formulario("basicos", cfg, campos, acoes, chave="basicos")
+    def limite_simca() -> List[str]:
+        if _lang() == "PT":
+            return ["SIMCA: o nivel de 5 % e nominal. Com poucas amostras ele recusa bem mais amostras da propria",
+                    "classe; com classe heterogenea, aceita quase tudo. Nao leia como taxa de erro garantida."]
+        return ["SIMCA: the 5 % level is nominal. With few samples it rejects many more samples of their own",
+                "class; with a heterogeneous class it accepts almost anything. Do not read it as a guaranteed rate."]
+
+    res = _formulario("basicos", cfg, campos, acoes, resumo=limite_simca, chave="basicos")
     if res is None:
         return
     acao, v = res
