@@ -163,6 +163,78 @@ Nenhum número do modelo muda.
 - Na pré-interpretação, o RPD só recebe ✓ quando foi medido no teste.
 - Novo `scripts/sorteio_otimismo.py`: compara o que o programa mostra com o erro em amostras escondidas.
 
+## Não publicado
+
+### PCR, kNN, SIMCA clássico e escalas comparados com o PLS (`guaraci basicos`, tela `[4.6]` "Comparar modelos")
+
+- Validação cruzada aninhada por amostra física, ou validação num CSV separado (`--teste`). Escalas centrar,
+  autoescalar e Pareto. Nenhum modelo é gravado; o núcleo congelado não mudou.
+- Limites: com poucas amostras por classe o SIMCA recusa mais amostras da própria classe que os 5 % nominais; só há
+  uma coluna de agrupamento (a amostra física), então várias amostras de um mesmo lote ou animal não são mantidas
+  juntas nas dobras.
+
+### Sensibilidade e especificidade por amostra (`guaraci sensibilidade`, tela `[4.5]` "Acerto por classe")
+
+- Taxas por classe contando amostras físicas (maioria das leituras; empate contra o modelo), com intervalo de
+  Wilson. `--classe` para autenticação de uma classe.
+- Limite: o programa não verifica se as amostras ficaram fora do treino.
+
+### Planejamento de experimentos (`guaraci doe`, tela `[3.10]`)
+
+- Gera fatorial de dois níveis com centrais ou composto central (face centrada por padrão) em ordem sorteada, e
+  analisa: coeficientes com teste t, R² (ajustado e de predição), falta de ajuste e ponto estacionário, avisando
+  quando ele cai fora da região ensaiada. Coeficientes, erros padrão e p conferidos contra o statsmodels.
+- Limites: não há fatorial fracionado nem misturas; os resíduos não são testados.
+
+### Busca em biblioteca de espectros (`guaraci biblioteca`, tela `[3.9]`)
+
+- Semelhança por correlação da 1ª derivada com SNV; o limite de aceitação sai dos espectros repetidos da própria
+  biblioteca, e o programa mostra, antes das respostas, quantos reconhece e **quantos compostos ausentes ainda
+  passariam** (retirando um material por vez).
+- Limites: só dado sintético até aqui; sem réplicas não há recusa; semelhança não confirma identidade.
+
+### O assistente olha a quantificação
+
+- As regras de resultado só cobriam classificação: um modelo de teor com R² de teste negativo saía como "nenhum
+  problema" (também na v1.0.0 e na 1.0.1). Agora R² negativo (teste, validação cruzada ou de uma espécie) é crítico
+  e R² abaixo de 0,5 é aviso.
+
+### Validação do método por nível (`guaraci validar-metodo`, tela `[4.4]`)
+
+- Na unidade do teor: viés por amostra com intervalo e recuperação, repetibilidade, precisão intermediária
+  (componentes de variância), erro total e taxa de detecção por nível com intervalo de Wilson. Aprova ou reprova
+  só pelo critério que o usuário declarar.
+- `--sessao dia,analista` junta os dois fatores. A tabela mostra o número de sessões e o intervalo de 95 % de
+  s_ip; com o dia cruzado com as amostras, o intervalo do viés passa a contar os dias (contando só amostras, cobria
+  44 % em simulação, em vez de 95 %). Sessão vazia é recusada em vez de sumir.
+- Limites: não é incerteza no sentido do GUM nem perfil de exatidão com intervalo de tolerância; o programa não
+  verifica se as amostras são independentes da calibração.
+
+### Conferir o modelo em uso (`guaraci vies`, tela `[4.3]`)
+
+- Compara a predição com o método de referência: viés (teste t, intervalo e o menor viés que o teste enxergaria com
+  aquele número de amostras), inclinação contra 1, SEP e, com o erro da validação em `--sep`, cartas EWMA e CUSUM.
+  O `monitorar` olha só o espectro e deixa passar um desvio pequeno na direção do analito.
+- Região conjunta de intercepto e inclinação nas duas direções (EJCR, predito × referência, com a faixa que a
+  elipse aceita; e referência × predito). Alerta (código 1) só quando as duas rejeitam ou o viés médio é
+  significativo: a EJCR sozinha acusava em 63 % das simulações um modelo sem viés que encolhe para a média
+  (n = 30). Com isso um erro proporcional pode sair só como atenção.
+- Limites: "não detectado" não prova ausência de viés; sem `--sep` não há cartas; réplicas entram como média.
+
+### Pacote reprodutível `.eln`
+
+- `guaraci pacote PASTA` junta uma execução num `.eln` (RO-Crate 1.2, formato do ELN Consortium) com o SHA-256 de
+  cada arquivo; `--dados` inclui os dados originais só se baterem com a impressão da execução;
+  `guaraci pacote --conferir X.eln` recalcula tudo. Também na tela de relatórios (`[5.2]`).
+- Limite: o pacote não é assinado; a conferência mostra integridade, não autoria.
+
+### Impressão dos dados de entrada
+
+- Cada execução pelo terminal ou pela web grava `procedencia_entrada.json` (SHA-256 de cada arquivo de entrada e do
+  conjunto) e uma seção no model card. Se o dado mudar durante a execução, o card diz. Não muda nenhum número.
+- Limites: em modo de pasta entram todos os arquivos presentes, inclusive os que o leitor pulou; a API Python
+  (`pipeline.executar`) e o modo `pares` ainda não registram.
+
 ## v1.0.1 — 2026-12-28
 
 Primeira versão com etiqueta nunca movida e a primeira pensada para Release com DOI e para o PyPI (`guaraci-lab`).

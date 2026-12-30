@@ -2442,6 +2442,28 @@
         "forma": "funcao"
       }
     },
+    "biblioteca_espectral": {
+      "avaliar_biblioteca": {
+        "assinatura": "(P: numpy.ndarray, materiais: numpy.ndarray, kw:quantil: float = 0.05) -> dict[str, Any]",
+        "forma": "funcao"
+      },
+      "executar": {
+        "assinatura": "(args: Sequence[str]) -> int",
+        "forma": "funcao"
+      },
+      "identificar": {
+        "assinatura": "(Pq: numpy.ndarray, P: numpy.ndarray, materiais: numpy.ndarray, limite: Union[None, float], quantos: int = 3) -> list[dict[str, Any]]",
+        "forma": "funcao"
+      },
+      "preparar": {
+        "assinatura": "(X: numpy.ndarray, janela: int = 11) -> numpy.ndarray",
+        "forma": "funcao"
+      },
+      "semelhanca": {
+        "assinatura": "(consulta: numpy.ndarray, biblioteca: numpy.ndarray) -> numpy.ndarray",
+        "forma": "funcao"
+      }
+    },
     "cartao_resultado": {
       "VEREDITOS": {
         "forma": "constante",
@@ -2954,6 +2976,40 @@
       },
       "ler": {
         "assinatura": "(pasta_relatorios: str) -> list[str]",
+        "forma": "funcao"
+      }
+    },
+    "comparacao_basica": {
+      "Escala": {
+        "bases": [
+          "BaseEstimator",
+          "TransformerMixin"
+        ],
+        "forma": "classe",
+        "init": "(self, modo: str = 'centrar') -> None",
+        "metodos_publicos": [
+          "fit",
+          "transform"
+        ]
+      },
+      "ajustar_e_prever": {
+        "assinatura": "(metodo: str, X: numpy.ndarray, y: numpy.ndarray, Xn: numpy.ndarray, parametro: int, escala: str) -> numpy.ndarray",
+        "forma": "funcao"
+      },
+      "avaliar_basicos": {
+        "assinatura": "(X: numpy.ndarray, y: numpy.ndarray, grupos: numpy.ndarray, classe: bool, escala: str = 'centrar', max_componentes: int = 10, dobras: int = 5, semente: int = 42) -> dict[str, dict[str, Any]]",
+        "forma": "funcao"
+      },
+      "avaliar_simca": {
+        "assinatura": "(X: numpy.ndarray, y: numpy.ndarray, grupos: numpy.ndarray, escala: str = 'centrar', max_componentes: int = 10, dobras: int = 5, semente: int = 42) -> dict[str, Any]",
+        "forma": "funcao"
+      },
+      "executar": {
+        "assinatura": "(args: Sequence[str]) -> int",
+        "forma": "funcao"
+      },
+      "simca_aceita": {
+        "assinatura": "(X_classe: numpy.ndarray, Xn: numpy.ndarray, componentes: int, escala: str, alfa: float = 0.05) -> numpy.ndarray",
         "forma": "funcao"
       }
     },
@@ -4099,6 +4155,24 @@
         "forma": "funcao"
       }
     },
+    "controle_resultados": {
+      "carta_cusum": {
+        "assinatura": "(diferencas: Sequence[float], sigma: float, kw:k: float = 0.5, kw:h: float = 5.0, kw:alvo: float = 0.0) -> dict[str, Any]",
+        "forma": "funcao"
+      },
+      "carta_ewma": {
+        "assinatura": "(diferencas: Sequence[float], sigma: float, kw:lam: float = 0.2, kw:L: float = 3.0, kw:alvo: float = 0.0) -> dict[str, Any]",
+        "forma": "funcao"
+      },
+      "executar": {
+        "assinatura": "(args: Sequence[str]) -> int",
+        "forma": "funcao"
+      },
+      "vies_e_inclinacao": {
+        "assinatura": "(referencia: Sequence[float], predito: Sequence[float], kw:alfa: float = 0.05, kw:poder: float = 0.8) -> dict[str, Any]",
+        "forma": "funcao"
+      }
+    },
     "conversao_sinal": {
       "SINAIS": {
         "forma": "constante",
@@ -4458,6 +4532,16 @@
     "deriva_qc": {
       "corrigir_deriva_por_qc": {
         "assinatura": "(X_amostras: numpy.ndarray, ordem_amostras: numpy.ndarray, X_qc: numpy.ndarray, ordem_qc: numpy.ndarray, kw:suavizacao: Union[None, float] = None) -> numpy.ndarray",
+        "forma": "funcao"
+      }
+    },
+    "desempenho_classes": {
+      "avaliar_classes": {
+        "assinatura": "(tabela: pandas.DataFrame, real: str, pred: str, amostra: str, positiva: Union[None, str] = None, alfa: float = 0.05) -> list[dict[str, Any]]",
+        "forma": "funcao"
+      },
+      "executar": {
+        "assinatura": "(args: Sequence[str]) -> int",
         "forma": "funcao"
       }
     },
@@ -7780,6 +7864,28 @@
         "forma": "funcao"
       }
     },
+    "pacote": {
+      "ErroPacote": {
+        "bases": [
+          "ValueError"
+        ],
+        "forma": "classe",
+        "init": null,
+        "metodos_publicos": []
+      },
+      "conferir_pacote": {
+        "assinatura": "(arquivo: str) -> dict[str, list[str]]",
+        "forma": "funcao"
+      },
+      "criar_pacote": {
+        "assinatura": "(pasta: str, destino: str = '', dados: str = '') -> str",
+        "forma": "funcao"
+      },
+      "executar": {
+        "assinatura": "(args: Sequence[str]) -> int",
+        "forma": "funcao"
+      }
+    },
     "paleta_cores": {
       "ESTILOS_LINHA": {
         "forma": "constante",
@@ -8114,6 +8220,28 @@
       },
       "validate_input": {
         "assinatura": "(X: numpy.ndarray, wavenumbers: numpy.ndarray, rotulos: numpy.ndarray, conc: Union[None, numpy.ndarray] = None, mae_id: Union[None, numpy.ndarray] = None, tol_const: float = 1e-12, limiar_correlacao: float = 0.99995, max_n_para_corr: int = 500) -> tuple[numpy.ndarray, numpy.ndarray, numpy.ndarray, Union[None, numpy.ndarray], Union[None, numpy.ndarray], dict[str, object]]",
+        "forma": "funcao"
+      }
+    },
+    "planejamento_experimentos": {
+      "ajustar": {
+        "assinatura": "(C: numpy.ndarray, y: Union[Sequence[float], numpy.ndarray], nomes: Sequence[str], modelo: str = 'quadratico') -> dict[str, Any]",
+        "forma": "funcao"
+      },
+      "composto_central": {
+        "assinatura": "(k: int, centrais: int = 4, alfa: str = 'face') -> numpy.ndarray",
+        "forma": "funcao"
+      },
+      "executar": {
+        "assinatura": "(args: Sequence[str]) -> int",
+        "forma": "funcao"
+      },
+      "fatorial_completo": {
+        "assinatura": "(k: int, centrais: int = 3) -> numpy.ndarray",
+        "forma": "funcao"
+      },
+      "matriz_do_modelo": {
+        "assinatura": "(C: numpy.ndarray, nomes: Sequence[str], modelo: str) -> tuple[numpy.ndarray, list[str]]",
         "forma": "funcao"
       }
     },
@@ -10209,6 +10337,24 @@
       },
       "wold_test": {
         "assinatura": "(pipeline_factory: Callable[[], sklearn.Pipeline], X: numpy.ndarray, Y_bin: numpy.ndarray, y_int: numpy.ndarray, cv, n_perm: int, seed: int, groups: Union[None, numpy.ndarray] = None, n_jobs: int = 1) -> dict[str, object]",
+        "forma": "funcao"
+      }
+    },
+    "validacao_metodo": {
+      "avaliar": {
+        "assinatura": "(tabela: pandas.DataFrame, ref: str, pred: str, amostra: str, sessao: str = '', limite: Union[None, float] = None, alfa: float = 0.05) -> list[dict[str, Any]]",
+        "forma": "funcao"
+      },
+      "componentes_de_precisao": {
+        "assinatura": "(valores: Sequence[float], amostras: Sequence[Any], sessoes: Sequence[Any], alfa: float = 0.05) -> dict[str, Any]",
+        "forma": "funcao"
+      },
+      "executar": {
+        "assinatura": "(args: Sequence[str]) -> int",
+        "forma": "funcao"
+      },
+      "intervalo_wilson": {
+        "assinatura": "(acertos: int, n: int, alfa: float = 0.05) -> tuple",
         "forma": "funcao"
       }
     },

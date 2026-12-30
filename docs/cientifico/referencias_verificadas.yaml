@@ -21,6 +21,11 @@ referencias:
   ano: 2008
   titulo: acceptance areas for multivariate classification derived
   conferido: 2026-09-25 contra Crossref (titulo/autor/ano do registro oficial lidos junto ao contexto de cada uso)
+- doi: 10.1002/cem.1180020207
+  autor1: Næs
+  ano: 1988
+  titulo: principal component regression in nir analysis
+  conferido: 2026-12-29 contra Crossref (titulo/autor/ano do registro oficial lidos junto ao contexto de cada uso)
 - doi: 10.1002/cem.1187
   autor1: Eriksson
   ano: 2008
@@ -96,6 +101,11 @@ referencias:
   ano: 1986
   titulo: partial least squares regression a tutorial
   conferido: 2026-09-25 contra Crossref (titulo/autor/ano do registro oficial lidos junto ao contexto de cada uso)
+- doi: 10.1016/0031-3203(76)90014-5
+  autor1: Wold
+  ano: 1976
+  titulo: disjoint principal components models
+  conferido: 2026-12-29 contra Crossref (titulo/autor/ano do registro oficial lidos junto ao contexto de cada uso)
 - doi: 10.1016/0169-7439(95)00047-x
   autor1: Tauler
   ano: 1995
@@ -151,6 +161,11 @@ referencias:
   ano: 2026
   titulo: a new framework for spectral data
   conferido: 2026-09-25 contra Crossref (titulo/autor/ano do registro oficial lidos junto ao contexto de cada uso)
+- doi: 10.1016/j.ecolmodel.2008.05.006
+  autor1: Piñeiro
+  ano: 2008
+  titulo: observed vs predicted or predicted vs observed
+  conferido: 2026-12-29 contra Crossref (titulo/autor/ano do registro oficial lidos junto ao contexto de cada uso)
 - doi: 10.1016/j.patter.2023.100804
   autor1: Kapoor
   ano: 2023
@@ -181,6 +196,11 @@ referencias:
   ano: 1998
   titulo: aligning of single and multiple wavelength
   conferido: 2026-09-25 contra Crossref (titulo/autor/ano do registro oficial lidos junto ao contexto de cada uso)
+- doi: 10.1016/s0039-9140(98)00271-9
+  autor1: González
+  ano: 1999
+  titulo: testing of method accuracy from recovery assays
+  conferido: 2026-12-29 contra Crossref (titulo/autor/ano do registro oficial lidos junto ao contexto de cada uso)
 - doi: 10.1016/s0047-259x(03)00096-4
   autor1: Ledoit
   ano: 2004
@@ -296,6 +316,11 @@ referencias:
   ano: 1978
   titulo: cross validatory estimation of the number
   conferido: 2026-09-25 contra Crossref (titulo/autor/ano do registro oficial lidos junto ao contexto de cada uso)
+- doi: 10.1080/01621459.1927.10502953
+  autor1: Wilson
+  ano: 1927
+  titulo: probable inference the law of succession
+  conferido: 2026-12-29 contra Crossref (titulo/autor/ano do registro oficial lidos junto ao contexto de cada uso)
 - doi: 10.1080/01621459.2017.1307116
   autor1: Lei
   ano: 2018
@@ -317,6 +342,11 @@ referencias:
   ano: 2005
   titulo: anova simultaneous component analysis asca a
   conferido: 2026-09-25 contra Crossref (titulo/autor/ano do registro oficial lidos junto ao contexto de cada uso)
+- doi: 10.1109/tit.1967.1053964
+  autor1: Cover
+  ano: 1967
+  titulo: nearest neighbor pattern classification
+  conferido: 2026-10-06 contra Crossref (titulo/autor/ano do registro oficial lidos junto ao contexto de cada uso)
 - doi: 10.1145/3287560.3287596
   autor1: Mitchell
   ano: 2019
@@ -384,6 +414,11 @@ referencias:
   ano: 1949
   titulo: comparing individual means in the analysis
   conferido: 2026-10-03 contra Crossref (titulo/autor/ano do registro oficial lidos junto ao contexto de cada uso)
+- doi: 10.2307/3002019
+  autor1: Satterthwaite
+  ano: 1946
+  titulo: approximate distribution of estimates of variance
+  conferido: 2026-12-29 contra Crossref (titulo/autor/ano do registro oficial lidos junto ao contexto de cada uso)
 - doi: 10.3102/10769986001002113
   autor1: Games
   ano: 1976

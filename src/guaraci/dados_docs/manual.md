@@ -513,6 +513,17 @@ conteúdo por categoria:
   mesmo arquivo leva também a regressão PLS-R: por espécie, ou o modelo único quando há uma espécie só (caso de
   `guaraci pares`). O nome não muda com o objetivo porque a predição, a interface web e os modelos já salvos o
   usam.
+- **`procedencia_entrada.json`** (na raiz da pasta da execução) — SHA-256 de cada arquivo de entrada e do conjunto,
+  tirado antes de a execução começar; o model card repete a impressão do conjunto. Para conferir um arquivo:
+  `sha256sum arquivo` (Linux) ou `Get-FileHash arquivo` (PowerShell). Em modo de pasta entram todos os arquivos
+  presentes, mesmo os que o leitor pulou. Só o terminal e a web gravam este registro (a API Python não, nem o
+  `guaraci pares`).
+- **Pacote reprodutível:** `guaraci pacote PASTA_DA_EXECUCAO` (ou o campo "Pacote reprodutível" da tela `[5.2]`)
+  grava um `.eln` ao lado da pasta: um ZIP no formato de troca do ELN Consortium, com o SHA-256 de cada arquivo.
+  `--dados CAMINHO` inclui os dados originais, e é recusado se eles não forem os da execução.
+  `guaraci pacote --conferir ARQUIVO.eln` aponta arquivo alterado, ausente ou acrescentado. O pacote **não é
+  assinado**: quem trocar o arquivo e a lista passa na conferência. Ele leva nomes de amostra e o modelo
+  treinado; confira antes de compartilhar.
 
 Exemplo real (execução de Classificação com `tag="lote_a"`):
 
@@ -2204,6 +2215,158 @@ Nas duas, avisa **curvatura** (teste de Mandel), **ponto que destoa** dos outros
 **preparações da amostra que discordam** (o resultado sai como não confiável). Nada é removido sozinho. Na adição
 de padrão faça 6 ou mais adições com réplica: uma curva leve já leva o resultado para longe do valor verdadeiro.
 Contas, conferência e limites em `docs/cientifico/metodo_curva.md` (só na cópia do repositório).
+### 5.14 O modelo ainda acerta? (`guaraci vies`, tela `[4.3]`)
+
+A sentinela de deriva (§5.5) e o `monitorar` olham o **espectro**. Um desvio pequeno na direção do analito passa
+por eles. Meça algumas amostras também pelo método de referência e compare:
+
+```text
+guaraci vies conferencias.csv --ref referencia --pred predito --amostra amostra --sep 0.45
+```
+
+- **Viés** (predito − referência) com intervalo de confiança e teste t. Quando não há alerta, o programa informa
+  o menor viés que o teste enxergaria com aquele número de amostras: abaixo dele, "não detectado" não quer dizer
+  nada.
+- **Inclinação** da reta referência × predito, testada contra 1 (informativa; o alerta vem das linhas abaixo).
+- **Região conjunta de intercepto e inclinação (EJCR)**, nas duas direções: predito = a + b × referência (a
+  convenção da literatura) e referência = a + b × predito. Cada uma testa (a, b) = (0, 1) de uma vez. O programa
+  mostra a faixa que a primeira elipse aceita: faixa larga quer dizer que passar no teste prova pouco.
+- **Por que as duas.** A primeira supõe a referência sem erro e reprova um modelo que apenas encolhe as predições
+  para a média, como o PLS com ruído faz. A segunda reprova um modelo ruidoso que não encolhe. Só há `[ALERTA]`
+  quando as duas rejeitam (ou quando o viés médio é significativo); uma só vira `[ATENCAO]`, com a explicação. Em
+  simulação com 30 amostras e um modelo encolhido sem viés, a primeira elipse sozinha acusou em 63 % das vezes, e a
+  regra das duas em cerca de 5 %. O preço é poder menor: um erro proporcional de 25 % foi acusado pelas duas em
+  82 % das vezes, contra mais de 99 % só pela inversa.
+- **Cartas EWMA (Roberts) e CUSUM tabular (Page)** das diferenças, só com `--sep`, o erro da validação do modelo.
+  Limites tirados das próprias conferências esconderiam o desvio. `--figura cartas.png` grava o gráfico.
+- Use uma linha por amostra física (`--amostra` faz a média das réplicas). Com menos de 20 amostras o programa
+  avisa que o poder é baixo.
+- O comando sai com código 1 quando há alerta. Os testes são conferidos contra o SciPy; não há, por enquanto,
+  validação desta rotina contra um conjunto real com desvio conhecido, nem contra o texto de uma norma.
+
+---
+
+### 5.15 Quanto o método erra em cada nível (`guaraci validar-metodo`, tela `[4.4]`)
+
+A partir de predições de amostras **fora da calibração** e com valor de referência:
+
+```text
+guaraci validar-metodo validacao.csv --ref referencia --pred predito --amostra amostra --sessao dia \
+    --limite-deteccao 1.0 --aceite-vies 0.5
+```
+
+| coluna | o que é |
+|---|---|
+| viés | média das amostras do nível menos o nível (a unidade é a amostra, não a leitura) |
+| rec. % | média predita sobre o nível |
+| s_r | repetibilidade: leituras da mesma amostra na mesma sessão |
+| s_ip | precisão intermediária: s_r mais a variação entre sessões (ANOVA de um fator por amostra, somada no nível) |
+| sessões, IC de s_ip | sessões distintas no nível e intervalo de 95 % de s_ip (qui-quadrado, graus de liberdade de Satterthwaite) |
+| erro total | raiz(viés² + s_ip²) |
+| detectadas | amostras com predição acima de `--limite-deteccao`, com intervalo de Wilson |
+
+**Dia e analista.** `--sessao dia,analista` trata cada combinação como uma sessão; os dois efeitos entram juntos em
+s_ip, sem separar quanto é de cada um. O mesmo nome de sessão em duas amostras é a mesma sessão (dia cruzado com
+amostra): nesse caso o efeito do dia não some com mais amostras, e tanto o intervalo do viés quanto o de s_ip
+contam os dias, não as amostras. Use a data como rótulo; rótulos repetidos como 1, 2, 3 em dias diferentes são
+lidos como o mesmo dia e alargam o intervalo. Em simulação (6 dias, 5 amostras, dia cruzado) o intervalo de 95 % do
+viés cobriu o valor verdadeiro em 95 % das vezes; contando só as amostras, cobria 44 %. Com menos de 6 sessões o
+programa avisa. O critério de aceitação usa o valor pontual, não o intervalo.
+
+Sem `--aceite-vies` ou `--aceite-erro` o programa não julga: critério de aceitação é do laboratório e da norma
+que ele segue. Isto **não** é incerteza de medição no sentido do GUM (falta a incerteza do método de referência)
+nem perfil de exatidão com intervalo de tolerância. Num delineamento desbalanceado, s_ip pelo método dos momentos
+(o usado aqui) difere um pouco do REML.
+
+---
+
+### 5.16 Quantas amostras o modelo acerta (`guaraci sensibilidade`, tela `[4.5]`, "Acerto por classe")
+
+```text
+guaraci sensibilidade teste.csv --real classe --pred classe_predita --amostra amostra
+guaraci sensibilidade teste.csv --real classe --pred decisao --amostra amostra --classe autentica
+```
+
+Entra um CSV com uma linha por leitura, de amostras **fora do treino**. Para cada classe:
+
+- **sensibilidade**: amostras da classe atribuídas a ela, sobre as amostras da classe;
+- **especificidade**: amostras de outras classes não atribuídas a ela, sobre as amostras de outras classes.
+
+A unidade é a **amostra física**, não a leitura: a amostra vale para a classe que mais da metade das leituras dela
+indica. Empate conta contra o modelo nos dois sentidos. Cada taxa vem com o intervalo de Wilson de 95 % (Wilson,
+1927), conferido contra o SciPy e o statsmodels. Com 3 acertos em 3 amostras o intervalo vai de 44 % a 100 %: é o
+intervalo que se relata, não o "100 %". `--classe` avalia uma classe só (autenticação): qualquer outro valor na
+coluna atribuída conta como recusa. O programa não sabe se as amostras ficaram mesmo fora do treino, e o intervalo
+não cobre troca de instrumento, lote ou dia.
+
+---
+
+### 5.17 Com que material este espectro se parece (`guaraci biblioteca`, tela `[3.9]`)
+
+```text
+guaraci biblioteca biblioteca.csv amostras.csv --material material
+```
+
+A biblioteca é um CSV com uma linha por espectro (nome do material e o eixo nos cabeçalhos). Cada espectro passa
+por 1ª derivada de Savitzky-Golay e SNV; a semelhança é a correlação de Pearson, e a pontuação de um material é a
+do seu espectro mais parecido.
+
+O limite sai da biblioteca: cada espectro é retirado e comparado com os outros do mesmo material, e o limite é o
+quantil 0,05 dessas pontuações (`--quantil`). Antes das respostas o programa mostra duas taxas estimadas na
+própria biblioteca: quantos espectros ele **reconhece** e quantos de um **material ausente** ainda passariam com o
+nome de outro. Se a segunda for alta, a recusa não serve para essa biblioteca. Material com um espectro só não
+contribui para o limite; sem réplica nenhuma, nada é recusado.
+
+Isto é triagem, não identificação confirmatória. Foi testado só com espectros sintéticos; meça a biblioteca e as
+amostras no mesmo instrumento.
+
+---
+
+### 5.18 Quais ensaios fazer e o que eles dizem (`guaraci doe`, tela `[3.10]`)
+
+```text
+guaraci doe gerar --fatores temperatura:20:60,tempo:5:30 --resposta rendimento --saida plano.csv
+guaraci doe analisar plano.csv --fatores temperatura:20:60,tempo:5:30 --resposta rendimento
+```
+
+`gerar` grava os ensaios em ordem sorteada (`--semente`). O padrão é o composto central de **face centrada**, que
+não sai da faixa que você declarou; `--alfa rotacional` sai, e o programa avisa. `--tipo fatorial` gera o fatorial
+de dois níveis com pontos centrais.
+
+`analisar` ajusta por mínimos quadrados nos fatores codificados (`--modelo linear|interacoes|quadratico`) e mostra
+cada coeficiente com erro padrão e p, R², R² ajustado e R² de predição (PRESS), o teste de falta de ajuste quando há
+ensaios repetidos e, no quadrático, o ponto estacionário (máximo, mínimo ou sela). Com falta de ajuste
+significativa ou ponto fora da região, não adote o ótimo. O programa não testa os resíduos, não faz fatorial
+fracionado nem planejamento de misturas.
+
+### 5.19 PCR, kNN, SIMCA e escalas, comparados com o PLS (`guaraci basicos`, tela `[4.6]`, "Comparar modelos")
+
+```text
+guaraci basicos calibracao.csv --alvo teor --amostra amostra
+guaraci basicos calibracao.csv --alvo classe --amostra amostra --escala pareto --snv --teste validacao.csv
+```
+
+Entra um CSV com uma linha por espectro: a coluna da amostra física, a coluna do alvo e as variáveis, cujos cabeçalhos
+numéricos são o eixo. Alvo só com números é teor (**PLS** e **PCR**); alvo com texto é classe (**PLS-DA**, **kNN** e
+**SIMCA**).
+
+- **Sem `--teste`:** validação cruzada aninhada. As réplicas de uma amostra ficam na mesma dobra, e o número de
+  componentes ou de vizinhos é escolhido só no treino de cada dobra.
+- **Com `--teste`:** o número é escolhido por validação cruzada na calibração, o modelo é ajustado em toda ela e
+  aplicado ao CSV separado. O programa avisa quando há nome de amostra repetido entre os dois.
+- **`--escala`:** `centrar` (média), `autoescalar` (média e desvio-padrão) ou `pareto` (média e raiz do
+  desvio-padrão; van den Berg et al., 2006). A escala é calculada só com o treino.
+- **PCR** (Næs e Martens, 1988): regressão sobre os componentes principais. **kNN** (Cover e Hart, 1967): classe mais
+  frequente entre os vizinhos mais próximos. **SIMCA clássico** (Wold, 1976): um PCA por classe; a amostra é aceita
+  quando o T² e o resíduo Q ficam dentro dos limites de 95 %, e pode ser aceita por várias classes ou por nenhuma.
+  Uma classe que mistura materiais diferentes gera um modelo largo, que aceita quase tudo.
+
+PCR, kNN e as escalas foram conferidos contra o R; as distâncias do SIMCA, contra o pacote mdatools. O limite de T²
+usado aqui é o de observação nova, um pouco maior que o do mdatools (fator (n+1)/n). Nenhum modelo é gravado, e este
+comando não classifica amostra desconhecida: serve para comparar métodos. Exige pelo menos 10 amostras físicas e, na
+classificação, 3 por classe.
+
+---
 
 ## 6 Fluxo típico na interface web
 

@@ -31,6 +31,13 @@ class Item(NamedTuple):
 
 
 REFS: Dict[str, Ref] = {
+    "naes1988": Ref("Næs, T.; Martens, H.", 1988, "Principal component regression in NIR analysis", "10.1002/cem.1180020207"),
+    "cover1967": Ref("Cover, T.; Hart, P.", 1967, "Nearest neighbor pattern classification", "10.1109/TIT.1967.1053964"),
+    "wold1976": Ref("Wold, S.", 1976, "Pattern recognition by means of disjoint principal components models", "10.1016/0031-3203(76)90014-5"),
+    "wilson1927": Ref("Wilson, E. B.", 1927, "Probable inference, the law of succession, and statistical inference", "10.1080/01621459.1927.10502953"),
+    "satterthwaite1946": Ref("Satterthwaite, F. E.", 1946, "An approximate distribution of estimates of variance components", "10.2307/3002019"),
+    "gonzalez1999": Ref("González, A. G.; Herrador, M. A.; Asuero, A. G.", 1999, "Intra-laboratory testing of method accuracy from recovery assays", "10.1016/S0039-9140(98)00271-9"),
+    "pineiro2008": Ref("Piñeiro, G. et al.", 2008, "How to evaluate models: observed vs. predicted or predicted vs. observed?", "10.1016/j.ecolmodel.2008.05.006"),
     # -- PLS e regressao
     "geladi1986": Ref("Geladi, P.; Kowalski, B. R.", 1986, "Partial least-squares regression: a tutorial", "10.1016/0003-2670(86)80028-9"),
     "ledoit2004": Ref("Ledoit, O.; Wolf, M.", 2004, "A well-conditioned estimator for large-dimensional covariance matrices", "10.1016/S0047-259X(03)00096-4"),
@@ -172,6 +179,9 @@ TEMAS: List[Tuple[str, str, str, List[Item]]] = [
         Item("PLS-LDA (LDA com encolhimento sobre os escores)", ("brereton2014", "ledoit2004"), "pls_lda", _SEM),
         Item("OPLS-DA", ("trygg2002", "bylesjo2006")),
         Item("DD-SIMCA", ("pomerantsev2008", "pomerantsev2013", "pomerantsev2020", "kucheryavskiy2020"), "ddsimca"),
+        Item("SIMCA classico", ("wold1976",)),
+        Item("kNN", ("cover1967",)),
+        Item("Sensibilidade e especificidade (intervalo de Wilson)", ("wilson1927",)),
         Item("Autenticacao vs. discriminacao", ("rodionova2016",)),
         Item("Identificacao em conjunto aberto", ("pomerantsev2008", "sadinle2018"), "identificacao_conjunto_aberto", _SEM),
         Item("sPLS-DA", ("lecao2011",)),
@@ -190,9 +200,13 @@ TEMAS: List[Tuple[str, str, str, List[Item]]] = [
         Item("Lasso", ("tibshirani1996",)),
         Item("Elastic Net", ("zou2005",)),
         Item("Random Forest para teor", ("breiman2001",)),
+        Item("PCR", ("naes1988",)),
+        Item("Vies: regiao conjunta intercepto-inclinacao", ("gonzalez1999", "pineiro2008")),
+        Item("Precisao intermediaria (graus de liberdade)", ("satterthwaite1946",)),
     ]),
     ("preproc", "Pre-processamento", "Pre-processing", [
         Item("Kubelka-Munk (conversao de reflectancia)", ("kubelka1948",)),
+        Item("Autoescala e Pareto", ("vandenberg2006",)),
         Item("Savitzky-Golay", ("savitzky1964",)),
         Item("MSC", ("geladi1985",)),
         Item("SNV", ("barnes1989",)),

@@ -88,7 +88,8 @@ def _rodar_worker(pq, cfg, logger: _LogThreadSafe, estado: Dict, lang: str = "EN
             avisos: list = []
             try:
                 with coleta_avisos.coletar() as avisos:
-                    pq.executar(cfg)
+                    from guaraci.procedencia import executar_registrando
+                    executar_registrando(pq.executar, cfg)
             finally:   # tambem quando a rodada falha: e' quando os avisos mais fazem falta
                 if str(getattr(cfg, "output_folder", "") or "") != antes:
                     coleta_avisos.gravar(str(cfg.output_folder), avisos)

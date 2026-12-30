@@ -111,3 +111,17 @@ erro do teor nelas foi 11,9, contra 0,71 com a classe certa; os alertas por amos
 classes idênticas no espectro, saiu errada em 60 e nenhum alerta marcou. O programa **não detecta classe errada** por
 amostra: use `classe_errada_no_treino` e `teor_se_outra_classe`, e confirme por método de referência quando a escolha da
 classe mudar a decisão. A conferência é só com dado sintético.
+## 9. Conferência contra a referência, precisão e acerto por classe
+
+- **`guaraci vies`.** As duas regiões conjuntas usam mínimos quadrados comuns; nenhuma modela o erro dos dois lados. Pedir que ambas rejeitem reduz o alarme falso e também o poder: um erro proporcional de 25 % foi acusado pelas duas em 82 % das simulações com 30 amostras. Regressão com erro nas duas variáveis (Deming) não está implementada e exigiria o erro do método de referência.
+- **`guaraci validar-metodo`.** Dia e analista entram juntos, sem separar o efeito de cada um. Com poucas sessões o intervalo de s_ip é largo; com o dia cruzado ele é conservador (cobertura simulada de 93 % a 99 % para um nominal de 95 %). O intervalo do viés com dia cruzado cobriu de 92 % a 96 % nas mesmas simulações.
+- **`guaraci sensibilidade`.** O intervalo de Wilson supõe amostras independentes e não cobre troca de instrumento, lote ou dia. Classificadores que aceitam mais de uma classe por amostra não são representados.
+- Nenhum dos três foi testado com dado real do laboratório.
+
+## 10. PCR, kNN, SIMCA e escalas (`guaraci basicos`)
+
+- **SIMCA.** O limite de 5 % é teórico. Com poucas amostras por classe, a recusa de amostras da própria classe costuma passar disso, porque os resíduos do treino são menores que os de amostras novas. Leia a sensibilidade medida e o intervalo.
+- **SIMCA com classe heterogênea.** Uma classe que junta materiais diferentes (por exemplo, "todo o resto") gera um modelo largo, que aceita quase qualquer amostra: a especificidade desaba. SIMCA só faz sentido para classes homogêneas.
+- **Agrupamento.** Só a amostra física é mantida na mesma dobra. Se várias amostras vêm do mesmo lote, animal ou dia, a validação cruzada fica otimista; use `--teste` com lotes separados.
+- **Comparação.** Diferença pequena entre métodos com poucas amostras não mostra que um é melhor, e o programa não faz teste estatístico entre eles.
+- **Uso.** Serve para comparar; não grava modelo nem classifica amostra desconhecida.

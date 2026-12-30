@@ -174,8 +174,13 @@ def _nome_pasta(chave: str) -> str:
     return nome_pasta(chave)
 
 
+def _executar_com_procedencia(cfg: Config) -> Any:
+    from guaraci.procedencia import executar_registrando
+    return executar_registrando(pq.executar, cfg)
+
+
 def _executar(cfg: Config) -> Any:
-    res = pq.executar(cfg)
+    res = _executar_com_procedencia(cfg)
     _figuras_pos_execucao(cfg)
     return res
 
@@ -2754,7 +2759,7 @@ _YAML_TOCADO = [False]   # 1.4/1.5 gravaram ou leram o YAML: o menu refaz a foto
 
 #: Telas de passos (pedem caminho, rodam e mostram o resultado). Antes, depois de rodar ou de um erro
 #: (arquivo nao encontrado), voltavam sozinhas para o grupo; agora a tela reabre e so' o voltar sai dela.
-_TELAS_DE_PASSOS = {"planejamento", "selecao_amostras", "pares", "curva", "predicao", "comparar", "monitorar", "hsi", "relatorios", "hardware"}
+_TELAS_DE_PASSOS = {"planejamento", "selecao_amostras", "pares", "curva", "predicao", "comparar", "monitorar", "hsi", "relatorios", "hardware", "vies", "validacao_metodo", "sensibilidade", "basicos", "biblioteca", "experimentos"}
 _VOLTOU = [False]     # o ultimo prompt de tela recebeu a tecla de voltar
 
 
@@ -7000,6 +7005,241 @@ def _menu_audit(cfg: Optional[Config] = None) -> None:
     _pause()
 
 
+def _menu_vies(cfg: Optional[Config] = None) -> None:
+    """[4.3] Conferir o modelo em uso: formulario que chama `controle_resultados.executar` -- a mesma logica de
+    `guaraci vies`."""
+    from guaraci import controle_resultados as _cr
+    from guaraci import tela_formulario as tf
+    cfg = cfg or Config()
+    campos = [
+        tf.Campo("tabela", ("CSV das conferencias", "CSV of the checks"), "arquivo", exemplo="conferencias.csv", obrigatorio=True,
+                 ajuda=("Uma linha por amostra medida tambem pelo metodo de referencia.",
+                        "One row per sample also measured by the reference method.")),
+        tf.Campo("ref", ("Coluna do valor de referencia", "Reference value column"), "texto", exemplo="referencia",
+                 obrigatorio=True, ajuda=("O valor do metodo de referencia.", "The reference method value.")),
+        tf.Campo("pred", ("Coluna do valor predito", "Predicted value column"), "texto", exemplo="predito",
+                 obrigatorio=True, ajuda=("O valor que o modelo deu.", "The value the model gave.")),
+        tf.Campo("amostra", ("Coluna da amostra", "Sample column"), "texto", exemplo="amostra",
+                 ajuda=("Se cada amostra tem replicas, informe: entram como uma media. Replica nao e' conferencia independente.",
+                        "If samples have replicates, name it: they enter as one mean. A replicate is not an independent check.")),
+        tf.Campo("ordem", ("Coluna de ordem no tempo", "Time order column"), "texto", exemplo="data",
+                 ajuda=("Vazio: a ordem das linhas. So' as cartas dependem dela.", "Empty: row order. Only the charts depend on it.")),
+        tf.Campo("sep", ("Erro da validacao (SEP ou RMSEP)", "Validation error (SEP or RMSEP)"), "numero", minimo=0.0,
+                 exemplo="0.45", ajuda=("Do relatorio do modelo. Sem ele nao ha' cartas de controle.",
+                                        "From the model report. Without it there are no control charts.")),
+        tf.Campo("figura", ("Arquivo PNG das cartas", "PNG file for the charts"), "texto", exemplo="cartas.png",
+                 ajuda=("Opcional. Exige o erro da validacao.", "Optional. Needs the validation error.")),
+    ]
+    acoes = [("Conferir", "Check", "Testa vies e inclinacao e desenha as cartas.", "Tests bias and slope and draws the charts.")]
+    res = _formulario("vies", cfg, campos, acoes, chave="vies")
+    if res is None:
+        return
+    v = res[1]
+    args = [v["tabela"], "--ref", v["ref"], "--pred", v["pred"]]
+    for chave in ("amostra", "ordem", "sep", "figura"):
+        if v.get(chave) not in (None, ""):
+            args += [f"--{chave}", str(v[chave])]
+    _cr.executar(args)
+    _pause()
+
+
+def _menu_validacao_metodo(cfg: Optional[Config] = None) -> None:
+    """[4.4] Validar o metodo por nivel: formulario que chama `validacao_metodo.executar` -- a mesma logica de
+    `guaraci validar-metodo`."""
+    from guaraci import validacao_metodo as _vm
+    from guaraci import tela_formulario as tf
+    cfg = cfg or Config()
+    campos = [
+        tf.Campo("tabela", ("CSV das leituras", "CSV of the readings"), "arquivo", exemplo="validacao.csv", obrigatorio=True,
+                 ajuda=("Uma linha por leitura: amostra, valor de referencia, valor predito e, se houver, o dia.",
+                        "One row per reading: sample, reference value, predicted value and, if any, the day.")),
+        tf.Campo("ref", ("Coluna do valor de referencia", "Reference value column"), "texto", exemplo="referencia",
+                 obrigatorio=True, ajuda=("O teor conhecido; cada valor diferente e' um nivel.",
+                                          "The known content; each distinct value is a level.")),
+        tf.Campo("pred", ("Coluna do valor predito", "Predicted value column"), "texto", exemplo="predito",
+                 obrigatorio=True, ajuda=("O valor que o modelo deu.", "The value the model gave.")),
+        tf.Campo("amostra", ("Coluna da amostra fisica", "Physical sample column"), "texto", exemplo="amostra",
+                 obrigatorio=True, ajuda=("Replicas da mesma amostra tem o mesmo nome: nao contam como amostras novas.",
+                                          "Replicates of a sample share the name: they are not new samples.")),
+        tf.Campo("sessao", ("Coluna do dia ou sessao", "Day or session column"), "texto", exemplo="dia,analista",
+                 ajuda=("Sem ela nao ha' precisao intermediaria. Para dia e analista, separe as colunas por virgula. "
+                        "O mesmo nome em duas amostras e' a mesma sessao.",
+                        "Without it there is no intermediate precision. For day and analyst, comma-separate the columns. "
+                        "The same name in two samples is the same session.")),
+        tf.Campo("limite-deteccao", ("Limite de deteccao (predicao)", "Detection limit (prediction)"), "numero",
+                 exemplo="1.0", ajuda=("Opcional. Predicao acima dele conta como detectada.",
+                                       "Optional. A prediction above it counts as detected.")),
+        tf.Campo("aceite-vies", ("Maior vies aceito", "Largest accepted bias"), "numero", minimo=0.0, exemplo="0.5",
+                 ajuda=("O criterio e' seu. Vazio: o programa nao julga.", "The criterion is yours. Empty: no judgement.")),
+        tf.Campo("aceite-erro", ("Maior erro total aceito", "Largest accepted total error"), "numero", minimo=0.0,
+                 exemplo="1.0", ajuda=("O criterio e' seu. Vazio: o programa nao julga.",
+                                       "The criterion is yours. Empty: no judgement.")),
+        tf.Campo("saida", ("Arquivo CSV da tabela", "CSV file for the table"), "texto", exemplo="por_nivel.csv",
+                 ajuda=("Opcional.", "Optional.")),
+    ]
+    acoes = [("Calcular", "Compute", "Calcula a tabela por nivel.", "Computes the table by level.")]
+    res = _formulario("validacao_metodo", cfg, campos, acoes, chave="validacao_metodo")
+    if res is None:
+        return
+    v = res[1]
+    args = [v["tabela"], "--ref", v["ref"], "--pred", v["pred"], "--amostra", v["amostra"]]
+    for chave in ("sessao", "limite-deteccao", "aceite-vies", "aceite-erro", "saida"):
+        if v.get(chave) not in (None, ""):
+            args += [f"--{chave}", str(v[chave])]
+    _vm.executar(args)
+    _pause()
+
+
+def _menu_basicos(cfg: Optional[Config] = None) -> None:
+    """[4.6] PCR, kNN, SIMCA e PLS comparados nas mesmas dobras: formulario que chama `comparacao_basica.executar`
+    -- a mesma logica de `guaraci basicos`."""
+    from guaraci import comparacao_basica as _cb
+    from guaraci import tela_formulario as tf
+    cfg = cfg or Config()
+    campos = [
+        tf.Campo("tabela", ("CSV de calibracao", "Calibration CSV"), "arquivo", exemplo="calibracao.csv",
+                 obrigatorio=True, ajuda=("Uma linha por espectro; cabecalhos numericos sao o eixo.",
+                                          "One row per spectrum; numeric headers are the axis.")),
+        tf.Campo("alvo", ("Coluna do teor ou da classe", "Content or class column"), "texto", exemplo="teor",
+                 obrigatorio=True, ajuda=("So' numeros: teor. Texto: classe.", "Only numbers: content. Text: class.")),
+        tf.Campo("amostra", ("Coluna da amostra fisica", "Physical sample column"), "texto", exemplo="amostra",
+                 obrigatorio=True, ajuda=("Replicas com o mesmo nome ficam na mesma dobra.",
+                                          "Replicates with the same name stay in the same fold.")),
+        tf.Campo("escala", ("Escala das variaveis", "Variable scaling"), "texto", exemplo="centrar",
+                 ajuda=("centrar, autoescalar (cada variavel com o mesmo peso) ou pareto (meio-termo).",
+                        "centrar (mean centre), autoescalar (equal weight per variable) or pareto (in between).")),
+        tf.Campo("teste", ("CSV separado de validacao", "Separate validation CSV"), "arquivo", exemplo="validacao.csv",
+                 ajuda=("Opcional: amostras que nao entraram na calibracao.",
+                        "Optional: samples that were not in the calibration.")),
+        tf.Campo("saida", ("Arquivo CSV das predicoes", "CSV file for the predictions"), "texto",
+                 exemplo="predicoes.csv", ajuda=("Opcional.", "Optional.")),
+    ]
+    acoes = [("Comparar", "Compare", "Ajusta e compara os metodos.", "Fits and compares the methods."),
+             ("Comparar com SNV", "Compare with SNV", "Aplica SNV a cada espectro antes.",
+              "Applies SNV to each spectrum first.")]
+    res = _formulario("basicos", cfg, campos, acoes, chave="basicos")
+    if res is None:
+        return
+    acao, v = res
+    args = [v["tabela"], "--alvo", v["alvo"], "--amostra", v["amostra"]]
+    for chave in ("escala", "teste", "saida"):
+        if v.get(chave) not in (None, ""):
+            args += [f"--{chave}", str(v[chave])]
+    if acao == 1:
+        args.append("--snv")
+    _cb.executar(args)
+    _pause()
+
+
+def _menu_sensibilidade(cfg: Optional[Config] = None) -> None:
+    """[4.5] Sensibilidade e especificidade: formulario que chama `desempenho_classes.executar` -- a mesma logica de
+    `guaraci sensibilidade`."""
+    from guaraci import desempenho_classes as _dc
+    from guaraci import tela_formulario as tf
+    cfg = cfg or Config()
+    campos = [
+        tf.Campo("tabela", ("CSV das leituras", "CSV of the readings"), "arquivo", exemplo="teste.csv", obrigatorio=True,
+                 ajuda=("Uma linha por leitura: amostra, classe verdadeira e classe que o modelo deu.",
+                        "One row per reading: sample, true class and the class the model gave.")),
+        tf.Campo("real", ("Coluna da classe verdadeira", "True class column"), "texto", exemplo="classe",
+                 obrigatorio=True, ajuda=("A classe conhecida da amostra.", "The known class of the sample.")),
+        tf.Campo("pred", ("Coluna da classe atribuida", "Assigned class column"), "texto", exemplo="classe_predita",
+                 obrigatorio=True, ajuda=("A classe que o modelo deu.", "The class the model gave.")),
+        tf.Campo("amostra", ("Coluna da amostra fisica", "Physical sample column"), "texto", exemplo="amostra",
+                 obrigatorio=True, ajuda=("Replicas da mesma amostra tem o mesmo nome: contam uma vez, pela maioria.",
+                                          "Replicates of a sample share the name: they count once, by majority.")),
+        tf.Campo("classe", ("Avaliar so' esta classe", "Evaluate only this class"), "texto", exemplo="autentica",
+                 ajuda=("Para autenticacao: tudo que nao for ela conta como recusado. Vazio: todas as classes.",
+                        "For authentication: anything else counts as rejected. Empty: all classes.")),
+        tf.Campo("saida", ("Arquivo CSV da tabela", "CSV file for the table"), "texto", exemplo="por_classe.csv",
+                 ajuda=("Opcional.", "Optional.")),
+    ]
+    acoes = [("Calcular", "Compute", "Calcula a tabela por classe.", "Computes the table by class.")]
+    res = _formulario("sensibilidade", cfg, campos, acoes, chave="sensibilidade")
+    if res is None:
+        return
+    v = res[1]
+    args = [v["tabela"], "--real", v["real"], "--pred", v["pred"], "--amostra", v["amostra"]]
+    for chave in ("classe", "saida"):
+        if v.get(chave) not in (None, ""):
+            args += [f"--{chave}", str(v[chave])]
+    _dc.executar(args)
+    _pause()
+
+
+def _menu_biblioteca(cfg: Optional[Config] = None) -> None:
+    """[3.9] Buscar em biblioteca: formulario que chama `biblioteca_espectral.executar`."""
+    from guaraci import biblioteca_espectral as _bib
+    from guaraci import tela_formulario as tf
+    cfg = cfg or Config()
+    campos = [
+        tf.Campo("biblioteca", ("CSV da biblioteca", "Library CSV"), "arquivo", exemplo="biblioteca.csv", obrigatorio=True,
+                 ajuda=("Uma linha por espectro: o nome do material e as colunas do eixo. Duas ou mais por material.",
+                        "One row per spectrum: material name and axis columns. Two or more per material.")),
+        tf.Campo("amostras", ("CSV das amostras", "Sample CSV"), "arquivo", exemplo="amostras.csv", obrigatorio=True,
+                 ajuda=("Os espectros a identificar, cobrindo a faixa toda da biblioteca.",
+                        "The spectra to identify, covering the whole library range.")),
+        tf.Campo("material", ("Coluna do nome do material", "Material name column"), "texto", exemplo="material",
+                 obrigatorio=True, ajuda=("A coluna da biblioteca com o nome.", "The library column with the name.")),
+        tf.Campo("saida", ("Arquivo CSV das respostas", "CSV file for the answers"), "texto", exemplo="respostas.csv",
+                 ajuda=("Opcional.", "Optional.")),
+    ]
+    acoes = [("Comparar", "Compare", "Compara cada amostra com a biblioteca.", "Compares each sample with the library.")]
+    res = _formulario("biblioteca", cfg, campos, acoes, chave="biblioteca")
+    if res is None:
+        return
+    v = res[1]
+    args = [v["biblioteca"], v["amostras"], "--material", v["material"]]
+    if v.get("saida"):
+        args += ["--saida", str(v["saida"])]
+    _bib.executar(args)
+    _pause()
+
+
+def _menu_experimentos(cfg: Optional[Config] = None) -> None:
+    """[3.10] Planejar experimentos: formulario que chama `planejamento_experimentos.executar` (`guaraci doe`)."""
+    from guaraci import planejamento_experimentos as _pe
+    from guaraci import tela_formulario as tf
+    cfg = cfg or Config()
+    campos = [
+        tf.Campo("fatores", ("Fatores (nome:min:max)", "Factors (name:low:high)"), "texto",
+                 exemplo="temperatura:20:60,tempo:5:30", obrigatorio=True,
+                 ajuda=("Um por virgula, com o menor e o maior valor que voce pode ensaiar.",
+                        "Comma-separated, with the lowest and highest value you can run.")),
+        tf.Campo("tipo", ("Planejamento (ccd ou fatorial)", "Design (ccd or fatorial)"), "texto", padrao="ccd",
+                 exemplo="ccd / fatorial",
+                 ajuda=("ccd (composto central) permite curvatura e otimo; fatorial mede efeitos e interacoes.",
+                        "ccd (central composite) allows curvature and an optimum; fatorial measures effects and interactions.")),
+        tf.Campo("saida", ("CSV do planejamento (gerar)", "Design CSV (generate)"), "texto", padrao="planejamento.csv",
+                 exemplo="planejamento.csv", ajuda=("Onde gravar os ensaios.", "Where to write the runs.")),
+        tf.Campo("tabela", ("CSV preenchido (analisar)", "Filled CSV (analyse)"), "arquivo",
+                 exemplo="planejamento.csv", ajuda=("O mesmo arquivo, com a coluna da resposta preenchida.",
+                                                    "The same file, with the response column filled in.")),
+        tf.Campo("resposta", ("Coluna da resposta", "Response column"), "texto", padrao="resposta", exemplo="rendimento",
+                 ajuda=("O que voce mede em cada ensaio.", "What you measure in each run.")),
+        tf.Campo("modelo", ("Modelo (analisar)", "Model (analyse)"), "texto", padrao="quadratico",
+                 exemplo="linear / interacoes / quadratico",
+                 ajuda=("Fatorial de dois niveis nao estima o quadratico: use interacoes.",
+                        "A two-level factorial cannot estimate the quadratic model: use interacoes.")),
+    ]
+    acoes = [("Gerar o planejamento", "Create the design", "Grava os ensaios em ordem sorteada.",
+              "Writes the runs in random order.", False),
+             ("Analisar as respostas", "Analyse the responses", "Ajusta o modelo e procura o ponto otimo.",
+              "Fits the model and looks for the optimum.", False)]
+    res = _formulario("experimentos", cfg, campos, acoes, chave="experimentos")
+    if res is None:
+        return
+    idx, v = res
+    if idx == 0:
+        args = ["gerar", "--fatores", v["fatores"], "--tipo", v.get("tipo") or "ccd", "--saida",
+                v.get("saida") or "planejamento.csv", "--resposta", v.get("resposta") or "resposta"]
+    else:
+        args = ["analisar", v.get("tabela") or v.get("saida") or "planejamento.csv", "--fatores", v["fatores"],
+                "--resposta", v.get("resposta") or "resposta", "--modelo", v.get("modelo") or "quadratico"]
+    _pe.executar(args)
+    _pause()
+
+
 def _menu_monitorar(cfg: Optional[Config] = None) -> None:
     """[4.2] Monitorar lotes: tela-formulario que chama `monitorar_cli.executar` -- a mesma logica de
     `guaraci monitorar`."""
@@ -7644,6 +7884,12 @@ def _menu_relatorios(cfg: Optional[Config] = None) -> None:
         tf.Campo("instituicao", ("Instituicao", "Institution"), "texto", ajuda=("Opcional.", "Optional.")),
         tf.Campo("tipo", ("Tipo do documento", "Document type"), "texto", exemplo="laudo, artigo",
                  ajuda=("Opcional. Muda o modelo do texto.", "Optional. Changes the text template.")),
+        tf.Campo("pacote", ("Pacote reprodutivel (.eln)", "Reproducible bundle (.eln)"), "texto", padrao="n",
+                 exemplo="s / n",
+                 ajuda=("s: junta a pasta inteira num arquivo .eln ao lado dela, com o SHA-256 de cada arquivo. Leva nomes de "
+                        "amostra e o modelo; os dados brutos nao entram (para incluir: guaraci pacote PASTA --dados CAMINHO).",
+                        "y: bundles the whole folder into an .eln file next to it, with a SHA-256 per file. It holds sample "
+                        "names and the model; raw data is not included (to include it: guaraci pacote FOLDER --dados PATH).")),
     ]
     acoes = [("Gerar os relatorios", "Write the reports", "Gera os arquivos escolhidos dentro da pasta da execucao.",
               "Writes the chosen files inside the run folder.")]
@@ -7656,6 +7902,9 @@ def _menu_relatorios(cfg: Optional[Config] = None) -> None:
         if v.get(chave):
             args += [f"{flag}={v[chave]}"]
     relatorio_cli.executar(args)
+    if str(v.get("pacote", "")).strip().lower() in ("s", "sim", "y", "yes"):
+        from guaraci import pacote
+        pacote.executar([v["pasta"]])     # depois dos relatorios, para eles entrarem no pacote
     _pause()
 
 
@@ -9824,7 +10073,7 @@ def _comando_run(caminho_config: Optional[str]) -> None:
         avisos: List[str] = []
         try:
             with _ic.saida_traduzida(), coleta_avisos.coletar() as avisos:
-                pq.executar(cfg)
+                _executar_com_procedencia(cfg)
         finally:
             if str(getattr(cfg, "output_folder", "") or "") != antes:
                 coleta_avisos.gravar(str(cfg.output_folder), [f"{a.mensagem} {a.fazer}" for a in achados_pv] + avisos)
@@ -9923,7 +10172,7 @@ def _comando_demo() -> None:
 
     try:
         with _ic.saida_traduzida():
-            pq.executar(cfg)
+            _executar_com_procedencia(cfg)
     except Exception as e:  # noqa: BLE001 -- demo deve reportar erro legivel, nao stack trace cru
         console.print(f"  [err]✗ {_tt('A demo falhou', 'The demo failed')}: {escape(_erro_no_idioma(e))}[/err]")
         console.print(f"  [{PM}]{_tt('Rode', 'Run')} 'guaraci doctor' {_tt('para checar o ambiente.', 'to check the environment.')}[/{PM}]")
