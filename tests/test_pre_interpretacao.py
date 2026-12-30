@@ -185,13 +185,20 @@ def test_holdout_da_regressao_usa_o_mesmo_alerta_do_resumo(tmp_path, rmsep, r2, 
 
 
 @pytest.mark.parametrize("rpd,nivel,faixa", [(1.5, "ruim", "não utilizável"), (2.7, "medio", "triagem"),
-                                             (4.0, "ok", "controle de qualidade")])
+                                             (4.0, "medio", "controle de qualidade")])
 def test_rpd_usa_a_faixa_do_programa(tmp_path, rpd, nivel, faixa):
     resumo = QUANT.format(rmsecv="0.400", rmsep="0.500", r2="0.97", loq="0.17")
     res = pi.interpretar_execucao(_rodada(tmp_path, resumo, csv_merito=CSV.format(rpd_cv=rpd)))
     x = _item(res, "rpd")
     assert x.nivel == nivel and faixa in x.numero
     assert "Esbensen" in x.fonte
+
+
+def test_rpd_so_recebe_visto_quando_medido_no_teste(tmp_path):
+    resumo = QUANT.format(rmsecv="0.400", rmsep="0.500", r2="0.97", loq="0.17")
+    csv = CSV.format(rpd_cv=4.0).replace("pooled,,0.40,,,", "pooled,,0.40,,,4.0")
+    x = _item(pi.interpretar_execucao(_rodada(tmp_path, resumo, csv_merito=csv)), "rpd")
+    assert x.nivel == "ok" and "teste" in x.numero
 
 
 def test_loq_acima_do_menor_teor_validado(tmp_path):
@@ -272,7 +279,7 @@ def test_grava_markdown_nos_dois_idiomas(tmp_path):
     _d, en = pi.gravar_pre_interpretacao(pasta, "EN")
     md = pi.formatar_markdown(en)
     assert md.startswith("# Preliminary interpretation") and "Critério" not in md and "Próximo" not in md
-    assert pi.formatar_terminal(en).startswith("Preliminary interpretation:")
+    assert pi.formatar_terminal(en).startswith("Preliminary interpretation (summary)")
 
 
 def test_tela_validacao_da_web_mostra_a_pre_interpretacao(tmp_path):
@@ -330,7 +337,8 @@ def test_todo_item_explica_o_termo_e_a_marca(tmp_path, monkeypatch, lang):
             assert pi.explicar(x.id, lang == "PT"), x.id
             assert x.porque or x.secao == "exploracao" and x.nivel == "info", x.id
         md = pi.formatar_markdown(res)
-        assert ("O que é isso?" if lang == "PT" else "What is this?") in md
+        assert ("Termos usados nesta rodada" if lang == "PT" else "Terms used in this run") in md
+        assert ("O que não permite concluir" if lang == "PT" else "What it does not allow you to conclude") in md
         assert ("O que significam as marcas" if lang == "PT" else "What the marks mean") in md
 
 
@@ -388,3 +396,86 @@ def test_quantificacao_que_nao_rodou_nao_sai_como_utilizavel(tmp_path, lang, esp
     assert _item(res, "etapa_falhou").nivel == "ruim"
     cartao = montar_cartao(_classif(), [], lang, ler_falhas_etapa(pasta))
     assert cartao["veredito"] == "nao_citar" and proibido not in cartao["veredito_txt"]
+
+
+# ------------------------------------------------------------------ avisos da rodada
+def test_coleta_guarda_aviso_de_log_e_warning_e_solta_ao_sair():
+    import logging
+    import warnings
+
+    from guaraci import coleta_avisos
+    log = logging.getLogger("guaraci.teste_coleta")
+    logging.getLogger("guaraci").setLevel("INFO")
+    with coleta_avisos.coletar() as avisos:
+        log.warning("  [AVISO] primeiro")
+        log.info("  [ALERTA] segundo")
+        log.info("linha comum")
+        with warnings.catch_warnings():
+            warnings.simplefilter("always")
+            warnings.warn("terceiro", UserWarning)
+    log.warning("depois")
+    assert avisos == ["[AVISO] primeiro", "[ALERTA] segundo", "terceiro"]
+
+
+@pytest.mark.parametrize("lang,rotulo,fazer", [("PT", "Avisos que o programa emitiu", "Colete mais amostras"),
+                                              ("EN", "Warnings the program raised", "Collect more independent")])
+def test_avisos_gravados_saem_no_relatorio_com_orientacao_so_quando_ha_base(tmp_path, lang, rotulo, fazer):
+    from guaraci import coleta_avisos
+    pasta = _rodada(tmp_path, _classif())
+    coleta_avisos.gravar(pasta, ["[AVISO] alpha=0.05 NAO e' alcancavel com 6 amostra(s)", "[AVISO] mensagem sem orientacao",
+                                 "[AVISO] mensagem sem orientacao"])
+    res = pi.interpretar_execucao(pasta, lang)
+    meus = [a for a in res.avisos if "alpha=0.05" in a.mensagem or "sem orienta" in a.mensagem]
+    assert len(meus) == 2 and meus[0].fazer.startswith(fazer)
+    assert not meus[1].fazer and not meus[1].pode_indicar
+    md = pi.formatar_markdown(res)
+    assert rotulo in md and "alpha=0.05" in md
+
+
+def test_todo_termo_tem_os_tres_textos_nos_dois_idiomas():
+    from guaraci.pre_interpretacao_guia import TERMOS
+    for t in TERMOS:
+        for par in (t.nome, t.o_que_e, t.como_ler, t.nao_diz):
+            assert par[0] and par[1], t.chave
+
+
+@pytest.mark.parametrize("lang,titulo", [("PT", "Termos dos resultados"), ("EN", "Result terms")])
+def test_tela_de_termos_do_menu_abre_um_termo_e_volta(monkeypatch, lang, titulo):
+    from guaraci import guaraci as g
+    teclas = iter(["2", "v"])
+    monkeypatch.setattr(g, "_lang", lambda: lang)
+    monkeypatch.setattr(g, "_input", lambda *a, **k: next(teclas))
+    monkeypatch.setattr(g, "_pause", lambda *a, **k: None)
+    monkeypatch.setattr(g, "_cls", lambda: None)
+    with g.console.capture() as cap:
+        g._menu_termos()
+    texto = cap.get()
+    assert titulo in texto and "holdout" in texto.lower()
+
+
+@pytest.mark.parametrize("lang,titulo,ressalva", [("PT", "Antes de citar os números:", "não o cite como desempenho"),
+                                                  ("EN", "Before citing the numbers:", "do not cite it as performance")])
+def test_resumo_da_tela_nao_aprova_rpd_que_o_teste_desmente(tmp_path, lang, titulo, ressalva):
+    resumo = QUANT.format(rmsecv="0.400", rmsep="0.900", r2="0.97", loq="0.17")
+    res = pi.interpretar_execucao(_rodada(tmp_path, resumo, csv_merito=CSV.format(rpd_cv="10.0")), lang)
+    assert _item(res, "rpd").nivel == "medio"
+    assert not any("R² × RPD" in c for c in res.conversas)      # o RPD e' alto: a ressalva e' outra
+    tela = pi.formatar_terminal(res)
+    antes, depois = tela.split(titulo)[1].split("\n\n", 1)
+    assert "RPD" in antes and ressalva in antes                 # a ressalva fica no bloco das ressalvas
+    assert "may indicate" not in tela and "pode indicar" not in tela   # o texto longo fica no arquivo
+
+
+@pytest.mark.parametrize("lang,titulo", [("PT", "# Resumo da pré-interpretação"), ("EN", "# Preliminary interpretation: summary")])
+def test_grava_resumo_de_uma_pagina_separado_do_completo(tmp_path, lang, titulo):
+    resumo = QUANT.format(rmsecv="0.400", rmsep="0.900", r2="0.97", loq="0.17")
+    pasta = _rodada(tmp_path, resumo, csv_merito=CSV.format(rpd_cv="10.0"))
+    completo, _res = pi.gravar_pre_interpretacao(pasta, lang)
+    curto = open(os.path.join(os.path.dirname(completo), "pre_interpretacao_resumo.md"), encoding="utf-8").read()
+    assert curto.startswith(titulo) and pi.NOME_ARQUIVO in curto and "RPD" in curto
+    assert len(curto.split()) < len(open(completo, encoding="utf-8").read().split()) / 2
+    assert "doi.org" not in curto          # criterio e fonte ficam no completo
+    if lang == "EN":
+        from guaraci.idioma_relatorio import vazamentos
+        limpo = curto.replace("PLS-DA", "").replace("pre_interpretacao.md", "")
+        assert vazamentos(limpo, "en") == [], vazamentos(limpo, "en")

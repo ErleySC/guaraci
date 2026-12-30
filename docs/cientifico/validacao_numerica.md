@@ -20,8 +20,8 @@
 | MSC | *stateful* (referência do treino) | `ref_` é ajustado **somente** no conjunto de treino (nunca refeito no teste) — a propriedade que evita vazamento | verificado (`ref_` idêntico antes e depois de `transform`) | `test_msc_no_leakage` |
 | DD-SIMCA — UCL de T² (`ucl_method="theoretical"`) | Tracy-Young-Mason (1992), fórmula de pequena amostra | limite calculado bate com `hotelling_t2_limit()` (mesma fórmula, computada independentemente no teste) | igual (tolerância relativa 1e-6) | `test_compute_t2_ucl_theoretical_usa_formula_tracy_young` |
 | DD-SIMCA — UCL de T² (`ucl_method="chi2"`) | χ²(1−α, k) | limite calculado bate com `scipy.stats.chi2.ppf(0.95, k)` | igual (tolerância relativa 1e-6) | `test_compute_t2_ucl_chi2` |
-| DD-SIMCA — UCL de Q-resíduos | Jackson & Mudholkar (1979), aproximação g·χ²(h) | limite bate com `g·χ²(1−α, h)` recomputado independentemente (g=var/2μ, h=2μ²/var) | igual (tolerância relativa 1e-12) | `test_q_residuos_limite_bate_com_formula_jackson_mudholkar` |
-| DD-SIMCA — regra de decisão (aceitar/rejeitar) | Kucheryavskiy, Rodionova & Pomerantsev (2024) *J. Chemometrics* 38(7):e3556, Eq. 3–4: distância combinada f=(T²/h₀)·N_h+(Q/q₀)·N_q ≤ χ²(1−α, N_h+N_q) | **corrigido em 2026-08-08** — a versão anterior aceitava se T²≤UCL(T²) **e** Q≤UCL(Q) independentemente (região retangular, não a do método citado); com alpha independente por eixo a rejeição conjunta efetiva era ~1−(1−α)²≈0.0975, quase o dobro do declarado. Propriedade verificada: o "E" de dois testes só pode aceitar ≤ cada teste isolado (P(A∩B)≤min(P(A),P(B))), sempre verdadeiro; a regra combinada nova não tem essa penalidade estrutural | propriedade estrutural + teste de discordância mensurável entre as duas regras | `test_predict_usa_distancia_combinada_nao_regra_retangular`, `test_predict_e_score_matrix_f_concordam` |
+| DD-SIMCA — UCL de Q-resíduos | Aproximação g·χ²(h) por momentos (Box, 1954; Nomikos e MacGregor, 1995) | limite bate com `g·χ²(1−α, h)` recomputado independentemente (g=var/2μ, h=2μ²/var) | igual (tolerância relativa 1e-12) | `test_q_residuos_limite_bate_com_formula_momentos` |
+| DD-SIMCA — regra de decisão (aceitar/rejeitar) | Kucheryavskiy, Rodionova & Pomerantsev (2024) *J. Chemometrics* 38(7):e3556, doi:10.1002/cem.3556, Eq. 3–4: distância combinada f=(T²/h₀)·N_h+(Q/q₀)·N_q ≤ χ²(1−α, N_h+N_q) | **corrigido em 2026-08-08** — a versão anterior aceitava se T²≤UCL(T²) **e** Q≤UCL(Q) independentemente (região retangular, não a do método citado); com alpha independente por eixo a rejeição conjunta efetiva era ~1−(1−α)²≈0.0975, quase o dobro do declarado. Propriedade verificada: o "E" de dois testes só pode aceitar ≤ cada teste isolado (P(A∩B)≤min(P(A),P(B))), sempre verdadeiro; a regra combinada nova não tem essa penalidade estrutural | propriedade estrutural + teste de discordância mensurável entre as duas regras | `test_predict_usa_distancia_combinada_nao_regra_retangular`, `test_predict_e_score_matrix_f_concordam` |
 | CV-ANOVA (Eriksson, Trygg & Wold, 2008) | Q² = 1 − PRESS/SS_total | caso com valores manualmente calculados (SS_total=20, PRESS=2 → Q²=0.90) | \|Δ\| < 1e-9 | `test_cv_anova_q2_formula` |
 | Bootstrap BCa (Efron & Tibshirani, 1993) | propriedades do intervalo (não simulação de cobertura) | predição perfeita → IC=[1,1]; valor observado sempre dentro do IC e em [0,1]; reprodutível com a mesma seed; `n_boot` baixo devolve NaN em vez de um IC enganoso | 5/5 propriedades verificadas | `test_bca_*` (`tests/test_validacao_estatistica.py`) |
 | Teste de permutação (*Y-randomization*) | discriminação sinal × ruído | classes separáveis → p baixo (acc=1.000, **p=0.024**); rótulos aleatórios → p alto (acc=0.475, **p=0.781**) | ambos verificados | `test_permutacao_da_p_baixo_com_sinal_real`, `test_permutacao_da_p_alto_com_rotulos_aleatorios` |
@@ -35,7 +35,7 @@ pytest tests/test_pipeline_smoke.py::test_plsda_classifier_vs_sklearn_manual \
        tests/test_pipeline_core.py::test_vip_propriedade_soma_igual_p \
        tests/test_pipeline_core.py::test_snv_normaliza_por_amostra \
        tests/test_pipeline_core.py::test_snv_invariante_a_escala_e_offset \
-       tests/test_pipeline_core.py::test_q_residuos_limite_bate_com_formula_jackson_mudholkar \
+       tests/test_pipeline_core.py::test_q_residuos_limite_bate_com_formula_momentos \
        tests/test_pipeline_smoke.py::test_msc_no_leakage \
        tests/test_classificadores.py::test_compute_t2_ucl_theoretical_usa_formula_tracy_young \
        tests/test_classificadores.py::test_compute_t2_ucl_chi2 \
@@ -136,6 +136,39 @@ lista as do Python). Dados sintéticos em todos os casos.
 | Selectivity Ratio | `mdatools` 0.16.0 (`selratio`) | ~1e-15 relativo | `test_oraculo_mdatools.py` |
 | Kennard-Stone | `prospectr` 0.2.11 (`kenStone`) | mesma ordem de seleção; só o par inicial sai em ordem trocada | `test_oraculo_prospectr.py` |
 
+Acrescentados em 2026-12-29:
+
+| Método do Guaraci | Referência | Resultado | Teste |
+|---|---|---|---|
+| SNV, MSC, Savitzky-Golay | `prospectr` 0.2.11 (R) | iguais (SNV difere só pela constante √((p−1)/p); SG no miolo, o `prospectr` corta as bordas) | `test_oraculo_preproc_multiway.py` |
+| EMSC polinomial (ordens 2 e 3) | `EMSC` 0.9.4 (R) | ~1e-9 | idem |
+| PARAFAC não negativo | `multiway` 1.0-7 (R) | fatores a menos de 1 % do máximo, mesmo erro de reconstrução | idem |
+| airPLS | `airPLS.py` dos autores (Zhang et al., 2010) | ~1e-16. O `pybaselines` usa outra variante e difere | `test_oraculo_airpls.py` |
+| Dunn (Holm e BH) | `scikit-posthocs` 0.20.0 | ~1e-15 | `test_oraculo_estatistica.py` |
+| ANOVA, Welch, Tukey, Games-Howell | `statsmodels` 0.15.0, `pingouin` 0.7.0 | ~1e-14 | idem |
+| Falta de ajuste | `statsmodels` `anova_lm` | ~1e-14 | idem |
+| ASCA (somas de quadrados tipo III, desbalanceado) | `statsmodels` `anova_lm` | ~1e-14 | idem |
+| SPXY e Kennard-Stone | `astartes` 1.3.3 | mesmos conjuntos | idem |
+| MCR-ALS | `pyMCR` 0.5.1, mesma partida | mesmo LOF, perfis com correlação > 0,9999 | idem |
+| N-PLS com um canal | PLS1 do scikit-learn (equivalência teórica) | ~1e-8 | `test_oraculo_osc_npls.py` |
+| OSC | propriedade que o define (removido ortogonal a y) | ~1e-9 | idem |
+| PLS-LDA | PLS e LDA do scikit-learn encadeados no teste | ~1e-10 | `test_oraculo_formulas.py` |
+| EPO, PQN, SPA, SEP/RPD/RER | fórmulas escritas no teste por outro caminho | iguais | idem |
+| BCa | `scipy.stats.bootstrap` | até 2 passos de 1/n: convenção de empate diferente (o Guaraci usa a estrita, de Efron e Tibshirani) | idem |
+| GLSW | equações publicadas na documentação da Eigenvector, escritas no teste | iguais (`alpha` de lá = n × `alpha` daqui) | `test_oraculo_glsw.py` |
+| COW | força bruta sobre todos os limites possíveis (mesma restrição de folga) | mesmo ótimo | `test_oraculo_alinhamento_selecao.py` |
+| iPLS (regressão), teste de Wold | dado com resposta conhecida; reta por mínimos quadrados | iguais | idem |
+| UVE, CARS, algoritmo genético | **só propriedade** em dado com resposta conhecida (acha o sinal, repete com a semente) | não são comparados com outra implementação | idem |
+| CV-ANOVA, graus de liberdade | `process_improve` 2.9.0 (conferência manual) e o artigo | 2A e n−1−2A | `test_validacao_estatistica.py` |
+
+Os testes deste repositório usam só dados sintéticos. Conferir contra outra implementação mostra que a conta é a mesma, não que o método serve
+para a sua amostra.
+
+Três métodos são variantes do artigo que citam: o **COW** limita a posição dos limites, não o comprimento dos
+segmentos (desvio acumulado maior que a folga não é corrigido); o **CARS** faz um sorteio só, sem a remoção forçada
+em dois passos; o **UVE** usa subamostras sorteadas em vez de leave-one-out. O **teste de Wold** usa no eixo a fração
+de rótulos mantidos, não a correlação do gráfico usual.
+
 Diferenças achadas, todas registradas nos testes:
 
 - **DD-SIMCA, padrão do Guaraci.** O Q de calibração de cada espectro de treino é leave-one-out
@@ -179,9 +212,12 @@ ERIKSSON, L.; TRYGG, J.; WOLD, S. CV-ANOVA for significance testing of PLS
 and OPLS models. **Journal of Chemometrics**, v. 22, n. 11-12, p. 594-600,
 2008.
 
-JACKSON, J.E.; MUDHOLKAR, G.S. Control procedures for residuals associated
-with principal component analysis. **Technometrics**, v. 21, n. 3, p.
-341-349, 1979.
+BOX, G.E.P. Some theorems on quadratic forms applied in the study of
+analysis of variance problems, I. **The Annals of Mathematical Statistics**,
+v. 25, n. 2, p. 290-302, 1954.
+
+NOMIKOS, P.; MACGREGOR, J.F. Multivariate SPC charts for monitoring batch
+processes. **Technometrics**, v. 37, n. 1, p. 41-59, 1995.
 
 TRACY, N.D.; YOUNG, J.C.; MASON, R.L. Multivariate control charts for
 individual observations. **Journal of Quality Technology**, v. 24, n. 2,

@@ -18,6 +18,7 @@ COMANDO_TRANSFERIR = "guaraci transferir --mestre mestre.csv --escravo escravo.c
 COMANDO_VIP = "guaraci vip tabela.csv --classe classe --grupo amostra"
 COMANDO_PARES = "guaraci pares dados"
 COMANDO_MONITORAR = "guaraci monitorar --referencia referencia.csv --novos novos.csv --lote lote --id amostra"
+COMANDO_CURVA = "guaraci curva curva.csv --unidade mg/L"
 #: Explica o resultado do exemplo `vip`: so' v00-v02 foram construidas para separar as classes;
 #: as demais variaveis sao ruido e algumas (v08, v11) passam de 1 por acaso.
 NOTA_VIP = ("Ao rodar, v00, v01 e v02 sao as variaveis construidas para separar as classes. As outras 9 sao so' ruido;\n"
@@ -65,6 +66,10 @@ EXEMPLOS: Dict[str, Dict[str, Any]] = {
         faz=('Gera espectros .dx sinteticos de 2 classes, cada uma com 3 puros e 8 teores de um adulterante (2 replicatas), e ajusta um modelo por par.',
              'Generates synthetic .dx spectra of 2 classes, each with 3 pure spectra and 8 contents of an adulterant (2 replicates), and fits one model per pair.'),
         comando=COMANDO_PARES, esperado=("resultados_pares/tabela_pares.csv",)),
+    "curva": dict(grupo="quantificar", nome=('Curva de calibracao e adicao de padrao', 'Calibration curve and standard addition'),
+        faz=('Gera um CSV sintetico com brancos, padroes, 2 amostras e 1 adicao de padrao em amostra com efeito de matriz (valores verdadeiros: 3,0; 7,5 e 2,5 mg/L).',
+             'Generates a synthetic CSV with blanks, standards, 2 samples and 1 standard addition on a sample with a matrix effect (true values: 3.0, 7.5 and 2.5 mg/L).'),
+        comando=COMANDO_CURVA, esperado=("resultados_curva/resumo_curva.txt",)),
     "fluorescencia_eem": dict(grupo="classificar", nome=('Classificar por fluorescencia excitacao-emissao (EEM)', 'Classify by excitation-emission fluorescence (EEM)'),
         faz=('Gera 18 matrizes excitacao-emissao sinteticas de 3 classes (2 fluoroforos, a classe muda a proporcao) e classifica o vetor achatado.',
              'Generates 18 synthetic excitation-emission matrices of 3 classes (2 fluorophores, the class changes their ratio) and classifies the flattened vector.'),
@@ -345,6 +350,10 @@ def gerar(cenario: str, pasta: str) -> Dict[str, Any]:
     elif cenario == "pares":
         _dx_pares(os.path.join(pasta, "dados"))
         cfg = None
+    elif cenario == "curva":
+        from guaraci.curva_cli import gerar_exemplo
+        gerar_exemplo(pasta)
+        cfg = None
     elif cenario == "transferir":
         _csv_transferir(pasta)
         cfg = None
@@ -374,7 +383,7 @@ def gerar(cenario: str, pasta: str) -> Dict[str, Any]:
         _csv_comparar(pasta)
         cfg = None
     arquivos = {"comparar": ["tabela.csv"], "vip": ["tabela.csv"], "monitorar": ["referencia.csv", "novos.csv"],
-                "transferir": ["mestre.csv", "escravo.csv", "novos_escravo.csv"], "pares": ["dados"],
+                "transferir": ["mestre.csv", "escravo.csv", "novos_escravo.csv"], "pares": ["dados"], "curva": ["curva.csv"],
                 "hsi": ["cubos"], "imagem": ["fotos"], "fluorescencia_eem": ["eem", "grupos.csv"],
                 "cromatograma_gcms": ["cromatogramas", "grupos.csv"]}.get(cenario, ["dados.csv"])
     if cfg is not None:

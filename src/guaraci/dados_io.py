@@ -10,6 +10,8 @@ reexporta estes nomes, então `pipeline.load_data(...)`,
 """
 from __future__ import annotations
 
+import dataclasses
+
 from guaraci import planilha_segura as _ps
 
 import glob
@@ -924,15 +926,23 @@ def _gerar_sintetico_realista(cfg: "Config", nome: str):
     """Cenario realista de `simulador_espectral` (nir/raman/rmn), com o
     mesmo contrato de retorno do gerador classico."""
     from guaraci.simulador_espectral import cenario, decompor_variancia
-    cen = cenario(nome)
+    if nome == "demonstracao":
+        # `guaraci demo`: o NIR simulado, com cada amostra fisica preparada e medida numa sessao PROPRIA. Com 3 lotes
+        # e a sessao lida do nome (especie), a demonstracao abria com 2 alertas CRITICOS de delineamento.
+        cen = dataclasses.replace(cenario("nir"), n_lotes=10_000)   # >= amostras: um lote (dia) por amostra
+    else:
+        cen = cenario(nome)
     adults = [a.upper() for a in (getattr(cfg, "synthetic_adulterants", None) or ())]
     eixo, X, rot, conc, mae, lote = gerar_cenario_sintetico(
         cen, n_pontos=cfg.n_synthetic_points, n_por_classe=cfg.n_per_class,
         n_replicas=cfg.n_synthetic_replicates, adulterantes=adults,
         seed=cfg.seed)
+    if nome == "demonstracao":
+        lote = np.unique(lote, return_inverse=True)[1]
+        mae = np.array([f"{m.split('-', 1)[0]}-D{d + 1:03d}-{m.split('-', 1)[1]}" for m, d in zip(mae, lote)], dtype=str)
     dv = decompor_variancia(X, mae)
     print(f"[INFO] Synthetic MODE — cenario '{nome}': {X.shape[0]} espectros, "
-          f"{len(np.unique(mae))} amostras fisicas, {cen.n_lotes} lotes; "
+          f"{len(np.unique(mae))} amostras fisicas, {len(np.unique(lote))} lotes; "
           f"variancia dentro das amostras (replicas) = "
           f"{100 * dv['frac_dentro']:.1f}% do total.")
     _wn_lo, _wn_hi = float(cfg.wn_min), float(cfg.wn_max)
@@ -1115,6 +1125,15 @@ def _dica_tabela_de_picos(df) -> str:
     return ""
 
 
+def _teores(coluna) -> "np.ndarray":
+    """Coluna de teor como numero. Num CSV separado por virgulas, "0,00" vem entre aspas (o Excel escreve assim):
+    a celula chega inteira, sem ambiguidade, e a virgula e' a decimal."""
+    if coluna.dtype == object or pd.api.types.is_string_dtype(coluna):
+        coluna = coluna.map(lambda v: v.strip().replace(",", ".")
+                            if isinstance(v, str) and re.fullmatch(r"\s*[-+]?\d+,\d+\s*", v) else v)
+    return np.asarray(coluna.values, dtype=float)
+
+
 def _carregar_csv_completo(caminho, col_classe, col_conc, col_grupo: str = "",
                            arquivo_grupos: str = "", variavel_dados: str = "",
                            variavel_eixo: str = ""):
@@ -1176,7 +1195,7 @@ def _carregar_csv_completo(caminho, col_classe, col_conc, col_grupo: str = "",
             f"do arquivo). Preencha o rotulo ou remova essas linhas.")
     rotulos = np.asarray(_cls.astype(str).str.strip().values, dtype=str)
     try:
-        conc = np.asarray(df[col_conc].values, dtype=float) if col_conc else None
+        conc = _teores(df[col_conc]) if col_conc else None
     except ValueError as e:
         raise ValueError(
             f"A coluna de concentracao '{col_conc}' tem valores nao "

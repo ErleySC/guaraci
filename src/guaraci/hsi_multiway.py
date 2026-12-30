@@ -166,7 +166,10 @@ class NPLS:
     covariancia do escore de amostra resultante `t` com `Y` -- via SVD do
     tensor ponderado por `u` (o "truque de Kroonenberg", generalizacao
     direta de como o PLS 2-way encontra seu peso `w = X^T u`). Deflaciona
-    X (rank-1 3-way) e Y (bilinear, como no PLS2 comum) e repete."""
+    X (rank-1 3-way) e repete. Como os escores deflacionados com os pesos nao sao
+    ortogonais entre si, Y e' regredido sobre TODOS os escores a cada passo
+    (Bro, 1996), e nao um componente de cada vez. Com um unico canal no 3o modo a
+    predicao e' identica a do PLS1."""
 
     def __init__(self, n_componentes: int = 2, max_iter: int = 200, tol: float = 1e-8):
         self.n_componentes = n_componentes
@@ -189,11 +192,11 @@ class NPLS:
         Xr = X - self.mean_X_[None, :, :]
         Yr = Y - self.mean_Y_[None, :]
 
-        n_comp = int(max(1, min(self.n_componentes, J, K, I - 1)))
+        n_comp = int(max(1, min(self.n_componentes, J * K, I - 1)))
         ws_J: List[np.ndarray] = []
         ws_K: List[np.ndarray] = []
         ts: List[np.ndarray] = []
-        qs: List[np.ndarray] = []
+        Y0 = Yr.copy()
 
         for _ in range(n_comp):
             u = Yr[:, int(np.argmax(np.var(Yr, axis=0)))].copy()
@@ -218,14 +221,15 @@ class NPLS:
                     break
                 t_ant, u = t, u_novo
 
-            ws_J.append(w_J); ws_K.append(w_K); ts.append(t); qs.append(q)
+            ws_J.append(w_J); ws_K.append(w_K); ts.append(t)
             Xr = Xr - np.einsum("i,j,k->ijk", t, w_J, w_K)
-            Yr = Yr - np.outer(t, q)
+            coefs = np.linalg.lstsq(np.column_stack(ts), Y0, rcond=None)[0]   # (comp, n_targets)
+            Yr = Y0 - np.column_stack(ts) @ coefs
 
         self.pesos_espaciais_ = np.column_stack(ws_J)     # (J, n_comp)
         self.pesos_espectrais_ = np.column_stack(ws_K)    # (K, n_comp)
         self.T_ = np.column_stack(ts)                      # (I, n_comp)
-        self.q_ = np.column_stack(qs)                       # (n_targets, n_comp)
+        self.q_ = coefs.T                                   # (n_targets, n_comp)
         return self
 
     def transform(self, X: np.ndarray) -> np.ndarray:

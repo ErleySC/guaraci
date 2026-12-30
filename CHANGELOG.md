@@ -4,8 +4,244 @@
 
 Histórico de versões do GUARACI, do mais novo para o mais antigo, no estilo
 [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). A versão atual vive em
-`guaraci.__version__` (hoje `1.0.1`). A política de compatibilidade está em
+`guaraci.__version__` (hoje `1.1.0`). A política de compatibilidade está em
 `docs/contribuir/compatibilidade_da_api.md`.
+
+## v1.1.0 — não publicado
+
+### Avisos quando um número não sai (2026-12-30)
+
+- Predição de amostra nova: `teor_alerta` avisa quando o modelo de teor tem R²cv < 0,5 (antes entregava o teor sem
+  ressalva) ou não tem LOD/LOQ. Modelos salvos antes da 1.1.0 não guardam o R²cv e precisam ser treinados de novo.
+- LOD/LOQ ausente passa a dizer o motivo e o que fazer (modelo sem validação, ou treino sem réplicas), no resumo,
+  model card, relatórios e leitura preliminar.
+- "Não publicável" por teste pequeno diz o mínimo de amostras. A tela [4.6] mostra o limite do SIMCA.
+
+### Nove falhas encontradas no uso da 1.0.1 (2026-12-29)
+
+- A aba web passa a dar o teor da amostra nova (o menu já dava, na entrada acima). Comando novo:
+  `guaraci prever MODELO.joblib NOVAS.csv`.
+- Quantificação de um material: saem o bloco de classificação zerado ou 1,0000 e o alerta crítico de "uma classe só";
+  o resumo passa a dizer PLS-R.
+- Notas metodológicas só dos métodos que rodaram.
+- **Muda o que é exibido:** RPD do teste em primeiro lugar e o interno marcado como otimista; LOD/LOQ viram "não
+  estimável" quando R²cv < 0,5 (resumo, relatório, model card e pacote do modelo).
+- Teor escrito entre aspas com vírgula decimal (`"0,00"`) é aceito.
+- `guaraci demo` usa o cenário novo `demonstracao` (cada amostra numa sessão própria) e não abre mais com alertas
+  críticos. Isso é propriedade do dado inventado, não evidência sobre o método.
+- Trechos em português que ainda apareciam na saída em inglês foram traduzidos.
+
+### Referências sem uso saem do registro (2026-12-29)
+
+Nenhum número calculado muda.
+- 34 entradas do registro de referências não eram citadas em nenhum arquivo do projeto e saíram (métodos que o
+  programa não tem, leitura de fundo e atribuições já retiradas).
+- A referência de Kucheryavskiy, Rodionova & Pomerantsev (2024), que era citada sem DOI, passa a trazer o DOI.
+- Comentários do código, um teste e `validacao_numerica.md` ainda atribuíam o limite de resíduos Q a
+  Jackson-Mudholkar; passam a citar Box (1954) e Nomikos e MacGregor (1995), como o manual.
+
+### Conferência dos métodos contra referências independentes (2026-12-29)
+
+**Cinco números mudam.**
+- **LOD/LOQ:** o ruído vinha de todas as leituras de um mesmo grupo. Se o grupo juntava teores diferentes (animal,
+  lote, sessão), a diferença de teor contava como ruído: num caso medido o LOD saía mais de dez vezes maior que o erro do modelo.
+  Só leituras do mesmo grupo **e** mesmo teor contam como réplica (depois da correção, da ordem do erro). Quem agrupa uma
+  amostra com um único teor não vê diferença.
+- **CV-ANOVA:** usava A e n−A graus de liberdade; passa a usar 2A e n−1−2A, como no artigo (Eriksson et al., 2008).
+  O p-valor antigo era otimista. Q2 não muda.
+- **OSC:** a variação removida podia correlacionar com y (até 0,64 em dado sintético). Passa ao algoritmo direto de
+  Fearn (2000), em que ela é ortogonal a y no treino. Muda o resultado de quem usa `OSC`.
+- **N-PLS (imagem hiperespectral):** y era regredido um componente por vez, sobre escores que não são ortogonais, e o
+  número de componentes era limitado pela menor dimensão do tensor. Agora segue Bro (1996). Muda a predição com 2 ou
+  mais componentes.
+- **GLSW:** faltava a raiz no peso. Era `1/(λ/α+1)`; passa a `1/√(λ/α+1)`, como na fórmula publicada. Com o mesmo
+  `alpha`, a atenuação fica mais fraca que antes (o peso antigo equivalia a aplicar o filtro duas vezes).
+- Testes novos contra bibliotecas e código independentes (prospectr, EMSC, multiway, airPLS dos autores,
+  scikit-posthocs, pingouin, statsmodels, astartes, pyMCR): ver `docs/cientifico/validacao_numerica.md`.
+
+### Teor de amostra nova na predição (2026-12-27)
+
+Nenhum número de treino ou validação muda; a predição passa a dar um número onde antes não dava.
+- `3.3 Predição em lote`: modelos de quantificação sem identificação de adulterante passam a estimar o teor
+  pelo modelo da classe prevista, com o risco de classe errada exposto (`classe_errada_no_treino`,
+  `teor_se_outra_classe`, `teor_alerta`). Com identificação, o fluxo cego continua igual, inclusive o bloqueio.
+- A tela aceita uma pasta de `.dx` e, quando há a resposta certa, mostra o erro do teor separado por classe certa e
+  errada.
+- O pacote do modelo passa a guardar a faixa de teor calibrada e o erro de classe da validação cruzada. **Modelos
+  salvos antes precisam ser retreinados** para ter essas duas informações.
+
+### Menu do terminal: acesso, perfis e clareza (2026-12-27)
+
+Nenhum número calculado muda.
+- Menu principal: em modo imagem, EEM, GC-MS, multielementar e HSI, o programa deixava de reconhecer os dados já
+  apontados e pedia para apontá-los de novo. A barra de status e o "Próximo passo" agora seguem o modo de entrada.
+- Cabeçalho e resumo da execução não chamam mais de "FT-NIR" dados de fotos, cromatografia, fluorescência, ICP ou
+  tabela sem técnica declarada.
+- `1.2 Perfis prontos`: cada rigor redefine as mesmas opções (antes "padrão" depois de "máximo" mantinha PDF e o
+  protocolo de robustez); o programa avisa quando o modo de entrada continua em "imagem"; novos objetivos que
+  abrem a tela própria (transferir, par, ANOVA, lotes, hiperespectral, técnicas especiais).
+- `3.3 Predição em lote`: o texto da tela passa a dizer o que ela de fato pede (ver a seção acima).
+- Painel de execução: etapas em português na sessão em português e sem "10/3 planejadas".
+- Manual: a tabela de telas usava as teclas antigas (letras).
+
+### Mensagens em ingles (2026-12-28)
+- Erros, avisos, mensagens de execucao e a ajuda de `monitorar`, `transferir` e `relatorio` que so' existiam em
+  portugues saem em ingles quando a interface esta' em ingles (nos comandos, no painel e no menu). O texto em
+  portugues e o calculo nao mudaram. Telas web ficaram de fora.
+
+### Referencias que faltavam no Sobre (2026-12-28)
+- Sobre 6.3 passa a citar PCA, HCA (Ward), algoritmo genetico, os modelos de comparacao (Random Forest,
+  Gradient Boosting, XGBoost, Ridge, Lasso, Elastic Net), Kubelka-Munk e o dominio de aplicabilidade.
+- Correcao de atribuicao: o limite de Q-residuos e' g.chi2(h) por momentos (Box, 1954; Nomikos e MacGregor,
+  1995). O manual o atribuia a Jackson-Mudholkar, cuja formula e' outra. O calculo nao mudou.
+- As referencias novas foram conferidas por busca web; falta rodar `scripts/verificar_citacoes.py` onde o
+  Crossref for acessivel.
+
+### Textos de telas apontados em uso (2026-12-28)
+- Fim da rodada: a pre-interpretacao diz quantos itens ficaram so no arquivo (antes cortava no oitavo sem avisar);
+  "nenhum problema" das regras do assistente nao aparece mais como aprovacao logo antes das ressalvas; RPD que
+  nao vem do teste deixa de ser marcado como bom quando o erro no teste passa do dobro da validacao cruzada.
+
+- O pre-voo nao avisa mais sobre opcoes `icp_*` que ninguem escolheu: um campo opcional vazio era lido como alterado depois de salvar e carregar a configuracao.
+- Um erro que o proprio programa explica (por exemplo eixo repetido no CSV) nao termina mais em "Erro sem codigo conhecido".
+- O manual completo tem versao em ingles, usada quando a interface esta em ingles (`guaraci manual`).
+
+### Telas explicam cada campo ao editar (2026-12-28)
+
+Nenhum número calculado muda.
+- Editar um campo de configuração ou de formulário mostra o que é, o valor atual, como mudar, o efeito e o
+  significado das palavras usadas; listas explicam cada opção.
+- Campos de nome de coluna listam as colunas da sua tabela, com exemplos, e aceitam o número.
+- 12 campos de formulário sem explicação ganharam uma; textos de grupo, classe e unidade de agrupamento reescritos.
+- Assistente de confiança: primeiro quantos itens há em cada nível e o que o nível quer dizer ("validado: 0"
+  aparece), depois os itens do nível.
+- `6.2 Ajuda`: campos separados por tela, em vez de uma lista única, com busca por palavra.
+- Documentos (`6.2`, opção 0): abrem em resumo curto; o texto inteiro só se pedido, com o caminho do arquivo local.
+- Interface em inglês: exemplos dos formulários e dois nomes de pasta que saíam em português.
+- Limitações, segurança, suporte, privacidade e termos ganharam versão em inglês (`docs/usuario/en/`). O manual ganhou a versão em inglês depois.
+
+## Não lançado — pré-interpretação mais informativa (2026-12-28)
+
+Nenhum número do modelo muda.
+
+- Cada item passa a dizer o que o resultado significa, o que pode indicar, o que não permite concluir e o que fazer.
+- O relatório abre com "o que fazer agora" e termina com os termos usados na rodada.
+- Os avisos da rodada ficam guardados (`Relatorios/avisos_execucao.json`) e aparecem no relatório.
+- Nova tela **Ajuda > T (Termos dos resultados)** no terminal.
+- O resumo do modelo ganha uma versão organizada em tabelas (`resumo_modelo_legivel.md`); o `resumo_modelo.txt` não muda.
+- A pré-interpretação sai também em uma página (`pre_interpretacao_resumo.md`), separada da completa.
+- O fim da rodada no terminal mostra um resumo curto em blocos e onde está a interpretação completa.
+- Um RPD que não vem do teste não sai mais como aprovado quando o erro no teste passa do dobro do da validação cruzada.
+
+### Formato dos documentos gerados (2026-12-28)
+
+- PDF: as figuras seguem o texto, sem pagina quase vazia e sem distorcer.
+- PowerPoint: figuras na proporcao original; figura larga fica sozinha no slide.
+- Excel: 4 casas (notacao cientifica para valores muito pequenos, sem alterar o valor gravado), cabecalho
+  fixo, largura das colunas e ajuste de impressao a uma pagina de largura.
+- Acentos em portugues na ficha anti-vazamento, no model_card, no relatorio HSI, no rotulo de
+  pre-processamento e no README dos graficos.
+- `Graficos/README.txt` lista so os grupos de figuras que existem na pasta.
+
+## v1.0.1 — 2026-12-28
+
+## Não publicado
+
+- Curva de calibração univariada e adição de padrão: tela [3.8] e `guaraci curva`, em português e inglês, com
+  requisitos mostrados antes de rodar, intervalo de confiança por amostra, LOD, LOQ, teste de falta de ajuste
+  e exemplo sintético (`guaraci exemplo curva`). Conferida contra o R e contra exemplos publicados (NIST,
+  Massart, DIN 32645, um artigo de adição de padrão); o intervalo da adição de padrão é o de Fieller, assimétrico
+  (`docs/cientifico/metodo_curva.md`). Avisa curvatura (Mandel), ponto que destoa, preparações que discordam e
+  brancos dispersos; milhares de amostras não travam (no máximo 50 figuras de adição). Ainda sem conjunto real
+  com valor de referência.
+
+## v1.0.1 — 2026-12-26
+
+## Não lançado
+
+### Ressalvas nos números que saíam otimistas
+
+- A trava de 10 no holdout da quantificação conta amostras físicas, não espectros (antes, 4 amostras com 3 réplicas
+  passavam como "número publicável").
+- Autenticar uma única espécie (N2, DD-SIMCA treinado em puros) não termina mais como rodada incompleta; a
+  pré-interpretação mostra sensibilidade e especificidade e marca ✗ abaixo de 50 % (heurística).
+- "puros" e "adulteradas" na linha do DD-SIMCA contam amostras.
+- Com uma classe só, o resumo não mostra mais acerto, intervalo nem permutação; o terminal mostra a linha do DD-SIMCA.
+- O RPD da validação interna sai no resumo marcado como otimista, com o RPD do holdout ao lado quando existe.
+- Na pré-interpretação, o RPD só recebe ✓ quando foi medido no teste.
+- Novo `scripts/sorteio_otimismo.py`: compara o que o programa mostra com o erro em amostras escondidas.
+
+## Não publicado
+
+### PCR, kNN, SIMCA clássico e escalas comparados com o PLS (`guaraci basicos`, tela `[4.6]` "Comparar modelos")
+
+- Validação cruzada aninhada por amostra física, ou validação num CSV separado (`--teste`). Escalas centrar,
+  autoescalar e Pareto. Nenhum modelo é gravado; o núcleo congelado não mudou.
+- Limites: com poucas amostras por classe o SIMCA recusa mais amostras da própria classe que os 5 % nominais; só há
+  uma coluna de agrupamento (a amostra física), então várias amostras de um mesmo lote ou animal não são mantidas
+  juntas nas dobras.
+
+### Sensibilidade e especificidade por amostra (`guaraci sensibilidade`, tela `[4.5]` "Acerto por classe")
+
+- Taxas por classe contando amostras físicas (maioria das leituras; empate contra o modelo), com intervalo de
+  Wilson. `--classe` para autenticação de uma classe.
+- Limite: o programa não verifica se as amostras ficaram fora do treino.
+
+### Planejamento de experimentos (`guaraci doe`, tela `[3.10]`)
+
+- Gera fatorial de dois níveis com centrais ou composto central (face centrada por padrão) em ordem sorteada, e
+  analisa: coeficientes com teste t, R² (ajustado e de predição), falta de ajuste e ponto estacionário, avisando
+  quando ele cai fora da região ensaiada. Coeficientes, erros padrão e p conferidos contra o statsmodels.
+- Limites: não há fatorial fracionado nem misturas; os resíduos não são testados.
+
+### Busca em biblioteca de espectros (`guaraci biblioteca`, tela `[3.9]`)
+
+- Semelhança por correlação da 1ª derivada com SNV; o limite de aceitação sai dos espectros repetidos da própria
+  biblioteca, e o programa mostra, antes das respostas, quantos reconhece e **quantos compostos ausentes ainda
+  passariam** (retirando um material por vez).
+- Limites: só dado sintético até aqui; sem réplicas não há recusa; semelhança não confirma identidade.
+
+### O assistente olha a quantificação
+
+- As regras de resultado só cobriam classificação: um modelo de teor com R² de teste negativo saía como "nenhum
+  problema" (também na v1.0.0 e na 1.0.1). Agora R² negativo (teste, validação cruzada ou de uma espécie) é crítico
+  e R² abaixo de 0,5 é aviso.
+
+### Validação do método por nível (`guaraci validar-metodo`, tela `[4.4]`)
+
+- Na unidade do teor: viés por amostra com intervalo e recuperação, repetibilidade, precisão intermediária
+  (componentes de variância), erro total e taxa de detecção por nível com intervalo de Wilson. Aprova ou reprova
+  só pelo critério que o usuário declarar.
+- `--sessao dia,analista` junta os dois fatores. A tabela mostra o número de sessões e o intervalo de 95 % de
+  s_ip; com o dia cruzado com as amostras, o intervalo do viés passa a contar os dias (contando só amostras, cobria
+  44 % em simulação, em vez de 95 %). Sessão vazia é recusada em vez de sumir.
+- Limites: não é incerteza no sentido do GUM nem perfil de exatidão com intervalo de tolerância; o programa não
+  verifica se as amostras são independentes da calibração.
+
+### Conferir o modelo em uso (`guaraci vies`, tela `[4.3]`)
+
+- Compara a predição com o método de referência: viés (teste t, intervalo e o menor viés que o teste enxergaria com
+  aquele número de amostras), inclinação contra 1, SEP e, com o erro da validação em `--sep`, cartas EWMA e CUSUM.
+  O `monitorar` olha só o espectro e deixa passar um desvio pequeno na direção do analito.
+- Região conjunta de intercepto e inclinação nas duas direções (EJCR, predito × referência, com a faixa que a
+  elipse aceita; e referência × predito). Alerta (código 1) só quando as duas rejeitam ou o viés médio é
+  significativo: a EJCR sozinha acusava em 63 % das simulações um modelo sem viés que encolhe para a média
+  (n = 30). Com isso um erro proporcional pode sair só como atenção.
+- Limites: "não detectado" não prova ausência de viés; sem `--sep` não há cartas; réplicas entram como média.
+
+### Pacote reprodutível `.eln`
+
+- `guaraci pacote PASTA` junta uma execução num `.eln` (RO-Crate 1.2, formato do ELN Consortium) com o SHA-256 de
+  cada arquivo; `--dados` inclui os dados originais só se baterem com a impressão da execução;
+  `guaraci pacote --conferir X.eln` recalcula tudo. Também na tela de relatórios (`[5.2]`).
+- Limite: o pacote não é assinado; a conferência mostra integridade, não autoria.
+
+### Impressão dos dados de entrada
+
+- Cada execução pelo terminal ou pela web grava `procedencia_entrada.json` (SHA-256 de cada arquivo de entrada e do
+  conjunto) e uma seção no model card. Se o dado mudar durante a execução, o card diz. Não muda nenhum número.
+- Limites: em modo de pasta entram todos os arquivos presentes, inclusive os que o leitor pulou; a API Python
+  (`pipeline.executar`) e o modo `pares` ainda não registram.
 
 ## v1.0.1 — 2026-12-28
 

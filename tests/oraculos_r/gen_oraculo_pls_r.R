@@ -1,6 +1,6 @@
 # Gera tests/oraculos_r/oraculo_pls_r.json: referencias INDEPENDENTES em R para PLS1 (pacote `pls`,
 # Mevik & Wehrens, NIPALS "oscorespls"), VIP (formula de Chong & Jun 2005 sobre o modelo do `pls`),
-# MSC (`pls::msc`), SNV, PCA (prcomp) com T2 e Q, e os limites T2 (F, fase II) e Q (Box/Jackson-Mudholkar,
+# MSC (`pls::msc`), SNV, PCA (prcomp) com T2 e Q, e os limites T2 (F, fase II) e Q (Box / Nomikos-MacGregor,
 # qchisq). So' R base + `pls` + `stats`.
 #
 # Uso (fora da CI; o JSON gerado e' o que entra no repositorio):

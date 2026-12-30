@@ -94,9 +94,16 @@ def _mostrar_pre_interpretacao(T: Callable[[str], str], pasta: str) -> None:
             linhas = [f"{simbolo} **{x.titulo}** · *{rot_pt if pt else rot_en}*"]
             if x.porque and x.porque != x.titulo:
                 linhas.append(f"{'Por que' if pt else 'Why'}: {x.porque}")
-            if x.texto:
-                linhas.append(x.texto)
+            partes = (("O que significa", "What it means", x.texto), ("Pode indicar", "It may indicate", x.pode_indicar),
+                      ("Não permite concluir", "Does not allow concluding", x.nao_permite), ("O que fazer", "What to do", x.fazer))
+            linhas += [f"**{rp if pt else re_}:** {v}" for rp, re_, v in partes if v and v != x.titulo]
             st.markdown("  \n".join(linhas), help="\n\n".join(d for d in detalhe if d))
+        if res.avisos:
+            st.markdown("**" + ("Avisos que o programa emitiu nesta rodada" if pt else "Warnings raised in this run") + "**")
+            for a in res.avisos:
+                extra = [f"*{rp if pt else re_}:* {v}" for rp, re_, v in
+                         (("Pode indicar", "May indicate", a.pode_indicar), ("O que fazer", "What to do", a.fazer)) if v]
+                st.markdown("  \n".join([f"- {a.origem}: {a.mensagem}"] + extra))
         for limite in res.limites:
             st.caption(limite)
 

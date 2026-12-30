@@ -786,7 +786,7 @@ def test_selectivity_ratio_projecao_ortogonal_a_X_retorna_zeros(pq):
 
 def test_q_residuos_limite_variancia_zero_cai_no_percentil(pq):
     """Q-residuals todos iguais (variância = 0) inviabiliza a aproximação
-    chi2 de Jackson & Mudholkar (g=var/2*media seria 0) -- cai no percentil
+    chi2 por momentos (g=var/2*media seria 0) -- cai no percentil
     empírico em vez de gerar limite 0/NaN."""
     q = np.full(20, 5.0)
     limite = pq.q_residuals_limit(q, alpha=0.05)
@@ -798,8 +798,8 @@ def test_q_residuos_limite_array_vazio_retorna_zero(pq):
     assert limite == 0.0
 
 
-def test_q_residuos_limite_bate_com_formula_jackson_mudholkar(pq):
-    """VALIDACAO (Jackson & Mudholkar, 1979): no regime normal (var>0, media>0)
+def test_q_residuos_limite_bate_com_formula_momentos(pq):
+    """VALIDACAO (Box, 1954; Nomikos & MacGregor, 1995): no regime normal (var>0, media>0)
     o limite de Q e' a aproximacao g*chi2(1-alpha, h), com
     g = var/(2*media) e h = 2*media^2/var. Recomputa a formula de referencia
     de forma independente e compara com a implementacao."""

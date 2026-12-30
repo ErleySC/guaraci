@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "guaraci-lab"
-version = "1.0.1"
+version = "1.1.0"
 description = "GUARACI — chemometrics (quimiometria) for NIR, MIR, Raman and other spectra, with leakage-safe validation by default"
 # O README do PyPI e' o README.md com os links relativos trocados por links do GitHub fixos no commit do build
 # (setup.py, `readme_para_o_pypi`): no PyPI um link relativo como `SECURITY.md` vira pagina 404.

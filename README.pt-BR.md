@@ -5,7 +5,7 @@
 <p>
   <img alt="Python" src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Licença: GPLv3" src="https://img.shields.io/badge/Licen%C3%A7a-GPLv3-2F7A48">
-  <img alt="Versão" src="https://img.shields.io/badge/version-1.0.1-C24A00">
+  <img alt="Versão" src="https://img.shields.io/badge/version-1.1.0-C24A00">
   <img alt="Interface" src="https://img.shields.io/badge/UI-Rich%20CLI%20%2B%20Streamlit-2F7A48">
   <img alt="Idiomas" src="https://img.shields.io/badge/idioma-PT%20%C2%B7%20EN-686868">
 </p>
@@ -78,7 +78,7 @@ inteiro (auditoria do delineamento, validação agrupada, holdout, relatório) s
 - Acompanhar deriva de um processo ou instrumento
 - Analisar fotos ou cubos hiperespectrais
 
-**Cenários sintéticos prontos** (`guaraci exemplo <cenário>`): `explorar`, `classificar`, `quantificar`, `multielementar`, `comparar`, `imagem`, `hsi`, `transferir`, `monitorar`, `pares`, `fluorescencia_eem`, `cromatograma_gcms`, `vip`.
+**Cenários sintéticos prontos** (`guaraci exemplo <cenário>`): `explorar`, `classificar`, `quantificar`, `multielementar`, `comparar`, `imagem`, `hsi`, `transferir`, `monitorar`, `pares`, `curva`, `fluorescencia_eem`, `cromatograma_gcms`, `vip`.
 <!-- guaraci:tecnicas:fim -->
 
 Estar nesta lista quer dizer que a técnica tem uma entrada no catálogo de técnicas (`tecnica_analitica: raman` no
@@ -117,6 +117,7 @@ opção que você precisa saber ligar.
 - **Modo cego (padrão):** uma amostra desconhecida é classificada e depois quantificada *a partir da classe prevista* — nunca da verdadeira — com identificação de conjunto aberto calibrada por conformal, que reporta uma garantia de cobertura em vez de um rótulo nu.
 - **Conjuntos de predição conformal** para classificação e regressão; `NÃO VALIDADO` em vez de um conjunto inventado quando o holdout não tem grupos independentes.
 - **Transferência de calibração** (DS, PDS) e **seleção do conjunto de calibração** (Kennard-Stone, Duplex, SPXY).
+- **Calibração univariada** (`guaraci curva`): padrão externo ou adição de padrão, intervalo de confiança por amostra, LOD, LOQ e teste de falta de ajuste.
 - **Monitoramento de processo** (`guaraci monitorar`): PCA com limites T²/Q e sentinela de deriva entre lotes.
 - **Planejamento experimental:** tamanho de amostra, plano de sessões com ordem de leitura aleatorizada e auditoria do delineamento que sinaliza confundimento classe/sessão.
 - **Multivias e cromatografia:** PARAFAC para matrizes de excitação-emissão, MCR-ALS, alinhamento de retenção (COW).
@@ -217,7 +218,7 @@ guaraci assistente "sua pergunta"   # resposta offline a partir do catálogo; `g
 guaraci --version # versão e o commit de onde ela veio
 ```
 
-Também: `anova`, `vip`, `monitorar`, `pares`, `transferir`, `relatorio` — cada um é descrito por `guaraci --help`.
+Também: `anova`, `vip`, `monitorar`, `curva`, `pares`, `transferir`, `relatorio` — cada um é descrito por `guaraci --help`.
 
 ## Uso (3 jeitos, sem editar código)
 
@@ -333,13 +334,13 @@ Metadados legíveis por máquina em [`CITATION.cff`](CITATION.cff). Não há DOI
 **APA**
 
 > Costa, Erley Silva da. (2026). *GUARACI: Plataforma quimiométrica com validação anti-vazamento por padrão*
-> (v1.0.1) [Software].
+> (v1.1.0) [Software].
 > https://github.com/ErleySC/guaraci
 
 **ABNT (NBR 6023:2018)**
 
 > COSTA, Erley Silva da. **GUARACI: Plataforma quimiométrica com validação anti-vazamento por padrão**.
-> Versão 1.0.1. 2026. Disponível em:
+> Versão 1.1.0. 2026. Disponível em:
 > <https://github.com/ErleySC/guaraci>.
 
 **BibTeX**
@@ -348,7 +349,7 @@ Metadados legíveis por máquina em [`CITATION.cff`](CITATION.cff). Não há DOI
 @software{guaraci_2026,
   author      = {Costa, Erley Silva da},
   title       = {{GUARACI: Plataforma quimiométrica com validação anti-vazamento por padrão}},
-  version     = {1.0.1},
+  version     = {1.1.0},
   year        = {2026},
   url         = {https://github.com/ErleySC/guaraci},
   license     = {GPL-3.0-or-later}

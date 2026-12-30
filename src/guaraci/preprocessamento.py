@@ -372,11 +372,11 @@ class OSC(BaseEstimator, TransformerMixin):
     treino para o `fit` de cada etapa automaticamente -- sem risco de
     vazamento adicional ao ja' existente no restante do pipeline.
 
-    NIPALS por componente: parte do 1o PC de X (deflacionado pelos
-    componentes OSC anteriores), ortogonaliza iterativamente o escore `t`
-    em relacao a `y` (projeta fora a parte de `t` correlacionada com y),
-    recalcula o loading `w` contra esse `t` ortogonal, ate' convergir;
-    deflaciona X por esse componente e repete para `n_componentes`.
+    Algoritmo direto de Fearn (2000), *Chemom. Intell. Lab. Syst.* 50:47-52: o peso `w` e' a 1a direcao principal de X depois
+    de retirada a direcao `X'y`, de modo que o escore removido `t = X w` e'
+    exatamente ortogonal a `y` no treino. `max_iter` e `tol` nao sao mais usados
+    (ficam para modelos salvos e chamadas antigas). Ate a versao 1.0.1 o metodo
+    era um NIPALS cujo escore removido podia correlacionar com `y`.
 
     Ganho NAO e' garantido por cenario (OSC pode piorar o RMSEP quando a
     variacao removida carrega informacao sobre y) -- confirme com `avaliar_correcao_sinal_pls` no seu proprio
@@ -398,24 +398,14 @@ class OSC(BaseEstimator, TransformerMixin):
         Yc = Y - Y.mean(axis=0)
 
         n_comp = int(max(1, min(self.n_componentes, X.shape[1], X.shape[0] - 1)))
-        YtY_pinv = np.linalg.pinv(Yc.T @ Yc)
 
         ws, ps = [], []
         for _ in range(n_comp):
-            u, s, _vt = np.linalg.svd(Xr, full_matrices=False)
-            t = u[:, 0] * s[0]
-            t_ant = None
-            for _it in range(self.max_iter):
-                t_orth = t - Yc @ (YtY_pinv @ (Yc.T @ t))
-                w = Xr.T @ t_orth
-                norma_w = np.linalg.norm(w)
-                w = w / norma_w if norma_w > 1e-300 else w
-                t_novo = Xr @ w
-                t_novo_orth = t_novo - Yc @ (YtY_pinv @ (Yc.T @ t_novo))
-                if t_ant is not None and np.linalg.norm(t_novo_orth - t_ant) < self.tol:
-                    t = t_novo_orth
-                    break
-                t_ant, t = t_novo_orth, t_novo_orth
+            U, sv, _vt = np.linalg.svd(Xr.T @ Yc, full_matrices=False)
+            Q = U[:, sv > sv.max(initial=0.0) * 1e-12]     # direcoes de X que covariam com y
+            _u, _s, vt = np.linalg.svd(Xr - (Xr @ Q) @ Q.T, full_matrices=False)
+            w = vt[0]
+            t = Xr @ w
             tt = float(t @ t)
             p_load = (Xr.T @ t / tt) if tt > 1e-300 else np.zeros(X.shape[1])
             Xr = Xr - np.outer(t, p_load)
