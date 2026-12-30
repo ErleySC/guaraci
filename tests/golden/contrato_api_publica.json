@@ -9378,6 +9378,10 @@
         "assinatura": "(pasta: str, info: dict[str, object], cfg: Any = None) -> None",
         "forma": "funcao"
       },
+      "selo_do_holdout": {
+        "assinatura": "(holdout: Union[Mapping[str, Any], None], r2cv: Any = None, lang: Union[None, str] = None) -> str",
+        "forma": "funcao"
+      },
       "sem_bloco_de_classificacao": {
         "assinatura": "(info: dict[str, object]) -> dict[str, object]",
         "forma": "funcao"

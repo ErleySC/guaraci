@@ -41,6 +41,7 @@ __all__ = [
     "sem_bloco_de_classificacao",
     "motivo_lod_nao_estimavel",
     "motivo_sem_lod",
+    "selo_do_holdout",
     "sem_lod_em_modelo_fraco",
     "append_regression_summary",
     "anexar_bloco_modelo",
@@ -112,6 +113,15 @@ def motivo_teste_nao_publicavel(holdout: Optional[Mapping[str, Any]], r2cv: Any 
         motivos.append(_t(f"a validacao cruzada nao sustenta o modelo (R2cv = {cv:.2f})",
                           f"cross-validation does not support the model (R2cv = {cv:.2f})", lang))
     return "; ".join(motivos)
+
+
+def selo_do_holdout(holdout: Optional[Mapping[str, Any]], r2cv: Any = None, lang: Optional[str] = None) -> str:
+    """O rotulo do RMSEP do teste na tela da rodada: o mesmo criterio do resumo, para os dois nao se contradizerem."""
+    from guaraci.idioma_relatorio import t as _t
+    fraco = motivo_teste_nao_publicavel(holdout, r2cv, lang)
+    if fraco:
+        return _t(f"NAO publicavel: {fraco}", f"NOT publishable: {fraco}", lang)
+    return _t("numero publicavel", "publishable number", lang)
 
 
 def sem_lod_em_modelo_fraco(fom: Dict[str, Any], r2cv: Any) -> Dict[str, Any]:

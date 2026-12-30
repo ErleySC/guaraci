@@ -563,7 +563,7 @@ from guaraci.classificadores import (   # noqa: E402
 from guaraci.resultados_io import (   # noqa: F401
     alerta_holdout_regressao,
     pls_model_metrics, save_identifiers, save_identifiers_pca, generate_pca_model_card, _NOTAS_METODOLOGICAS,
-    sem_lod_em_modelo_fraco, motivo_lod_nao_estimavel, motivo_sem_lod,
+    sem_lod_em_modelo_fraco, motivo_lod_nao_estimavel, motivo_sem_lod, selo_do_holdout,
     save_model_summary, sem_bloco_de_classificacao, append_regression_summary, _md_tabela,
     generate_model_card, append_regression_model_card, append_heatmap_summary,
     append_identification_model_card, append_purity_model_card,
@@ -1834,8 +1834,7 @@ def pls_regressao_pooled(
                     "sep": _razoes_ho["sep"], "rpd": _razoes_ho["rpd"], "rer": _razoes_ho["rer"],
                     "tabela_especie": []}
                 log.info(f"  RMSEP (HOLDOUT, n={_ho_pooled['n']}): "
-                         f"{_ho_pooled['rmsep']:.3f}  [numero publicavel; o "
-                         f"RMSEP interno vem de split 70/30]")
+                         f"{_ho_pooled['rmsep']:.3f}  [{selo_do_holdout(_ho_pooled, r2cv)}]")
                 if np.isfinite(_razoes_ho["rpd"]):
                     log.info(f"  RPD (HOLDOUT): {_razoes_ho['rpd']:.2f}  |  RER: "
                              f"{_razoes_ho['rer']:.1f}  [o RPD acima usa a validacao interna]")
@@ -2634,8 +2633,7 @@ def _etapa_regressao_pls(*, X_holdout, X_raw, _G, _conc_holdout, cam_modelo, cfg
                                     log.info(
                                         f"  RMSEP (HOLDOUT, n={_h['n']}): "
                                         f"{_h['rmsep']:.3f}  R2={_h['r2']:.3f}  "
-                                        f"bias={_h['bias']:.3f}  [numero publicavel; "
-                                        f"o RMSEP interno abaixo vem de split 70/30]")
+                                        f"bias={_h['bias']:.3f}  [{selo_do_holdout(_h, reg_esp.get('r2cv'))}]")
                                     _alerta_ho = alerta_holdout_regressao(_h, reg_esp.get("rmsecv"))
                                     if _alerta_ho:
                                         log.warning(f"  [ALERTA] {_alerta_ho}")
