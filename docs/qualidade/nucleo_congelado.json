@@ -54,7 +54,7 @@
   "src/guaraci/model_export.py": "aa48348e16d4555b975e4e039c8e404fc8694d1a23fc9494d73c32cd8f735341",
   "src/guaraci/monitorar_cli.py": "07be602afa625b479b6d8c847758746b88018c28298d6ccee34f0d5e6de91670",
   "src/guaraci/perfil_matriz.py": "ece91f5b90b0f801c88258ea607eef69fa294de5f8a9045284223b775910fd96",
-  "src/guaraci/pipeline.py": "8a809db71fc292a3d3bdd958318f890c827cd9a08c0cab12d416e138c4952507",
+  "src/guaraci/pipeline.py": "f400e8a1e1d09c366cd02a2b78694f59c07d278d592b024362a139af957df484",
   "src/guaraci/plano_amostral.py": "84213edfca634d5307dc6fa863f7c935fbedf2b5219eb7d75bc2332b1dfec8c7",
   "src/guaraci/plano_coleta.py": "9b238edcbee3c099bf73692349822506089bf47e4e15a7a0402d90704410b1e3",
   "src/guaraci/politica_pooled_local.py": "31a7ffbf13f8c5314a869e8d291ea8c0fe552790b0bae173db332fc445088aa2",

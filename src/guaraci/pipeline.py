@@ -563,7 +563,7 @@ from guaraci.classificadores import (   # noqa: E402
 from guaraci.resultados_io import (   # noqa: F401
     alerta_holdout_regressao,
     pls_model_metrics, save_identifiers, save_identifiers_pca, generate_pca_model_card, _NOTAS_METODOLOGICAS,
-    sem_lod_em_modelo_fraco, motivo_lod_nao_estimavel,
+    sem_lod_em_modelo_fraco, motivo_lod_nao_estimavel, motivo_sem_lod,
     save_model_summary, sem_bloco_de_classificacao, append_regression_summary, _md_tabela,
     generate_model_card, append_regression_model_card, append_heatmap_summary,
     append_identification_model_card, append_purity_model_card,
@@ -1803,8 +1803,7 @@ def pls_regressao_pooled(
     elif _fom_reg.get("lod_nao_estimavel"):
         log.warning(f"  LOD/LOQ: {motivo_lod_nao_estimavel(r2cv)}")
     else:
-        log.info("  LOD/LOQ: N/A (sem replicas fisicas suficientes para "
-              "estimar ruido instrumental)")
+        log.info(f"  LOD/LOQ: {motivo_sem_lod(_fom_reg['lod'], r2cv)}")
     log.info(f"  DModY critico (SIMCA): {_dmody_res_pooled['dmody_crit']:.3f}"
           f"  |  amostras fora: {_dmody_res_pooled['n_fora_do_modelo']}")
     # M-05b: RMSEP no HOLDOUT (o rmsep acima vem do split interno).
@@ -2713,8 +2712,7 @@ def _etapa_regressao_pls(*, X_holdout, X_raw, _G, _conc_holdout, cam_modelo, cfg
                             elif t.get("r2cv") is not None and t["r2cv"] < 0.5:
                                 log.warning(f"      LOD/LOQ: {motivo_lod_nao_estimavel(t['r2cv'])}")
                             else:
-                                log.info("      LOD/LOQ: N/A (sem replicas fisicas "
-                                      "suficientes para estimar ruido instrumental)")
+                                log.info(f"      LOD/LOQ: {motivo_sem_lod(t.get('lod'), t.get('r2cv'))}")
                         append_regression_summary(
                             pasta_logs,
                             pooled={k: reg_esp.get(k) for k in
